@@ -9,7 +9,7 @@ export const chosen = (page: Page): Promise<string> => page.evaluate(() => {
   return now.getAttribute('aria-label') ?? (now instanceof HTMLInputElement ? now.labels?.[0]?.textContent : now.textContent) ?? now.tagName
 })
 
-/** Va avanti con Tab finché arriva lì. */
+/** Va avanti con Tab finché arriva lì. In una pagina lunga si parte da vicino: un clic su un titolo, e Tab riprende da quel punto. */
 export async function tabTo(page: Page, name: string): Promise<void> {
   for (let presses = 0; presses < 40; presses++) {
     await page.keyboard.press('Tab')
@@ -53,7 +53,7 @@ export async function resize(page: Page, size: { readonly width: number; readonl
   await redrawn(page)
 }
 
-/** SC-171: le scritte più basse di 14 che si vedono adesso, e i pulsanti più bassi o più stretti di 32. */
+/** SC-171: le scritte più basse di 16 che si vedono adesso, anche nelle caselle, e i pulsanti più bassi o più stretti di 32. */
 export const tooSmall = (page: Page): Promise<string[]> => page.evaluate(() => [...document.body.querySelectorAll('*')].flatMap((node) => {
   // il segnaposto di Next in sviluppo sta in una sua ombra, e qui non si conta
   // un pulsante può essere cliccabile su tutto il suo riquadro: allora conta quello
@@ -62,7 +62,7 @@ export const tooSmall = (page: Page): Promise<string[]> => page.evaluate(() => [
   if (!box.width || !box.height || style.visibility === 'hidden') return []
   const said = `${node.tagName} «${(node.textContent ?? '').slice(0, 30)}»`
   return [
-    ...([...node.childNodes].some((inside) => inside.nodeType === 3 && inside.nodeValue?.trim()) && parseFloat(style.fontSize) < 14 ? [`${said}: scritta alta ${style.fontSize}`] : []),
+    ...((node.matches('input:not([type=checkbox], [type=radio], [type=range]), textarea') || [...node.childNodes].some((inside) => inside.nodeType === 3 && inside.nodeValue?.trim())) && parseFloat(style.fontSize) < 16 ? [`${said}: scritta alta ${style.fontSize}`] : []),
     ...(node.tagName === 'BUTTON' && (box.height < 32 || box.width < 32) ? [`${said}: pulsante ${box.width} × ${box.height}`] : []),
   ]
 }))
@@ -106,30 +106,46 @@ export function contrast(one: readonly number[], other: readonly number[]): numb
 }
 
 /**
- * Le scritte che si leggono male: meno di 4,5 a 1 sul loro fondo. Il fondo si dipinge davvero, uno strato sopra l'altro. Dietro al vetro delle
- * barre c'è il negozio, che può essere di ogni colore: si prova con il bianco e con il nero.
+ * Le scritte che si leggono male: meno di 4,5 a 1 sul loro fondo (AS-21). Il fondo si dipinge davvero, uno strato sopra l'altro, e di una
+ * sfumatura si prova ogni colore. Dietro a ciò che sta sul negozio può esserci di tutto: si prova con il bianco e con il nero. Fa eccezione il
+ * bianco sul blu, da 20 in su, e un segno senza lettere come «!»: ne basta 3 (STILE-E.md; WCAG 1.4.11). Ciò che è spento non conta: è al
+ * 45% apposta.
  */
 export async function hardToRead(page: Page): Promise<string[]> {
   const written = await page.evaluate(() => {
     const paint = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })
     if (!paint) throw new Error('qui non si può dipingere')
-    return [...document.querySelectorAll('.on-bar, .on-bar *, section *, [role=dialog] *, [role=alertdialog] *')].flatMap((node) => {
+    return [...document.querySelectorAll(':is(.on-bar, .tile, .press, .tray, .badge, .chosen, section, [role=dialog], [role=alertdialog]), :is(.on-bar, .tile, .press, .tray, section, [role=dialog], [role=alertdialog]) *')].flatMap((node) => {
       const box = node.getBoundingClientRect(), style = getComputedStyle(node), text = [...node.childNodes].filter((inside) => inside.nodeType === 3).map((inside) => inside.nodeValue).join('').trim()
-      if (!text || !box.width || !box.height || style.visibility === 'hidden' || node.closest('[inert]')) return []
-      const layers: string[] = []
-      for (let at: Element | null = node; at; at = at.matches('.on-bar') ? null : at.parentElement) layers.unshift(getComputedStyle(at).backgroundColor)
-      return ['#fff', '#000'].map((behind) => {
-        for (const layer of [behind, ...layers]) {
+      if (!text || !box.width || !box.height || style.visibility === 'hidden' || node.closest('[inert], [aria-disabled=true], [data-disabled], :disabled')) return []
+      // dal fondo in su, i colori che ogni strato può avere: il suo, e quelli della sua sfumatura
+      const layers: string[][] = []
+      for (let at: Element | null = node; at && !at.querySelector('canvas'); at = at.parentElement) {
+        const { backgroundColor, backgroundImage } = getComputedStyle(at)
+        layers.unshift([backgroundColor], backgroundImage.match(/(?:rgba?|color|(?:ok)?l(?:ab|ch))\([^()]*\)/g) ?? [])
+      }
+      let unders = ['rgb(255 255 255)', 'rgb(0 0 0)']
+      for (const shades of layers) {
+        if (shades.length > 0) unders = shades.flatMap((shade) => unders.map((under) => {
+          for (const layer of [under, shade]) {
+            paint.fillStyle = layer
+            paint.fillRect(0, 0, 1, 1)
+          }
+          return `rgb(${[...paint.getImageData(0, 0, 1, 1).data].slice(0, 3).join(' ')})`
+        }))
+      }
+      return [...new Set(unders)].map((under) => {
+        for (const layer of [under, style.color]) {
           paint.fillStyle = layer
           paint.fillRect(0, 0, 1, 1)
         }
-        const under = [...paint.getImageData(0, 0, 1, 1).data].slice(0, 3)
-        paint.fillStyle = style.color
-        paint.fillRect(0, 0, 1, 1)
-        return { text: text.slice(0, 40), under, color: [...paint.getImageData(0, 0, 1, 1).data].slice(0, 3) }
+        return { text: text.slice(0, 40), size: parseFloat(style.fontSize), under: (under.match(/\d+/g) ?? []).map(Number), color: [...paint.getImageData(0, 0, 1, 1).data].slice(0, 3) }
       })
     })
   })
   assert.ok(written.length > 0, 'non si legge niente')
-  return written.flatMap(({ text, under, color }) => contrast(color, under) < 4.5 ? [`«${text}»: rgb(${color}) su rgb(${under})`] : [])
+  return [...new Set(written.flatMap(({ text, size, under, color }) => {
+    const onBlue = size >= 20 && color.every((part) => part === 255) && under[2] > under[0] + 100, isSign = !/[\p{L}\d]/u.test(text), enough = onBlue || isSign ? 3 : 4.5
+    return contrast(color, under) < enough ? [`«${text}»: rgb(${color}) su rgb(${under})`] : []
+  }))]
 }
