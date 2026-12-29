@@ -34,13 +34,28 @@ export class Presence {
   /** I segnali partono uno alla volta: un «qui non si gioca più» non deve arrivare dopo il «qui si gioca» che lo segue. */
   private turn: Promise<unknown> = Promise.resolve()
   private beating = false
-  /** Le finestre di questo browser che sono morte, forse senza riuscire a dirlo: finché il sito le aspetta, il posto sembra di un'altra. */
-  private readonly dead = new Set<Uuid>()
+  /** Le finestre di questo browser che sono morte, forse senza riuscire a dirlo, e se il sito adesso lo sa: finché le aspetta, il posto sembra di un'altra. */
+  private readonly dead = new Map<Uuid, boolean>()
 
   constructor(private readonly parts: PresenceParts) {}
 
   /** Queste finestre non ci sono più: prima di chiedere il posto si libera il loro. Se era di qualcun altro non cambia niente. */
-  bury(windows: Iterable<Uuid>): void { for (const window of windows) this.dead.add(window) }
+  bury(windows: Iterable<Uuid>): void { for (const window of windows) if (!this.dead.has(window)) this.dead.set(window, false) }
+  /** Lo dice al sito adesso. Risponde se ce n'era una che non sapeva ancora: allora vale la pena di riprovare ciò che ha rifiutato. */
+  free(): Promise<boolean> {
+    const freed = this.turn.then(() => this.freeDead())
+    this.turn = freed.catch(this.parts.report)
+    return freed
+  }
+  private async freeDead(): Promise<boolean> {
+    let any = false
+    for (const [window, told] of this.dead) {
+      if (told || (await this.parts.site.leave(window)).is !== 'yes') continue
+      this.dead.set(window, true)
+      any = true
+    }
+    return any
+  }
 
   /** Chiede il posto. Se ce l'ha un'altra finestra dice quando ha salvato l'ultima volta; `take` glielo toglie («Continua qui»). */
   async claim(take: boolean): Promise<{ readonly savedAt: string | null } | null> {
@@ -104,7 +119,7 @@ export class Presence {
   private ask(take: boolean): Promise<SiteRefusal | null> {
     const asked = this.turn.then(async () => {
       const { site, window } = this.parts
-      for (const other of this.dead) if ((await site.leave(other)).is !== 'silence') this.dead.delete(other)
+      await this.freeDead()
       const reply = await site.play(take ? { window, take } : { window })
       if (reply.is === 'silence') return null
       const no = reply.is === 'no' ? reply.no : null

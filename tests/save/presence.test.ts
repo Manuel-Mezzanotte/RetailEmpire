@@ -23,11 +23,13 @@ const plays = (bench: Bench): number => bench.signals.filter((line) => line === 
 test('PA-105: chi gioca manda un segnale ogni trenta secondi, e quando chiude la partita il posto è libero', async (t) => {
   const { bench, tab, play } = await playing(t), window = () => bench.server.site.memory.playing?.window ?? null
   assert.deepEqual([plays(bench), window()], [1, tab.code])
-  for (let i = 0; i < 6; i++) await bench.pass(30)
-  assert.equal(plays(bench), 7)
+  for (let i = 0; i < 6; i++) {
+    await bench.pass(30)
+    await bench.until('il segnale', () => plays(bench) === i + 2)
+    await bench.breathe()
+  }
   tab.saves.leave(play)
-  await bench.breathe()
-  assert.equal(window(), null)
+  await bench.until('il posto è libero', () => window() === null)
   await bench.pass(120)
   assert.equal(plays(bench), 7, 'dal menu non parte nessun segnale')
 })
@@ -62,6 +64,25 @@ test('PA-106: senza la rete si apre lo stesso la copia di questo browser, e il p
   assert.deepEqual([bench.onSite(1), bench.server.site.memory.playing?.window, next.state.elsewhere], [2, next.code, false])
 })
 
+test('PA-105, PA-120: ciò che ha lasciato una finestra morta parte dal menu, anche se per il sito sembra che stia ancora giocando', async (t) => {
+  const { bench, tab, play } = await playing(t)
+  bench.server.trouble({ on: 'PUT', offline: true, times: 1 })
+  bench.server.trouble({ on: 'DELETE /api/play', offline: true, times: 1 })
+  await tab.saves.copy(play, copyAt(2))
+  await bench.until('il tentativo', () => tab.state.word === 'unsynced')
+  tab.close()
+  await bench.breathe()
+  assert.equal(bench.server.site.memory.playing?.window, tab.code)
+  const next = bench.open()
+  await next.saves.look()
+  await bench.saved(next)
+  await bench.until('la copia sul sito', () => bench.waiting.length === 0)
+  assert.equal(bench.onSite(1), 2)
+  // se invece gioca davvero un altro computer, aspetta
+  bench.other.plays()
+  assert.ok((await next.saves.open(1, next.view.slots[0]?.save ?? '', null)).is === 'elsewhere')
+})
+
 test('PA-107: entro trenta secondi la prima finestra sa che la partita è altrove, e da lì nello slot 1 non parte più niente', async (t) => {
   const { bench, tab, play } = await playing(t)
   bench.other.plays()
@@ -69,7 +90,7 @@ test('PA-107: entro trenta secondi la prima finestra sa che la partita è altrov
   await bench.pass(29)
   assert.equal(tab.state.elsewhere, false)
   await bench.pass(1)
-  assert.equal(tab.state.elsewhere, true)
+  await bench.until('la partita è altrove', () => tab.state.elsewhere)
   const all = () => bench.asked.length + bench.signals.length, before = all()
   await tab.saves.copy(play, copyAt(2))
   await bench.pass(120)
@@ -102,7 +123,8 @@ test('PA-107: «Riprendila qui» riparte dalla copia del sito, e toglie dal brow
   bench.other.saves(1, at(9))
   bench.other.plays()
   await bench.pass(30)
-  assert.deepEqual([tab.state.elsewhere, bench.waiting], [true, [1, 2]])
+  await bench.until('la partita è altrove', () => tab.state.elsewhere)
+  assert.deepEqual(bench.waiting, [1, 2])
   // il sito non risponde: non si toglie niente
   const online = bench.server.trouble({ offline: true })
   await assert.rejects(tab.saves.resume(play), /il sito non/)
@@ -213,10 +235,11 @@ test('PA-122, PA-125: se l’accesso finisce lo si sa entro trenta secondi; la c
   const { bench, tab, play } = await playing(t)
   bench.server.player = null
   await bench.pass(30)
-  assert.equal(tab.state.access, 'over')
+  await bench.until('l’accesso è finito', () => tab.state.access === 'over')
   await tab.saves.copy(play, copyAt(2))
   bench.server.player = 'luca'
   await bench.pass(30)
+  await bench.until('è entrato un altro', () => tab.state.access === 'another')
   assert.deepEqual([tab.state.access, bench.waiting, bench.onSite(1), tab.state.word], ['another', [2], 1, 'unsynced'])
   // quando il sito non ce la fa non dice chi è dentro
   const back = bench.server.trouble({ refuse: 'UNAVAILABLE' })
@@ -234,5 +257,5 @@ test('SC-128: a chi gioca il sito dice quale versione del gioco sta servendo, e 
   assert.equal(tab.state.build, bench.server.site.build)
   bench.server.site.build = 'nuova'
   await bench.pass(30)
-  assert.equal(tab.state.build, 'nuova')
+  await bench.until('la versione nuova', () => tab.state.build === 'nuova')
 })

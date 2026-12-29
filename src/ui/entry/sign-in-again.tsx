@@ -15,18 +15,18 @@ interface SignInAgainProps {
   readonly player: Player
   /** In questo browser adesso è dentro un altro account (PA-125). */
   readonly another: boolean
-  /** È rientrato lui: ciò che aspetta parte. */
-  readonly onBack: () => void
+  /** È entrato qualcuno: se è lui, ciò che aspetta parte e si torna alla partita. */
+  readonly onEntered: () => void
   /** «Torna all'accesso»: la partita si chiude, e la sua copia resta in questo browser. */
   readonly onLeave: () => void
 }
 
 /** L'accesso è finito mentre si giocava (PA-122): si rientra sopra la partita, senza chiuderla. Con un altro account non si riapre (PA-125). */
-export function SignInAgain({ player, another, onBack, onLeave }: SignInAgainProps) {
+export function SignInAgain({ player, another, onEntered, onLeave }: SignInAgainProps) {
   const { words, buttons, refusals } = useTexts(entry).account, { access } = useTexts(texts), { noAnswer } = useTexts(parts).words, site = useSite()
   const [who, setWho] = useState(player.username), [password, setPassword] = useState(''), [refused, setRefused] = useState<Refused | 'another' | null>(null)
-  const theirs = access.refusals.another({ username: player.username })
-  const why = site.silent ? noAnswer : refused === null ? (another ? theirs : null) : refused === 'another' ? theirs : refused === 'wrong' ? refusals.wrongCredentials : refusals.tooManyAttempts(refused)
+  // di chi è la partita si legge finché c'è dentro un altro, anche se intanto si sbaglia la password
+  const wrongOne = another || refused === 'another', why = site.silent ? noAnswer : refused === null || refused === 'another' ? null : refused === 'wrong' ? refusals.wrongCredentials : refusals.tooManyAttempts(refused)
 
   function submit(): void {
     // una casella vuota non può essere giusta: il sito la conterebbe fra i tentativi
@@ -35,8 +35,8 @@ export function SignInAgain({ player, another, onBack, onLeave }: SignInAgainPro
     site.ask(signIn({ who: who.trim(), password }), (answer) => {
       if (!('player' in answer)) return setRefused(answer.refused)
       setPassword('')
-      if (answer.player.id === player.id) onBack()
-      else setRefused('another')
+      if (answer.player.id !== player.id) setRefused('another')
+      onEntered()
     })
   }
 
@@ -46,6 +46,7 @@ export function SignInAgain({ player, another, onBack, onLeave }: SignInAgainPro
       other={{ text: access.buttons.toSignIn, onClick: onLeave }}
     >
       <div className="flex flex-col gap-3">
+        {wrongOne && <Problem>{access.refusals.another({ username: player.username })}</Problem>}
         {why && <Problem>{why}</Problem>}
         <TextField label={words.who} value={who} onChange={setWho} name="username" autoComplete="username" maxLength={SIGN_IN_LIMITS.who} />
         <TextField label={words.password} value={password} onChange={setPassword} name="password" autoComplete="current-password" maxLength={SIGN_IN_LIMITS.password} secret />

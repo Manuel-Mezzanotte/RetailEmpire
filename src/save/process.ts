@@ -226,9 +226,8 @@ export class SavesProcess {
    */
   private async inPlace(take: boolean, stop: AbortSignal, open: () => Promise<Opening>): Promise<Opening> {
     try {
-      // una copia rimasta da una finestra chiusa: era lei a giocare, e può non essere riuscita a dire che se ne andava
       await this.refresh()
-      this.presence.bury(this.shelf.rows.flatMap((row) => (row.window !== this.parts.window && this.isFree(row) ? row.window : [])))
+      this.buryDead()
       const there = await orStop(stop, this.presence.claim(take))
       return there ? { is: 'elsewhere', ...there } : await open()
     } finally {
@@ -236,6 +235,8 @@ export class SavesProcess {
       if (this.games.size === 0) this.presence.end()
     }
   }
+  /** Una copia è rimasta da una finestra chiusa: era lei a giocare, e può non essere riuscita a dire che se ne andava. */
+  private buryDead(): void { this.presence.bury(this.shelf.rows.flatMap((row) => (row.window !== this.parts.window && this.isFree(row) ? row.window : []))) }
   private async begin(game: Uuid, room: Room | null, stop: AbortSignal): Promise<Opening> {
     await this.copying
     return this.start(await this.makeRoom(room, null, stop), { game, base: null, print: null }, null)
@@ -598,6 +599,10 @@ export class SavesProcess {
       }
       const reply = await this.parts.site.put(row.slot, packSave(headerOf(row, this.parts.window), file.picture, file.file))
       const heard = await this.turn(() => this.hearSite(row, reply))
+      if (reply.is === 'no' && reply.no.code === 'PLAYING_ELSEWHERE') {
+        this.buryDead()
+        if (await this.presence.free()) continue
+      }
       if (heard !== 'again') return heard
     }
     return 'later'
