@@ -60,6 +60,12 @@ export const saves = {
     },
     buttons: { here: 'Continua qui', resume: 'Riprendila qui' },
   },
+  /** L'accesso è finito mentre si giocava (PA-122, PA-125). */
+  access: {
+    words: { over: 'Per salvare serve di nuovo l’accesso.', stays: 'La copia resta in questo browser e parte quando rientri.' },
+    buttons: { toSignIn: 'Torna all’accesso' },
+    refusals: { another: ({ username }: { username: string }) => `Questa partita è dell’account ${username}: entra con quello.` },
+  },
   /** I tre slot, e che cosa si legge su ognuno (PA-87, SC-24, SC-151). */
   slots: {
     words: {

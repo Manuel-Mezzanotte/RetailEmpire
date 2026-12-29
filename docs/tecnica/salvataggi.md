@@ -386,9 +386,12 @@ Ogni pagina aperta ha un codice suo, che vive quanto lei.
 - *Perché 2 minuti:* una scheda nascosta può svegliarsi una volta al minuto. 📖 [Chrome, Timer throttling](https://developer.chrome.com/blog/timer-throttling-in-chrome-88)
 - **Chiudendo la pagina** (`pagehide`) parte un `DELETE /api/play` con `keepalive`, piccolo, che di solito arriva: un altro computer può aprire subito. Se il browser riporta indietro la stessa pagina (`pageshow`), la finestra si riprenota.
 - **Fra due schede dello stesso browser** la notizia passa subito con un `BroadcastChannel`, senza aspettare i 30 secondi.
-- **Se manca la rete** e nel browser c'è una copia, si può giocare lo stesso; la finestra si prenota appena il sito torna.
+- **Se manca la rete** e nel browser c'è una copia, si può giocare lo stesso; la finestra si prenota appena il sito torna. Il posto si aspetta al massimo 4 secondi, poi si apre lo stesso: se era di un'altra lo dice il segnale dopo.
+- **Una finestra morta senza riuscire a dirlo** sembra ancora aperta per 2 minuti. Se in questo browser è rimasta una sua copia, chi la riapre prima libera il posto di quella, poi chiede il suo. *Perché:* ricaricando la pagina senza rete si leggerebbe «La partita continua in un'altra finestra», e con «Riprendila qui» si perderebbe proprio ciò che si era giocato senza rete.
 
 **La regola della finestra vale per lo slot 1.** Negli slot 2 e 3 può scrivere anche una finestra fermata: è così che conserva la sua partita (PA-107). Lì basta `after`, che è la copia mostrata nella conferma.
+
+**Una finestra fermata** lo sa dal suo segnale, o prima se il sito le rifiuta una copia. Da lì non manda più segnali né copie dello slot 1, anche se l'altra si chiude: aspetta la scelta. La pagina va in pausa e fa un'ultima copia in questo browser, poi chiede.
 
 **Una finestra fermata toglie dal browser solo l'ultima copia della sua partita** (PA-107), con «Riprendila qui» o con «Conserva questa copia». Le altre che aspettano restano, e al loro turno fanno la loro domanda. Con «Riprendila qui», se sul sito lo slot 1 è vuoto, non toglie niente e torna al menu. ✅
 

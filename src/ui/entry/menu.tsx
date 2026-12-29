@@ -74,6 +74,7 @@ function Entries({ player, saves, shut, onReady, onShut, onNewGame, onLoad, onLe
       {view?.slots.some((copy) => copy) && <Button size="large" tone="quiet" onClick={onLoad} className="w-full">{menu.buttons.load}</Button>}
       {leaving.silent && <Problem>{noAnswer}</Problem>}
       <Button tone="quiet" doing={leaving.waiting ? signingOut : null} onClick={waiting.length ? () => setAsksOut(true) : leave} className="w-full">{out}</Button>
+      {elsewhere}
     </nav>
   )
 }

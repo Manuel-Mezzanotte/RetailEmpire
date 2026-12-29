@@ -90,7 +90,7 @@ export function EntryScreen({ player: arrived, openSaves, ...standIns }: EntrySc
   }
 
   // una copia che non si apre dice perché dove la si è scelta; se la si è caricata giocando, lo si legge nel suo slot
-  if (saves && playing) return <Playing opened={place.opened} saves={saves} shut={shut} onShut={cannotOpen} onLeave={toMenu} onBack={(again) => goBack(again ? 'load' : place.from)} {...standIns} />
+  if (saves && player && playing) return <Playing opened={place.opened} saves={saves} player={player} onOut={() => change(null)} shut={shut} onShut={cannotOpen} onLeave={toMenu} onBack={(again) => goBack(again ? 'load' : place.from)} {...standIns} />
   return (
     <>
       {saves && place === 'newGame'

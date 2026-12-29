@@ -51,6 +51,11 @@ export const saves: typeof italian = {
     },
     buttons: { here: 'Continue here', resume: 'Resume it here' },
   },
+  access: {
+    words: { over: 'You need to sign in again to save.', stays: 'The save stays in this browser and is sent when you’re back in.' },
+    buttons: { toSignIn: 'Back to sign-in' },
+    refusals: { another: ({ username }) => `This game belongs to the account ${username}: sign in with that one.` },
+  },
   slots: {
     words: {
       title: 'Load game',
