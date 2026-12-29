@@ -118,9 +118,22 @@ test('SC-64 e PA-21: la scheda dell’insegna ha nome, simbolo e i due colori, e
   const state = newShop(), { name, symbol } = state.shop
   assert.deepEqual(Object.keys(sign(state)).sort(), Object.keys(EXAMPLES.sign.full).sort())
   must(state, { do: 'shop.colors', main: 28, second: 26 })
-  assert.deepEqual(sign(state), { page: 'sign', at: state.now, name, symbol, main: 28, second: 26 })
+  assert.deepEqual(sign(state), { page: 'sign', at: state.now, name, symbol, main: 28, second: 26, can: { name: null } })
   assert.equal(state.money.balance, 150_000)
   assert.ok(takeFrame(state).changes.some(({ is }) => is === 'colors'))
+})
+
+test('SC-64 e PA-19: mentre si scrive un nome la scheda dell’insegna dice perché non va bene, con lo stesso motivo del comando, e tiene quello di adesso', () => {
+  const state = newShop(), { name: before } = state.shop, ask = (typed: string): SignPage => readPage(state, { page: 'sign', name: typed }) as SignPage
+  for (const typed of ['', ' ', 'B', 'x'.repeat(25), '-&.', 'Da Marta @', '@#$%€!?']) {
+    const { name, can } = ask(typed)
+    assert.equal(name, before)
+    assert.notEqual(can.name, null, `«${typed}» va bene`)
+    assert.deepEqual(order(state, { do: 'shop.name', name: typed }), { ok: false, why: can.name }, `«${typed}»`)
+  }
+  assert.deepEqual([ask('  Dall’Angolo  ').can, ask(before).can, sign(state).can], [{ name: null }, { name: null }, { name: null }])
+  must(state, { do: 'shop.name', name: '  Dall’Angolo  ' })
+  assert.equal(sign(state).name, "Dall'Angolo")
 })
 
 test('SC-73: l’esempio finto di «Costruisci» ha gli stessi pezzi di muro di quello vero', () => {
