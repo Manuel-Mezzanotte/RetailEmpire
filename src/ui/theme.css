@@ -1,5 +1,10 @@
-/* I colori e le misure dell'interfaccia, in un posto solo (docs/TECNICA.md, 6). I colori sono quelli di AS-28 e AS-139, le misure quelle
-   di SC-170. Lo legge src/app/globals.css, dove c'è Tailwind: ogni nome qui sotto diventa una classe (`bg-primary`, `w-card`). */
+/* I colori, gli spessori e le misure dell'interfaccia, in un posto solo (docs/TECNICA.md, 6). Lo stile è «Giocattolo a tessere»
+   (docs/finestre/STILE-E.md, decisione 85): i colori sono quelli di AS-28, le misure quelle di SC-170. Lo legge src/app/globals.css, dove
+   c'è Tailwind: ogni nome qui sotto diventa una classe (`bg-main`, `w-card`). Quale pezzo si usa per che cosa: docs/finestre/MATTONI.md. */
+
+/* Una finestra bassa stringe tessere e margini; una stretta toglie le miniature e una colonna (STILE-E.md, «Ogni finestra a 1152×620»). */
+@custom-variant low (@media (max-height: 699.98px));
+@custom-variant narrow (@media (max-width: 1299.98px));
 
 /* `static`: i nomi ci sono tutti anche come variabili, usati o no. */
 @theme static {
@@ -8,80 +13,138 @@
   --color-white: #fff;
   --color-black: #000;
 
-  /* Lo schermo chiaro: il fondo, le schede bianche, le scritte. */
-  --color-background: #f0f5f1;
-  --color-foreground: #103536;
+  /* Le scritte: normali, secondarie, e uno zero che non conta. */
+  --color-foreground: #1d2f4d;
+  --color-muted-foreground: #55688a;
+  --color-faint: #a3b4c2;
+
+  /* Il vassoio, e lo spessore che ha sotto. */
+  --color-tray: #e8f2f9;
+  --color-tray-low: #d6e4ee;
+  --color-tray-edge: #a5bccc;
+  --color-background: #dfebf4;
+
+  /* La tessera: bianca, con lo spessore sotto e un filo chiaro intorno se si preme. Il tratteggio è un posto vuoto. */
   --color-card: #fff;
-  --color-card-foreground: #103536;
+  --color-card-foreground: #1d2f4d;
   --color-popover: #fff;
-  --color-popover-foreground: #103536;
-  /* le scritte secondarie, e il fondo di ciò che sta in disparte */
-  --color-muted: #e3ebe6;
-  --color-muted-foreground: #466569;
-  --color-accent: #dbe7e1;
-  --color-accent-foreground: #103536;
+  --color-popover-foreground: #1d2f4d;
   --color-secondary: #fff;
-  --color-secondary-foreground: #103536;
-  /* una riga che divide, e il bordo di una casella: quello si deve vedere */
-  --color-border: #cddad4;
-  --color-input: #6f8b8a;
+  --color-secondary-foreground: #1d2f4d;
+  --color-edge: #b3c7d6;
+  --color-rim: #e0eaf1;
+  --color-dash: #8fabbe;
+  --color-border: #cfdce6;
+  --color-input: #6f879d;
 
-  /* Verde: i pulsanti, la voce scelta, un numero che va bene. */
-  --color-primary: #00725e;
-  --color-primary-hover: #005c4c;
+  /* Il riquadro dietro un'immagine. Di solito è azzurro; gli altri dicono che cosa c'è dentro. */
+  --color-muted: #dfeaf2;
+  --color-accent: #edf4f9;
+  --color-accent-foreground: #1d2f4d;
+  --color-picture-gain: #d3f0e1;
+  --color-picture-loss: #fadfe0;
+  --color-picture-missed: #e8e2fb;
+  --color-picture-you: #ecede7;
+
+  /* Blu: il pulsante principale, uno solo per finestra (AS-28). `main-low` è in fondo alla sfumatura, `main-edge` il suo spessore. */
+  --color-main: #3d96f5;
+  --color-main-low: #1c74dc;
+  --color-main-edge: #11519f;
+  --color-primary: #1c74dc;
+  --color-primary-hover: #11519f;
   --color-primary-foreground: #fff;
-  /* Arancio: un pulsante solo per schermata, quello che chiude il lavoro. */
-  --color-final: #ff9433;
-  --color-final-hover: #f5841d;
-  --color-final-foreground: #103536;
-  /* Mattone: urgente, soldi che escono, qualcosa che manca. Il secondo nome è quello che usano i pezzi di shadcn. */
-  --color-urgent: #aa420d;
-  --color-destructive: #aa420d;
-  --color-warning: #8a5a00;
-  --color-info: #225787;
-  --color-points: #ffd75d;
 
-  /* Sul vetro scuro delle barre e degli avvisi a tutto schermo i segni sono più chiari. */
-  --color-bar: rgb(10 52 52 / 87%);
-  --color-bar-foreground: #fff;
-  /* la cornice del tablet e della scheda: lo stesso colore, pieno, perché dietro passano le barre */
-  --color-frame: #0a3434;
-  --color-bar-balance: #8fe3b5;
-  --color-bar-urgent: #ffa184;
-  --color-bar-warning: #ffc24d;
-  --color-bar-info: #9fd0ea;
+  /* Giallo sfumato: ciò che è scelto. Lì le scritte sono più scure, anche quelle rosse. */
+  --color-chosen: #ffdc74;
+  --color-chosen-low: #ffc233;
+  --color-chosen-edge: #c98508;
+  --color-chosen-foreground: #3d2a00;
+  --color-chosen-muted: #5b4208;
+  --color-chosen-loss: #9c1c27;
+  /* Giallo pieno: un'etichetta, cioè il prezzo di vendita o i pezzi nel carrello. */
+  --color-tag: #ffd34e;
+  --color-tag-edge: #d39a12;
+  --color-points: #ffd34e;
+
+  /* I soldi, e solo loro: entrano, escono, vendite mancate. Il secondo è lo spessore della tessera. */
+  --color-gain: #0c8752;
+  --color-gain-edge: #1f9d68;
+  --color-loss: #cf2f3b;
+  --color-loss-edge: #dd5560;
+  --color-missed: #6547c9;
+  --color-missed-edge: #8a72dc;
+
+  /* Il segno di un avviso; `urgent` è anche ciò che manca o fa perdere qualcosa. L'arancio del segno su bianco non si legge: `warning` è
+     lo stesso, più scuro, per le parole. */
+  --color-urgent: #cf2f3b;
+  --color-destructive: #cf2f3b;
+  --color-warning-mark: #e2761b;
+  --color-warning: #a4550c;
+  --color-info: #55688a;
+
+  /* Arancio cartone: quanto è pieno. Verde a blocchi: le ore di apertura. Magenta: la tenda e la mensola. */
+  --color-fill: #eab35f;
+  --color-fill-low: #d18f35;
+  --color-fill-empty: #d5e1ea;
+  --color-hours: #3cc48b;
+  --color-hours-low: #1fa36c;
+  --color-hours-edge: #0c7048;
+  --color-awning: #d7356f;
 
   /* La posa (AS-30): accanto al colore c'è sempre un segno. */
   --color-pose-yes: #2fb463;
   --color-pose-no: #f0453a;
 
-  /* Il bordo di ciò che si è scelto con Tab. Sul vetro scuro diventa chiaro: `on-bar`. */
-  --color-ring: #00725e;
+  /* Il bordo di ciò che si è scelto con Tab. */
+  --color-ring: #11519f;
 
-  /* SC-171: nessuna scritta è più piccola di 14, quindi `text-xs` non esiste. */
+  /* I nomi di prima. Spariscono quando nessuna finestra li usa più. */
+  --color-final: #1c74dc;
+  --color-final-hover: #11519f;
+  --color-final-foreground: #fff;
+  --color-bar: #fff;
+  --color-bar-foreground: #1d2f4d;
+  --color-bar-balance: #0c8752;
+  --color-bar-urgent: #cf2f3b;
+  --color-bar-warning: #a4550c;
+  --color-bar-info: #55688a;
+
+  /* SC-171: nessuna scritta è più piccola di 16. `text-xs` non esiste; `text-sm` vale 16 finché le finestre di prima la usano. */
   --text-xs: initial;
+  --text-sm: 16px;
+  --text-sm--line-height: 1.3;
 
-  /* SC-170. Fra una misura della finestra e l'altra si cresce poco alla volta: due tratti dritti, da 1152 × 620 a 1280 × 720 e da lì a
-     1920 × 1080. Dove la crescita rallenta vale il tratto più basso, dove accelera il più alto. */
+  /* SC-170. Le due barre, le finestrelle (scheda, avvisi, orari), i margini della pagina grande e la sua colonna. */
   --spacing-bar-top: 44px;
   --spacing-bar-bottom: 56px;
-  --spacing-drop: 420px;
-  --spacing-card: clamp(300px, min(300px + (100vw - 1152px) * 40 / 128, 340px + (100vw - 1280px) * 40 / 640), 380px);
-  --spacing-tablet-width: clamp(1106px, max(1106px + (100vw - 1152px) * 59 / 128, 1165px + (100vw - 1280px) * 563 / 640), 1728px);
-  --spacing-tablet-height: clamp(595px, max(595px + (100vh - 620px) * 67 / 100, 662px + (100vh - 720px) * 310 / 360), 972px);
+  --spacing-card: 432px;
+  --spacing-notices: 470px;
+  --spacing-opening: 560px;
+  --spacing-drop: 470px;
+  --spacing-rail: 90px;
+  --spacing-page-top: 28px;
+  --spacing-page-side: 24px;
+  --spacing-page-bottom: 34px;
+  --spacing-page-width: 1872px;
+  --spacing-page-height: 1018px;
+  /* per le pagine di prima: spariscono con loro */
   --spacing-categories: clamp(180px, min(180px + (100vw - 1152px) * 10 / 128, 190px + (100vw - 1280px) * 40 / 640), 230px);
-  --spacing-miniature: clamp(80px, min(80px + (100vh - 620px) * 20 / 100, 100px + (100vh - 720px) * 30 / 360), 130px);
-  /* lo spazio intorno alla pagina del tablet, e quello fra una riga e l'altra: nella finestra più bassa sono più stretti, così le due file
-     di riquadri ci stanno intere */
-  --spacing-around: clamp(12px, 12px + (100vh - 620px) * 4 / 100, 16px);
-  --spacing-between: clamp(8px, 8px + (100vh - 620px) * 4 / 100, 12px);
+  --spacing-around: 0px;
+  --spacing-between: 14px;
 }
 
 @layer base {
-  /* Le misure sono in punti: una misura diversa delle scritte, scelta nel browser, non deve far uscire le parole dalle barre. Per
+  /* Le misure sono in punti: una misura diversa delle scritte, scelta nel browser, non deve far uscire le parole dalle tessere. Per
      ingrandire c'è lo zoom, che conta (SC-173). */
   html {
     font-size: 16px;
+  }
+  @media (max-height: 699.98px) {
+    html {
+      --spacing-page-top: 20px;
+      --spacing-page-side: 14px;
+      --spacing-page-bottom: 24px;
+    }
   }
   body {
     background: var(--color-background);
@@ -94,10 +157,248 @@
   }
 }
 
-/* Il vetro scuro: le due barre, e dietro gli avvisi a tutto schermo (AS-27). */
+/* I materiali. Sono classi e non `@utility` perché così ogni classe di Tailwind messa accanto vince: `tile rounded-xl` ha gli angoli di
+   `rounded-xl`. Chi sta sopra dice `--thick`, cioè quanto è spesso, e `--edge`, il colore dello spessore. */
+@layer components {
+  /* Una finestra: il vassoio azzurro con il bordo bianco. */
+  .tray {
+    border: 4px solid #fff;
+    border-radius: 28px;
+    background: linear-gradient(180deg, var(--color-tray), var(--color-tray-low));
+    box-shadow: 0 8px 0 var(--color-tray-edge), 0 32px 40px -8px rgb(20 40 70 / 45%);
+    color: var(--color-foreground);
+  }
+
+  /* Una tessera che si legge: spessa 3. Il bordo sotto prende colore solo per i soldi. */
+  .tile {
+    --edge: var(--color-edge);
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 3px 0 var(--edge);
+    color: var(--color-foreground);
+  }
+  .tile[data-money='gain'] { --edge: var(--color-gain-edge); }
+  .tile[data-money='loss'] { --edge: var(--color-loss-edge); }
+  .tile[data-money='missed'] { --edge: var(--color-missed-edge); }
+
+  /* Una tessera che si preme: spessa 6, meno se è piccola, con un filo chiaro intorno. Premuta si abbassa. */
+  .press {
+    --edge: var(--color-edge);
+    --thick: 6px;
+    position: relative;
+    min-width: 0;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 var(--thick) 0 var(--edge), inset 0 0 0 1.5px var(--color-rim);
+    color: var(--color-foreground);
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    user-select: none;
+    transition: translate 90ms ease-out, box-shadow 90ms ease-out, background-color 120ms;
+  }
+  .press:hover { box-shadow: 0 var(--thick) 0 var(--edge), inset 0 0 0 2px #b9d3ea; }
+  .press:active {
+    translate: 0 calc(var(--thick) - 2px);
+    box-shadow: 0 2px 0 var(--edge), inset 0 0 0 1.5px var(--color-rim);
+  }
+
+  /* Scelta: gialla e abbassata. Dentro, le scritte secondarie e quelle rosse diventano più scure da sole. */
+  .press:is([aria-pressed='true'], [aria-current='page'], [data-chosen]),
+  :checked + .press,
+  .chosen {
+    --color-foreground: var(--color-chosen-foreground);
+    --color-muted-foreground: var(--color-chosen-muted);
+    --color-urgent: var(--color-chosen-loss);
+    --color-loss: var(--color-chosen-loss);
+    background: linear-gradient(180deg, var(--color-chosen), var(--color-chosen-low));
+    box-shadow: 0 2px 0 var(--color-chosen-edge), inset 0 2px 0 rgb(255 255 255 / 60%);
+    color: var(--color-chosen-foreground);
+  }
+  .press:is([aria-pressed='true'], [aria-current='page'], [data-chosen]),
+  :checked + .press { translate: 0 calc(var(--thick) - 2px); }
+
+  /* Spenta: sottile, e ciò che c'è dentro è al 45%. Il motivo, `data-why`, si legge intero. */
+  .press:is([aria-disabled='true'], [data-disabled], :disabled),
+  :disabled + .press {
+    translate: none;
+    background: #fff;
+    box-shadow: 0 3px 0 var(--edge);
+    color: color-mix(in srgb, var(--color-foreground) 45%, transparent);
+    cursor: default;
+  }
+  .press:is([aria-disabled='true'], [data-disabled], :disabled) > :not([data-why]),
+  :disabled + .press > * {
+    color: var(--color-foreground);
+    opacity: 0.45;
+  }
+
+  /* Un posto vuoto: il tratteggio, e «+ …». */
+  .press[data-empty] {
+    border: 3px dashed var(--color-dash);
+    background: transparent;
+    box-shadow: none;
+  }
+  .press[data-empty]:hover { background: rgb(255 255 255 / 45%); }
+  .press[data-empty]:active { translate: 0 2px; }
+  .press[data-empty][aria-pressed='true'] {
+    border-color: transparent;
+    background: linear-gradient(180deg, var(--color-chosen), var(--color-chosen-low)) border-box;
+    box-shadow: 0 2px 0 var(--color-chosen-edge);
+    translate: 0 3px;
+  }
+
+  /* Il pulsante principale: blu, uno solo per finestra. */
+  .press.main {
+    --edge: var(--color-main-edge);
+    --thick: 7px;
+    background: linear-gradient(180deg, var(--color-main), var(--color-main-low));
+    box-shadow: 0 var(--thick) 0 var(--edge), inset 0 3px 0 rgb(255 255 255 / 38%);
+    color: #fff;
+    -webkit-text-stroke: 0.5px #fff;
+    text-align: center;
+  }
+  .press.main:hover { background: linear-gradient(180deg, #4fa2fa, #2a80e6); }
+  .press.main:active { box-shadow: 0 2px 0 var(--edge), inset 0 2px 0 rgb(255 255 255 / 30%); }
+  .press.main:is([aria-disabled='true'], [data-disabled], :disabled) {
+    --edge: var(--color-tray-edge);
+    background: #c5d5e1;
+    box-shadow: 0 3px 0 var(--edge);
+    color: var(--color-muted-foreground);
+    -webkit-text-stroke: 0;
+  }
+  .press.main:is([aria-disabled='true'], [data-disabled], :disabled) > * {
+    color: inherit;
+    opacity: 1;
+  }
+  .press.main:is([aria-disabled='true'], [data-disabled], :disabled) > [data-picture] { opacity: 0.45; }
+
+  /* Il riquadro di un'immagine. Chi ci sta dentro si misura con lui (`cqw`, `cqh`): l'altezza quindi gliela dà chi lo mette. */
+  .picture {
+    container-type: size;
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: 12px;
+    background: var(--color-muted);
+  }
+
+  /* Un titolo o una cifra che conta: il 600 di Archivo, appena più pieno, come nelle tavole. */
+  .strong {
+    font-weight: 600;
+    -webkit-text-stroke: 0.4px currentColor;
+  }
+
+  /* L'etichetta gialla del prezzo di vendita. `badge` è la stessa cosa piatta: un numero accanto a un nome. */
+  .price-tag,
+  .badge {
+    border-radius: 8px;
+    background: var(--color-tag);
+    color: var(--color-chosen-foreground);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .price-tag {
+    padding: 4px 11px;
+    box-shadow: 0 3px 0 var(--color-tag-edge);
+    text-align: center;
+  }
+  .badge { padding: 0 8px; }
+
+  /* Un colore fra cui scegliere: il colore sta in `--tint`. Quello scelto ha un bordo giallo, e chi lo usa ci mette la spunta. */
+  .swatch {
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: var(--tint);
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--tint), #000 32%), inset 0 2px 0 rgb(255 255 255 / 35%), inset 0 0 0 1.5px rgb(29 47 77 / 14%);
+    cursor: pointer;
+    transition: translate 90ms ease-out, box-shadow 90ms ease-out;
+  }
+  .swatch:is(:active, [aria-pressed='true'], [data-chosen]),
+  :checked + .swatch {
+    translate: 0 2px;
+    box-shadow: 0 2px 0 color-mix(in srgb, var(--tint), #000 32%), inset 0 0 0 1.5px rgb(29 47 77 / 14%);
+  }
+  .swatch:is([aria-pressed='true'], [data-chosen]),
+  :checked + .swatch {
+    outline: 3.5px solid var(--color-chosen-low);
+    outline-offset: 2.5px;
+  }
+  .swatch:is([aria-disabled='true'], :disabled),
+  :disabled + .swatch {
+    translate: none;
+    opacity: 0.28;
+    box-shadow: none;
+    cursor: default;
+  }
+
+  /* Una casella dove si scrive: incavata, con il bordo scuro mentre ci si scrive. */
+  .field {
+    border-radius: 15px;
+    background: #fff;
+    box-shadow: inset 0 3px 0 #dbe5ec;
+    color: var(--color-foreground);
+  }
+  /* bianca sul bianco di una tessera non si vedrebbe: lì ha il bordo */
+  .tile .field { box-shadow: inset 0 3px 0 #dbe5ec, inset 0 0 0 1.5px var(--color-input); }
+  .field::placeholder { color: var(--color-muted-foreground); }
+  .field.field:focus-visible,
+  .field.field:focus-within:not(:focus) {
+    outline: none;
+    box-shadow: inset 0 3px 0 #d3dfe8, inset 0 0 0 2.5px var(--color-foreground);
+  }
+  .field.field[aria-invalid='true'] { box-shadow: inset 0 3px 0 #dbe5ec, inset 0 0 0 2.5px var(--color-loss); }
+
+  /* Le tessere di una finestrella: sei colonne, e di suo ognuna le prende tutte. */
+  .card-tiles {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    align-content: start;
+    gap: 12px 9px;
+  }
+  .card-tiles > * { grid-column: 1 / -1; }
+
+  /* Ciò che scorre dentro una pagina: la barra è larga 10, a 12 da ciò che scorre. */
+  .scrolls {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .scrolls::-webkit-scrollbar { width: 10px; }
+  .scrolls::-webkit-scrollbar-track {
+    margin-bottom: 4px;
+    border-radius: 9px;
+    background: #c3d4e0;
+  }
+  .scrolls::-webkit-scrollbar-thumb {
+    border-radius: 9px;
+    background: linear-gradient(#fff, #fff) top / 100% calc(100% - 3px) no-repeat, #8fa9bb;
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    .scrolls {
+      scrollbar-width: thin;
+      scrollbar-color: #fff #c3d4e0;
+    }
+  }
+
+  @media (max-height: 699.98px) {
+    .card-tiles { gap: 9px 8px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .press, .swatch { transition: none; }
+  }
+}
+
+/* Ciò che sta sopra il negozio: una tessera bianca, bassa. È il nome che usavano le barre scure di prima (AS-139). */
 @utility on-bar {
-  --color-ring: var(--color-bar-balance);
-  background: var(--color-bar);
-  color: var(--color-bar-foreground);
-  backdrop-filter: blur(8px);
+  background: #fff;
+  color: var(--color-foreground);
+  box-shadow: 0 4px 0 var(--color-edge), 0 10px 18px -6px rgb(20 40 70 / 30%);
 }
