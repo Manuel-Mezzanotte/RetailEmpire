@@ -30,6 +30,8 @@ async function aim(page: Page, x: number, y: number): Promise<void> {
 }
 async function buy(page: Page, name: string, { x, y }: Pick<Spot, 'x' | 'y'>, price: string): Promise<void> {
   await take(page, name)
+  // una partita si riapre con la vista di com'era: i punti sono quelli della prima inquadratura
+  await page.keyboard.press('0')
   await aim(page, x, y)
   // accanto alla sagoma si legge il prezzo, e non perché lì non si può
   await page.getByText(price, { exact: true }).waitFor()
@@ -39,10 +41,11 @@ async function buy(page: Page, name: string, { x, y }: Pick<Spot, 'x' | 'y'>, pr
 async function choose(page: Page, { card: name, x, y }: Spot): Promise<Locator> {
   await page.keyboard.press('Escape')
   await page.getByRole('dialog').waitFor({ state: 'detached' })
-  // una scheda che si apre può spostare la vista, che poi torna con un breve volo: è arrivata quando accanto al puntatore si legge quella cosa
+  // una scheda che si apre può spostare la vista: 0 la riporta com'era, e da lì accanto al puntatore si legge quella cosa
   await page.keyboard.press('0')
   const pointed = page.getByText(new RegExp(`^${name}( · |$)`))
-  for (let looks = 0; looks < 200 && !await pointed.count(); looks++) {
+  for (const end = Date.now() + 60_000; !await pointed.count();) {
+    assert.ok(Date.now() < end, `nel punto ${x}, ${y} non c'è «${name}»`)
     await aim(page, x, y)
     await page.waitForTimeout(50)
   }
@@ -59,7 +62,7 @@ async function openSaves(page: Page): Promise<void> {
   await tablet(page, 'Impostazioni').waitFor()
 }
 /** Monta un arredo, appena è arrivato, e aspetta il pulsante di quando è pronto. Restituisce la sua scheda. */
-async function assemble(page: Page, thing: Spot, ready = 'Assegna prodotto'): Promise<Locator> {
+async function assemble(page: Page, thing: Spot, ready = 'Metti un prodotto'): Promise<Locator> {
   const card = await choose(page, thing)
   await card.getByRole('button', { name: 'Monta' }).click(HOURS)
   await card.getByRole('button', { name: ready }).waitFor(HOURS)
@@ -74,9 +77,34 @@ const hurry = async (page: Page): Promise<void> => (await process(page, 'rules')
   performance.now = () => from + (real() - from) * 4
 })
 
-/** Tutto ciò che si legge della merce e dei soldi, un posto alla volta: le due schede, e nel tablet i pezzi, gli ordini e il magazzino. */
+/** Aspetta che in una scheda, o in una pagina, si leggano queste righe, una sotto l'altra. */
+async function reads(thing: Locator, ...wanted: string[]): Promise<void> {
+  const all = `\n${wanted.join('\n')}\n`, end = Date.now() + HOURS.timeout
+  for (;;) {
+    const now = await lines(thing)
+    if (`\n${now.join('\n')}\n`.includes(all)) return
+    assert.ok(Date.now() < end, `aspettavo «${wanted.join(', ')}» e leggo «${now.join(', ')}»`)
+    await thing.page().waitForTimeout(100)
+  }
+}
+/** Mette nel carrello dei colli di un prodotto, lo apre e paga: `total` è scritto sul pulsante. */
+async function order(page: Page, product: string, crates: number, total: string): Promise<Locator> {
+  const products = tablet(page, 'Prodotti')
+  await products.getByRole('button', { name: `Aggiungi ${product}`, exact: true }).click()
+  for (let more = 1; more < crates; more++) await products.getByRole('button', { name: `Un collo in più: ${product}`, exact: true }).click()
+  await products.getByRole('button', { name: 'Guarda e paga' }).click()
+  await products.getByRole('button', { name: `Paga ${total}`, exact: true }).click()
+  // pagato, si vede da solo che cosa sta arrivando
+  await products.getByRole('table', { name: 'Ordini inviati' }).getByText(`${product} · ${crates === 1 ? '1 collo' : `${crates} colli`}`).waitFor()
+  return products
+}
+
+/** Tutto ciò che si legge della merce e dei soldi, un posto alla volta: le due schede, e nel tablet i pezzi, gli ordini, il magazzino e i suoi scaffali. */
 async function everything(page: Page): Promise<Record<string, string[]>> {
-  const shelf = await lines(await choose(page, SHELF)), rack = await lines(await choose(page, RACK))
+  const pasta = await choose(page, SHELF)
+  // il prezzo e la scorta sono della pagina del prodotto, che arriva un attimo dopo
+  await pasta.getByText('1,40 €', { exact: true }).waitFor()
+  const shelf = await lines(pasta), rack = await lines(await choose(page, RACK))
   const products = tablet(page, 'Prodotti'), go = (name: string | RegExp): Promise<void> => products.getByRole('button', { name, exact: true }).click()
   await button(page, 'Prodotti').click()
   await go('Ordina')
@@ -85,14 +113,18 @@ async function everything(page: Page): Promise<Record<string, string[]>> {
   await go(/^Ordini inviati/)
   await products.getByText('Nessun ordine in viaggio.').waitFor()
   await go('Magazzino')
-  const stockroom = [await products.getByText(/^Posto libero/).innerText(), ...await lines(products.getByRole('table', { name: 'Magazzino' }))]
+  const room = products.getByText(/^Libero/), stockroom = [plain(await room.innerText()), ...await lines(products.getByRole('listitem').first())]
+  await go('Scaffali')
+  const racks = await lines(products.getByRole('listitem').first())
   await page.keyboard.press('Escape')
-  return { bar: await lines(page.locator('header').first()), shelf, rack, spaghetti, stockroom }
+  return { bar: await lines(page.locator('header').first()), shelf, rack, spaghetti, stockroom, racks }
 }
 
 test('il percorso, fino al primo scontrino: si comprano due scaffali, si ordina la pasta, la si porta in magazzino e poi in sala; riaprendo la partita, o ricaricandola dopo aver venduto lo scaffale, ogni numero è quello di prima; poi una cassa, le buste, si apre e si serve', async () => {
   const marta = somebody()
   await withPage('/', async (page) => {
+    // con «riduci movimento» i voli della vista sono salti (AS-107): un clic non cade mentre il negozio si sta ancora spostando
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     // chi ricarica mentre gioca risponde alla domanda del browser (SC-153)
     page.on('dialog', (dialog) => { dialog.accept().catch((error: unknown) => { assert.fail(String(error)) }) })
     await signUp(page, marta)
@@ -111,32 +143,28 @@ test('il percorso, fino al primo scontrino: si comprano due scaffali, si ordina 
     await page.keyboard.press('Space')
     await hurry(page)
     const shelf = await assemble(page, { ...SHELF, y: PACK })
-    await shelf.getByRole('button', { name: 'Assegna prodotto' }).click()
+    await shelf.getByRole('button', { name: 'Metti un prodotto' }).click()
     await shelf.getByRole('button', { name: /^Spaghetti/ }).click()
-    await shelf.getByText('0/30', { exact: true }).waitFor()
+    await reads(shelf, 'Spaghetti', '1,40 €', '0', 'su 30')
 
     // due colli da 20 pacchi: 30 sullo scaffale, gli altri 10 restano da parte. Il trasporto è 1,50 € più 0,50 € a collo (ME-25)
     await button(page, 'Prodotti').click()
-    const products = tablet(page, 'Prodotti'), more = products.getByRole('listitem').filter({ has: page.getByText('Spaghetti', { exact: true }) }).getByRole('button', { name: '+1 collo' })
-    await more.click()
-    await more.click()
-    await products.getByRole('button', { name: 'Guarda e paga' }).click()
-    await products.getByRole('button', { name: 'Paga 42,50 €' }).click()
-    // pagato, si vede da solo che cosa sta arrivando, finché non arriva
-    await products.getByRole('table', { name: 'Ordini inviati' }).getByText('Spaghetti · 2 colli').waitFor()
+    const products = await order(page, 'Spaghetti', 2, '42,50 €')
     await products.getByText('Nessun ordine in viaggio.').waitFor(HOURS)
 
     // nel retro non c'è ancora uno scaffale, quindi i colli restano allo scarico (ME-36): si monta, e si portano dentro
-    await (await choose(page, DOCK)).getByText('Qui ci sono 2 colli.', { exact: true }).waitFor()
-    await assemble(page, { ...RACK, y: PACK })
+    const free = ['Libero', 'posto vuoto']
+    await reads(await choose(page, DOCK), 'Scarico', 'Spaghetti', '20 pezzi', 'Spaghetti', '20 pezzi', ...free, ...free, ...free, ...free, 'Nel retro non c’è ancora uno scaffale: la merce resta allo scarico.')
+    await assemble(page, { ...RACK, y: PACK }, 'Metti un prodotto, primo modulo')
     const dock = await choose(page, DOCK)
     await dock.getByRole('button', { name: 'Porta in magazzino' }).click()
-    await dock.getByText('Qui non c’è niente.', { exact: true }).waitFor(HOURS)
-    await (await choose(page, RACK)).getByText('40/100', { exact: true }).waitFor()
+    // 40 pezzi su due moduli da 100: ne resta l'80%
+    await reads(dock, 'Scarico', ...free, ...free, ...free, ...free, ...free, ...free, 'In magazzino', 'libero l’80%')
+    await reads(await choose(page, RACK), 'Spaghetti', '40 su 100')
 
     await (await choose(page, SHELF)).getByRole('button', { name: 'Rifornisci' }).click()
-    await shelf.getByText('30/30', { exact: true }).waitFor(HOURS)
-    await (await choose(page, RACK)).getByText('10/100', { exact: true }).waitFor(HOURS)
+    await reads(shelf, 'Spaghetti', '1,40 €', '30', 'su 30', '10', 'in magazzino')
+    await reads(await choose(page, RACK), 'Spaghetti', '10 su 100')
     await page.keyboard.press('Space')
     await page.getByText('In pausa', { exact: true }).waitFor()
 
@@ -144,12 +172,13 @@ test('il percorso, fino al primo scontrino: si comprano due scaffali, si ordina 
     const hour = /\d\d:\d\d/.exec(left.bar.join())?.[0]
     assert.deepEqual(numbers, {
       // due avvisi da leggere, livello, saldo e ora
-      bar: ['2', 'Liv. 1', '0 / 130 XP', '1.047,50 €', `Lunedì ${hour} · giorno 1`],
-      shelf: ['Scaffale a parete piccolo 1', '30/30', 'Pagato 150 €'],
-      rack: ['Scaffale industriale piccolo 1', '10/100', 'Pagato 260 €'],
-      spaghetti: ['20 pz, ne hai 40', '20,00 €', '+1 collo'],
+      bar: ['2', 'Livello 1', '0 / 130 XP', '1.047,50 €', `Lunedì ${hour}`, 'giorno 1'],
+      shelf: ['Scaffale a parete piccolo 1', '1,40 €', '30', 'su 30', '10', 'Pagato 150 €'],
+      rack: ['Scaffale industriale piccolo 1', '10 su 100', 'Pagato 260 €'],
+      spaghetti: ['20,00 €', '20 pezzi, ne hai 40'],
       // due moduli da 100, con dentro 10 pezzi. Poi: in magazzino, allo scarico, in viaggio
-      stockroom: ['Posto libero: 95%', '10\t0\t0'],
+      stockroom: ['Libero il 95%', '10', '0', '0'],
+      racks: ['Scaffale industriale piccolo 1', '10 su 100'],
     })
 
     // si chiude la pagina di colpo, e riaprendola non si è perso niente
@@ -167,9 +196,9 @@ test('il percorso, fino al primo scontrino: si comprano due scaffali, si ordina 
     await slot(page, 2).getByText('Via Roma', { exact: true }).waitFor()
     await choose(page, SHELF)
     await shelf.getByRole('button', { name: 'Vendi', exact: true }).click()
-    await shelf.getByRole('button', { name: 'Vendi per 45 €', exact: true }).click()
+    await shelf.getByRole('button', { name: 'Vendi per 45,00 €', exact: true }).click()
     await page.getByText('1.092,50 €', { exact: true }).waitFor()
-    await (await choose(page, RACK)).getByText('40/100', { exact: true }).waitFor()
+    await reads(await choose(page, RACK), 'Spaghetti', '40 su 100')
     await openSaves(page)
     await load(page, 2).click()
     const asks = question(page, `Torni al giorno 1, lunedì ${hour}.`)
@@ -177,6 +206,8 @@ test('il percorso, fino al primo scontrino: si comprano due scaffali, si ordina 
       [`Si perde Via Roma, giorno 1, lunedì ${hour}, 1.092,50 €.`, [`Torna al giorno 1, ${hour}`, 'Conservala nello slot 3', 'Annulla']])
     await asks.getByRole('button', { name: `Torna al giorno 1, ${hour}` }).click()
     await tablet(page, 'Impostazioni').waitFor({ state: 'detached' })
+    // il negozio si riapre da capo, e finché non si vede i tasti non fanno niente
+    await page.getByText('Premi Spazio per cominciare', { exact: true }).waitFor()
     assert.deepEqual(await everything(page), left)
 
     // si esce, e si rientra con il proprio account
@@ -195,11 +226,8 @@ test('il percorso, fino al primo scontrino: si comprano due scaffali, si ordina 
     await button(page, 'Prodotti').click()
     await products.getByRole('button', { name: 'Ordina', exact: true }).click()
     await products.getByRole('button', { name: 'Materiali', exact: true }).click()
-    await products.getByRole('button', { name: '+1 collo' }).click()
-    await products.getByRole('button', { name: 'Guarda e paga' }).click()
     // cento buste a 5 centesimi, e il trasporto di un collo
-    await products.getByRole('button', { name: 'Paga 7,00 €' }).click()
-    await products.getByRole('table', { name: 'Ordini inviati' }).getByText('Buste di carta · 1 collo').waitFor()
+    await order(page, 'Buste di carta', 1, '7,00 €')
     await page.getByText('440,50 €', { exact: true }).first().waitFor()
     await page.keyboard.press('Escape')
     await page.keyboard.press('Space')
