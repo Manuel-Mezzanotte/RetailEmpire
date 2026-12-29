@@ -77,7 +77,7 @@ L'ordine della sera arriva prima dell'apertura, quelli del giorno dopo due ore.
 1. Il portacestini (175), 90 €.
 2. Gli scaffali piccoli (001) fino a quelli della tabella, uno per prodotto: 150 € più 35 € per la merce.
 3. Uno scaffale di deposito (118), se per lui viene prima del frigo.
-4. Il frigo a una porta (016), quando ha 2 PS: 1.000 € più 150 € per la merce. Ci mette i primi cinque prodotti del Banco frigo. Subito dopo lo scaffale di deposito, se non l'ha già.
+4. Il frigo a una porta (016), quando ha 2 PS: 1.000 € più 150 € per la merce. Ci mette i primi cinque prodotti del Banco frigo, nell'ordine di prodotti.csv: uova e mozzarella renderebbero di più, ma vengono dopo. *Perché così:* con quelle due la terza settimana di SO-71 sembrava più ricca. Subito dopo lo scaffale di deposito, se non l'ha già.
 5. Il primo dipendente, se nell'ultima settimana ha guadagnato in media più di 70 € al giorno. È il part-time che costa meno fra i cinque candidati di quel giorno (SQ-13), da 250 a 325 € a settimana: sta alla cassa dalle 16:00 alle 20:00, da mercoledì a domenica.
 6. Un altro scaffale di deposito, uno a sera, se oggi un ordine non ci stava, cioè il tablet ha rifiutato almeno un collo, e quel prodotto finisce in meno di un giorno. I freschi non contano: lì non ci vanno.
 7. Le cassette di frutta (034), quando ha 1 PS: 80 € più 30 €, una per prodotto, fino a venti prodotti in sala. Lo stesso punto apre anche la Verdura.

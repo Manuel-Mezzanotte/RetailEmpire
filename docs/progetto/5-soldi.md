@@ -334,13 +334,15 @@ Questi numeri vengono da partite simulate. Servono a controllare il gioco quando
 | | Esperto | Normale | Tranquillo |
 |---|---|---|---|
 | Secondo scaffale | prima di aprire | prima di aprire | prima di aprire |
-| Terzo scaffale | prima di aprire | giorno 1 | giorno 1 |
+| Terzo scaffale | prima di aprire | giorno 1 | giorno 2 |
 | Primo frigo, 1.000 € | giorno 11 | giorno 11 | giorno 17 |
-| Scaffale di deposito | giorno 12 | giorno 12 | giorno 4 |
+| Scaffale di deposito | giorno 12 | giorno 12 | giorno 6 |
 | Utile del primo giorno | 51 € | 38 € | 23 € |
-| Utile al giorno, prima settimana | 86 € | 83 € | 72 € |
-| Utile al giorno, seconda settimana | 122 € | 113 € | 100 € |
-| Utile al giorno, terza settimana | 195 € | 191 € | 127 € |
+| Utile al giorno, prima settimana | 86 € | 82 € | 69 € |
+| Utile al giorno, seconda settimana | 115 € | 106 € | 100 € |
+| Utile al giorno, terza settimana | 173 € | 169 € | 123 € |
+
+**Misurata di nuovo il 29 dicembre 2026,** con i giocatori finti di `tests/rules/player.ts`. Prima la terza settimana dava 195 €, 191 € e 127 €, ma nel frigo c'erano uova e mozzarella, che rendono di più. La regola dice «i primi cinque prodotti del Banco frigo» ([partite-automatiche.md](../tecnica/partite-automatiche.md), 3): latte, latte senza lattosio, yogurt, burro e panna. Il gioco non è cambiato.
 
 In ore vere, il giocatore normale compra il frigo dopo circa due ore e tre quarti. Quasi ogni sera ha i soldi per uno scaffale piccolo e un collo di riso, che insieme costano 172 €. La difficoltà non cambia questi numeri: conta dalla fase 2 (PA-24).
 
