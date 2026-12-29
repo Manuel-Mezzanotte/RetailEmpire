@@ -12,7 +12,7 @@ export function Cloud({ word, savedAt }: SavesState) {
   const { page, state } = useTexts(texts), name = state.words.unsynced
   if (word !== 'unsynced') return null
   return (
-    <span role="img" aria-label={name} title={savedAt ? `${name}\n${page.words.last(realMoment(savedAt))}` : name} className="grid size-9 place-items-center text-bar-warning">
+    <span role="img" aria-label={name} title={savedAt ? `${name}\n${page.words.last(realMoment(savedAt))}` : name} className="tile grid h-9.5 w-10 place-items-center rounded-[13px] text-bar-warning">
       <Icon of={CloudOff} />
     </span>
   )

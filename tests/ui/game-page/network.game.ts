@@ -321,10 +321,10 @@ test('PA-121: mentre si gioca, «Rimettila lì» fa andare avanti la partita, e 
 test('PA-102, PA-121: una copia scritta dalla versione di prima, quando il browser non segnava ancora gli accessi, si ritrova e parte', async () => {
   await withNewGame(async (page) => {
     const { now, back } = await playedOffline(page)
-    // una pagina senza il gioco: così la memoria del browser non la tiene aperta nessuno
+    // una pagina senza il gioco: appena quella di prima ha finito di chiudersi, la memoria del browser non la tiene aperta nessuno
     await page.goto(EMPTY)
     const rows = await page.evaluate(`(async () => {
-      const done = (asked) => new Promise((yes, no) => { asked.onsuccess = () => yes(asked.result); asked.onerror = () => no(asked.error); asked.onblocked = () => no(new Error('la tiene aperta qualcuno')) })
+      const done = (asked) => new Promise((yes, no) => { asked.onsuccess = () => yes(asked.result); asked.onerror = () => no(asked.error) })
       const newest = await done(indexedDB.open('retail-empire')), kept = {}
       for (const name of ['copies', 'files']) kept[name] = await done(newest.transaction(name).objectStore(name).getAll())
       newest.close()
