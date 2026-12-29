@@ -81,9 +81,10 @@ export const cutWhenLonger = (page: Page, which = 'button, label, p, h1, h2, h3,
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), kept: [Text, string][] = []
   while (walk.nextNode()) {
     const text = walk.currentNode as Text, now = text.nodeValue ?? ''
-    // un numero non cresce passando da una lingua all'altra (che ci stiano i più lunghi lo dice SC-194), e nemmeno «Lun», che ha sempre tre lettere
+    // un numero non cresce passando da una lingua all'altra (che ci stiano i più lunghi lo dice SC-194), e nemmeno «Lun», che ha sempre tre lettere, o
+    // «Oggi», che le sta accanto sotto le barre dei giorni
     const letters = now.replace(/\P{L}/gu, '')
-    if (letters.length < 4 || text.parentElement?.closest('script, style')) continue
+    if (letters.length < 4 || /^(Oggi|Today)$/.test(now) || text.parentElement?.closest('script, style')) continue
     kept.push([text, now])
     text.nodeValue = `${now} ${letters.slice(0, Math.round(letters.length / 3))}`
   }

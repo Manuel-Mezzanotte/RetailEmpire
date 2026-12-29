@@ -1,13 +1,13 @@
 // La schermata del negozio in ognuno dei suoi stati, per le prove che valgono ovunque: le misure, i nomi, i colori, le icone.
 import type { Locator, Page } from 'playwright-core'
 import { resize, settled, whereStill } from './looking'
-import { button, inShop, point } from './shop-page'
+import { button, cell, inShop, point } from './shop-page'
 
 export const SMALLEST = { width: 1152, height: 620 }, USUAL = { width: 1280, height: 720 }
 export const notice = (page: Page): Locator => page.getByRole('alertdialog', { name: 'Risoluzione troppo bassa per giocare.' })
 export const card = (page: Page): Locator => page.locator('section[aria-labelledby]')
 /** Il tablet in una lingua o nell'altra. */
-export const anyTablet = (page: Page): Locator => page.getByRole('dialog', { name: /^(Costruisci|Build|Prodotti|Products)$/ })
+export const anyTablet = (page: Page): Locator => page.getByRole('dialog', { name: /^(Costruisci|Build|Prodotti|Products|Finanze|Finance)$/ })
 
 /** Un frigorifero a due porte: ha la scheda più lunga. */
 export async function openFridge(page: Page): Promise<void> {
@@ -168,4 +168,44 @@ export async function inEveryState(lookAt: (page: Page, state: string) => Promis
     await button(page, /^(Tieni solo questi|Keep only these)$/).waitFor()
     await look(page, 'il carrello che non si può pagare')
   }, 'rules=real&game=first-furniture')
+  // dopo nove giorni di vendite: un pezzo di muro e la sua domanda, l'insegna, i soldi e i prezzi
+  await inShop(async (page) => {
+    await speak(page)
+    /** Clicca la facciata, o l'insegna che le sta davanti. */
+    const clickFront = async (col: number, row: number): Promise<void> => {
+      const { x, y } = cell(col, row)
+      await page.mouse.move(x + 3, y + 3)
+      await page.mouse.move(x, y)
+      await page.mouse.click(x, y)
+    }
+    await clickFront(11, 11.95)
+    await page.getByRole('region', { name: /^(Insegna|Store sign)$/ }).waitFor()
+    await resize(page, SMALLEST)
+    await look(page, 'la scheda dell’insegna')
+    await page.keyboard.press('Escape')
+    await resize(page, USUAL)
+    await clickFront(4, 11.5)
+    await button(page, /^(Vetrata|Storefront window), /).click()
+    await card(page).getByText(/^(Se lo togli ti tornano|Take it out and you get back) /).waitFor()
+    await resize(page, SMALLEST)
+    await look(page, 'la scheda di un pezzo di muro')
+    await button(page, /^(Demolisci|Demolish)$/).click()
+    await card(page).getByRole('group').waitFor()
+    await look(page, 'la domanda di «Demolisci»')
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('5')
+    // i giorni prima arrivano uno alla volta: quando c'è il primo ci sono tutti
+    await anyTablet(page).getByRole('listitem').getByRole('button', { name: /^(Utile di|Profit) .*€/ }).nth(6).waitFor()
+    await look(page, 'il conto')
+    await button(page, /^(Registro|Ledger)$/).click()
+    await anyTablet(page).getByRole('listitem').nth(3).waitFor()
+    await look(page, 'il registro')
+    await page.keyboard.press('2')
+    await button(page, /^(Prezzi|Prices)$/).click()
+    // cambiato un prezzo, accanto al nome compare la freccia che rimette quello consigliato
+    await anyTablet(page).getByRole('button', { name: /^(Alza il prezzo|Raise the price): / }).first().click()
+    await button(page, /^(Torna al consigliato|Back to suggested): /).first().waitFor()
+    await look(page, 'i prezzi')
+  }, 'rules=real&game=tenth-day')
 }

@@ -14,8 +14,10 @@ import { lines, tablet, take } from './ui/shop-page'
 interface Spot { readonly card: string; readonly x: number; readonly y: number }
 /** I due arredi, contro il muro di fondo: uno in sala e uno in magazzino. Si cliccano in cima, dove chi ci lavora davanti non li copre. */
 const SHELF: Spot = { card: 'Scaffale a parete piccolo 1', x: 555, y: 132 }, RACK: Spot = { card: 'Scaffale industriale piccolo 1', x: 890, y: 132 }
-/** La cassa, in mezzo alla sala. */
-const TILL: Spot = { card: 'Cassa 1', x: 600, y: 360 }
+/** La cassa, in mezzo alla sala: chi ci lavora le sta davanti, e la copre tutta tranne una striscia larga dieci punti a destra. Si clicca lì. */
+const TILL: Spot = { card: 'Cassa 1', x: 612, y: 342 }
+/** La casella della cassa: lì si posa, e lì sta il suo pacco finché non è montata. */
+const TILL_FLOOR = { x: 600, y: 360 }
 /** Il primo dei sei posti dei colli. */
 const DOCK: Spot = { card: 'Scarico', x: 930, y: 420 }
 /** Più in basso, la casella dei due arredi; e un po' sopra il loro pacco, finché non sono montati. */
@@ -221,7 +223,7 @@ test('il percorso, fino al primo scontrino: si comprano due scaffali, si ordina 
     // il primo scontrino: una cassa, un collo di buste, «Apri ora», e si serve chi arriva
     await button(page, 'Continua').click()
     await page.getByText('In pausa', { exact: true }).waitFor()
-    await buy(page, 'Cassa compatta', TILL, '600 €')
+    await buy(page, 'Cassa compatta', TILL_FLOOR, '600 €')
     await page.getByText('447,50 €', { exact: true }).waitFor()
     await button(page, 'Prodotti').click()
     await products.getByRole('button', { name: 'Ordina', exact: true }).click()
@@ -232,7 +234,7 @@ test('il percorso, fino al primo scontrino: si comprano due scaffali, si ordina 
     await page.keyboard.press('Escape')
     await page.keyboard.press('Space')
     await hurry(page)
-    const till = await assemble(page, TILL, 'Rifornisci')
+    const till = await assemble(page, { ...TILL, ...TILL_FLOOR }, 'Rifornisci')
     await till.getByText('0 su 500', { exact: true }).waitFor()
     // le buste entrano da sole nel modulo libero (ME-36), e da lì si portano alla cassa
     await till.getByRole('button', { name: 'Rifornisci' }).click(HOURS)
