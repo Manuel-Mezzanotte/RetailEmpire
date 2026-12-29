@@ -80,7 +80,7 @@ La posa di un arredo e ogni lavoro sull'edificio si confermano con il clic (CO-4
 
 **SC-193 · 💡 Se una pagina si rompe.** Al suo posto si legge «Questa pagina si è fermata.», con «Riprova». Il negozio va avanti e le altre pagine si aprono. `fase 1 · piano`
 
-**SC-13 · 💡 Ogni nome è un collegamento.** Dove si legge il nome di un prodotto, di una persona o di un arredo, cliccandolo si apre la sua scheda. Un filo sotto il nome lo fa capire. `fase 1 · guida 48 e 92`
+**SC-13 · 💡 Ogni nome è un collegamento.** Dove si legge il nome di un prodotto, di una persona o di un arredo, cliccandolo si apre la sua scheda. Lo fanno capire un filo sotto il nome e il blu, che compaiono fermandoci sopra il mouse; arrivandoci con la tastiera c'è il filo. *Perché non sempre in vista:* quasi ogni riga ha un nome, e tanti fili insieme disturbano più di quanto aiutano. `fase 1 · guida 48 e 92 · dec. 85`
 
 **SC-14 · Si riapre dov'era.** Il tablet ricorda per ogni sezione la pagina, la categoria e il punto della lista. Solo le Impostazioni si aprono sempre dalla prima pagina (SC-150). `fase 1 · guida 9`
 
@@ -1470,5 +1470,5 @@ Ogni regola dei capitoli da 1 a 7 è qui, oppure nella tabella dopo. Le schermat
 | 107 | SC-12, SC-18, SC-20, SC-21, SC-25, SC-26, SC-211 |
 | 113 | SC-12, SC-19, SC-26, SC-27, SC-31, SC-153, SC-192, SC-221 |
 | Altre | 4, 11, 15, 17, 23, 24, 25, 26, 27, 28, 31, 35, 37, 39, 40, 42, 45, 46, 47, 53, 54, 56, 57, 58, 59, 61, 62, 65, 68, 69, 73, 74, 75, 76, 78, 80, 83, 87, 93, 95, 96 e 116: regole singole, con la pagina scritta accanto |
-| Decisioni | 37 SC-63; 39 SC-42, SC-69, SC-199; 40 SC-44, SC-45, SC-195, SC-216; 41 SC-47, SC-213; 42 SC-189; 43 SC-140; 44 SC-210; 46 SC-45, SC-62; 47 SC-51, SC-73; 49 SC-175, SC-179; 51 SC-204; 53 SC-48, SC-213; 54 SC-69, SC-229, SC-230; 57 SC-150, SC-152; 59 SC-143; 66 SC-59, SC-77, SC-131, SC-175, SC-E15; 75 SC-231; 82 SC-155; 85 SC-10, SC-29, SC-51, SC-54, SC-56, SC-70, SC-86, SC-89, SC-124, SC-133, SC-135, SC-155, SC-171, SC-194; 86 SC-64; 87 SC-72, SC-77 |
+| Decisioni | 37 SC-63; 39 SC-42, SC-69, SC-199; 40 SC-44, SC-45, SC-195, SC-216; 41 SC-47, SC-213; 42 SC-189; 43 SC-140; 44 SC-210; 46 SC-45, SC-62; 47 SC-51, SC-73; 49 SC-175, SC-179; 51 SC-204; 53 SC-48, SC-213; 54 SC-69, SC-229, SC-230; 57 SC-150, SC-152; 59 SC-143; 66 SC-59, SC-77, SC-131, SC-175, SC-E15; 75 SC-231; 82 SC-155; 85 SC-10, SC-13, SC-29, SC-51, SC-54, SC-56, SC-70, SC-86, SC-89, SC-124, SC-133, SC-135, SC-155, SC-171, SC-194; 86 SC-64; 87 SC-72, SC-77 |
 | Dal piano | SC-15, SC-128, SC-159, SC-166, SC-167, SC-187, SC-193, SC-207 |
