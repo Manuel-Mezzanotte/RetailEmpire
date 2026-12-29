@@ -463,11 +463,11 @@ test('SC-167: con Tab si arriva a ogni mattone che si preme, nell’ordine in cu
       await startAt(place)
       for (let at = 0; at < many; at++) {
         const one = pressable.nth(at), name = `${title} › ${await one.evaluate((node) => node.getAttribute('aria-label') ?? node.textContent)}`
-        const look = () => one.evaluate((node) => { const { outline, outlineOffset, boxShadow } = getComputedStyle(node); return node.matches('input') ? boxShadow : `${outline} a ${outlineOffset}` })
-        const before = await look()
+        // una casella ha il suo bordo dentro, scuro e spesso 2,5; tutto il resto quello di SC-167, blu scuro, anche ciò che è già scelto
+        const look = () => one.evaluate((node) => { const { outline, boxShadow } = getComputedStyle(node); return node.matches('input') ? /rgb\(29, 47, 77\) 0px 0px 0px 2\.5px/.exec(boxShadow)?.[0] : outline })
         await page.keyboard.press('Tab')
         if (!await one.evaluate((node) => node === document.activeElement)) lost.push(`${name}: invece si va su «${await chosen(page)}»`)
-        else if (await look() === before) plain.push(`${name}: resta «${before}»`)
+        else if (!['rgb(17, 81, 159) solid 3px', 'rgb(29, 47, 77) 0px 0px 0px 2.5px'].includes(await look() ?? '')) plain.push(`${name}: «${await look()}»`)
       }
     }
     assert.deepEqual({ lost, plain }, { lost: [], plain: [] })

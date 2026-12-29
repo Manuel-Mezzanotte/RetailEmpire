@@ -14,31 +14,34 @@ function color(name: string): string {
 }
 const channels = (hex: string): number[] => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16))
 
-test('i numeri di AS-28, AS-139 e AS-30: ogni colore è quello del capitolo 9', () => {
+test('i numeri di AS-28, AS-139 e AS-30: ogni colore è quello del capitolo 9, e della posa', () => {
   const wanted = {
-    primary: '#00725e', final: '#ff9433', urgent: '#aa420d', warning: '#8a5a00', info: '#225787', points: '#ffd75d',
-    foreground: '#103536', 'muted-foreground': '#466569', background: '#f0f5f1', card: '#ffffff',
-    'bar-balance': '#8fe3b5', 'bar-urgent': '#ffa184', 'bar-warning': '#ffc24d', 'bar-info': '#9fd0ea',
+    // il pulsante principale, ciò che è scelto, e gli spessori di STILE-E.md
+    main: '#3d96f5', 'main-low': '#1c74dc', 'main-edge': '#11519f', chosen: '#ffdc74', 'chosen-low': '#ffc233', 'chosen-edge': '#c98508', 'chosen-foreground': '#3d2a00',
+    // i soldi, e l'etichetta del prezzo
+    gain: '#0c8752', 'gain-edge': '#1f9d68', loss: '#cf2f3b', 'loss-edge': '#dd5560', 'chosen-loss': '#9c1c27', missed: '#6547c9', 'missed-edge': '#8a72dc', tag: '#ffd34e',
+    fill: '#eab35f', 'fill-low': '#d18f35', hours: '#3cc48b', 'hours-low': '#1fa36c',
+    // i segni degli avvisi; «attenzione» scritta a parole è lo stesso arancio più scuro
+    urgent: '#cf2f3b', 'warning-mark': '#e2761b', warning: '#a4550c', info: '#55688a',
+    foreground: '#1d2f4d', 'muted-foreground': '#55688a', 'muted-on-tray': '#51648a', tray: '#e8f2f9', 'tray-low': '#d6e4ee', 'tray-edge': '#a5bccc', card: '#ffffff', edge: '#b3c7d6', dash: '#8fabbe',
+    // AS-139: nelle barre non c'è una seconda serie più chiara
+    bar: '#ffffff', 'bar-balance': '#0c8752', 'bar-urgent': '#cf2f3b', 'bar-warning': '#a4550c', 'bar-info': '#55688a',
     'pose-yes': '#2fb463', 'pose-no': '#f0453a',
   }
   for (const [name, value] of Object.entries(wanted)) assert.equal(color(name), value, name)
-  // #0a3434, opaco all'87%
-  assert.match(theme, /--color-bar: rgb\(10 52 52 \/ 87%\);/)
 })
 
-test('i colori: ogni scritta si legge sul suo fondo, almeno 4,5 a 1', () => {
-  const pairs = [
-    ...['foreground', 'muted-foreground', 'primary', 'urgent', 'warning', 'info'].flatMap((text) => [[text, 'background'], [text, 'card']]),
-    ['muted-foreground', 'muted'], ['foreground', 'accent'], ['foreground', 'points'],
-    ['primary-foreground', 'primary'], ['primary-foreground', 'primary-hover'], ['final-foreground', 'final'], ['final-foreground', 'final-hover'],
+test('AS-21: ogni scritta si legge sul suo fondo, almeno 4,5 a 1; il bianco sul blu almeno 3, perché è da 20 in su', () => {
+  const ratio = ([text, under]: readonly [string, string]): number => contrast(channels(color(text)), channels(color(under)))
+  const pairs: readonly (readonly [string, string])[] = [
+    ...['foreground', 'muted-foreground', 'gain', 'loss', 'missed', 'urgent', 'warning', 'info', 'main-low'].map((text) => [text, 'card'] as const),
+    // il vassoio in basso è più scuro: lì il secondario ha il suo colore
+    ...['foreground', 'muted-on-tray'].flatMap((text) => [[text, 'tray'], [text, 'tray-low']] as const),
+    ...['chosen-foreground', 'chosen-muted', 'chosen-loss'].flatMap((text) => [[text, 'chosen'], [text, 'chosen-low']] as const),
+    ['chosen-foreground', 'tag'], ['white', 'foreground'], ['white', 'urgent'], ['white', 'info'],
   ]
-  const weak = pairs.map(([text, under]) => ({ text, under, ratio: contrast(channels(color(text)), channels(color(under))) })).filter(({ ratio }) => ratio < 4.5)
-  assert.deepEqual(weak, [])
-  // il bordo di una casella e quello di ciò che si è scelto non sono scritte: ne basta 3 (WCAG 2.2, 1.4.11)
-  for (const line of ['input', 'ring']) for (const under of ['background', 'card']) assert.ok(contrast(channels(color(line)), channels(color(under))) >= 3, `${line} su ${under}`)
-})
-
-test('i colori: sul vetro scuro delle barre le scritte si leggono, qualunque cosa ci sia sotto', () => {
-  const over = (name: string, under: number): number => contrast(channels(color(name)), [10, 52, 52].map((part) => part * 0.87 + under * 0.13))
-  for (const name of ['bar-foreground', 'bar-balance', 'bar-urgent', 'bar-warning', 'bar-info']) assert.ok(over(name, 255) >= 4.5, name)
+  assert.deepEqual(pairs.filter((pair) => ratio(pair) < 4.5), [])
+  assert.ok(ratio(['white', 'main']) >= 3 && ratio(['white', 'main-low']) >= 4.5)
+  // un segno, il bordo di una casella e quello di ciò che si è scelto con Tab non sono scritte: ne basta 3 (WCAG 2.2, 1.4.11)
+  assert.deepEqual(([['white', 'warning-mark'], ['input', 'card'], ['ring', 'card'], ['ring', 'tray'], ['ring', 'tray-low']] as const).filter((pair) => ratio(pair) < 3), [])
 })
