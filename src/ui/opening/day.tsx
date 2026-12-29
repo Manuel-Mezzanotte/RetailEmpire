@@ -35,6 +35,8 @@ export function DayHours({ week, onChange, day, onBack }: DayHoursProps) {
   const { controls } = useShop(), { buttons, refusals, words } = useTexts(bars).opening, { close } = useTexts(parts).words, box = useRef<HTMLElement>(null)
   // mentre si tira un bordo l'orario è solo da vedere: vale quando lo si lascia, se no il negozio aprirebbe e chiuderebbe a ogni mezz'ora passata sotto le dita
   const [pulled, pull] = useState<Slots | null>(null), [before, remember] = useState<Slots | null>(null)
+  // dopo Esc il bordo è già tornato: la mano che si muove ancora, prima di lasciare il mouse, non lo tira più
+  const isGivenUp = useRef(false)
   const kept = week[day], slots = pulled ?? kept, kind = kindOf(slots), name = words.day({ day: day + 1 }), time = openFor(slots) * MINUTE
   const change = (next: Slots): void => onChange(week.with(day, next), box.current)
   /** «Chiuso» e «24 ore»: premuti di nuovo ridanno le fasce che c'erano. */
@@ -48,8 +50,10 @@ export function DayHours({ week, onChange, day, onBack }: DayHoursProps) {
   // Esc lascia il bordo che si sta tirando, poi riporta alla settimana, e un'altra volta chiude tutto
   useKeys('confirm', ({ key }) => {
     if (key !== 'Escape') return false
-    if (pulled) pull(null)
-    else onBack()
+    if (pulled) {
+      isGivenUp.current = true
+      pull(null)
+    } else onBack()
     return true
   })
   return (
@@ -81,10 +85,11 @@ export function DayHours({ week, onChange, day, onBack }: DayHoursProps) {
     >
       <Tile className="px-5.5 pt-3.5 pb-3 low:pt-2.5 low:pb-2">
         <DayLine
-          slots={slots} onPull={(i, side, to) => pull(withTime(kept, i, side, to))} onJoin={(i) => change(withoutClosure(slots, i))}
+          slots={slots} onPull={(i, side, to) => { if (!isGivenUp.current) pull(withTime(kept, i, side, to)) }} onJoin={(i) => change(withoutClosure(slots, i))}
           onLeave={() => {
             if (pulled && JSON.stringify(pulled) !== JSON.stringify(kept)) change(pulled)
             pull(null)
+            isGivenUp.current = false
           }}
         />
       </Tile>
