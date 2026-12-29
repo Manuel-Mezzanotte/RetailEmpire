@@ -10,13 +10,10 @@ import { Awning } from './awning'
 import { IconButton } from './button'
 import { useOwnFocus } from './focus'
 import { Icon } from './icon'
-import { ShopSymbol } from './shop-symbol'
 import { TileButton } from './tile'
 import { Balance, PauseButton, Paused } from './top-bar'
 
 interface TabletProps<Section extends string> {
-  /** Il simbolo del negozio, nell'angolo (AS-48). */
-  readonly symbol: number
   readonly sections: readonly { readonly id: Section; readonly name: string; readonly icon: LucideIcon }[]
   /** La sezione aperta e come si chiama. Le impostazioni e il manuale non stanno fra le sezioni a sinistra: lì allora nessuna è scelta. */
   readonly open: Section
@@ -34,11 +31,11 @@ interface TabletProps<Section extends string> {
 }
 
 /**
- * La pagina grande (SC-02, SC-70): un vassoio con la tenda del negozio in cima. A sinistra il simbolo e le sezioni, in alto le pagine, il
+ * La pagina grande (SC-02, SC-70): un vassoio con la tenda del negozio in cima. A sinistra il logo del gioco (AS-134) e le sezioni, in alto le pagine, il
  * saldo, l'ora con la pausa e la ✕. Si chiude anche con un clic fuori, cioè sul negozio (SC-03): deve cominciare e finire lì. Chi sceglie
  * del testo e lascia il mouse oltre il bordo non ha chiesto di chiudere.
  */
-export function Tablet<Section extends string>({ symbol, sections, open, name, onSection, bar, onPause, onClose, news, pages, children }: TabletProps<Section>) {
+export function Tablet<Section extends string>({ sections, open, name, onSection, bar, onPause, onClose, news, pages, children }: TabletProps<Section>) {
   const { close } = useTexts(parts).words, { words } = useTexts(bars).top, box = useRef<HTMLElement>(null), outside = useRef(false)
   useOwnFocus(box)
   return (
@@ -62,7 +59,7 @@ export function Tablet<Section extends string>({ symbol, sections, open, name, o
       >
         <Awning />
         <div className="flex min-h-0 flex-col gap-4 low:gap-3">
-          <span className="grid h-11 shrink-0 place-items-center low:h-10"><ShopSymbol symbol={symbol} size={42} /></span>
+          <span aria-hidden className="h-11 shrink-0 bg-[url(/logo/logo.webp)] bg-contain bg-center bg-no-repeat low:h-10" />
           <nav className="flex flex-col gap-4 low:gap-3">
             {sections.map((section) => (
               <TileButton

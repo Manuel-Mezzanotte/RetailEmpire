@@ -79,7 +79,7 @@ function Page({ of }: { readonly of: 'order' | 'build' }) {
         all={[{ id: 'all', name: 'Tutto', icon: LayoutGrid }, ...([['Scaffali', 'wall-shelf-large'], ['Frigoriferi', 'fridge-single-door'], ['Casse', 'checkout-compact'], ['Magazzino', 'storage-rack-small'], ['Strutture', 'structure-door']] as const).map(([name, model]) => ({ id: name, name, picture: <Cutout model={model} /> }))]}
       />
     )
-  return <Tablet symbol={0} sections={SECTIONS} open={of} name="Prodotti" onSection={nothing} bar={BAR} onPause={nothing} onClose={nothing} pages={pages}>{of === 'order' ? <Order /> : <Build />}</Tablet>
+  return <Tablet sections={SECTIONS} open={of} name="Prodotti" onSection={nothing} bar={BAR} onPause={nothing} onClose={nothing} pages={pages}>{of === 'order' ? <Order /> : <Build />}</Tablet>
 }
 
 function Order() {
