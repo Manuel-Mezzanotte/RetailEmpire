@@ -29,14 +29,14 @@ export function LostSales({ page: { causes, closing } }: { readonly page: Accoun
   // se di nessuno si sa quanto valeva la spesa, la cifra non c'è: zero sarebbe falso
   const isKnown = causes.length === 0 || causes.some((cause) => cause.lost !== null)
   return (
-    <section aria-label={words.lostSales} className="grid grid-cols-[.8fr_minmax(0,3fr)] gap-3.5 low:grid-cols-[.72fr_minmax(0,3fr)] low:gap-2.5">
-      <Tile className="flex flex-col px-4 pt-3 pb-3.75 low:px-3 low:pt-2 low:pb-2.75">
-        <h3 className="text-[19px] leading-tight font-semibold low:text-[17px]">{words.lostSales}</h3>
-        {isKnown && <b className={cn('strong text-[38px] leading-[1.1] tracking-[-0.03em] whitespace-nowrap low:text-[28px]', all > 0 ? 'text-missed' : 'text-muted-foreground')}>{fullMoney(all)}</b>}
+    <section aria-label={words.lostSales} className="grid grid-cols-[.8fr_minmax(0,3fr)] gap-3.5 low:grid-cols-[.72fr_minmax(0,3fr)] low:gap-2.5 narrow:grid-cols-[.72fr_minmax(0,3fr)] narrow:gap-2.5">
+      <Tile className="flex flex-col px-4 pt-3 pb-3.75 low:px-3 low:pt-2 low:pb-2.75 narrow:px-3 narrow:pt-2 narrow:pb-2.75">
+        <h3 className="text-[19px] leading-tight font-semibold low:text-[17px] narrow:text-[17px]">{words.lostSales}</h3>
+        {isKnown && <b className={cn('strong text-[38px] leading-[1.1] tracking-[-0.03em] whitespace-nowrap low:text-[28px] narrow:text-[28px]', all > 0 ? 'text-missed' : 'text-muted-foreground')}>{fullMoney(all)}</b>}
         {/* chi esce perché si chiude non ha un motivo da sistemare (CL-134) */}
         {closing > 0 && <p className="leading-tight text-balance text-muted-foreground">{words.closing({ customers: closing })}</p>}
         {all > 0 && (
-          <div aria-hidden className="mt-auto flex h-5 shrink-0 gap-0.75 low:h-3.5">
+          <div aria-hidden className="mt-auto flex h-5 shrink-0 gap-0.75 low:h-3.5 narrow:h-3.5">
             {lost.map((one, i) => one > 0 && <i key={`${causes[i].cause} ${causes[i].product}`} className="min-w-1.5 rounded-md" style={{ flexGrow: one, background: PARTS[Math.min(i, PARTS.length - 1)] }} />)}
           </div>
         )}
@@ -46,14 +46,14 @@ export function LostSales({ page: { causes, closing } }: { readonly page: Accoun
   )
 }
 /** I motivi che non ci stavano, uguali agli altri. */
-export const MoreCauses = ({ causes }: Pick<AccountPage, 'causes'>) => <Causes causes={causes} className="mt-4 mb-2 auto-rows-[172px] low:mt-2.75 low:auto-rows-[136px]" />
+export const MoreCauses = ({ causes }: Pick<AccountPage, 'causes'>) => <Causes causes={causes} className="mt-4 mb-2 auto-rows-[172px] low:mt-2.75 low:auto-rows-[136px] narrow:mt-2.75 narrow:auto-rows-[136px]" />
 
 const nameOfCause = ({ cause, product }: Cause): string => `${cause} ${product}`
 /** Tre per fila. Quello che si è aperto prende il posto degli altri della sua fila: niente si sposta. */
 function Causes({ causes, className }: Pick<AccountPage, 'causes'> & { readonly className: string }) {
   const [open, setOpen] = useState<string | null>(null), at = causes.findIndex((cause) => nameOfCause(cause) === open), row = at < 0 ? -1 : Math.floor(at / SHOWN_CAUSES)
   return (
-    <ul className={cn('grid grid-cols-3 gap-3.5 low:gap-2.5', className)}>
+    <ul className={cn('grid grid-cols-3 gap-3.5 low:gap-2.5 narrow:gap-2.5', className)}>
       {causes.map((cause, i) => (i === at || Math.floor(i / SHOWN_CAUSES) !== row) && <Why key={nameOfCause(cause)} cause={cause} isOpen={i === at} onOpen={(isOpen) => setOpen(isOpen ? nameOfCause(cause) : null)} />)}
     </ul>
   )
@@ -68,7 +68,7 @@ interface WhyProps {
 function Why({ cause: one, isOpen, onOpen }: WhyProps) {
   const { controls } = useShop(), { buttons, words } = useTexts(finance).account, language = useLanguage(), from = usePageName(), { cause, product, customers, lost, moment, goTo } = one, goal = goalOf(goTo)
   return (
-    <li data-money="missed" className={cn('tile relative grid min-h-0 gap-3.5 p-2 low:gap-2.5 low:p-1.5', isOpen ? 'col-span-3 grid-cols-[148px_190px_minmax(0,1fr)] low:grid-cols-[92px_160px_minmax(0,1fr)]' : 'grid-cols-[148px_minmax(0,1fr)] low:grid-cols-[92px_minmax(0,1fr)]')}>
+    <li data-money="missed" className={cn('tile relative grid min-h-0 gap-3.5 p-2 low:gap-2.5 low:p-1.5 narrow:gap-2.5 narrow:p-1.5', isOpen ? 'col-span-3 grid-cols-[148px_190px_minmax(0,1fr)] low:grid-cols-[92px_160px_minmax(0,1fr)] narrow:grid-cols-[92px_160px_minmax(0,1fr)]' : 'grid-cols-[148px_minmax(0,1fr)] low:grid-cols-[92px_minmax(0,1fr)] narrow:grid-cols-[92px_minmax(0,1fr)]')}>
       {/* tutta la tessera si preme; il nome e «Portami lì», che stanno sopra, restano da premere per conto loro */}
       {moment !== null && (
         <button
@@ -83,16 +83,16 @@ function Why({ cause: one, isOpen, onOpen }: WhyProps) {
       <Picture tone="missed" className="pointer-events-none h-full">
         <Shelf />
         {/* poggia sul bianco del ripiano, larga o alta che sia l'immagine */}
-        <span className="absolute inset-x-1.5 top-2 bottom-6 flex justify-center low:top-1"><Cutout model={product} className="h-full max-w-full bg-bottom" /></span>
-        {lost !== null && <b className="strong absolute bottom-1.5 rounded-[7px] bg-white px-2 py-1 text-[17px] leading-none text-missed low:px-1.5 low:text-base">{format[language].fullMoney(lost)}</b>}
+        <span className="absolute inset-x-1.5 top-2 bottom-6 flex justify-center low:top-1 narrow:top-1"><Cutout model={product} className="h-full max-w-full bg-bottom" /></span>
+        {lost !== null && <b className="strong absolute bottom-1.5 rounded-[7px] bg-white px-2 py-1 text-[17px] leading-none text-missed low:px-1.5 low:text-base narrow:px-1.5 narrow:text-base">{format[language].fullMoney(lost)}</b>}
       </Picture>
-      <div className="pointer-events-none relative flex min-w-0 flex-col justify-center gap-1.25 leading-tight low:gap-0.75">
-        <ProductName product={product} className="strong pointer-events-auto self-start text-xl leading-tight low:text-lg" />
+      <div className="pointer-events-none relative flex min-w-0 flex-col justify-center gap-1.25 leading-tight low:gap-0.75 narrow:gap-0.75">
+        <ProductName product={product} className="strong pointer-events-auto self-start text-xl leading-tight low:text-lg narrow:text-lg" />
         <p className="flex items-center gap-1 text-muted-foreground">
           <span>{words[cause]}<br />{words.customerCount({ customers })}</span>
           {moment !== null && <span className="ml-auto"><Icon of={isOpen ? X : ChevronRight} size={20} bold /></span>}
         </p>
-        {goal && <span className="pointer-events-auto mt-1 grid low:mt-0"><Button size="small" icon={LocateFixed} onClick={() => controls.go(goal, from)}>{buttons.goThere}</Button></span>}
+        {goal && <span className="pointer-events-auto mt-1 grid low:mt-0 narrow:mt-0"><Button size="small" icon={LocateFixed} onClick={() => controls.go(goal, from)}>{buttons.goThere}</Button></span>}
       </div>
       {isOpen && <Moment of={one} />}
     </li>
@@ -114,7 +114,7 @@ function Moment({ of: one }: { readonly of: Cause }) {
     sayOwner(one.moment.owner, language),
   ]
   return (
-    <div className="pointer-events-none relative self-center border-l-2 border-missed-edge/40 pl-5 text-lg leading-snug low:text-base">
+    <div className="pointer-events-none relative self-center border-l-2 border-missed-edge/40 pl-5 text-lg leading-snug low:text-base narrow:text-base">
       <p className="text-muted-foreground">{words.last(one.moment)}</p>
       {said.map((sentence) => <p key={sentence}>{sentence}</p>)}
     </div>

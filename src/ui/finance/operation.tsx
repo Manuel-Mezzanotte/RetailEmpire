@@ -27,8 +27,8 @@ export function Operation({ rows }: Pick<AccountPage, 'rows'>) {
         const Sign = row === 'margin' || row === 'profit' ? Equal : Minus
         return (
           <Fragment key={row}>
-            {i > 0 && <span role="img" aria-label={Sign === Equal ? words.equals : words.minus} className="z-1 -ml-1.25 grid size-9 place-items-center rounded-full bg-foreground text-white shadow-[0_3px_0_#0d1a30] low:-ml-0.75 low:size-8"><Sign size={21} strokeWidth={3.4} aria-hidden /></span>}
-            <Tile money={row === 'margin' || amount === 0 ? undefined : amount > 0 ? 'gain' : 'loss'} className="relative grid h-full min-w-0 grid-rows-[minmax(0,1fr)_auto] gap-2.25 p-2 pb-2.5 text-center leading-[1.12] low:gap-1.25 low:p-1.5">
+            {i > 0 && <span role="img" aria-label={Sign === Equal ? words.equals : words.minus} className="z-1 -ml-1.25 grid size-9 place-items-center rounded-full bg-foreground text-white shadow-[0_3px_0_#0d1a30] low:-ml-0.75 low:size-8 narrow:-ml-0.75 narrow:size-8"><Sign size={21} strokeWidth={3.4} aria-hidden /></span>}
+            <Tile money={row === 'margin' || amount === 0 ? undefined : amount > 0 ? 'gain' : 'loss'} className="relative grid h-full min-w-0 grid-rows-[minmax(0,1fr)_auto] gap-2.25 p-2 pb-2.5 text-center leading-[1.12] low:gap-1.25 low:p-1.5 narrow:gap-1.25 narrow:p-1.5">
               <PictureOf row={row} share={amountOf('margin') / Math.max(1, amountOf('income'))} profit={amountOf('profit')} />
               {row === 'goods' && <span className="absolute top-2 right-2"><Info about={words.goods}>{info.goods}</Info></span>}
               <div>
@@ -44,7 +44,7 @@ export function Operation({ rows }: Pick<AccountPage, 'rows'>) {
 }
 /** Il margine è un passaggio, non soldi che entrano: non ha né segno né colore, a meno che sia sotto zero. */
 function Part({ amount, isPlain }: { readonly amount: Cents; readonly isPlain: boolean }) {
-  const { fullMoney } = format[useLanguage()], look = 'block text-2xl leading-[1.12] tracking-[-0.02em] low:text-[19px]'
+  const { fullMoney } = format[useLanguage()], look = 'block text-2xl leading-[1.12] tracking-[-0.02em] low:text-[19px] narrow:text-[19px]'
   return isPlain && amount >= 0 ? <b className={`strong whitespace-nowrap ${look}`}>{fullMoney(amount)}</b> : <Amount cents={amount} className={look} />
 }
 

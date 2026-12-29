@@ -35,7 +35,7 @@ export const finance: typeof italian = {
       transport: 'Delivery',
       profit: 'Profit',
       receipts: ({ receipts }) => plural(receipts, 'receipt', 'receipts'),
-      without: () => 'left without buying',
+      without: ({ customers }) => plural(customers, 'customer left empty-handed', 'customers left empty-handed'),
       lostSales: 'Missed sales',
       noLost: 'No missed sales.',
       missing: 'Out of stock',
