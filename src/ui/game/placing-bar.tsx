@@ -29,7 +29,7 @@ export function PlacingBar({ open, grid }: { readonly open: InHand; readonly gri
       <Tile className="flex items-center gap-3.5 p-1.5 pr-5">
         <Miniature model={model} className="h-16 w-20 shrink-0" />
         <div className="leading-tight whitespace-nowrap">
-          <p><b className="strong text-[19px]">{open.is === 'moving' ? furnitureName(open.what, language) : nameOf(open.model)[language]}</b> <span className="ml-1 text-muted-foreground">{format[language].measures(width, depth)}</span></p>
+          <p><b className="strong text-[19px]">{open.is === 'moving' ? furnitureName(open.what, language) : nameOf(open.model)[language]}</b><span className="text-muted-foreground"> · {format[language].measures(width, depth)}</span></p>
           {open.is === 'moving' ? <p className="font-semibold">{words.free}</p> : <Costs open={open} another={another} />}
         </div>
       </Tile>

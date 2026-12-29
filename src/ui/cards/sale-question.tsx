@@ -19,14 +19,13 @@ import { Why } from './why'
 
 /** La domanda di «Vendi», al posto della scheda (SC-62): quanto torna, dove va la merce, chi resta senza un posto (CO-71). `paid`: quanto era costato. */
 export function SaleQuestion({ page: { model, value, goods, withoutShelf, last }, paid }: { readonly page: SalePage; readonly paid?: Cents }) {
-  const { words } = useTexts(cards).sale, id = useId(), box = useRef<HTMLDivElement>(null)
+  const { words } = useTexts(cards).sale, box = useRef<HTMLDivElement>(null)
   // chi legge ad alta voce sente la domanda, e Tab parte da qui
   useEffect(() => box.current?.focus({ preventScroll: true }), [])
   // una tessera per prodotto: anche quelli finiti, se perdono il loro posto
   const products = [...new Set([...goods.map(({ product }) => product), ...withoutShelf])], isOne = products.length === 1
   return (
-    <div ref={box} role="group" aria-labelledby={id} tabIndex={-1} className="card-tiles outline-none">
-      <h3 id={id} className="sr-only">{words.question}</h3>
+    <div ref={box} role="group" aria-label={words.question} tabIndex={-1} className="card-tiles outline-none">
       <Returned model={model} value={value} paid={paid} />
       {last && <Tile className="px-3.5 pt-2.5 pb-3 leading-tight font-semibold text-warning">{last === 'checkout' ? words.lastCheckout : words.lastShelf}</Tile>}
       {products.map((product) => {

@@ -27,7 +27,7 @@ export function AtDock({ page }: { readonly page: DockPage }) {
   const { words } = useTexts(cards).dock
   return (
     <Tile className="flex items-center gap-3.25 p-1.75">
-      <Picture className="h-13.5 w-21.5 shrink-0"><Photo of="crates" /></Picture>
+      <Picture className="h-13.5 w-21.5 shrink-0 low:h-10"><Photo of="crates" /></Picture>
       <b className="strong text-lg leading-tight">{words.waiting({ crates: cratesAt(page) })}</b>
     </Tile>
   )

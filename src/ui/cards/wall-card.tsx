@@ -125,7 +125,7 @@ export function WallActions({ of, page: { piece, edge, back, can }, onRemove, ta
 
 /** La domanda di «Demolisci»: quanto torna (CO-35). Finché si legge, nel negozio quel pezzo è rosso (SC-45). */
 export function RemovalQuestion({ page: { piece, edge, back } }: { readonly page: WallPage }) {
-  const { controls } = useShop(), { words } = useTexts(cards).wall, id = useId(), box = useRef<HTMLDivElement>(null)
+  const { controls } = useShop(), { words } = useTexts(cards).wall, box = useRef<HTMLDivElement>(null)
   // chi legge ad alta voce sente la domanda, e Tab parte da qui
   useEffect(() => box.current?.focus({ preventScroll: true }), [])
   useEffect(() => {
@@ -133,8 +133,7 @@ export function RemovalQuestion({ page: { piece, edge, back } }: { readonly page
     return () => controls.previewRemoval(null)
   }, [controls, edge])
   return (
-    <div ref={box} role="group" aria-labelledby={id} tabIndex={-1} className="outline-none">
-      <h3 id={id} className="sr-only">{words.question}</h3>
+    <div ref={box} role="group" aria-label={words.question} tabIndex={-1} className="outline-none">
       <Returned model={piece} value={back} />
     </div>
   )
