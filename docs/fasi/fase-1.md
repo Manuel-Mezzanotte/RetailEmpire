@@ -179,9 +179,11 @@ Se non stampa niente, ogni regola `fase 1` c'è, e una volta sola.
 
 ## 5. Le finestre da rifare
 
-Il lavoro della prossima ripresa (decisioni 85, 86 e 87). Il modello è [finestre/STILE-E.md](../finestre/STILE-E.md): **prima di scrivere una riga si legge quella pagina e si apre la tavola della propria finestra.** Chi stava già costruendo finestre si ferma, rilegge e riparte da lì.
+**Fatte, provate e unite il 29 dicembre 2026**, con la ventiquattresima unione (decisioni 85, 86 e 87). Il modello è [finestre/STILE-E.md](../finestre/STILE-E.md): chi tocca una finestra legge quella pagina e apre la sua tavola. I pezzi pronti sono in [finestre/MATTONI.md](../finestre/MATTONI.md).
 
-**Prima il pezzo 1, da solo; poi 2, 3 e 4 insieme.** *Perché:* tessera, pulsanti e vassoio servono a tutti, e fatti tre volte verrebbero diversi. Nessun file sta in due pezzi.
+**Restano le finestre senza tavola approvata:** cassa, camion, «Tu», cliente, ordini inviati, Impostazioni, menu, accesso e nuova partita. Usano già i mattoni nuovi e funzionano; si rifanno sui loro disegni quando Manuel li ha confermati.
+
+Com'era diviso il lavoro. Prima il pezzo 1, da solo, poi 2, 3 e 4 insieme. *Perché:* tessera, pulsanti e vassoio servono a tutti, e fatti tre volte verrebbero diversi. Nessun file sta in due pezzi.
 
 | Pezzo | Che cosa si rifà | I suoi file | Tavole |
 |---|---|---|---|
@@ -192,12 +194,7 @@ Il lavoro della prossima ripresa (decisioni 85, 86 e 87). Il modello è [finestr
 
 Le parole stanno in `src/text`: ognuno cambia solo le frasi delle sue finestre, e chi unisce guarda se due pezzi hanno toccato la stessa.
 
-### Che cosa c'è già sotto, e che cosa manca
-
-- **Il nome si cambia già nelle regole** (PA-26, SC-64): il comando è `shop.name`, e la scena riscrive l'insegna. La pagina `sign` dice in `can.name` perché il nome che si sta scrivendo non va bene ([formati.md](../tecnica/formati.md)). Manca solo la scheda, che è del pezzo 2.
-- **Dei volumi c'è il motore** (SC-155): i nove volumi, «Tutto a zero» e i volumi iniziali sono in `src/audio/volumes.ts`, e `sample` fa sentire la prova. Mancano la pagina, il tasto che ne spegne uno solo e rimette il numero di prima, e tenerli nel browser: li fa il pezzo 4.
-
-### Che cosa di oggi si riusa
+### Che cosa si è riusato, e vale per le finestre che restano
 
 - **Tutto ciò che sta sotto le finestre:** regole, comandi, pagine (`src/shared/pages/`), salvataggi, scena 3D. Una tavola che chiede un dato che la pagina non dà si segnala al direttore.
 - **I conti delle finestre:** `use-cart.ts`, `warnings.ts`, `groups.ts`, `search.ts`, `pricing.tsx`, `slots.ts`, `find.ts`, `where.ts`, `chosen-name.ts`, `controls.ts`.
@@ -205,19 +202,9 @@ Le parole stanno in `src/text`: ognuno cambia solo le frasi delle sue finestre, 
 - **Le miniature** di arredi e prodotti (`miniature.tsx`): sono già i modelli 3D veri.
 - **Si butta** `pager.tsx`, con le frecce; `table.tsx` resta per le fasi dopo.
 
-### Le prove del browser che cadranno
+### Le prove del browser
 
-Trovate cercando nelle prove le parole e le misure che cambiano: è un elenco da controllare, non l'esito di una prova. **Chi rifà una finestra non corregge le sue prove:** le segnala, e le riscrive chi prova.
-
-| Pezzo | Prove, in `tests/ui/` | Perché |
-|---|---|---|
-| 1 | `sizes`, `parts`, `look` | Larghezze 340, 1165 e 1106; colori e scritte di prima |
-| 2 | `cards`, `cards-goods`, `cards-checkout`, `cards-wall`, `racks`, `painting`, `three-clicks` | «Assegna prodotto», «Tutto a posto», «Cambia pezzo», «Tutta la stanza», «finito in sala» |
-| 3 | `build`, `order`, `product`, `stockroom`, `shop`, `finance/account`, `finance/ledger`, `finance/prices` | «+1 collo», «Refrigerazione», «finora», le tabelle che diventano tessere, gli scontrini uniti |
-| 4 | `notices`, `opening` | «Mostra: da sistemare», le tabelle degli avvisi e degli orari |
-| Tutti | `tests/journey.game.ts`, `states.ts`, `cards-tools.ts` | Il percorso intero e i suoi attrezzi usano «+1 collo» e «Assegna prodotto» |
-
-Cadono anche due prove senza browser, `cards-wall.test.tsx` e `cards-work.test.tsx`, e gli esempi di `tests/text/examples/cards.ts`.
+Le hanno riscritte altri quattro, non chi ha costruito le finestre. Ogni prova controlla la regola e non il disegno: cercano i pulsanti per nome, e gli attrezzi comuni sono in `tests/ui/`, `looking.ts`, `products-page.ts`, `states.ts` e `shop-page.ts`. **Chi rifà una finestra non corregge le sue prove:** le segnala, e le riscrive chi prova.
 
 ### Quando un pezzo è finito
 
