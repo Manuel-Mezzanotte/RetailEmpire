@@ -25,7 +25,7 @@ export interface WallWork {
   readonly covers: readonly WallPiece[]
   /** Che cosa si paga. Spostare è gratis (CO-33). */
   readonly price: Cents
-  /** Che cosa torna, e torna prima di pagare: la metà di ciò che copre. */
+  /** Che cosa torna, e torna prima di pagare: l'80% di ciò che copre (CO-35). */
   readonly back: Cents
   /** Tutti i pezzi di muro, a lavoro finito. */
   readonly edges: readonly WallPiece[]
@@ -95,7 +95,7 @@ export function wallWork(plan: Plan, { piece, moving }: WallInHand, edge: Edge):
   }
 }
 
-/** Il pezzo che sta su quel bordo se ne va, tutto intero: il muro si richiude da solo, gratis (CO-30), e torna la sua metà (CO-35). */
+/** Il pezzo che sta su quel bordo se ne va, tutto intero: il muro si richiude da solo, gratis (CO-30), e torna il suo 80% (CO-35). */
 export function removalWork(plan: Plan, edge: Edge): WallWork | Reason {
   if (!isEdge(edge)) return { code: 'impossible' }
   const old = plan.pieces.get(edgeNumber(edge))
