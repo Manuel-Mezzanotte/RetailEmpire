@@ -442,6 +442,7 @@ export interface ShelfCard {
 
 - **`bar` ha `minute`,** l'inizio del minuto che si legge nell'orologio. *Perché:* una pagina in cui cambia solo `at` non si rimanda; così la barra torna una volta al minuto di gioco, e non quattro volte al secondo.
 - **`bar.bell` è la campana:** quanti avvisi sono da leggere (`unread`), il livello del più grave ancora da sistemare (`worst`), letto o no, e `fresh`, quelli `urgent` e `warning` ancora da leggere, nati o tornati da leggere negli ultimi 5 minuti di gioco. I cinque minuti finiscono insieme a un minuto dell'orologio, così la barra cambia una volta sola. La pagina mostra ognuno una volta sola, per 5 secondi veri (SC-129): lo riconosce da `id` e `level`. *Perché 5 minuti:* chi riapre la partita non rivede passare gli avvisi di prima.
+- **`bar.avatar` è chi si è scelto all'inizio** (PA-23), 0 o 1, com'è in `NewGame`: la foto sul pulsante di un lavoro che si fa di persona («Rifornisci», «Porta in magazzino») è la sua. Non cambia mai. *Perché qui e non in `owner`:* quel pulsante sta in tante finestre, anche nel tablet, e la barra è l'unica pagina sempre aperta.
 - **Per una cosa che ha un id si chiede sempre `furniture`.** La risposta dice in `page` quale scheda è: `parcel` finché è pagata ma non pronta, cioè sagoma in viaggio o pacco; poi `furniture` o, dal giro 3, `checkout`. Cambia da sola, per esempio quando il pacco è montato. Se la cosa non c'è più arriva `null`, e la scheda si chiude (SC-37).
 - **Senza `of`, `build` è l'elenco:** `items`, con prezzo e `can.buy`. Con `of` = una voce del catalogo arriva solo `quote`, il suo preventivo, e `items` è vuoto. Serve alla pagina dell'arredo (SC-75).
 - **Mentre si ha in mano qualcosa da comprare** la pagina tiene aperta `build`, con `of`. Da `quote` vengono i numeri della barra: prezzo, saldo dopo il prossimo clic (con Maiusc o senza, CO-42), consegna, montaggio e, se serve, l'avviso di SO-13 (SC-40, SC-42). `after` è `null` quando i soldi non bastano. *Perché:* quanto ci mette ad arrivare è una regola (CO-56), e la pagina non può usare le regole.
@@ -912,7 +913,7 @@ export interface Studio {
   draw(what: Portrait, how: { language: 'it' | 'en'; main: Tint; second: Tint; large?: true }): Promise<string>   // un indirizzo per <img>. large: l'immagine grande della pagina di un arredo
   close(): void
 }
-export type Portrait = { model: CatalogId } | { front: string; symbol: number; avatar: 0 | 1 }          // un arredo, un prodotto, un pezzo di muro; o l'insegna di SC-22 con il suo nome
+export type Portrait = { model: CatalogId } | { crate: CatalogId } | { front: string; symbol: number; avatar: 0 | 1 }   // un arredo, un prodotto, un pezzo di muro; il collo chiuso di un prodotto, con la sua etichetta; o l'insegna di SC-22 con il suo nome
 
 export type Held =
   | { model: CatalogId; moving?: Id }                                      // da comprare; con `moving`, da spostare

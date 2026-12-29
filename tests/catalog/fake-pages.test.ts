@@ -27,7 +27,7 @@ function buy(shop: FakeShop, model: string, col: number, row: number): number {
 test('formati.md, 6: la barra è quella disegnata in SC-28, e quella vuota è il primo minuto di una partita', () => {
   assert.deepEqual(PAGES.bar.full, {
     page: 'bar', at: 33 * DAY + 11 * HOUR + 24 * MINUTE, minute: 33 * DAY + 11 * HOUR + 24 * MINUTE, day: 34, year: 1, paused: false, state: 'open', balance: 3_648_000,
-    level: 12, xp: 1450, xpNeeded: 2000, points: 4,
+    level: 12, xp: 1450, xpNeeded: 2000, points: 4, avatar: 1,
     // l'avviso nuovo è l'esempio di formati.md, 7: è nato in quel minuto
     bell: {
       unread: 3, worst: 'warning',
@@ -35,7 +35,7 @@ test('formati.md, 6: la barra è quella disegnata in SC-28, e quella vuota è il
     },
   })
   assert.deepEqual(PAGES.bar.empty, {
-    page: 'bar', at: 7 * HOUR, minute: 7 * HOUR, day: 1, year: 1, paused: true, state: 'closed', balance: 150_000, level: 1, xp: 0, xpNeeded: 130, points: 0,
+    page: 'bar', at: 7 * HOUR, minute: 7 * HOUR, day: 1, year: 1, paused: true, state: 'closed', balance: 150_000, level: 1, xp: 0, xpNeeded: 130, points: 0, avatar: 1,
     bell: { unread: 0, worst: null, fresh: [] },
   })
 })

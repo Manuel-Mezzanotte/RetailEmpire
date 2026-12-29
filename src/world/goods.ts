@@ -283,7 +283,7 @@ function layoutOf(model: Model, shelf: number, product: CatalogId, crate: boolea
   return isSupply(product) ? pileUp(boards, { width, depth, height }) : shelve(boards, { width, depth, height, stacks: shape.stacks }, capacity, hand)
 }
 /** Le misure vere di una scatola, come `sizeOf`. Il nastro e l'etichetta, che sporgono di un filo, non contano. */
-function boxSize({ zones, near: { opaque } }: Model): readonly [width: number, depth: number, height: number] {
+export function boxSize({ zones, near: { opaque } }: Model): readonly [width: number, depth: number, height: number] {
   const body = zones.findIndex(({ name }) => name === 'body')
   let width = 0, depth = 0, height = 0
   if (opaque) for (let i = 0; i < opaque.at.length / 3; i++) {

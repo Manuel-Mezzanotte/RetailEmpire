@@ -1,6 +1,7 @@
 'use client'
 
-import { Check, X } from 'lucide-react'
+import { cn } from 'cn'
+import { Check, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { getFurniture, getGoods, holds, nameOf } from '@/catalog'
 import type { FurnitureLook } from '@/shared/frame'
@@ -33,7 +34,7 @@ export function Beside({ words, open }: { readonly words: Words; readonly open: 
   }), [controls, inside, above])
   if (!inside) return null
   return (
-    <div ref={box} role={words.is === 'refusal' ? 'alert' : undefined} className="pointer-events-none absolute top-0 left-0 flex w-max max-w-80 items-center gap-1.5 rounded-xl on-bar px-3 py-1.5 text-sm font-semibold">
+    <div ref={box} role={words.is === 'refusal' ? 'alert' : undefined} className="pointer-events-none absolute top-0 left-0 on-bar flex w-max max-w-80 items-center gap-2 rounded-[13px] px-3 py-1.5 leading-tight font-semibold">
       {inside}
     </div>
   )
@@ -45,12 +46,15 @@ function contents(words: Words, open: Open, language: Language): ReactNode {
   const why = words.why ?? (open.is === 'placing' ? open.quote?.can.buy : null)
   if (why) return <Refused why={why} language={language} />
   if (!isInHand(open)) return null
-  return <><span className="text-pose-yes"><Icon of={Check} /></span>{open.is === 'moving' ? bars[language].placing.words.free : format[language].money(open.quote?.price ?? open.price)}</>
+  return <><Sign of={Check} tone="bg-pose-yes" />{open.is === 'moving' ? bars[language].placing.words.free : format[language].money(open.quote?.price ?? open.price)}</>
 }
+
+/** Sì o no, con il segno e con lo stesso colore che la sagoma ha per terra (AS-30). */
+const Sign = ({ of, tone }: { readonly of: LucideIcon; readonly tone: string }) => <span className={cn('grid size-5.5 shrink-0 place-items-center rounded-[7px] text-white', tone)}><Icon of={of} size={16} bold /></span>
 
 function Refused({ why, language }: { readonly why: Reason; readonly language: Language }) {
   // un gesto che la pagina non doveva permettere: una frase non c'è, e resta la croce
-  return <><span className="text-pose-no"><Icon of={X} /></span>{why.code !== 'impossible' && sayReason(why, language)}</>
+  return <><Sign of={X} tone="bg-pose-no" />{why.code !== 'impossible' && sayReason(why, language)}</>
 }
 
 /** Il nome, e il numero che conta di più. */

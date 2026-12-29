@@ -12,7 +12,7 @@ import {
 export type WindowName = 'card' | 'sale' | 'pick' | 'order' | 'build'
 
 const nothing = (): void => {}
-const BAR: BarPage = { page: 'bar', at: 67_200_000, minute: 67_200_000, day: 1, year: 1, paused: false, state: 'open', balance: 8_720, level: 3, xp: 40, xpNeeded: 100, points: 0, bell: { unread: 0, worst: null, fresh: [] } }
+const BAR: BarPage = { page: 'bar', at: 67_200_000, minute: 67_200_000, day: 1, year: 1, paused: false, state: 'open', balance: 8_720, level: 3, xp: 40, xpNeeded: 100, points: 0, avatar: 0, bell: { unread: 0, worst: null, fresh: [] } }
 const it = (id: CatalogId): string => nameOf(id).it
 const GOODS = PRODUCTS.filter(({ phase }) => phase <= BUILT_PHASE).map(({ id }) => id), SHELF = 'wall-shelf-small'
 
@@ -79,7 +79,7 @@ function Page({ of }: { readonly of: 'order' | 'build' }) {
         all={[{ id: 'all', name: 'Tutto', icon: LayoutGrid }, ...([['Scaffali', 'wall-shelf-large'], ['Frigoriferi', 'fridge-single-door'], ['Casse', 'checkout-compact'], ['Magazzino', 'storage-rack-small'], ['Strutture', 'structure-door']] as const).map(([name, model]) => ({ id: name, name, picture: <Cutout model={model} /> }))]}
       />
     )
-  return <Tablet symbol={0} sections={SECTIONS} open={of} name="Prodotti" onSection={nothing} bar={BAR} onPause={nothing} onClose={nothing} pages={pages}>{of === 'order' ? <Order /> : <Build />}</Tablet>
+  return <Tablet sections={SECTIONS} open={of} name="Prodotti" onSection={nothing} bar={BAR} onPause={nothing} onClose={nothing} pages={pages}>{of === 'order' ? <Order /> : <Build />}</Tablet>
 }
 
 function Order() {
