@@ -137,7 +137,7 @@ function Choice({ choice: { product, waiting, arriving, holds }, isNow, onClick 
       // chi legge ad alta voce sente prima il nome, poi l'etichetta che sta sull'immagine
       label={[name, note, has].filter(Boolean).join(', ')} name={name} note={note} chosen={isNow} onClick={onClick}
       // qui le tessere sono strette: prima dei puntini il nome si scrive più stretto, e poi va su due righe (SC-183)
-      className={cn('grid size-full content-start', name.length > TIGHT && 'narrow:[&_b]:font-condensed', name.length > LONG && '[&_b]:leading-tight [&_b]:whitespace-normal')}
+      className={cn('grid size-full grid-cols-[minmax(0,1fr)] content-start', name.length > TIGHT && 'narrow:[&_b]:font-condensed', name.length > LONG && '[&_b]:leading-tight [&_b]:whitespace-normal')}
     />
   )
 }
