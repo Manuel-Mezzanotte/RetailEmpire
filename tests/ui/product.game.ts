@@ -141,3 +141,26 @@ test('SC-162: senza uno scaffale nel retro «Aggiungi uno scaffale» apre Costru
     await tablet(page).getByText('Qui vedrai la merce che non è in sala.').waitFor()
   }, 'rules=real&game=new')
 })
+
+test('SC-84, SC-183: nella finestra più piccola il nome di uno scaffale va su due righe, ma il suo numero non resta mai da solo', async () => {
+  await inOrder(async (page) => {
+    await resize(page, SMALLEST)
+    await openProduct(page, 'Riso')
+    const name = tablet(page).getByRole('region', { name: 'I suoi ripiani' }).getByText(/^Scaffale a parete .+ \d+,?$/).first()
+    await name.waitFor()
+    /** Le righe in cui il browser l'ha scritto davvero. */
+    const written = await name.evaluate((node) => {
+      const text = document.createTreeWalker(node, NodeFilter.SHOW_TEXT).nextNode()!, all = new Map<number, string>()
+      ;[...text.nodeValue!].forEach((letter, at) => {
+        const range = document.createRange()
+        range.setStart(text, at)
+        range.setEnd(text, at + 1)
+        const { y } = range.getBoundingClientRect()
+        all.set(y, (all.get(y) ?? '') + letter)
+      })
+      return [...all.values()].map((row) => row.replaceAll('\u00a0', ' ').trim())
+    })
+    assert.equal(written.length, 2, JSON.stringify(written))
+    assert.match(written[1], /^\D+ \d+,?$/)
+  }, 'rules=real&game=full-plan')
+})

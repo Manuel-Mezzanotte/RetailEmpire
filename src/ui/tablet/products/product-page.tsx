@@ -159,7 +159,8 @@ function Shelves({ page: { product, shelves } }: { readonly page: Page }) {
 }
 function ShelfTile({ shelf: { furniture, shelf, units, holds, assigned } }: { readonly shelf: ProductShelf }) {
   const { controls } = useShop(), from = usePageName(), language = useLanguage(), { count } = format[language], { words } = useTexts(tablet).products
-  const name = furnitureName(furniture, language), place = placeName(furniture.model, shelf, language)
+  // il numero non va a capo da solo: «Scaffale a parete / piccolo 4»
+  const name = furnitureName(furniture, language).replace(/ (?=\d+$)/, '\u00a0'), place = placeName(furniture.model, shelf, language)
   return (
     <TileButton onClick={() => controls.go({ to: 'card', of: furniture.id, shelf }, from)} className="grid size-full grid-cols-[92px_minmax(0,1fr)_28px] items-center gap-3.5 p-2.25 pb-2.75 leading-[1.15] narrow:grid-cols-[72px_minmax(0,1fr)_24px] narrow:gap-2.5">
       <Picture className="h-24 low:h-16"><Cutout model={furniture.model} /></Picture>
