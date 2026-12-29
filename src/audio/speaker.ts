@@ -11,6 +11,14 @@ export interface SoundsHow {
   /** Un suono è partito davvero. */
   readonly heard?: (name: SoundName) => void
 }
+/** I suoni del gioco, e una cosa in più per la pagina: preparare tutto prima del primo clic. */
+export interface Speaker extends Sounds {
+  /**
+   * Costruisce il motore, che resta fermo, e prepara i suoni. *Perché:* costruirlo blocca la pagina per due decimi di secondo o più, e fatto al primo
+   * clic si vedrebbe. Chi non la chiama non perde niente: ci pensa `wake`.
+   */
+  readonly warmUp: () => void
+}
 /** In quanti secondi si spegne un suono fermato, uno che lascia il posto a un altro, e in quanti cambia un volume. */
 const QUIET = 0.12, GIVE_WAY = 0.025, TURN = 0.03
 /** Quanto si sente la stanza. */
@@ -24,11 +32,11 @@ interface Wires {
   readonly room: ConvolverNode
 }
 
-export function createSpeaker({ heard }: SoundsHow): Sounds {
+export function createSpeaker({ heard }: SoundsHow): Speaker {
   const buffers = new Map<string, AudioBuffer>(), sounding = new Map<number, { readonly source: AudioBufferSourceNode; readonly gain: GainNode; readonly voice: Voice }>()
   const seconds = (): number => performance.now() / 1000
   const mixer = new Mixer(Math.random, (name, take) => buffers.get(`${name} ${take}`)?.duration ?? null)
-  let wires: Wires | null = null, volumes = FIRST_VOLUMES, hush: Hush = 'none', timer: ReturnType<typeof setTimeout> | undefined
+  let wires: Wires | null = null, awake = false, volumes = FIRST_VOLUMES, hush: Hush = 'none', timer: ReturnType<typeof setTimeout> | undefined
   let asked: { readonly name: SoundName; readonly at: number } | null = null
 
   const loudOf = ({ name, loud }: Voice): number => loud * volumes[VOLUME_OF[name]] / 100
@@ -69,6 +77,14 @@ export function createSpeaker({ heard }: SoundsHow): Sounds {
     }
     worker.postMessage(null)
   }
+  function warmUp(): void {
+    if (wires) return
+    wires = connect()
+    // dove il browser lo lascerebbe partire da solo resta fermo lo stesso: si accende solo con un gesto (AS-117)
+    if (!awake) wires.context.suspend().catch(report)
+    prepare()
+    turnKnobs()
+  }
   function store(dish: Dish, take: number, buffer: AudioBuffer): void {
     buffers.set(`${dish} ${take}`, buffer)
     if (!asked || dish !== asked.name || take !== WAYS[asked.name].takes - 1) return
@@ -106,17 +122,15 @@ export function createSpeaker({ heard }: SoundsHow): Sounds {
   }
 
   return {
+    warmUp,
     wake() {
-      if (!wires) {
-        wires = connect()
-        prepare()
-        turnKnobs()
-      }
-      if (hush !== 'all' && wires.context.state !== 'running') wires.context.resume().catch(report)
+      awake = true
+      warmUp()
+      if (hush !== 'all' && wires && wires.context.state !== 'running') wires.context.resume().catch(report)
     },
     play(name, near, side = 0) {
       // prima del primo clic il gioco è muto, e ciò che succede si salta (AS-117)
-      if (!wires) return
+      if (!awake) return
       if (near === undefined && !buffers.has(`${name} ${WAYS[name].takes - 1}`)) asked = { name, at: seconds() }
       else act(mixer.play(name, near, side, seconds()))
       later()
@@ -128,7 +142,7 @@ export function createSpeaker({ heard }: SoundsHow): Sounds {
       turnKnobs()
     },
     sample(which) {
-      if (wires && which !== 'music') act(mixer.sample(SAMPLES[which], seconds()))
+      if (awake && which !== 'music') act(mixer.sample(SAMPLES[which], seconds()))
     },
     hush(what) {
       const before = hush
@@ -136,7 +150,8 @@ export function createSpeaker({ heard }: SoundsHow): Sounds {
       for (const voice of mixer.hush(what, seconds())) stop(voice, QUIET)
       later()
       turnKnobs()
-      if (!wires || (what === 'all') === (before === 'all')) return
+      // prima di un gesto è già fermo, e a riaccenderlo il browser si lamenterebbe nella console
+      if (!wires || !awake || (what === 'all') === (before === 'all')) return
       // a pagina nascosta il motore dei suoni si ferma: non consuma niente
       const { context } = wires
       if (what !== 'all') context.resume().catch(report)

@@ -7,7 +7,7 @@ import { FullScreenNotice, SmallWindowNotice } from '../parts/full-screen-notice
 import { prepareSounds, sounds } from '../sounds'
 import { browserCanPlay, useFingers } from './can-play'
 
-/** Che cosa impedisce di giocare da qui (SC-26): prima ciò che non si può cambiare, per ultima la finestra troppo piccola. Se niente lo impedisce, il primo clic prepara già i suoni (AS-117). */
+/** Che cosa impedisce di giocare da qui (SC-26): prima ciò che non si può cambiare, per ultima la finestra troppo piccola. Se niente lo impedisce, qui si preparano già i suoni, e il primo clic li accende (AS-117). */
 export function CannotPlay() {
   const { words } = useTexts(entry).cannotPlay, fingers = useFingers(), [able] = useState(browserCanPlay), plays = able && !fingers
   useEffect(() => (plays ? prepareSounds(sounds) : undefined), [plays])

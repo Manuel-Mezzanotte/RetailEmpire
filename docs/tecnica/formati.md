@@ -970,7 +970,7 @@ export type WorldEvent =
 - **`front` può essere vuoto:** c'è l'insegna con il solo simbolo. Chi scrive in fretta non deve aspettare niente: la pagina chiede a ogni lettera, e lo studio salta i nomi di mezzo. Chi li aspettava riceve l'ultima. ✅
 - **Se `draw` fallisce** la pagina lascia il riquadro com'è; richiedendo la stessa cosa lo studio ci riprova.
 
-**La porta dei suoni.** `src/audio/index.ts` dà una funzione sola, `createSounds()`. I primi suoni arrivano nel giro 3 della fase 1: l'apertura ne scrive una che non fa niente, poi la riempie il Negozio 3D.
+**La porta dei suoni.** `src/audio/index.ts` dà una funzione sola, `createSounds()`. Ciò che torna ha anche `warmUp()`, che serve solo alla pagina: costruisce il motore, che resta fermo, e prepara i suoni. I primi suoni arrivano nel giro 3 della fase 1: l'apertura ne scrive una che non fa niente, poi la riempie il Negozio 3D.
 
 ```ts
 // src/shared/sounds.ts, accanto a SoundName: l'elenco di AS-119, con i nomi in inglese
@@ -992,7 +992,7 @@ Quanti suoni insieme, quanto cambiano ogni volta e quanto passa fra due avvisi (
 
 **I volumi.** La schermata di SC-155 trova nella stessa porta anche i conti: `FIRST_VOLUMES` e `NO_VOLUMES`, per i due pulsanti; `turnVolume(volumi, quale, quanto)`, quando si sposta una barra; `volumesFrom(…)`, per aprire quelli tenuti da parte nel browser. Uno che manca, o che non si capisce, parte come la prima volta: così una fase può aggiungerne, e chi giocava prima non perde i suoi. Oggi nel browser non c'è salvato ancora nessun volume.
 
-**Chi li collega.** `src/ui/sounds.ts` ne tiene uno solo per tutta la pagina, e `wakeOnTouch` lo accende al primo clic o tasto. Nel negozio la pagina chiede `button` quando un pulsante dà un comando che cambia il negozio (la pausa no), `tablet` quando si apre e si chiude, `warning` e `urgent` per ogni avviso che arriva sotto la campana, `levelUp`. Dopo un salto chiede lei `shopOpen`, se il negozio è aperto: il negozio 3D riparte in silenzio.
+**Chi li collega.** `src/ui/sounds.ts` ne tiene uno solo per tutta la pagina, e `wakeOnTouch` lo accende al primo clic o tasto. Il motore nasce prima, appena la pagina di ingresso è disegnata (`warmUp`). *Perché:* costruirlo ferma la pagina per due decimi di secondo o più, e al primo clic si vedrebbe. ✅ Nel negozio la pagina chiede `button` quando un pulsante dà un comando che cambia il negozio (la pausa no), `tablet` quando si apre e si chiude, `warning` e `urgent` per ogni avviso che arriva sotto la campana, `levelUp`. Dopo un salto chiede lei `shopOpen`, se il negozio è aperto: il negozio 3D riparte in silenzio.
 
 **Comprare uno scaffale, dall'inizio alla fine**
 
