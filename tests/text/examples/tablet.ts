@@ -48,7 +48,6 @@ export const tablet: Examples<typeof texts.it> = {
       upTo: [{ units: 100 }],
       onlyLater: [{ product: 'rice' }],
       youHave: [{ units: 30 }],
-      onItsWay: [{ units: 24 }],
       carried: [{ units: 12 }],
       withCustomers: [{ units: 3 }],
       soldToday: [{ units: 14 }, { units: 1 }],

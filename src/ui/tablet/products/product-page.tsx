@@ -148,10 +148,11 @@ function Sold({ units, name }: { readonly units: number; readonly name: string }
 /** I suoi ripiani in sala; per le buste, le casse. Ognuno apre il suo arredo, già lì. */
 function Shelves({ page: { product, shelves } }: { readonly page: Page }) {
   const { words } = useTexts(tablet).products, ofCheckouts = isSupply(product)
+  // finché ci stanno tutti arrivano fino al bordo, come le tessere sopra: il posto della barra si lascia solo quando serve
   return (
     <section aria-label={ofCheckouts ? words.checkouts : words.shelves} className="flex min-h-0 flex-1 flex-col">
       {shelves.length > 0
-        ? <Scroller><ul className="grid grid-cols-2 gap-3.5 low:gap-2.5">{shelves.map((shelf) => <li key={`${shelf.furniture.id} ${shelf.shelf}`}><ShelfTile shelf={shelf} /></li>)}</ul></Scroller>
+        ? <Scroller className={cn(shelves.length <= 4 && 'pr-0 [scrollbar-gutter:auto]', shelves.length > 2 && 'low:pr-3 low:[scrollbar-gutter:stable]')}><ul className="grid grid-cols-2 gap-3.5 low:gap-2.5">{shelves.map((shelf) => <li key={`${shelf.furniture.id} ${shelf.shelf}`}><ShelfTile shelf={shelf} /></li>)}</ul></Scroller>
         : <Empty>{ofCheckouts ? words.noCheckout : words.noShelf}</Empty>}
     </section>
   )

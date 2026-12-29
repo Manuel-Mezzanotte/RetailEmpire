@@ -1,13 +1,13 @@
 'use client'
 
-import { ArrowRight, X } from 'lucide-react'
+import { ArrowRight, Truck, X } from 'lucide-react'
 import { useId, useRef } from 'react'
 import { nameOf } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
 import type { AssignPage, Suitable } from '@/shared/pages/assign'
 import type { ShelfCard } from '@/shared/pages/furniture'
 import type { Rack } from '@/shared/pages/stockroom'
-import { furnitureName, sayReason, tablet } from '@/text'
+import { format, furnitureName, sayReason, tablet } from '@/text'
 import { placeName } from '../../cards/chosen-name'
 import { Cutout, Miniature } from '../../game/miniature'
 import { ThingName } from '../../game/names'
@@ -17,6 +17,7 @@ import { useLanguage, useTexts } from '../../language'
 import { useMemory } from '../../memory'
 import { Badge } from '../../parts/amount'
 import { IconButton } from '../../parts/button'
+import { Icon } from '../../parts/icon'
 import { ModuleTile, ProductTile } from '../../parts/product-tiles'
 import { Scroller } from '../../parts/scroller'
 import { EmptySpot, TileButton } from '../../parts/tile'
@@ -116,13 +117,15 @@ function Pick({ rack, shelf, onClose }: { readonly rack: Rack; readonly shelf: n
   )
 }
 
-/** Un prodotto che ci può stare, con quanti pezzi. Se il negozio ne ha già, o ne arrivano, e non hanno un modulo, lo dice l'etichetta. */
+/** Un prodotto che ci può stare, con quanti pezzi. L'etichetta dice i pezzi senza un modulo: quelli che il negozio ha già, o quelli in viaggio, con il camion. */
 function Choice({ choice: { product, waiting, arriving, holds }, isNow, onClick }: { readonly choice: Suitable; readonly isNow: boolean; readonly onClick: () => void }) {
-  const { words } = useTexts(tablet).products
+  const language = useLanguage(), { count } = format[language], { words } = useTexts(tablet).products, name = nameOf(product)[language], note = words.upTo({ units: holds })
+  const has = waiting > 0 ? words.youHave({ units: waiting }) : arriving > 0 && `${words.coming} ${count(arriving)}`
   return (
     <ProductTile
-      picture={<><Cutout model={product} />{waiting + arriving > 0 && <Badge className="absolute right-0 bottom-0 leading-tight tabular-nums">{waiting > 0 ? words.youHave({ units: waiting }) : words.onItsWay({ units: arriving })}</Badge>}</>}
-      name={nameOf(product)[useLanguage()]} note={words.upTo({ units: holds })} chosen={isNow} onClick={onClick} className="w-full"
+      picture={<><Cutout model={product} />{has && <Badge className="absolute right-0 bottom-0 flex items-center gap-1 leading-tight tabular-nums">{waiting > 0 ? has : <><Icon of={Truck} size={18} />{count(arriving)}</>}</Badge>}</>}
+      // chi legge ad alta voce sente prima il nome, poi l'etichetta che sta sull'immagine
+      label={[name, note, has].filter(Boolean).join(', ')} name={name} note={note} chosen={isNow} onClick={onClick} className="w-full"
     />
   )
 }

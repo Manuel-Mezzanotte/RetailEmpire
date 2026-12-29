@@ -187,7 +187,7 @@ function ItemPage({ model, home }: ItemPageProps) {
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-4 pb-1.75 narrow:gap-3">
         <Tile className="p-2.25"><Miniature model={model} large className="h-full" /></Tile>
         <div className="flex min-h-0 flex-col gap-3.5 low:gap-2.5">
-          <Scroller className="flex flex-col gap-3.5 low:gap-2.5">
+          <Scroller className="flex flex-col gap-3.5 pr-0 [scrollbar-gutter:auto] low:gap-2.5">
             <Tile className="shrink-0 p-4.5 text-xl leading-snug low:p-3.5 low:text-lg low:leading-snug">{furniture[language][model]}</Tile>
             {inside && <Fact picture={inside.product && <Cutout model={inside.product} />}>{inside.text}</Fact>}
             {quote && <Fact picture={<Photo of={quote.goes === 'sales' ? 'floor' : 'stockroom'} />}>{sayReason({ code: 'place.wrongRoom', needs: quote.goes }, language)}</Fact>}

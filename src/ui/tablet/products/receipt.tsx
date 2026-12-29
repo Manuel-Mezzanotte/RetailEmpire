@@ -73,14 +73,17 @@ const DASHES = 'border-dashed border-edge'
 
 function Receipt({ bill: { lines, transport, total, after }, aboveNotice }: Pick<CheckoutProps, 'bill'> & { readonly aboveNotice: boolean }) {
   const language = useLanguage(), { fullMoney } = format[language], { words } = useTexts(tablet).products, isLow = useWindowSize().height < LOW
-  const isShort = lines.length <= 4, most = aboveNotice ? MOST.aboveNotice : isLow ? MOST.low : MOST.tall
+  const isShort = lines.length <= 4, most = aboveNotice ? MOST.aboveNotice : isLow ? MOST.low : MOST.tall, groups = byGroup(lines), isTight = aboveNotice && groups.length > 1
   return (
     <section aria-label={words.receipt} className="min-h-0 flex-1 drop-shadow-[0_3px_0_var(--color-edge)]">
       <div className={cn('flex h-full flex-col bg-white px-6 pt-7 pb-6.5 text-[17px] leading-tight low:px-4.5 low:py-4', TORN)}>
         <h3 className={cn('strong border-b-2 pb-3 text-center text-xl leading-none low:hidden', DASHES)}>{words.receipt}</h3>
         <dl className={cn('scrolls flex min-h-0 flex-1 flex-col pt-3.5 low:pt-0', isShort ? 'gap-3 low:gap-1.5' : 'gap-1 low:gap-0.5')}>
-          {lines.length > most
-            ? byGroup(lines).map(({ group, products, cost }) => <Sum key={group} name={<><b className="strong">{groupName(group, language)}</b><span className="block text-base text-muted-foreground low:hidden">{words.products({ products })}</span></>} className="pb-2 low:pb-0">{fullMoney(cost)}</Sum>)
+          {lines.length > most && isTight && isLow
+            // tre reparti e il trasporto qui non ci stanno, e una voce che si trova solo scorrendo sembra che manchi
+            ? <Sum name={<b className="strong">{words.products({ products: lines.length })}</b>}>{fullMoney(total - transport)}</Sum>
+            : lines.length > most
+            ? groups.map(({ group, products, cost }) => <Sum key={group} name={<><b className="strong">{groupName(group, language)}</b>{!isTight && <span className="block text-base text-muted-foreground low:hidden">{words.products({ products })}</span>}</>} className="pb-2 low:pb-0">{fullMoney(cost)}</Sum>)
             : lines.map((line) => <Sum key={line.product} name={words.line(line)}>{fullMoney(line.cost)}</Sum>)}
           <Sum name={words.transport}>{fullMoney(transport)}</Sum>
         </dl>

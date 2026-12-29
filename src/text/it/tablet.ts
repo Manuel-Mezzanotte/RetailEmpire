@@ -155,9 +155,8 @@ export const tablet = {
       only: 'Solo questo',
       // dentro c'è ancora dell'altro, ma il cartellino è già il suo (ME-50)
       onlyLater: ({ product }: { product: CatalogId }) => `Poi solo ${nameOf(product).it}`,
-      // sull'immagine: i pezzi senza un modulo, quelli che il negozio ha già e quelli in viaggio
+      // sull'immagine: i pezzi che il negozio ha già e che non hanno un modulo
       youHave: ({ units }: { units: number }) => `ne hai ${count(units)}`,
-      onItsWay: ({ units }: { units: number }) => `${count(units)} in arrivo`,
       closePick: 'Chiudi l’elenco',
       upTo: ({ units }: { units: number }) => `fino a ${count(units)}`,
       // la pagina di un prodotto (SC-84); per le buste di carta, le casse al posto dei ripiani

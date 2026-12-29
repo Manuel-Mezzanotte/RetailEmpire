@@ -120,7 +120,6 @@ export const tablet: typeof italian = {
       only: 'Only this',
       onlyLater: ({ product }) => `Then only ${nameOf(product).en}`,
       youHave: ({ units }) => `you have ${count(units)}`,
-      onItsWay: ({ units }) => `${count(units)} coming`,
       closePick: 'Close the list',
       upTo: ({ units }) => `up to ${count(units)}`,
       where: 'Where the goods are',
