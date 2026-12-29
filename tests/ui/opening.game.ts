@@ -227,7 +227,7 @@ test('SC-136, SC-137: con le regole vere una notte intera passa in pochi secondi
     const start = Date.now()
     await button(page, 'Salta a domani, 08:00').click()
     await says(page, 'Fino alle 08:00')
-    await page.waitForFunction('window.__over')
+    await page.waitForFunction(() => Reflect.get(window, '__over') === true)
     for (const key of ['Space', '1', '2', 'n', 'Escape', 'Enter']) await page.keyboard.press(key)
     await says(page, 'Fino alle 08:00')
     assert.ok(await page.evaluate('window.__resume()'), 'il salto non è mai stato fermo')
