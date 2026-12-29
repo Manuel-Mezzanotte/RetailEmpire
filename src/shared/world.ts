@@ -32,7 +32,7 @@ export interface Studio {
   draw(what: Portrait, how: { readonly language: 'it' | 'en'; readonly main: Tint; readonly second: Tint; readonly large?: true }): Promise<string>   // un indirizzo per <img>. large: l'immagine grande della pagina di un arredo
   close(): void
 }
-export type Portrait = Readonly<{ model: CatalogId } | { front: string; symbol: number; avatar: 0 | 1 }>   // un arredo, un prodotto, un pezzo di muro; o l'insegna di SC-22 con il suo nome
+export type Portrait = Readonly<{ model: CatalogId } | { crate: CatalogId } | { front: string; symbol: number; avatar: 0 | 1 }>   // un arredo, un prodotto, un pezzo di muro; il collo chiuso di un prodotto, con la sua etichetta; o l'insegna di SC-22 con il suo nome
 
 export type Held = Readonly<
   | { model: CatalogId; moving?: Id }                                      // da comprare; con `moving`, da spostare

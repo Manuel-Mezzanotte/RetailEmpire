@@ -2,7 +2,7 @@
 
 import { cn } from 'cn'
 import { Bell, ChevronDown, CircleHelp, Pause, Play, Settings } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
+import type { ReactNode } from 'react'
 import type { Cents } from '@/shared/basics'
 import type { BarPage } from '@/shared/pages/bar'
 import { bars, bell as bellTexts, finance, format } from '@/text'
@@ -44,21 +44,22 @@ const ALONE = 'h-9.5 w-10 [--thick:5px]'
 
 /**
  * La barra in alto: campana, livello, punti sviluppo, saldo, ora, stato, pausa, ingranaggio, «?», sempre in quest'ordine (SC-29). Sono
- * tessere bianche sopra il negozio, senza una striscia dietro (AS-27): nello spazio fra una e l'altra si clicca il negozio.
+ * tessere bianche sopra il negozio, senza una striscia dietro (AS-27): nello spazio fra una e l'altra si clicca il negozio. Gli XP, il giorno e
+ * l'anno si leggono fermando il mouse sulla loro voce, e chi legge ad alta voce li sente: così la barra ci sta anche con i numeri più lunghi (SC-194).
  */
 export function TopBar({ bar, onBell, bellOpen = false, onBalance, onState, stateOpen = false, onPause, cloud, onSettings, onManual }: TopBarProps) {
   const { level, xp, xpNeeded, points, balance, minute, day, year, paused, state } = bar
-  const { top: { words, info }, sections } = useTexts(bars), row = useFitting()
+  const { top: { words, info }, sections } = useTexts(bars)
   const gained = xpNeeded === null ? null : words.xp({ xp, needed: xpNeeded })
-  const time = words.time({ minute, day }), date = words.day({ day }), which = year > 1 ? words.year({ year }) : null
+  const date = [words.day({ day }), ...(year > 1 ? [words.year({ year })] : [])].join(', ')
   return (
-    <header ref={row} className="group/bar pointer-events-none flex h-bar-top items-end justify-between gap-6 px-3.5 whitespace-nowrap **:data-item:pointer-events-auto">
+    <header className="pointer-events-none flex h-bar-top items-end justify-between gap-6 px-3.5 whitespace-nowrap **:data-item:pointer-events-auto">
       <div className="flex items-center gap-2.25">
         <BellButton {...bar.bell} isOpen={bellOpen} onClick={onBell} />
         <span data-item className={READS} title={gained ?? undefined}>
           {words.level({ level })}
           {xpNeeded !== null && <FillBar value={xp} of={xpNeeded} tone="plain" className="w-23" />}
-          {gained && <span className="font-normal text-muted-foreground group-data-[without~=xp]/bar:hidden">{gained}</span>}
+          {gained && <span className="sr-only">{gained}</span>}
         </span>
         {points > 0 && (
           <span data-item className={cn(READS, 'gap-0.5 pr-1')}>
@@ -69,9 +70,8 @@ export function TopBar({ bar, onBell, bellOpen = false, onBalance, onState, stat
       </div>
       <div className="flex items-center gap-2.25">
         <BalanceButton balance={balance} onClick={onBalance} />
-        <span data-item className={READS} title={which ? `${time} · ${date}, ${which}` : undefined}>
-          {time}
-          <span className="font-normal text-muted-foreground">{date}{which && <span className="group-data-[without~=year]/bar:hidden">, {which}</span>}</span>
+        <span data-item className={READS} title={date}>
+          {words.time({ minute, day })}<span className="sr-only">{date}</span>
           {paused && <Paused />}
         </span>
         <StateButton isOpen={stateOpen} onClick={onState}>{words[state]}</StateButton>
@@ -164,30 +164,3 @@ export function PauseButton({ paused, onPause, className }: PauseProps & { reado
 
 /** «In pausa», accanto all'ora (SC-30). */
 export const Paused = () => <span className="rounded-lg bg-foreground px-2 leading-6 font-semibold text-white">{useTexts(bars).top.words.paused}</span>
-
-/** Che cosa si toglie dalla barra se non ci sta: prima gli XP, poi anche l'anno (SC-194). Restano fermando il mouse sulla loro voce. */
-const REMOVED = ['', 'xp', 'xp year'] as const
-/** Da qui in su gli XP si vedono, se ci stanno; sotto, solo fermando il mouse (SC-170). */
-const WIDE = 1280
-
-/**
- * Guarda se la barra ci sta, ogni volta che cambia ciò che c'è scritto o la finestra. Lo scrive nella pagina e non in uno stato di React:
- * per saperlo bisogna provare, e non si deve vedere.
- */
-function useFitting(): RefObject<HTMLElement | null> {
-  const row = useRef<HTMLElement>(null)
-  const fit = (): void => {
-    const bar = row.current
-    if (!bar) return
-    for (const removed of window.innerWidth < WIDE ? REMOVED.slice(1) : REMOVED) {
-      bar.dataset.without = removed
-      if (bar.scrollWidth <= bar.clientWidth) return
-    }
-  }
-  useLayoutEffect(fit)
-  useEffect(() => {
-    window.addEventListener('resize', fit)
-    return () => window.removeEventListener('resize', fit)
-  })
-  return row
-}

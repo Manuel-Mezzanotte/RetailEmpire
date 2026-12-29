@@ -1,5 +1,7 @@
+'use client'
+
 import { cn } from 'cn'
-import type { ReactNode } from 'react'
+import { createContext, use, type ReactNode } from 'react'
 
 const TONES = {
   plain: '',
@@ -41,9 +43,13 @@ interface PhotoProps {
   readonly at?: string
 }
 
+/** Quale dei due avatar è il proprietario (PA-23): `owner` ne mostra la foto. Lo dice una volta sola chi apre il negozio, perché in una partita non cambia. */
+export const Avatar = createContext<0 | 1>(0)
+
 /** Una foto riempie il suo `Picture`. Accanto c'è sempre scritto che cos'è, quindi chi legge ad alta voce qui non sente niente. */
 export function Photo({ of, at = PHOTOS[of].at }: PhotoProps) {
-  return <span aria-hidden className="absolute inset-0 bg-cover" style={{ backgroundImage: `url(/photos/${PHOTOS[of].file}.webp)`, backgroundPosition: at }} />
+  const avatar = use(Avatar), { file } = PHOTOS[of]
+  return <span aria-hidden className="absolute inset-0 bg-cover" style={{ backgroundImage: `url(/photos/${of === 'owner' ? `${file}-${avatar}` : file}.webp)`, backgroundPosition: at }} />
 }
 
 /** La mensola sotto un prodotto: bianca e magenta, come nel negozio. `className` dice quanto è alta. */

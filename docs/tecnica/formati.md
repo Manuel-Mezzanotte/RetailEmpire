@@ -913,7 +913,7 @@ export interface Studio {
   draw(what: Portrait, how: { language: 'it' | 'en'; main: Tint; second: Tint; large?: true }): Promise<string>   // un indirizzo per <img>. large: l'immagine grande della pagina di un arredo
   close(): void
 }
-export type Portrait = { model: CatalogId } | { front: string; symbol: number; avatar: 0 | 1 }          // un arredo, un prodotto, un pezzo di muro; o l'insegna di SC-22 con il suo nome
+export type Portrait = { model: CatalogId } | { crate: CatalogId } | { front: string; symbol: number; avatar: 0 | 1 }   // un arredo, un prodotto, un pezzo di muro; il collo chiuso di un prodotto, con la sua etichetta; o l'insegna di SC-22 con il suo nome
 
 export type Held =
   | { model: CatalogId; moving?: Id }                                      // da comprare; con `moving`, da spostare

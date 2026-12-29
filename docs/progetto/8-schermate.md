@@ -46,7 +46,7 @@ La posa di un arredo e ogni lavoro sull'edificio si confermano con il clic (CO-4
 
 **SC-09 · 💡 Niente filtri in vista.** Le categorie servono a girare, come i reparti di un negozio. La ricerca c'è solo fra gli arredi, fra i prodotti e nel manuale; fra gli arredi arriva con la fase 2 💡, perché nella 1 sono dodici tessere e si vedono tutte scorrendo una volta; guarda i nomi e quelli delle categorie, così «magazzino» trova gli scaffali del retro. Nel manuale guarda anche dentro le righe: chi cerca «buste» non sa come si chiama la domanda che ne parla. Prima vengono le voci con la parola nella domanda, poi quelle che ce l'hanno in una riga, e «Primi passi», che nomina un po' tutto, sempre per ultima. Ogni altro modo di accorciare una lista sta dietro un pulsante solo, che dice che cosa si sta guardando: «Mostra tutto». Fanno eccezione gli avvisi, che hanno due tasti (SC-124). `fase 1 · guida 7, 8, 50 e 51`
 
-**SC-10 · 💡 Un pulsante spento dice perché.** Resta al suo posto e la ragione è scritta accanto, senza doverci passare sopra: «Ti mancano 120 €». `fase 1 · guida 9`
+**SC-10 · 💡 Un pulsante spento dice perché.** Resta al suo posto. La ragione è scritta accanto dove la tavola la scrive, senza doverci passare sopra: «Ti mancano 120 €». Le tessere e i tasti piccoli, che non hanno posto, la dicono fermando il mouse e a chi legge ad alta voce. `fase 1 · guida 9 · dec. 85`
 
 **SC-11 · 💡 Una pagina vuota dice che cosa ci sarà.** C'è una frase e, se serve, un pulsante solo che porta a farlo succedere. `fase 1 · guida 3`
 
@@ -80,7 +80,7 @@ La posa di un arredo e ogni lavoro sull'edificio si confermano con il clic (CO-4
 
 **SC-193 · 💡 Se una pagina si rompe.** Al suo posto si legge «Questa pagina si è fermata.», con «Riprova». Il negozio va avanti e le altre pagine si aprono. `fase 1 · piano`
 
-**SC-13 · 💡 Ogni nome è un collegamento.** Dove si legge il nome di un prodotto, di una persona o di un arredo, cliccandolo si apre la sua scheda. Un filo sotto il nome lo fa capire. `fase 1 · guida 48 e 92`
+**SC-13 · 💡 Ogni nome è un collegamento.** Dove si legge il nome di un prodotto, di una persona o di un arredo, cliccandolo si apre la sua scheda. Lo fanno capire un filo sotto il nome e il blu, che compaiono fermandoci sopra il mouse; arrivandoci con la tastiera c'è il filo. *Perché non sempre in vista:* quasi ogni riga ha un nome, e tanti fili insieme disturbano più di quanto aiutano. `fase 1 · guida 48 e 92 · dec. 85`
 
 **SC-14 · Si riapre dov'era.** Il tablet ricorda per ogni sezione la pagina, la categoria e il punto della lista. Solo le Impostazioni si aprono sempre dalla prima pagina (SC-150). `fase 1 · guida 9`
 
@@ -243,16 +243,16 @@ Con la partita aperta altrove, «Annulla» riporta al menu. Lo stesso fa «Lasci
 
 In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingranaggio e «?». Le stelle arrivano nella fase 2.
 
-**SC-29 · La barra in alto.** Le voci stanno sempre in quest'ordine, da sinistra. `fase 1 · guida 6`
+**SC-29 · La barra in alto.** Le voci stanno sempre in quest'ordine, da sinistra. `fase 1 · guida 6 · dec. 85`
 
 | Voce | Che cosa si legge | Cliccando | Fase |
 |---|---|---|---|
 | Campana | Quanti avvisi non letti, con il segno del più grave ancora da sistemare (AS-30) | Avvisi | 1 |
-| Livello | «Liv. 12», la barretta e «1.450 / 2.000 XP» | Fasi 1 e 2: una finestrella con gli XP che mancano e da dove arrivano (SV-01). Dalla 3: Sviluppo | 1 |
+| Livello | «Livello 12» e la barretta. Fermando il mouse, «1.450 / 2.000 XP» | Fasi 1 e 2: una finestrella con gli XP che mancano e da dove arrivano (SV-01). Dalla 3: Sviluppo | 1 |
 | Punti sviluppo | «4 PS», se ce ne sono | Come il livello. Fino alla fase 3 una ⓘ dice che si mettono da parte per l'albero | 1 |
 | Saldo | «36.480 €»; dalla fase 2, accanto e più piccolo, «1.250 € impegnati» (SO-25) | Finanze › Conto | 1 |
 | Stelle | Cinque stelle e il numero, «2,5» | Clienti › Recensioni | 2 |
-| Ora | «Sabato 11:24 · giorno 34»; dal secondo anno «giorno 57, anno 2» | Dalla fase 4: Calendario | 1 |
+| Ora | «Sabato 11:24». Fermando il mouse, «giorno 34»; dal secondo anno «giorno 57, anno 2» | Dalla fase 4: Calendario | 1 |
 | Stato | «Aperto», «In chiusura» o «Chiuso» | Apertura | 1 |
 | Pausa | Due barrette, o un triangolo se è fermo | Ferma e fa ripartire | 1 |
 | Ingranaggio | – | Impostazioni | 1 |
@@ -262,7 +262,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 **SC-31 · 💡 Il salvataggio si vede solo se serve.** Quando una copia resta «Da sincronizzare» (PA-103), accanto all'ingranaggio compare una nuvola sbarrata. Passandoci sopra si legge l'ora dell'ultimo salvataggio confermato. `fase 1 · guida 12 e 113`
 
-**SC-194 · 💡 Se la barra in alto non ci sta.** Con i numeri più lunghi si tolgono, in quest'ordine, gli XP, i soldi impegnati e l'anno: si leggono fermando il mouse sulla loro voce. Livello, saldo, ora e stato restano sempre. `fase 1 · guida 6`
+**SC-194 · 💡 La barra in alto ci sta sempre.** XP, giorno e anno non sono mai in vista: si leggono fermando il mouse sulla loro voce, e chi legge ad alta voce li sente. Con i numeri più lunghi, dalla fase 2, si tolgono anche i soldi impegnati. Livello, saldo, ora e stato restano sempre. *Perché:* nelle tavole la barra ha solo ciò che serve mentre si gioca, e il negozio resta a tutto schermo. `fase 1 · guida 6 · dec. 85`
 
 **SC-32 · La barra in basso.** Dalla fase 3 i pulsanti sono cinque: Costruisci, Prodotti, Personale, Regole, Finanze. Prima sono tre, perché la squadra non c'è ancora: Costruisci, Prodotti, Finanze. `fase 1 · guida 6`
 
@@ -491,7 +491,7 @@ L'aspetto è in [e-negozio](../finestre/e-negozio.webp): lo scaffale con un prod
 
 ## Il tablet
 
-**SC-70 · Com'è fatto.** È una pagina grande con la tenda del negozio in cima. A sinistra ci sono il simbolo e le sezioni, un tasto l'una sotto l'altra, con icona e nome. In alto le pagine della sezione aperta, poi il saldo, l'ora con la pausa, la ✕. In Costruisci al posto delle pagine ci sono le categorie; in Ordina i reparti stanno in una fila sotto. Con il tablet aperto le due barre del negozio restano dietro, sfocate, e non si usano. 💡 Dalla fase 3 le sezioni sono sette, e dalla 2 le categorie undici: come ci stanno si disegna prima di cominciare quella fase. `fase 1 · guida 8 · dec. 85`
+**SC-70 · Com'è fatto.** È una pagina grande con la tenda del negozio in cima. A sinistra ci sono il logo del gioco e le sezioni, un tasto l'una sotto l'altra, con icona e nome. In alto le pagine della sezione aperta, poi il saldo, l'ora con la pausa, la ✕. In Costruisci al posto delle pagine ci sono le categorie; in Ordina i reparti stanno in una fila sotto. Con il tablet aperto le due barre del negozio restano dietro, sfocate, e non si usano. 💡 Dalla fase 3 le sezioni sono sette, e dalla 2 le categorie undici: come ci stanno si disegna prima di cominciare quella fase. `fase 1 · guida 8 · dec. 85`
 
 **SC-71 · 💡 Le sezioni, in ordine.** Costruisci, Prodotti, Personale, Regole, Finanze, Clienti, Sviluppo. Nella fase 1 ci sono Costruisci, Prodotti e Finanze; nella 2 si aggiunge Clienti; nella 3 le altre tre. *Perché: le prime cinque sono quelle della guida, nello stesso ordine della barra in basso.* `fase 1 · guida 6 e 8`
 
@@ -1470,5 +1470,5 @@ Ogni regola dei capitoli da 1 a 7 è qui, oppure nella tabella dopo. Le schermat
 | 107 | SC-12, SC-18, SC-20, SC-21, SC-25, SC-26, SC-211 |
 | 113 | SC-12, SC-19, SC-26, SC-27, SC-31, SC-153, SC-192, SC-221 |
 | Altre | 4, 11, 15, 17, 23, 24, 25, 26, 27, 28, 31, 35, 37, 39, 40, 42, 45, 46, 47, 53, 54, 56, 57, 58, 59, 61, 62, 65, 68, 69, 73, 74, 75, 76, 78, 80, 83, 87, 93, 95, 96 e 116: regole singole, con la pagina scritta accanto |
-| Decisioni | 37 SC-63; 39 SC-42, SC-69, SC-199; 40 SC-44, SC-45, SC-195, SC-216; 41 SC-47, SC-213; 42 SC-189; 43 SC-140; 44 SC-210; 46 SC-45, SC-62; 47 SC-51, SC-73; 49 SC-175, SC-179; 51 SC-204; 53 SC-48, SC-213; 54 SC-69, SC-229, SC-230; 57 SC-150, SC-152; 59 SC-143; 66 SC-59, SC-77, SC-131, SC-175, SC-E15; 75 SC-231; 82 SC-155; 85 SC-51, SC-54, SC-56, SC-70, SC-86, SC-89, SC-124, SC-133, SC-135, SC-155, SC-171; 86 SC-64; 87 SC-72, SC-77 |
+| Decisioni | 37 SC-63; 39 SC-42, SC-69, SC-199; 40 SC-44, SC-45, SC-195, SC-216; 41 SC-47, SC-213; 42 SC-189; 43 SC-140; 44 SC-210; 46 SC-45, SC-62; 47 SC-51, SC-73; 49 SC-175, SC-179; 51 SC-204; 53 SC-48, SC-213; 54 SC-69, SC-229, SC-230; 57 SC-150, SC-152; 59 SC-143; 66 SC-59, SC-77, SC-131, SC-175, SC-E15; 75 SC-231; 82 SC-155; 85 SC-10, SC-13, SC-29, SC-51, SC-54, SC-56, SC-70, SC-86, SC-89, SC-124, SC-133, SC-135, SC-155, SC-171, SC-194; 86 SC-64; 87 SC-72, SC-77 |
 | Dal piano | SC-15, SC-128, SC-159, SC-166, SC-167, SC-187, SC-193, SC-207 |

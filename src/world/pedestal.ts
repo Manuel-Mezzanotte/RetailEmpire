@@ -9,7 +9,7 @@ import type { Zone } from '../shared/models'
 import { buildingIn, wallPiece, zoneColor } from './building'
 import type { Company } from './furniture'
 import { GLASS_LAST, colorOf, meshOf } from './furniture'
-import { sizeOf, stretch } from './goods'
+import { boxSize, sizeOf, stretch } from './goods'
 import type { Layers } from './layers'
 import { Light } from './light'
 import type { Recipe } from './materials'
@@ -24,6 +24,9 @@ import { SERIES, Series } from './series'
 
 /** Quanto è larga, alta e profonda una cosa, in metri. */
 interface Size { readonly width: number; readonly height: number; readonly depth: number }
+
+/** Stampa un foglio: la confezione, o l'etichetta di un collo. */
+type Print = (pen: CanvasRenderingContext2D) => void
 
 /** Da dove si guarda: di quanto a destra del fronte e di quanto dall'alto, in radianti; quanto è aperto l'occhio, in gradi. */
 const SIDE = 0.52, UP = 0.42, FIELD = 20
@@ -123,9 +126,13 @@ export class Pedestal {
    * Una confezione, con la stampa che le fa `print`. Il suo lato più lungo diventa un metro: così ombre e distanze sono quelle degli arredi.
    * *Perché riempie il riquadro:* qui conta riconoscerla, non quanto è grande (AS-41).
    */
-  showPack({ zones, near, far }: Model, product: CatalogId, { main, second }: Company, print: (pen: CanvasRenderingContext2D) => void): void {
+  showPack(model: Model, product: CatalogId, company: Company, print: Print): void { this.wrap(model, sizeOf(product), stretch(product), PACK_SIDE, company, print) }
+  /** Un collo chiuso, con l'etichetta che gli fa `print`. Riempie il riquadro come una confezione, ma si guarda di tre quarti: è una scatola, e il nome sta su una faccia piana. */
+  showCrate(model: Model, company: Company, print: Print): void { this.wrap(model, boxSize(model), [1, 1, 1], SIDE, company, print) }
+  /** `size`: quanto è grande davvero. `fits`: di quanto si allarga la sua forma nelle tre misure. */
+  private wrap({ zones, near, far }: Model, size: readonly number[], fits: readonly number[], side: number, { main, second }: Company, print: Print): void {
     this.clear()
-    const larger = 1 / Math.max(...sizeOf(product)), [width, depth, height] = stretch(product).map((fits) => fits * larger)
+    const larger = 1 / Math.max(...size), [width, depth, height] = fits.map((one) => one * larger)
     this.sheet.one(0, print)
     const colors = this.palette.add(zones, ({ start }) => (start === 'main' ? main : start === 'second' ? second : start)), points = pointsOf(near, width, height, depth)
     this.palette.remove(colors)
@@ -138,10 +145,10 @@ export class Pedestal {
     const shade = footOf(points, PACK_SOFT)
     let distance = distanceFor({ width: 1, height: 1, depth: 1 })
     for (let i = 0; i < CLOSER; i++) {
-      const { min, max } = this.aim(points, distance, PACK_SIDE), ends = shade.map((point) => point.clone().project(this.eye))
+      const { min, max } = this.aim(points, distance, side), ends = shade.map((point) => point.clone().project(this.eye))
       distance *= Math.max(Math.max(max.x - min.x, max.y - min.y) / 2 / (1 - AIR), ...ends.map(({ x, y }) => Math.max(Math.abs(x), Math.abs(y))))
     }
-    this.aim(points, distance, PACK_SIDE)
+    this.aim(points, distance, side)
   }
 
   /** Mette la sua ombra sotto una cosa, che tocca terra lungo `foot`, e il sole intorno a lei. */

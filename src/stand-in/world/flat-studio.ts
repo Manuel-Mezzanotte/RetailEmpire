@@ -17,8 +17,8 @@ function card(what: Portrait, how: Parameters<Studio['draw']>[1]): string {
       <circle cx="80" cy="128" r="34" fill="${TINTS[how.second].color}"/>${words(String(what.symbol + 1), 80, 128, 30, light)}
       ${words(what.front || ' ', 294, 128, Math.min(52, 640 / Math.max(6, what.front.length)), light)}`)
   }
-  const furniture = FURNITURE.find(({ id }) => id === what.model), lines = wrap(nameOf(what.model)[how.language], 16)
-  const color = furniture ? '#e8dcc6' : what.model.startsWith('structure-') ? '#d5d9dc' : '#cfe3dc'
+  const id = 'crate' in what ? what.crate : what.model, furniture = FURNITURE.find((one) => one.id === id), lines = wrap(nameOf(id)[how.language], 16)
+  const color = 'crate' in what ? '#d9a866' : furniture ? '#e8dcc6' : what.model.startsWith('structure-') ? '#d5d9dc' : '#cfe3dc'
   return svg(SIDE, SIDE, `<rect width="${SIDE}" height="${SIDE}" rx="18" fill="${color}"/>${words(furniture?.code ?? '', SIDE / 2, 60, 34, '#16282a')}
     ${lines.map((line, i) => words(line, SIDE / 2, 128 + (i - (lines.length - 1) / 2) * 30, 25, '#16282a')).join('')}`)
 }

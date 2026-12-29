@@ -63,7 +63,7 @@ export function createAddressBook(make: (what: Portrait, how: PortraitStyle) => 
   return {
     draw(what, how) {
       // l'insegna è una cosa sola, comunque si chiami il negozio; un arredo ne ha due, il riquadro e l'immagine grande
-      const thing = 'model' in what ? `model ${what.model}${how.large ? ' large' : ''}` : 'front', question = JSON.stringify([what, how.language, how.main, how.second])
+      const thing = 'model' in what ? `model ${what.model}${how.large ? ' large' : ''}` : 'crate' in what ? `crate ${what.crate}` : 'front', question = JSON.stringify([what, how.language, how.main, how.second])
       const before = newest.get(thing)
       if (before?.question === question) return before.ready.promise
       const asked: Asked = { what, how, question, ready: Promise.withResolvers<string>() }

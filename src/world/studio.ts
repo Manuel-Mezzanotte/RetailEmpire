@@ -8,7 +8,7 @@ import type { Portrait, Studio } from '../shared/world'
 import { Entrance } from './entrance'
 import type { Company } from './furniture'
 import { companyOf } from './furniture'
-import { inShop, shapeKey } from './goods'
+import { crateFor, inShop, shapeKey } from './goods'
 import { loadFonts } from './labels'
 import { Layers } from './layers'
 import type { PortraitStyle } from './miniatures'
@@ -51,6 +51,8 @@ const FORMAT = 'image/webp', FINE = 0.9
 
 const isFurniture: ReadonlySet<CatalogId> = new Set(FURNITURE.map(({ id }) => id)), isGoods: ReadonlySet<CatalogId> = new Set([...PRODUCTS, ...SUPPLIES].map(({ id }) => id))
 
+const crateKey = (id: CatalogId): string => `shapes/${crateFor(id)}`
+
 /** Il cavalletto: la tela, la scheda grafica e le scene. Nasce con la prima domanda, e se la scheda si ferma rinasce alla prossima. */
 class Easel {
   private card: Card | null = null
@@ -63,6 +65,10 @@ class Easel {
     if ('front' in what) {
       await Promise.all([fromNetwork(loadFonts), this.library.want({ building: true, sign: true })])
       return this.ready().front(this.library, company, what)
+    }
+    if ('crate' in what) {
+      await Promise.all([fromNetwork(loadFonts), this.library.want({ shapes: [crateKey(what.crate)], sheets: true })])
+      return this.ready().crate(this.library, what.crate, language)
     }
     const size = large ? 'large' : 'tile', { model } = what
     if (isFurniture.has(model)) {
@@ -118,6 +124,12 @@ class Card {
     const pedestal = this.standing(), press = new Press((key) => library.shape(key), library.sheets)
     pedestal.showPack(library.shape(shapeKey(id)), id, inShop(press.colors(id), id, false, company), (pen) => { press.pack(pen, id, language, SHEET) })
     return this.picture(pedestal.scene, pedestal.eye, size)
+  }
+  /** Il collo chiuso di un prodotto, come sta allo scarico: la stessa scatola, con la stessa etichetta. */
+  crate(library: Library, id: CatalogId, language: PortraitStyle['language']): Promise<Blob> {
+    const pedestal = this.standing(), press = new Press((key) => library.shape(key), library.sheets)
+    pedestal.showCrate(library.shape(crateKey(id)), press.colors(id), (pen) => { press.crate(pen, id, language, SHEET) })
+    return this.picture(pedestal.scene, pedestal.eye, 'tile')
   }
   /** Un pezzo di muro. Le altre voci di «Strutture» non hanno ancora la loro forma. */
   wall(library: Library, company: Company, id: CatalogId, size: Size): Promise<Blob> {
