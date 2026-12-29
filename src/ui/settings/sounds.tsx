@@ -2,7 +2,7 @@
 
 import { BellRing, Footprints, MousePointerClick, Undo2, Volume2, VolumeX } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { FIRST_VOLUMES, NO_VOLUMES, turnVolume } from '@/audio'
+import { FIRST_VOLUMES, NO_VOLUMES } from '@/audio'
 import { VOLUMES, type VolumeName } from '@/shared/sounds'
 import { entry } from '@/text'
 import { Cutout } from '../game/miniature'
@@ -14,7 +14,7 @@ import { Icon } from '../parts/icon'
 import { Info } from '../parts/info'
 import { Photo } from '../parts/picture'
 import { Fader } from './fader'
-import { keepVolumes, noted, pressed, useVolumes, type KeptVolumes } from './volumes'
+import { keepVolumes, noted, pressed, turned, useVolumes, type KeptVolumes } from './volumes'
 
 /** I cursori di oggi, nell'ordine di SC-155. La musica arriva con la fase 4: fino ad allora un suo cursore non farebbe niente. */
 const SHOWN = VOLUMES.filter((which): which is Shown => which !== 'music')
@@ -55,7 +55,7 @@ export function SoundsPage() {
             return (
               <Fader
                 key={which} name={name} picture={PICTURES[which]} value={kept.now[which]} main={which === 'all'}
-                onTurn={(to) => keep({ ...kept, now: turnVolume(kept.now, which, to) })}
+                onTurn={(to) => keep(turned(kept, which, to))}
                 onLeave={() => {
                   keepVolumes(noted(kept))
                   sounds.sample(which)
