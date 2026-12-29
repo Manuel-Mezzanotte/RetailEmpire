@@ -1,7 +1,9 @@
 // Che forma deve avere ciò che arriva: ogni campo, e nessuno in più (docs/tecnica/salvataggi.md, 7 e 10). La partita il sito non la apre:
 // ne guarda solo il peso e le prime lettere.
 import { z } from 'zod'
-import { BadSave, pictureType, readSave, SAVE_LIMITS, type CopyRequest, type OpenedSave, type SaveHeader, type SlotNumber } from '@/shared/saves'
+import {
+  BadSave, ERASED_COPIES, pictureType, readSave, SAVE_LIMITS, type CopyRequest, type EraseRequest, type OpenedSave, type PlayRequest, type SaveHeader, type SlotNumber,
+} from '@/shared/saves'
 import { COPY_NAME, type SlotSummary } from '@/shared/slots'
 import { writable } from '../db/writable'
 import { Refused } from '../http'
@@ -30,6 +32,9 @@ const header = z.strictObject({
 export const COPY = z.strictObject({
   save: uuid, from: slot, to: slot, saw: z.strictObject({ from: uuid, to: uuid.nullable() }), window: uuid,
 }) satisfies z.ZodType<CopyRequest>
+export const PLAY = z.strictObject({ window: uuid, take: z.literal(true).optional() }) satisfies z.ZodType<PlayRequest>
+export const LEAVE = z.strictObject({ window: uuid }) satisfies z.ZodType<Pick<PlayRequest, 'window'>>
+export const ERASE = z.strictObject({ erase: uuid, saw: uuid.nullable(), copies: z.array(uuid).max(ERASED_COPIES) }) satisfies z.ZodType<EraseRequest>
 
 /** Il numero di uno slot, com'è scritto nell'indirizzo. */
 export function slotNumber(written: string): SlotNumber {

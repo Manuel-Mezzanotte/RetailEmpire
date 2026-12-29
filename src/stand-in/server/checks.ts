@@ -1,6 +1,6 @@
 // Il sito vero controlla ogni campo che riceve, e ne rifiuta uno in più (docs/tecnica/salvataggi.md, 10). Questo fa lo stesso, a mano:
 // altrimenti una richiesta sbagliata passerebbe qui e verrebbe rifiutata solo da quello vero.
-import type { CopyRequest, EraseRequest, PlayRequest, SaveHeader } from '../../shared/saves'
+import { ERASED_COPIES, type CopyRequest, type EraseRequest, type PlayRequest, type SaveHeader } from '../../shared/saves'
 import type { SlotSummary } from '../../shared/slots'
 
 type Check = (value: unknown) => boolean
@@ -26,7 +26,7 @@ export const isHeader = shape<SaveHeader>({
   picture: count, file: count,
 })
 export const isCopy = shape<CopyRequest>({ save: uuid, from: slot, to: slot, saw: shape<CopyRequest['saw']>({ from: uuid, to: orNull(uuid) }), window: uuid })
-export const isErase = shape<EraseRequest>({ erase: uuid, saw: orNull(uuid), copies: (value) => Array.isArray(value) && value.every(uuid) })
+export const isErase = shape<EraseRequest>({ erase: uuid, saw: orNull(uuid), copies: (value) => Array.isArray(value) && value.length <= ERASED_COPIES && value.every(uuid) })
 export const isPlay = shape<PlayRequest>({ window: uuid, take: (value) => value === undefined || value === true })
 export const isLeave = shape<Pick<PlayRequest, 'window'>>({ window: uuid })
 

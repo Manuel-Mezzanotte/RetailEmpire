@@ -26,7 +26,7 @@ export function siteWith(database: Database, passwords: Passwords = quickPasswor
   return { clock, accounts: createAccounts({ database, settings: settings(address), passwords: bound, now: () => clock.now }) }
 }
 
-type Line = 'POST /api/account' | 'GET /api/session' | 'POST /api/session' | 'DELETE /api/session'
+type Line = 'POST /api/account' | 'DELETE /api/account' | 'GET /api/session' | 'POST /api/session' | 'DELETE /api/session'
 export interface Answer {
   readonly status: number
   readonly body: unknown
@@ -66,9 +66,10 @@ export class Visitor {
     else this.cookies.set(name, value)
   }
   private handler(line: Line): (request: Request) => Promise<Response> {
-    const { signUp, signIn, signOut, withPlayer } = this.accounts
+    const { signUp, signIn, signOut, remove, withPlayer } = this.accounts
     switch (line) {
       case 'POST /api/account': return signUp
+      case 'DELETE /api/account': return remove
       case 'POST /api/session': return signIn
       case 'DELETE /api/session': return signOut
       case 'GET /api/session': return (request) => withPlayer(request, (player) => Response.json({ player }))

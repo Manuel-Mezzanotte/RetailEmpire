@@ -126,6 +126,7 @@ I pesi sono quelli della partita più grande che riusciamo a immaginare, già co
 | Richiesta | Che cosa fa |
 |---|---|
 | `POST /api/account` | Registrarsi: chi lo fa è già dentro (PA-01, PA-09) |
+| `DELETE /api/account` | «Elimina l'account», con la password riscritta (PA-11, PA-12) |
 | `POST /api/session` | Entrare (PA-07) |
 | `GET /api/session` | Chi è dentro. La pagina lo chiede quando si apre, e così l'accesso si allunga (PA-09). Lo richiede ogni volta che ci si torna da un'altra scheda: intanto l'accesso può essere finito, o può essere entrato un altro |
 | `DELETE /api/session` | «Esci dall'account». Chi è già fuori riceve la stessa risposta |
@@ -224,6 +225,8 @@ interface SignInRequest {
   readonly who: string                // il nome utente oppure l'email (PA-07)
   readonly password: string
 }
+/** DELETE /api/account. Risponde {}, e chi l'ha chiesto è già fuori. */
+interface RemoveAccountRequest { readonly password: string }
 /** A chi si registra, a chi entra e a GET /api/session. DELETE /api/session risponde {}. */
 interface SessionAnswer { readonly player: Player }
 
@@ -270,7 +273,7 @@ interface CopyRequest {
 interface EraseRequest {
   readonly erase: Uuid                // il codice di questa eliminazione
   readonly saw: Uuid | null           // la copia vista sul sito
-  readonly copies: readonly Uuid[]    // quelle viste nel browser, e i codici già mandati senza risposta
+  readonly copies: readonly Uuid[]    // quelle viste nel browser, e i codici già mandati senza risposta: al massimo 98
 }
 /** POST /api/play. DELETE /api/play porta solo `window`, e risponde {}. */
 interface PlayRequest { readonly window: Uuid; readonly take?: true }                                  // take: «Continua qui»
