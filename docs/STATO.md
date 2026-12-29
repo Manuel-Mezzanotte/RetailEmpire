@@ -2,9 +2,9 @@
 
 **Ripresi il 28 dicembre 2026 alle 14:40**, con il via di Manuel, dopo la pausa della sera prima. Questa pagina la aggiorna chi unisce, a ogni unione.
 
-- **La vetrina** è la ventiquattresima unione, `f558256f`, su http://localhost:3060: dentro ci sono tutte le finestre nuove. Passa `verify`, lanciato prima delle ultime correzioni alle finestre basse; dopo, di nuovo `check` e `npm test`, 2201 su 2201. Nel browser il giro intero ha dato 395 prove su 417 a Mac carico: quattro delle cadute passano da sole, le altre diciotto sono state corrette o riscritte e rilanciate. Le tre partite di Manuel, dei formati 2, 3 e 4, si aprono, vanno avanti di un'ora e si salvano, provate su una copia del database.
+- **La vetrina** è la venticinquesima unione, `1e1b4956`, su http://localhost:3060: in più ha le rifiniture delle finestre, l'ombra morbida sotto gli arredi in qualità Bassa e le prove che mancavano a molte regole. Passano `verify`, le 44 partite a caso e le 82 prove nel browser dei file toccati, con il percorso intero e la posa; il giro intero nel browser è quello della ventiquattresima. Le tre partite di Manuel, dei formati 2, 3 e 4, si aprono, vanno avanti di un'ora e si salvano, provate su una copia del database.
 - **Il ramo `first-store`** in più ha solo questa pagina.
-- **L'immagine Docker:** `verify:image` passa tutto, provata su questo Mac.
+- **L'immagine Docker:** `verify:image` passava tutto con la ventiquattresima, provata su questo Mac. Con la venticinquesima non è stata rifatta.
 
 **Fase 1, «Il primo negozio»**, cominciata il 25 dicembre 2026 con l'ok di Manuel.
 
