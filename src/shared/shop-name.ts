@@ -1,6 +1,8 @@
-// Il nome del negozio (PA-19). «Nuova partita» lo guarda mentre lo si scrive; nella partita entra già a posto, e non cambia più (PA-26).
+// Il nome del negozio (PA-19). «Nuova partita» lo guarda mentre lo si scrive; nella partita entra già a posto. Poi si cambia dall'insegna, con `shop.name` (PA-26).
 
 const LENGTH = { min: 2, max: 24 }
+/** Di quanti caratteri che sull'insegna non ci sono si dice, al massimo: in un messaggio non ci starebbero tutti. */
+export const MOST_SIGNS = 5
 /** I caratteri già pronti per l'insegna, spazio compreso. */
 const READY = /^[A-Za-zÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÑÒÓÔÕÖØÙÚÛÜÝàáâãäåæçèéêëìíîïñòóôõöøùúûüýÿß0-9 '&.-]$/
 /** Quelli che da soli non fanno un nome. */

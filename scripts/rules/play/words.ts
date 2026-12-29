@@ -42,6 +42,8 @@ const edge = kind<Edge>('12,11,nord', (text) => {
   const m = match(/^(\d+),(\d+),(nord|ovest)(?:,(\d))?$/, text)
   return m && { ...cellFrom(m[0], m[1], m[3]), side: m[2] === 'nord' ? 'north' : 'west' }
 })
+/** Uno spazio qui separa i valori: nel nome si scrive `_`. */
+const name = kind('Da_Marta', (text) => text.replaceAll('_', ' '))
 const model = kind<CatalogId>('001', (text) => FURNITURE.find(({ id, code }) => id === text || code === text)?.id)
 /** Un prodotto, o le buste di carta: si ordinano e si portano come il resto (ME-111). */
 const goods = (text: string): CatalogId | undefined => [...PRODUCTS, ...SUPPLIES].find(({ id }) => id === text)?.id
@@ -73,7 +75,7 @@ const WORKS: { readonly [Name in OwnerWork['kind']]: Fields<Omit<WorkOf<Name>, '
 /** `owner.work` si scrive con il lavoro subito dopo: «owner.work restock furniture=5 shelves=1,2». */
 const COMMANDS: { readonly [Name in Exclude<Command['do'], 'owner.work'>]: Fields<Omit<CommandOf<Name>, 'do'>> } = {
   'time.pause': { on: yesNo }, 'time.skip': { before },
-  'shop.open': {}, 'shop.close': {}, 'shop.hours': { week: json('[[{"from":480,"to":1200}],…]') }, 'shop.colors': { main: whole, second: whole },
+  'shop.open': {}, 'shop.close': {}, 'shop.hours': { week: json('[[{"from":480,"to":1200}],…]') }, 'shop.name': { name }, 'shop.colors': { main: whole, second: whole },
   'furniture.buy': { model, place, cost: euros }, 'furniture.move': { furniture: thing, place }, 'furniture.sell': { furniture: thing, value: euros },
   'wall.put': { piece, at: edge, cost: euros, value: euros }, 'wall.move': { from: edge, to: edge }, 'wall.remove': { at: edge, value: euros },
   'paint': { spots: json('[{"floor":{"col":60,"row":77,"floor":0}}]'), tint },

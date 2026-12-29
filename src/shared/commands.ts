@@ -7,6 +7,7 @@ export type Command = Readonly<
   | { do: 'time.skip'; before: 0 | 30 | 60 | 180 }                             // PA-78: minuti prima dell'apertura
   | { do: 'shop.open' } | { do: 'shop.close' }                                 // PA-62
   | { do: 'shop.hours'; week: readonly (readonly Opening[])[] }                // PA-57, 66: sette giorni, dal lunedì
+  | { do: 'shop.name'; name: string }                                          // PA-26, SC-64: com'è scritto, lo mettono a posto le regole
   | { do: 'shop.colors'; main: Tint; second: Tint }                            // SC-64
   // costruire
   | { do: 'furniture.buy'; model: CatalogId; place: Place; cost: Cents }       // CO-42

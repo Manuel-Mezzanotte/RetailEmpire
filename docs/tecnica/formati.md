@@ -83,6 +83,7 @@ export type Command =
   | { do: 'time.skip'; before: 0 | 30 | 60 | 180 }                             // PA-78: minuti prima dell'apertura
   | { do: 'shop.open' } | { do: 'shop.close' }                                 // PA-62
   | { do: 'shop.hours'; week: readonly (readonly Opening[])[] }                // PA-57, 66: sette giorni, dal lunedì
+  | { do: 'shop.name'; name: string }                                          // PA-26, SC-64: com'è scritto, lo mettono a posto le regole
   | { do: 'shop.colors'; main: Tint; second: Tint }                            // SC-64
   // costruire
   | { do: 'furniture.buy'; model: CatalogId; place: Place; cost: Cents }       // CO-42
@@ -127,6 +128,7 @@ export type PaintSpot =
 - **Un comando è un'intenzione, non un risultato.** Non dice «togli 150 €», ma «compra questo scaffale, e io ho letto 150 €».
 - `cost` e `value` sono la cifra scritta sul pulsante (SC-07). Se intanto è cambiata, il comando viene rifiutato con `cost.changed`.
 - **Tutto ciò che cambia la partita passa da qui**, anche solo aver letto un avviso: altrimenti il giornale delle mosse non basterebbe a rifarla.
+- **`shop.name` porta il nome com'è scritto:** lo mettono a posto le regole, con `tidyShopName` (spazi attorno, apostrofo curvo, segni invisibili). Se non va bene lo rifiutano con `name.malformed` o `name.notOnSign`, e resta quello di prima. Un nome buono va sulla facciata con il cambiamento `name` (sezione 4). *Perché due comandi, nome e colori:* i colori vanno subito, il nome solo con «Fatto».
 - **«Dipingi» manda un comando solo**, quando si preme «Applica» (SC-51). L'anteprima la fa la vista: «Annulla» non manda niente.
 - **I ripiani si contano da 1**, come nel catalogo (CA-11) e nei modelli: dall'alto in basso, poi la colonna accanto verso destra, guardando il fronte. Nel frigo 017 il 6 è il primo in alto dietro l'anta destra. Se stanno su due lati la prima metà è sul fronte; l'altra è dietro, e si conta allo stesso modo guardando quel lato (PA-124). Negli elenchi il ripiano 1 è il primo posto.
 - Lingua, volumi e qualità non sono comandi: non cambiano la partita (AS-137). Restano nel browser, in `localStorage`. *Perché non nell'account:* un portatile lento e un computer potente vogliono qualità diverse.
@@ -201,6 +203,8 @@ export type Reason = { [C in keyof Reasons]: { code: C } & Reasons[C] }[keyof Re
 | `skip.open`, `skip.noOpening`, `skip.always` | – | PA-85 |
 | `skip.passed` | – | L'ora del salto è già passata (PA-78) 💡 |
 | `skip.closing` | `customers` | PA-85 |
+| `name.malformed` | `is`: `empty`, `short`, `long`, `noLetters` | PA-19. Con `empty` e `short` chi scrive non ha ancora finito |
+| `name.notOnSign` | `signs`: i caratteri che sull'insegna non ci sono, ognuno una volta, al massimo cinque | PA-19 |
 | `price.range` | `min`, `max` | SO-04 |
 
 Un esempio, con la sua frase: `{ "ok": false, "why": { "code": "place.closesWay", "to": { "id": 1042, "model": "checkout-compact", "number": 1 }, "others": 3 } }` diventa «Chiude la strada verso: Cassa 1 e altri 3».
@@ -296,6 +300,7 @@ export type Change = { readonly at: Time } & (
   | { is: 'price'; product: CatalogId; price: Cents }
   | { is: 'receipt'; checkout: Slot; total: Cents }                                 // «+13,00 €», AS-102
   | { is: 'shop'; state: 'open' | 'closing' | 'closed' }
+  | { is: 'name'; name: string }                                                    // il nome del negozio, su ogni insegna (PA-26)
   | { is: 'colors'; main: Tint; second: Tint }
   | { is: 'structure'; structure: StructureLook }                                   // raro: sempre intera
 )
@@ -391,6 +396,7 @@ export interface PageRequest {
   readonly show?: string                   // ciò che si è scelto in «Mostra» (SC-89), o la parte di una pagina che si vuole
   readonly shelves?: readonly number[]     // i ripiani scelti in una scheda, da 1: li vuole `assign`
   readonly cart?: readonly OrderLine[]     // i colli del carrello, nell'ordine in cui sono stati aggiunti (ME-32)
+  readonly name?: string                   // il nome del negozio che si sta scrivendo: lo vuole `sign` (PA-19)
 }
 export interface PageBase { readonly page: string; readonly at: Time }
 /** Per ogni pulsante il motivo per cui è spento, o `null` se si può. */
@@ -477,7 +483,7 @@ export interface ShelfCard {
 | `build` | – | «Strutture» è `walls`: i pezzi di muro che si possono comprare, nell'ordine di CO-127, con il prezzo. È la stessa voce nei riquadri del tablet e nelle figurine della barra in basso (decisione 68). `can.buy` dice quanto manca, ma il pezzo si prende in mano lo stesso (SC-44): *perché* di ciò che copre torna l'80%, e se basta lo sa solo la sagoma (SO-14). Un pezzo di muro non ha una pagina sua, come quella di un arredo (SC-75): il suo riquadro lo mette in mano 💡 |
 | `build` | `of`, un pezzo di muro | Finché lo si ha in mano arriva `wall`: prezzo, saldo dopo e, se serve, l'avviso di SO-13. Valgono finché la sagoma non è su un muro; lì che cosa copre, quanto torna e il saldo dopo li dà `held`, con `replaces` e `after`. Cambiando figurina cambia `of` |
 | `wall` | `of`, uno qualunque dei suoi bordi | La scheda di un pezzo di muro (SC-59). `back` è quanto torna, cioè il `value` di `wall.remove`: se è 0 si legge «Non torna niente: c'era già.» (SC-45). `can.remove` dice perché non si demolisce: è l'unico ingresso, qualcuno non arriverebbe più dove deve, un muro pieno chiude l'edificio. Se con `move` o `change` non c'è un motivo, dove si può mettere lo dice la sagoma. I pezzi che stanno dentro li hanno tutti e tre `impossible`: nella fase 1 si dipingono e basta. `null` se lì non c'è più un muro. Se il pezzo cambia la scheda resta, con quello nuovo |
-| `sign` | – | L'insegna (SC-64): nome e simbolo si leggono e basta, i colori sono due di `COMPANY_TINTS`, sempre diversi. Con «Annulla» la pagina rimanda i due che aveva trovato. È tutto gratis, quindi non ha `can` |
+| `sign` | `name`, il nome che si sta scrivendo; senza, se non se ne scrive uno | L'insegna (SC-64). Il simbolo si legge e basta; `name` è il nome di adesso, i colori sono due di `COMPANY_TINTS`, sempre diversi. `can.name` dice perché il nome della domanda non va bene (PA-19), ed è lo stesso motivo con cui `shop.name` lo rifiuterebbe; `null` se va bene o se non c'è. È tutto gratis, e i colori non hanno un `can`: quello già preso lo sa la pagina. Con «Annulla» la pagina rimanda il nome e i due colori che aveva trovato |
 
 - **`product` ha anche il prezzo** (SC-84): `price`, con costo, consigliato e prezzo di un pezzo; `null` per i materiali.
 - **I pezzi venduti negli ultimi sette giorni** (SC-84) sono `soldInWeek`, accanto a `soldToday`, `null` per i materiali. Non serve uno stato salvato nuovo: si sommano gli scontrini dei sette giorni finiti prima di oggi, che il registro tiene già riga per riga, con i loro pezzi (SO-29). Dalla fase 2 li danno le vendite giorno per giorno di SO-77.
