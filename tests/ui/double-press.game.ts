@@ -92,8 +92,9 @@ test('CO-42: il secondo clic non preme nemmeno la barra della posa, che è appen
       const { x, y, height } = await where(buy), left = [x + 8, y + height / 2] as const
       await page.mouse.move(...left)
       await page.mouse.click(...left)
-      // la barra compare dopo 50 millesimi: il secondo clic di una mano normale la trova già lì
-      await bar.waitFor()
+      // la barra compare dopo 50 millesimi: il secondo clic di una mano normale la trova già lì. Larga com'è lo è solo quando le regole
+      // hanno detto quanto resta: prima è più stretta, e «Griglia» non è ancora sotto il puntatore
+      await bar.getByText(/^Arriva tra/).waitFor()
       met.add(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('button')?.innerText.replace(/\s+/g, ' ') ?? 'altro', left))
       const grid = await button(page, 'G Griglia').getAttribute('aria-pressed')
       await page.mouse.click(...left, { clickCount: 2 })
