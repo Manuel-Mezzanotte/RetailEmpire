@@ -103,7 +103,7 @@ export function NewGamePage({ saves: { client, view }, onReady, onLeave, createS
           {site.silent || refused ? <Problem>{room?.keepIn ? notKept : noAnswer}</Problem> : <p className="text-sm text-muted-foreground">{words.forGood}</p>}
           {/* il motivo si legge accanto al nome (PA-19): qui lo sente chi usa un lettore di schermo */}
           <span id={why} className="sr-only">{reason}</span>
-          <BareButton submit tone="final" size="large" off={!!wrong} reason={wrong ? why : undefined} doing={site.waiting ? buttons.creating : null}>{buttons.create}</BareButton>
+          <BareButton submit tone="main" size="large" off={!!wrong} reason={wrong ? why : undefined} doing={site.waiting ? buttons.creating : null}>{buttons.create}</BareButton>
         </footer>
       </form>
     </WidePage>

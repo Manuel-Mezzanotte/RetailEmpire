@@ -101,7 +101,7 @@ function Attempt({ opened, saves, shut, onShut, onLeave, onBack, again, onAgain,
               <div className="flex flex-col items-start gap-4">
                 <Problem>{loading.doing === 'download' ? words.noDownload : words.noPrepare}</Problem>
                 <div className="flex gap-3">
-                  <Button onClick={retryIt}>{retry}</Button>
+                  <Button tone="main" onClick={retryIt}>{retry}</Button>
                   <Button tone="quiet" onClick={leave}>{buttons.toMenu}</Button>
                 </div>
               </div>
