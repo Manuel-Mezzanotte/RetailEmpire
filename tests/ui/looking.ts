@@ -76,7 +76,8 @@ export const cutWhenLonger = (page: Page, which = 'button, label, p, h1, h2, h3,
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), kept: [Text, string][] = []
   while (walk.nextNode()) {
     const text = walk.currentNode as Text, now = text.nodeValue ?? ''
-    if (!now.trim() || text.parentElement?.closest('script, style')) continue
+    // un numero non cresce passando da una lingua all'altra: che ci stiano i più lunghi lo dice SC-194
+    if (!/\p{L}{2}/u.test(now) || text.parentElement?.closest('script, style')) continue
     kept.push([text, now])
     text.nodeValue = `${now} ${now.slice(0, Math.ceil(now.length / 3))}`
   }
@@ -85,8 +86,10 @@ export const cutWhenLonger = (page: Page, which = 'button, label, p, h1, h2, h3,
     while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement
     const box = node.getBoundingClientRect(), out = node.closest(around)?.getBoundingClientRect()
     // un elenco aperto ha intorno due segnaposti vuoti, per la tastiera: dentro non c'è niente che si possa tagliare
-    if (!box.width || !node.hasChildNodes() || getComputedStyle(node).visibility === 'hidden') return []
-    const inside = !out || (box.left >= out.left - 0.5 && box.right <= out.right + 0.5 && (!!scroller || box.bottom <= out.bottom + 0.5))
+    // ciò che è solo per chi legge ad alta voce è largo un punto, e non si vede
+    if (box.width <= 1 || !node.hasChildNodes() || getComputedStyle(node).visibility === 'hidden') return []
+    // un tasto scelto sta più in basso di 3 o 4 punti: non esce, è premuto
+    const inside = !out || (box.left >= out.left - 0.5 && box.right <= out.right + 0.5 && (!!scroller || box.bottom <= out.bottom + 4.5))
     // una figurina senza parole, come un lavoro in lista, può avere un segno che le sporge dall'angolo: non è una frase che si taglia
     const fits = !node.textContent?.trim() || (node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1)
     return fits && inside ? [] : [`${node.tagName} «${(node.textContent ?? '').slice(0, 40)}»`]
