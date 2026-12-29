@@ -16,12 +16,10 @@ interface InfoProps {
   readonly children: ReactNode
   /** Apre la voce del manuale. */
   readonly onManual?: () => void
-  /** Nella barra in alto, che è bassa. */
-  readonly onBar?: boolean
 }
 
 /** La piccola ⓘ (SC-08): si legge passandoci sopra, o con un clic. In una pagina ce ne sono al massimo tre. */
-export function Info({ about, children, onManual, onBar = false }: InfoProps) {
+export function Info({ about, children, onManual }: InfoProps) {
   const { buttons, words } = useTexts(parts), byKeyboard = useRef(false)
   return (
     <Popover.Root onOpenChange={(open, { event }) => { if (open) byKeyboard.current = event instanceof MouseEvent && event.type === 'click' && event.detail === 0 }}>
@@ -33,7 +31,6 @@ export function Info({ about, children, onManual, onBar = false }: InfoProps) {
         onClick={leaveAfterClick}
         className={cn(
           'inline-grid size-8 shrink-0 cursor-pointer place-items-center rounded-full align-middle transition-colors',
-          onBar && 'size-7',
           'text-muted-foreground hover:text-foreground data-popup-open:text-foreground',
         )}
       >
