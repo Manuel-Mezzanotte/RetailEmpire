@@ -12,6 +12,7 @@ import { InBrowser } from '../parts/in-browser'
 import { Problem } from '../parts/problem'
 import { report } from '../report'
 import { PATIENCE } from '../site'
+import { prepareSounds, sounds } from '../sounds'
 import { Account } from './account'
 import { rememberBeingHere } from './been-here'
 import { CannotPlay } from './cannot-play'
@@ -69,6 +70,8 @@ export function EntryScreen({ player: arrived, openSaves, ...standIns }: EntrySc
     document.addEventListener('visibilitychange', backHere)
     return () => document.removeEventListener('visibilitychange', backHere)
   }, [player, playing])
+
+  useEffect(() => (playing ? undefined : prepareSounds(sounds)), [playing])
 
   // una copia che non si apre dice perché dove la si è scelta; se la si è caricata giocando, lo si legge nel suo slot
   if (saves && playing) return <Playing opened={place.opened} saves={saves} shut={shut} onShut={cannotOpen} onLeave={toMenu} onBack={(again) => goBack(again ? 'load' : place.from)} {...standIns} />
