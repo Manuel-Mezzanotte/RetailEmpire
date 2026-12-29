@@ -22,7 +22,7 @@ const ground = (thing: Locator): Promise<string> => thing.evaluate((node) => {
 const TRAY = 'rgb(232, 242, 249) → rgb(214, 228, 238)', WHITE = 'rgb(255, 255, 255)', CHOSEN = 'rgb(255, 220, 116) → rgb(255, 194, 51)'
 const AWNING = 'svg [id^="awning"]'
 
-test('AS-27, STILE-E: tablet e finestrelle sono vassoi azzurri con tessere bianche; sopra il negozio le barre sono solo tessere, senza una striscia dietro; la tenda c’è solo sul tablet', async () => {
+test('AS-27: tablet e finestrelle sono vassoi azzurri con tessere bianche; sopra il negozio le barre sono solo tessere, senza una striscia dietro; la tenda c’è solo sul tablet', async () => {
   await inShop(async (page) => {
     for (const thing of [page.locator('header').first().getByText('Mercoledì 10:00'), button(page, 'Costruisci'), button(page, 'Muri')]) assert.equal(await ground(thing), WHITE)
     // fra una tessera e l'altra si vede il negozio: di loro non c'è niente, né un fondo né un vetro
@@ -39,7 +39,7 @@ test('AS-27, STILE-E: tablet e finestrelle sono vassoi azzurri con tessere bianc
   })
 })
 
-test('AS-27, STILE-E: in nessuna schermata c’è un grande riquadro di colore pieno, e il pulsante blu è al massimo uno', async () => {
+test('AS-27: in nessuna schermata c’è un grande riquadro di colore pieno, e il pulsante blu è al massimo uno', async () => {
   // blu, giallo, verde, rosso, viola, le ore, il cartone, i segni degli avvisi, e i due della posa (AS-28): un pulsante può averli, una pagina no
   const strong = ['61, 150, 245', '28, 116, 220', '255, 220, 116', '255, 194, 51', '12, 135, 82', '207, 47, 59', '101, 71, 201', '255, 211, 78', '10, 115, 70', '234, 179, 95', '226, 118, 27', '85, 104, 138', '47, 180, 99', '240, 69, 58']
   let met = 0, blue = 0

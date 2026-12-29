@@ -153,7 +153,7 @@ test('SC-127: un clic su un avviso porta lì, alla scheda della cosa o alla pagi
       await drop(page).waitFor()
     }
     // si clicca tutto il suo riquadro, non solo la prima riga (`force`: sopra quelle parole c'è il pulsante)
-    await drop(page).getByText('2 colli sono rimasti allo scarico.').click({ force: true })
+    await drop(page).getByText('2 colli sono allo scarico: aggiungi uno scaffale.').click({ force: true })
     await back.click()
   }, 'show=full')
   // tre clic: la campana, l'avviso, «Ordina»

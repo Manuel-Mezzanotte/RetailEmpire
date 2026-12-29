@@ -36,7 +36,7 @@ test('le parole degli avvisi: una cosa sola, o tutte dalla stessa parte', () => 
     'Cassa 1: non serve nessuno / 1 cliente aspetta: servi tu.',
     'Cassa 1: resta 1 busta / Ordina un collo di buste.',
     'Cassa 1: senza buste / 1 cliente aspetta. Nel retro ci sono le buste: rifornisci.',
-    'Non c’è posto per questo prodotto / 1 collo è allo scarico: aggiungi uno scaffale.',
+    "Non c'è posto per questo prodotto / 1 collo è allo scarico: aggiungi uno scaffale.",
     '1 collo è rimasto sul camion / Fai posto e scende da solo.',
     'È arrivato 1 collo / È in magazzino.',
     'È arrivato 1 collo / È allo scarico.',
