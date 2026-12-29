@@ -229,3 +229,7 @@ In più ci sono i 36 pezzi dell'edificio, dal muro alla scala mobile, con insegn
 ## Dopo la fase 5
 
 Le idee della guida per il futuro (pag. 118-122) e la conferma dell'email. Si decidono solo a gioco finito.
+
+**L'app per Mac e Windows** (decisione 89). Il gioco web si chiude in un'app che si scarica: il codice resta uno solo, e non si rifà in Godot, Unity o Unreal.
+Per non far comparire «sviluppatore sconosciuto» servono la firma di Apple e un certificato per Windows, oppure un negozio come Steam o il Microsoft Store: i prezzi sono nella decisione, da ricontrollare allora.
+Non si comincia senza il via di Manuel.

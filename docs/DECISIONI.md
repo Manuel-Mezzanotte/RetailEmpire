@@ -77,6 +77,7 @@ Quando una decisione cambia, si corregge prima questo file, poi gli altri docume
 | 24 | Sito in Next.js, dati in PostgreSQL, tutto in Docker sul mini PC. La partita gira nel browser: il mini PC tiene sito, account e salvataggi. | Come nella guida e come AI Giants. | tecnica | 👤 |
 | 25 | Il gioco va online **solo alla fine delle cinque fasi**, su `retailempire.mezzalab.eu`. Da allora un push su `main` aggiorna da solo il mini PC, come in AI Giants. Prima si gioca sul Mac. | Cloudflare e la pubblicazione non servono finché il gioco non è finito. | piano | 👤 |
 | 26 | La registrazione è aperta a tutti appena il gioco è online: email, nome utente, password e conferma della password. Si entra con il nome utente o con l'email. Nessun codice di conferma per email. | Semplice, per la prima versione. La conferma via email potrà arrivare nella seconda. | cap. 1 | 👤 |
+| 89 | **A gioco finito, dopo le cinque fasi, il gioco web si chiude in un'app che si scarica, per Mac e Windows.** Non si rifà in Godot, Unity o Unreal. Non si comincia senza il via di Manuel. | Il gioco è già fatto in three.js: rifarlo sarebbe ricominciare da capo, mentre così il codice resta uno solo. **Da sapere:** per non far comparire l'avviso «sviluppatore sconosciuto» servono la firma di Apple (99 $ all'anno) e un certificato per Windows (circa 150-300 $ all'anno), oppure un negozio come Steam (100 $ a gioco) o il Microsoft Store. Sono prezzi detti a fine 2026: si ricontrollano allora. | piano, «Dopo la fase 5» | 👤 |
 
 ## Come si lavora
 
