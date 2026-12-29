@@ -1005,11 +1005,13 @@ L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè
 | Margini del tablet: sopra, lati, sotto | 20, 14, 24 | 28, 24, 34 | 28, 24, 34 |
 | Tablet | 1124 × 576 | 1232 × 658 | 1872 × 1018 |
 | Tessere per fila in Costruisci | 4 | 4 | 6 💡 |
-| Tessere per fila in Ordina | 4 | 5 | 7 💡 |
-| Tessere per fila in Prezzi e Magazzino | 2 | 3 | 4 💡 |
+| Tessere per fila in Ordina | 4 | 4, e 5 da 1300 in su | 7 💡 |
+| Tessere per fila in Prezzi e Magazzino | 2 | 2, e 3 da 1300 in su | 4 💡 |
 | Colonna delle sezioni | 84 | 90 | 90 |
 | Miniature nelle categorie di Costruisci | No | Se ci stanno | Sì |
 | «1.450 / 2.000 XP» nella barra (SC-194) | Fermando il mouse, o con Tab | Uguale | Uguale |
+
+*Perché la soglia è 1300 e non 1280:* con cinque tessere in «Ordina» a 1280 ognuna sarebbe larga circa 205, meno che a 1152, e nome e prezzo non starebbero su una riga.
 
 **SC-171 · 💡 Che cosa non si restringe.** Le scritte sono alte almeno 16, i pulsanti almeno 32. *Perché 16 e non più 14:* Manuel trovava le finestre fitte e difficili da leggere (dec. 85). Le due barre restano uguali. Le tabelle non perdono colonne. `fase 1 · guida 6`
 

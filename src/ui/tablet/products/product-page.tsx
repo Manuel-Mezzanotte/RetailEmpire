@@ -164,7 +164,8 @@ function ShelfTile({ shelf: { furniture, shelf, units, holds, assigned } }: { re
     <TileButton onClick={() => controls.go({ to: 'card', of: furniture.id, shelf }, from)} className="grid size-full grid-cols-[92px_minmax(0,1fr)_28px] items-center gap-3.5 p-2.25 pb-2.75 leading-[1.15] narrow:grid-cols-[72px_minmax(0,1fr)_24px] narrow:gap-2.5">
       <Picture className="h-24 low:h-16"><Cutout model={furniture.model} /></Picture>
       <span className="grid min-w-0 gap-2 text-[17px] leading-[1.15] low:gap-1 low:text-base low:leading-[1.15]">
-        <span>{place ? <><span className="block">{name},</span>{place}</> : name}</span>
+        {/* il nome su una riga e il lato sotto: nella finestra stretta un nome lungo si scrive più stretto, o andrebbe su tre (SC-183) */}
+        <span className={cn(name.length > 18 && 'narrow:font-condensed')}>{place ? <><span className="block">{name},</span>{place}</> : name}</span>
         {/* il cartellino è già di un altro prodotto, o non c'è più: ciò che resta si vende, e altro non ne arriva */}
         {!assigned && <span className="text-base leading-tight font-normal text-muted-foreground">{words.oldShelf}</span>}
         <span className="flex items-center gap-2.5 font-normal whitespace-nowrap"><FillBar value={units} of={holds} className="min-w-8 flex-1" /><Filled text={words.filled({ units, holds })} units={count(units)} /></span>

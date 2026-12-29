@@ -79,8 +79,8 @@ Il bordo sotto di una tessera prende colore **solo per i soldi**. Niente campi g
 | Finestra | Che cosa cambia |
 |---|---|
 | Costruisci | 4 colonne, due file intere; le categorie perdono la miniatura |
-| Ordina | da 5 a 4 colonne; il carrello resta in basso |
-| Prezzi, Magazzino › Prodotti | da 3 a 2 colonne |
+| Ordina | da 5 a 4 colonne, già sotto 1300 di larghezza; il carrello resta in basso |
+| Prezzi, Magazzino › Prodotti | da 3 a 2 colonne, già sotto 1300 di larghezza |
 | Carrello | tessere da 9 prodotti in su, in 3 colonne (a 1440: un nastro fino a 4, due fino a 10, poi tessere) |
 | Scheda del prodotto | foto più piccola, l'elenco degli scaffali scorre |
 | Magazzino › Scaffali | foto dello scaffale più stretta, pannello 272 con 2 colonne |
