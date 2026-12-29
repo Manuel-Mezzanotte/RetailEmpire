@@ -57,21 +57,21 @@ export function TopBar({ bar, onBell, bellOpen = false, onBalance, onState, stat
       <div className="flex items-center gap-2.25">
         <BellButton {...bar.bell} isOpen={bellOpen} onClick={onBell} />
         <span data-item className={READS} title={gained ?? undefined}>
-          {words.level({ level })}
+          <span>{words.level({ level })}</span>
           {xpNeeded !== null && <FillBar value={xp} of={xpNeeded} tone="plain" className="w-23" />}
           {gained && <span className="sr-only">{gained}</span>}
         </span>
         {points > 0 && (
           <span data-item className={cn(READS, 'gap-0.5 pr-1')}>
             <Badge>{words.points({ points })}</Badge>
-            <Info onBar about={words.pointsAre}>{info.points}</Info>
+            <Info about={words.pointsAre}>{info.points}</Info>
           </span>
         )}
       </div>
       <div className="flex items-center gap-2.25">
         <BalanceButton balance={balance} onClick={onBalance} />
         <span data-item className={READS} title={date}>
-          {words.time({ minute, day })}<span className="sr-only">{date}</span>
+          <span>{words.time({ minute, day })}</span><span className="sr-only">{date}</span>
           {paused && <Paused />}
         </span>
         <StateButton isOpen={stateOpen} onClick={onState}>{words[state]}</StateButton>
