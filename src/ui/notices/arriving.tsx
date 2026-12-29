@@ -3,14 +3,13 @@
 import { cn } from 'cn'
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
 import type { Notice } from '@/shared/notices'
-import { bell, sayNotice } from '@/text'
+import { bell } from '@/text'
 import type { Point } from '../game/controls'
 import { useShop } from '../game/shop'
-import { useLanguage, useTexts } from '../language'
+import { useTexts } from '../language'
 import { leaveAfterClick } from '../parts/button'
 import { createArrivals } from './arrivals'
-import { Sign } from './sign'
-import { What } from './what'
+import { NoticeTile } from './notice-tile'
 
 interface ArrivingProps {
   /** Quelli che aggiunge la pagina e non le regole: vengono prima. */
@@ -26,7 +25,7 @@ interface ArrivingProps {
  * già detto.
  */
 export function Arriving({ own, fresh, from }: ArrivingProps) {
-  const { controls, sounds } = useShop(), language = useLanguage(), { words } = useTexts(bell), pointer = usePointer(), box = useRef<HTMLDivElement>(null)
+  const { controls, sounds } = useShop(), { words } = useTexts(bell), pointer = usePointer(), box = useRef<HTMLDivElement>(null)
   const [arrivals] = useState(() => createArrivals(sounds)), line = useSyncExternalStore(arrivals.watch, arrivals.now, arrivals.now), isWaiting = line?.is === 'waiting'
   useEffect(() => arrivals.hear([...own, ...fresh]), [arrivals, own, fresh])
   // chi sta per cliccare lì non deve trovarsi un'altra cosa sotto il puntatore: finché non se ne va, la riga aspetta
@@ -49,25 +48,23 @@ export function Arriving({ own, fresh, from }: ArrivingProps) {
       {line && notice && (
         <div
           ref={box}
-          className={cn('relative flex w-drop items-start gap-3 rounded-2xl on-bar px-3.5 py-2.5 shadow-2xl transition-opacity duration-200', isWaiting && 'invisible opacity-0', line.is === 'ready' && 'pointer-events-auto')}
+          className={cn('w-drop transition-opacity duration-200', isWaiting && 'invisible opacity-0', line.is === 'ready' && 'pointer-events-auto')}
         >
-          <Sign level={notice.level} onBar />
-          <div className="flex min-w-0 grow flex-col">
-            <What notice={notice} onClick={() => leave(() => controls.goToNotice(notice, from))} className="font-semibold" />
-            <span className="text-sm">{sayNotice(notice, language).second}</span>
-          </div>
-          {others.length > 0 && (
-            <button
-              type="button"
-              className="relative min-h-8 shrink-0 cursor-pointer self-end text-sm underline decoration-current/40 underline-offset-4 hover:decoration-current"
-              onClick={(event) => {
-                leaveAfterClick(event)
-                leave(() => controls.openNotices())
-              }}
-            >
-              {words.others({ others: others.length })}
-            </button>
-          )}
+          <NoticeTile
+            small notice={notice} className="drop-shadow-[0_10px_9px_rgb(20_40_70/28%)]" onClick={() => leave(() => controls.goToNotice(notice, from))}
+            corner={others.length === 0 ? undefined : (
+              <button
+                type="button"
+                className="relative -my-1 min-h-8 shrink-0 cursor-pointer font-semibold text-foreground underline decoration-current/40 underline-offset-4 hover:decoration-current"
+                onClick={(event) => {
+                  leaveAfterClick(event)
+                  leave(() => controls.openNotices())
+                }}
+              >
+                {words.others({ others: others.length })}
+              </button>
+            )}
+          />
         </div>
       )}
     </div>

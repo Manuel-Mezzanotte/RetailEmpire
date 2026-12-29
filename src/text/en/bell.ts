@@ -12,11 +12,13 @@ function when(at: Time, now: Time): string {
 
 export const bell: typeof italian = {
   buttons: {
-    toFix: 'Show: still open',
-    week: 'Show: last 7 days',
+    toFix: 'To fix',
+    week: 'All',
   },
   words: {
     notices: 'Notices',
+    show: 'Which notices',
+    toKnow: 'Good to know',
     unread: ({ unread }) => `Notices: ${count(unread)} unread`,
     urgent: 'Urgent',
     warning: 'Warning',
