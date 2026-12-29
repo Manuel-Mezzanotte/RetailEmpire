@@ -29,7 +29,7 @@ test('SC-89, SO-29: i movimenti sono sotto il nome del loro giorno, dal più rec
     // e di un arredo si legge quale, e se lo si è comprato o venduto
     assert.deepEqual(single.filter((row) => !isReceipts(row)).map(short), [
       'Oggi, mercoledì | 10:00 | Gondola doppia piccola | hai comprato | −350,00 €', 'Oggi, mercoledì | 09:00 | Scaffale a parete piccolo | hai venduto | +45,00 €',
-      'Martedì | 10:00 | Ordine di merce | −76,70 €',
+      'Martedì | 10:00 | Ordine | 2 prodotti, 4 colli | −76,70 €',
     ])
     // dei primi due giorni restano solo i totali, senza un'ora né un saldo
     assert.deepEqual(whole.map(({ day, name, hour, left }) => [day, name, hour, left]), [
@@ -93,7 +93,7 @@ test('SC-89, SO-29: con «Mostra» si guarda un reparto solo, e di ogni moviment
     await tablet(page).getByText('Gondola doppia piccola').waitFor({ state: 'detached' })
     const chilled = await rows(page)
     // del latte e delle uova ordinati il nono giorno la merce, senza il trasporto; degli arredi e dei giorni vecchi niente
-    assert.deepEqual(chilled.filter((row) => !isReceipts(row)).map(short), ['Martedì | 10:00 | Ordine di merce | −73,20 €'])
+    assert.deepEqual(chilled.filter((row) => !isReceipts(row)).map(short), ['Martedì | 10:00 | Ordine | 2 prodotti, 4 colli | −73,20 €'])
     assert.ok(chilled.length > 1 && !chilled.some(isWhole))
     // le cifre in alto adesso sono solo del reparto, e lo dicono; niente si sposta sotto il mouse
     assert.deepEqual((await lines(top)).filter((said) => !said.includes('€')), ['Entrate di oggi', 'Banco frigo', 'Uscite di oggi', 'Banco frigo', 'Differenza', 'Banco frigo'])

@@ -9,7 +9,7 @@ const DAY = 1_440_000, MINUTE = 1_000
 /** I movimenti di una giornata scritti dal primo, come succedono: il minuto, che cos'è, quanto. Tornano dal più recente, con il saldo dopo, come li dà il registro. */
 function happened(day: number, before: number, ...moves: readonly (readonly [minute: number, kind: MoneyKind, amount: number, thing?: string])[]): LedgerRow[] {
   let after = before
-  return moves.map(([minute, kind, amount, thing = null]) => ({ at: day * DAY - DAY + minute * MINUTE, kind, thing, amount, after: after += amount })).reverse()
+  return moves.map(([minute, kind, amount, thing = null]) => ({ at: day * DAY - DAY + minute * MINUTE, kind, thing, order: kind === 'goods' ? { products: 2, crates: 5 } : null, amount, after: after += amount })).reverse()
 }
 const said = ({ kind, amount, after, rows }: Move): unknown[] => [kind, rows.length, amount, after]
 /** Ottanta scontrini, da 0,01 € a 65,59 €: importi che in virgola mobile non farebbero una somma tonda. */
@@ -31,6 +31,8 @@ test('SC-89: un altro movimento in mezzo, o la mezzanotte, dividono gli scontrin
   const [today, yesterday] = byDay({ at: 3 * DAY - 1, rows: [...second, ...first], days: [] })
   assert.deepEqual(today.moves.map(said), [['sale', 2, 300, 14_900], ['resale', 1, 4_500, 14_600], ['furniture', 1, -15_000, 10_100], ['sale', 1, 900, 25_100]])
   assert.deepEqual(yesterday.moves.map(said), [['sale', 2, 1_200, 24_200], ['goods', 1, -30_000, 23_000], ['sale', 2, 3_000, 53_000]])
+  // quanta merce c'era si legge ancora, e gli scontrini uniti in una riga non ce l'hanno
+  assert.deepEqual(yesterday.moves.map(({ order }) => order), [null, { products: 2, crates: 5 }, null])
   assert.deepEqual([today, yesterday].map(({ day, gained, spent }) => [day, gained, spent]), [[3, 5_700, -15_000], [2, 4_200, -30_000]])
 })
 

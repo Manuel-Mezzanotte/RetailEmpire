@@ -13,6 +13,9 @@ export interface LedgerRow {
   readonly at: Time
   readonly kind: MoneyKind
   readonly thing: CatalogId | null                             // quale arredo, o quale pezzo di muro; null per scontrini e ordini
+  readonly order: Ordered | null                               // quanta merce, solo per un ordine; null anche per un ordine di cui la partita salvata non dice i pezzi
   readonly amount: Cents; readonly after: Cents                // sotto zero se si è pagato, e il saldo dopo
 }
+/** Quanti prodotti diversi, e quanti colli in tutto. Con un reparto scelto, solo i suoi. */
+export interface Ordered { readonly products: number; readonly crates: number }
 export interface LedgerDay { readonly day: number; readonly totals: readonly { readonly kind: MoneyKind; readonly amount: Cents }[] }

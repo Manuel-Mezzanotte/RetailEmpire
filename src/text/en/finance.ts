@@ -85,6 +85,8 @@ export const finance: typeof italian = {
       receipts: ({ receipts }) => plural(receipts, '1 receipt', `${count(receipts)} receipts`),
       from: ({ at }) => `from ${hour(at)}`,
       left: ({ after }) => `${fullMoney(after)} left`,
+      order: 'Order',
+      ordered: ({ products, crates }) => `${plural(products, '1 product', `${count(products)} products`)}, ${plural(crates, '1 crate', `${count(crates)} crates`)}`,
       bought: 'you bought it',
       sold: 'you sold it',
       built: 'you built it',

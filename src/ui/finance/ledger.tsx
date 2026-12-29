@@ -126,10 +126,11 @@ function Cells({ move, isOpen }: { readonly move: Move; readonly isOpen?: boolea
 
 const isFurniture = (thing: CatalogId): boolean => FURNITURE.some(({ id }) => id === thing)
 /** Che cos'è, e una parola in più: il nome di un arredo porta alla sua pagina in «Costruisci» (SC-13); un pezzo di muro lì non ce l'ha, e resta scritto e basta. */
-function useNames({ kind, thing, at, rows }: Move): { readonly name: ReactNode; readonly note: string | null } {
+function useNames({ kind, thing, order, at, rows }: Move): { readonly name: ReactNode; readonly note: string | null } {
   const { totals, moves, words } = useTexts(finance).ledger, language = useLanguage()
   if (at === null) return { name: totals.words[kind], note: words.wholeDay }
   if (kind === 'sale') return { name: words.receipts({ receipts: rows.length }), note: rows.length > 1 ? words.from({ at: rows[rows.length - 1].at }) : null }
+  if (order !== null) return { name: words.order, note: words.ordered(order) }
   if (thing === null) return { name: moves.words[kind], note: null }
   if (isFurniture(thing)) return { name: <ModelName model={thing} />, note: kind === 'resale' ? words.sold : words.bought }
   return { name: nameOf(thing)[language], note: kind === 'resale' ? words.removed : words.built }
