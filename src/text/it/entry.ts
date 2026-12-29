@@ -96,6 +96,32 @@ export const entry = {
       another: 'Aggiornalo o provane un altro.',
     },
   },
+  /** Le pagine delle impostazioni (SC-150). «Partita» ha i suoi testi in saves.ts. */
+  settings: {
+    words: {
+      pages: 'Pagine',
+      game: 'Partita',
+      sounds: 'Suoni',
+      // il tasto sotto ogni volume (SC-155)
+      turnOff: ({ name }: { name: string }) => `Spegni: ${name}`,
+      turnOn: ({ name }: { name: string }) => `Riaccendi: ${name}`,
+    },
+    buttons: { firstVolumes: 'Volumi iniziali', allOff: 'Tutto a zero' },
+    // i volumi di AS-110, e nella ⓘ che cosa regola ognuno
+    names: { words: { all: 'Generale', notices: 'Avvisi', tills: 'Casse', door: 'Porta', steps: 'Passi', work: 'Scaffali e lavori', outside: 'Fuori', clicks: 'Pulsanti' } },
+    what: {
+      words: {
+        all: 'Tutti insieme',
+        notices: 'Un problema, un livello nuovo',
+        tills: 'Il lettore di codici e l’incasso',
+        door: 'Chi entra, l’apertura e la chiusura',
+        steps: 'Chi cammina vicino',
+        work: 'Merce, colli, frigoriferi e montaggi',
+        outside: 'Il camion',
+        clicks: 'I clic e il tablet',
+      },
+    },
+  },
   /** Un indirizzo che non esiste. */
   notFound: {
     words: { nothingHere: 'Questa pagina non c’è.' },

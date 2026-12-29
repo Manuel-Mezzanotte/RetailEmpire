@@ -13,8 +13,6 @@ type OwnerThen = { readonly [C in OwnerSaying['code']]: Sentence<Sayings[C]> }
 const { count, fullMoney, hour, weekday } = format.it
 const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1)
 const customerCount = (customers: number): string => plural(customers, '1 cliente', `${count(customers)} clienti`)
-/** `lost`: quanto valevano le loro liste (CL-55); `null` se non si sa, e allora non c'è nessuna cifra. */
-const left = (customers: number, lost: Cents | null): string => customerCount(customers) + (lost === null ? '' : ` · ${fullMoney(lost)} persi`)
 
 export const finance = {
   words: {
@@ -29,10 +27,17 @@ export const finance = {
     },
     words: {
       title: 'Conto',
-      soFar: 'finora',
+      // l'utile, grande, e i sette giorni accanto: ognuno è un pulsante
+      profitToday: ({ day }: { day: number }) => `Utile di oggi, ${weekday(day)}`,
+      profitOf: ({ day }: { day: number }) => `Utile di ${weekday(day)}, giorno ${count(day)}`,
+      week: 'L’utile, giorno per giorno',
+      today: 'Oggi',
+      shortDay: ({ day }: { day: number }) => capital(weekday(day)).slice(0, 3),
       before: 'Il giorno prima',
       after: 'Il giorno dopo',
-      // le righe (SO-34)
+      // le righe (SO-34), con i segni in mezzo
+      minus: 'meno',
+      equals: 'uguale',
       income: 'Incassi',
       goods: 'Merce venduta',
       margin: 'Margine lordo',
@@ -40,12 +45,18 @@ export const finance = {
       transport: 'Trasporto',
       profit: 'Utile',
       // chi è entrato: quanti hanno pagato, quanti no e perché (CL-98)
-      customers: 'Clienti',
-      receipts: 'Scontrini',
-      without: 'Usciti senza comprare',
-      missing: ({ customers, lost }: { customers: number; lost: Cents | null }) => `Prodotto mancante · ${left(customers, lost)}`,
-      price: ({ customers, lost }: { customers: number; lost: Cents | null }) => `Prezzo troppo alto · ${left(customers, lost)}`,
-      closing: ({ customers }: { customers: number }) => `Il negozio chiudeva · ${customerCount(customers)}`,
+      receipts: ({ receipts }: { receipts: number }) => plural(receipts, 'scontrino', 'scontrini'),
+      without: ({ customers }: { customers: number }) => plural(customers, 'uscito senza comprare', 'usciti senza comprare'),
+      // quanto valevano le liste di chi è uscito senza niente (CL-55), e sotto ogni prodotto il motivo
+      lostSales: 'Vendite perse',
+      noLost: 'Nessuna vendita persa.',
+      missing: 'Mancava',
+      price: 'Prezzo alto',
+      customerCount: ({ customers }: { customers: number }) => customerCount(customers),
+      closing: ({ customers }: { customers: number }) => `Il negozio chiudeva: ${customerCount(customers)}`,
+      // che cosa apre la tessera di un motivo, per chi legge ad alta voce
+      lastMissing: ({ product }: { product: CatalogId }) => `L’ultima volta che mancava: ${nameOf(product).it}`,
+      lastPrice: ({ product }: { product: CatalogId }) => `L’ultima volta che costava troppo: ${nameOf(product).it}`,
     },
   },
   /** La fotografia dell'ultimo che se n'è andato per un motivo (CL-99): com'era il negozio quando se n'è accorto. */
@@ -75,18 +86,30 @@ export const finance = {
   },
   ledger: {
     buttons: {
-      showAll: 'Mostra: tutto',
+      showAll: 'Mostra tutto',
       show: ({ what }: { what: string }) => `Mostra: ${what}`,
     },
     words: {
       title: 'Registro',
       nothing: 'Nessun movimento.',
       all: 'Tutto',
-      day: 'Giorno',
-      hour: 'Ora',
-      what: 'Voce',
-      amount: 'Importo',
-      after: 'Saldo dopo',
+      // i tre numeri in alto, fermi mentre il resto scorre
+      gained: 'Entrate di oggi',
+      spent: 'Uscite di oggi',
+      difference: 'Differenza',
+      // i giorni, uno sotto l'altro
+      today: ({ day }: { day: number }) => `Oggi, ${weekday(day)}`,
+      day: ({ day }: { day: number }) => capital(weekday(day)),
+      // gli scontrini vicini in una riga sola, da che ora
+      receipts: ({ receipts }: { receipts: number }) => plural(receipts, '1 scontrino', `${count(receipts)} scontrini`),
+      from: ({ at }: { at: Time }) => `dalle ${hour(at)}`,
+      // il saldo dopo quel movimento
+      left: ({ after }: { after: Cents }) => `resta ${fullMoney(after)}`,
+      // sotto il nome di un arredo, e di un pezzo di muro
+      bought: 'hai comprato',
+      sold: 'hai venduto',
+      built: 'hai costruito',
+      removed: 'hai tolto',
       // al posto dell'ora, nei giorni di cui resta solo il totale di ogni voce (SO-29)
       wholeDay: 'tutto il giorno',
     },
@@ -107,10 +130,14 @@ export const finance = {
       advised: 'Consigliato',
       price: 'Prezzo',
       margin: 'Margine di un pezzo',
+      // quanto resta di un pezzo: sotto c'è la cifra
+      gain: 'guadagni',
+      lose: 'perdi',
       // la casella e i suoi due pulsanti, per chi legge ad alta voce
       priceOf: ({ product }: { product: CatalogId }) => `Prezzo: ${nameOf(product).it}`,
       less: ({ product }: { product: CatalogId }) => `Abbassa il prezzo: ${nameOf(product).it}`,
       more: ({ product }: { product: CatalogId }) => `Alza il prezzo: ${nameOf(product).it}`,
+      toAdvised: ({ product }: { product: CatalogId }) => `Torna al consigliato: ${nameOf(product).it}`,
     },
   },
 } satisfies Topic

@@ -100,7 +100,7 @@ function Unreachable() {
   return (
     <div className="flex flex-col items-start gap-3">
       <Problem>{words.noAnswer}</Problem>
-      <Button onClick={() => location.reload()}>{buttons.retry}</Button>
+      <Button tone="main" onClick={() => location.reload()}>{buttons.retry}</Button>
     </div>
   )
 }

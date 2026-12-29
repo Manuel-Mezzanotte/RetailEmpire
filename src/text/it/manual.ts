@@ -13,10 +13,10 @@ export const manual: readonly ManualEntry[] = [
     id: 'first-steps', section: 'Primi passi', question: 'Da dove comincio?', lines: [
       { text: 'Compra una cassa', where: 'Costruisci › Casse, «Compra», poi un punto dove la sagoma è verde' },
       { text: 'Compra uno scaffale', where: 'Costruisci › Scaffali, allo stesso modo' },
-      { text: 'Ordina la merce e le buste di carta', where: 'Prodotti › Ordina, «+1 collo» sul prodotto e sulle buste, in «Materiali»; «Guarda e paga», poi «Paga»' },
+      { text: 'Ordina la merce e le buste di carta', where: 'Prodotti › Ordina, «Aggiungi» sul prodotto e sulle buste, in «Materiali»; «Guarda e paga», poi «Paga»' },
       { text: 'Fai partire il tempo', where: 'Il triangolo in alto, o la barra spaziatrice' },
       { text: 'Monta i pacchi, quando arrivano', where: 'Il pacco, poi «Monta»' },
-      { text: 'Scegli che cosa vendere', where: 'Lo scaffale, un ripiano, poi «Assegna prodotto»' },
+      { text: 'Scegli che cosa vendere', where: 'Lo scaffale, un ripiano, poi «Metti un prodotto»' },
       { text: 'Porta la merce sul ripiano e le buste alla cassa', where: 'Lo stesso ripiano, poi «Rifornisci»; dopo, la cassa e ancora «Rifornisci»' },
       { text: 'Apri il negozio', where: '«Chiuso», in alto, poi «Apri ora»' },
       { text: 'Servi i clienti', where: 'La cassa, poi «Servi». Dopo ogni altro lavoro va premuto di nuovo' },
@@ -50,12 +50,12 @@ export const manual: readonly ManualEntry[] = [
     id: 'paint', section: 'Costruzione', question: 'Come cambio i colori?', lines: [
       { text: 'Clicca un muro e premi «Dipingi». È gratis.', goTo: { page: 'shop' } },
       { text: 'Scegli una tinta e trascina il pennello su muri e pavimento. Vale quando premi «Applica».', goTo: { page: 'shop' } },
-      { text: 'I due colori del negozio si cambiano cliccando l’insegna.', goTo: { page: 'sign' } },
+      { text: 'Il nome e i due colori del negozio si cambiano cliccando l’insegna.', goTo: { page: 'sign' } },
     ],
   },
   {
     id: 'order', section: 'Merci', question: 'Come ordino la merce?', lines: [
-      { text: 'Premi «+1 collo» su ciò che vuoi. In un collo ci sono più pezzi.', goTo: { page: 'order' } },
+      { text: 'Premi «Aggiungi» su ciò che vuoi. Arriva un collo, con dentro più pezzi.', goTo: { page: 'order' } },
       { text: '«Guarda e paga» ti dice quanto costa, quando arriva e dove va. Poi premi «Paga».', goTo: { page: 'order' } },
       { text: 'Quanto manca lo leggi in «Ordini inviati».', goTo: { page: 'orders' } },
       { text: 'Paghi il trasporto a ogni ordine: conviene ordinare più colli insieme.', goTo: { page: 'order' } },
@@ -63,7 +63,7 @@ export const manual: readonly ManualEntry[] = [
   },
   {
     id: 'shelf', section: 'Merci', question: 'Come riempio uno scaffale?', lines: [
-      { text: 'Clicca lo scaffale, poi un ripiano. Con «Assegna prodotto» scegli che cosa ci va.', goTo: { page: 'shop' } },
+      { text: 'Clicca lo scaffale, poi un ripiano. Con «Metti un prodotto» scegli che cosa ci va.', goTo: { page: 'shop' } },
       { text: 'Quando la merce è arrivata premi «Rifornisci»: ce la porti tu.', goTo: { page: 'shop' } },
       { text: 'Finiti i pezzi, nessuno li rimette al posto tuo. Ti arriva un avviso quando in sala non ne resta nemmeno uno.', goTo: { page: 'shop' } },
       { text: 'Latte, yogurt e gli altri freschi vanno in un frigorifero.', goTo: { page: 'build', show: 'refrigeration' } },
@@ -74,7 +74,7 @@ export const manual: readonly ManualEntry[] = [
       { text: 'Entra da sola in magazzino, se lì c’è un posto adatto. Se no i colli restano allo scarico, fuori dal negozio.', goTo: { page: 'dock' } },
       { text: 'Il posto lo fa uno scaffale da retro. Per latte, yogurt e gli altri freschi serve quello refrigerato.', goTo: { page: 'build', show: 'stockroom' } },
       { text: 'Quando è montato clicca lo scarico, poi «Porta in magazzino». Porti dentro un collo per volta.', goTo: { page: 'dock' } },
-      { text: 'Vuoi tenere un posto solo per il riso? Clicca lo scaffale da retro, scegli un modulo e premi «Assegna prodotto».', goTo: { page: 'shop' } },
+      { text: 'Vuoi tenere un posto solo per il riso? Clicca lo scaffale da retro, scegli un modulo e premi «Metti un prodotto».', goTo: { page: 'shop' } },
     ],
   },
   {

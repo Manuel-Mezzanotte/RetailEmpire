@@ -12,10 +12,10 @@ export const manual: readonly ManualEntry[] = [
     id: 'first-steps', section: 'First steps', question: 'Where do I start?', lines: [
       { text: 'Buy a checkout', where: 'Build › Checkouts, “Buy”, then a spot where the outline is green' },
       { text: 'Buy a shelving unit', where: 'Build › Shelves, the same way' },
-      { text: 'Order goods and paper bags', where: 'Products › Order, “+1 crate” on the product and on the bags, under “Supplies”; “Review and pay”, then “Pay”' },
+      { text: 'Order goods and paper bags', where: 'Products › Order, “Add” on the product and on the bags, under “Supplies”; “Review and pay”, then “Pay”' },
       { text: 'Start the clock', where: 'The triangle at the top, or the space bar' },
       { text: 'Assemble the packages when they arrive', where: 'The package, then “Assemble”' },
-      { text: 'Choose what to sell', where: 'The shelving unit, a shelf, then “Assign product”' },
+      { text: 'Choose what to sell', where: 'The shelving unit, a shelf, then “Add a product”' },
       { text: 'Take the goods to the shelf and the bags to the checkout', where: 'The same shelf, then “Restock”; after that, the checkout and “Restock” again' },
       { text: 'Open the store', where: '“Closed”, at the top, then “Open now”' },
       { text: 'Serve your customers', where: 'The checkout, then “Serve”. After any other job, press it again' },
@@ -49,12 +49,12 @@ export const manual: readonly ManualEntry[] = [
     id: 'paint', section: 'Building', question: 'How do I change the colors?', lines: [
       { text: 'Click a wall and press “Paint”. It’s free.', goTo: { page: 'shop' } },
       { text: 'Choose a color and drag the brush over walls and floor. It counts when you press “Apply”.', goTo: { page: 'shop' } },
-      { text: 'To change your store’s two colors, click the sign.', goTo: { page: 'sign' } },
+      { text: 'To change your store’s name and its two colors, click the sign.', goTo: { page: 'sign' } },
     ],
   },
   {
     id: 'order', section: 'Goods', question: 'How do I order goods?', lines: [
-      { text: 'Press “+1 crate” on what you want. A crate holds several items.', goTo: { page: 'order' } },
+      { text: 'Press “Add” on what you want. You get one crate, with several items inside.', goTo: { page: 'order' } },
       { text: '“Review and pay” tells you what it costs, when it arrives and where it goes. Then press “Pay”.', goTo: { page: 'order' } },
       { text: '“Orders sent” shows how long is left.', goTo: { page: 'orders' } },
       { text: 'You pay delivery on every order: it’s cheaper to order several crates together.', goTo: { page: 'order' } },
@@ -62,7 +62,7 @@ export const manual: readonly ManualEntry[] = [
   },
   {
     id: 'shelf', section: 'Goods', question: 'How do I fill a shelf?', lines: [
-      { text: 'Click the shelving unit, then a shelf. “Assign product” chooses what goes there.', goTo: { page: 'shop' } },
+      { text: 'Click the shelving unit, then a shelf. “Add a product” chooses what goes there.', goTo: { page: 'shop' } },
       { text: 'Once the goods are here, press “Restock”: you carry them yourself.', goTo: { page: 'shop' } },
       { text: 'When they run out, nobody refills it for you. You get a notice when none are left on the sales floor.', goTo: { page: 'shop' } },
       { text: 'Milk, yogurt and other chilled goods go in a refrigerated case.', goTo: { page: 'build', show: 'refrigeration' } },
@@ -73,7 +73,7 @@ export const manual: readonly ManualEntry[] = [
       { text: 'They go into the stockroom by themselves if there’s a suitable place. If not, the crates stay at the loading dock, outside the store.', goTo: { page: 'dock' } },
       { text: 'A rack in the back room makes that place. Milk, yogurt and other chilled goods need the refrigerated one.', goTo: { page: 'build', show: 'stockroom' } },
       { text: 'Once it’s assembled, click the loading dock, then “Take to stockroom”. You take in one crate at a time.', goTo: { page: 'dock' } },
-      { text: 'Want to keep a place just for rice? Click the rack, choose a module and press “Assign product”.', goTo: { page: 'shop' } },
+      { text: 'Want to keep a place just for rice? Click the rack, choose a module and press “Add a product”.', goTo: { page: 'shop' } },
     ],
   },
   {

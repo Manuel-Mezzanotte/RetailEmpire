@@ -52,7 +52,7 @@ function Entries({ player, saves, shut, onReady, onShut, onNewGame, onLoad, onLe
           <div className="mb-2 flex flex-col gap-1">
             <OpeningProblem problem={opening.problem} />
             <Button
-              size="large" className="w-full" doing={opening.waiting ? load.buttons.opening : null}
+              size="large" tone={ready ? 'main' : 'quiet'} className="w-full" doing={opening.waiting ? load.buttons.opening : null}
               why={why ? load.refusals[why] : last ? null : menu.refusals.none} onClick={() => { if (slot) opening.load(slot) }}
             >
               {menu.buttons.continue}
