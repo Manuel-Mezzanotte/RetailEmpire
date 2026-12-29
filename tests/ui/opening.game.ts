@@ -6,7 +6,7 @@ import type { Locator, Page } from 'playwright-core'
 import { furnishedShop } from '../rules/crowds'
 import { whereStill } from './looking'
 import { gameNow, playing, Twins } from './real-shop'
-import { button, inShop, lines, tablet } from './shop-page'
+import { button, inShop, lines, open, tablet, withShopPage } from './shop-page'
 import { card } from './states'
 
 const state = (page: Page, name: string): Locator => page.locator('header').first().getByRole('button', { name, exact: true })
@@ -300,6 +300,24 @@ test('SC-137: mentre il tempo corre si leggono il giorno e l’ora a cui è arri
 
 /** Le partite pronte cominciano alle 11:00 di lunedì, con quattro colli allo scarico e il camion che entra con altri due. */
 const REAL = 'rules=real&game=first-delivery'
+
+test('SC-136, PA-78: se l’ora che si era scelta passa mentre si guarda, si torna a quella di apertura', async () => {
+  await withShopPage('/dev/ui/shop', async (page) => {
+    await page.clock.install()
+    await open(page)
+    await closed(page)
+    await day(page, 'Mercoledì').click()
+    await pick(page, 'Apre', '08:00', '11:00')
+    await page.keyboard.press('Escape')
+    // sono le 10:00: si sceglie mezz'ora prima di aprire, e poi si lascia correre il tempo
+    await button(page, '10:30').click()
+    await button(page, 'Salta alle 10:30').waitFor()
+    await page.keyboard.press('Space')
+    await page.clock.runFor(36_000)
+    await button(page, 'Salta alle 11:00').waitFor()
+    assert.deepEqual([await button(page, '11:00').getAttribute('aria-pressed'), await button(page, '10:30').getAttribute('aria-pressed'), await button(page, '10:30').getAttribute('aria-disabled')], ['true', 'false', 'true'])
+  })
+})
 
 /**
  * Ferma il salto a metà: del salto la pagina riceve la prima notizia, le altre aspettano `__resume`. Una notte dura meno di un secondo, e i

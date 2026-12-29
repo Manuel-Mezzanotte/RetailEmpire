@@ -85,11 +85,15 @@ test('SC-125: un problema è un avviso solo: se cambia cambia la sua riga; quand
     assert.deepEqual([since.slice(0, 4), others], ['10:2', []])
     await page.clock.runFor(8_000)
     assert.deepEqual(await unserved('3 clienti aspettano: servi tu.'), [since])
+    // con il burro finito sono due
+    await view(page, 'Da sistemare 2').waitFor()
     await page.clock.runFor(9_000)
     await drop(page).getByText('Nessun avviso.').waitFor()
     await view(page, 'Tutti').click()
     const [solved = '', ...more] = await unserved('3 clienti aspettano: servi tu.')
     assert.deepEqual([solved.slice(0, -1), more], [`${since}–10:4`, []])
+    // finito, non è più da sistemare: nemmeno il numero lo conta, anche se la sua riga adesso è qui davanti
+    await view(page, 'Da sistemare').waitFor()
   })
 })
 
