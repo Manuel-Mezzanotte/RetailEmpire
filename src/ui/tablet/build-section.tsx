@@ -2,7 +2,7 @@
 
 import { cn } from 'cn'
 import { LayoutGrid, PaintRoller } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { BUILT_PHASE, fits, getFurniture, getGoods, getStructure, holds, nameOf, PAPER_BAGS, PRODUCTS } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
 import type { FurnitureModel, ProductModel } from '@/shared/catalog'
@@ -58,17 +58,25 @@ export function BuildTabs() {
 export function BuildSection() {
   const shop = useShop(), [{ category, of }, keep] = useMemory(shop.memory, 'build'), page = usePage<BuildPage>(shop, { page: 'build' })
   // come si chiama l'elenco che si sta guardando: chi apre un arredo lo ritrova nel «‹»
-  const { words } = useTexts(tablet).build, list = words[category]
-  if (of) return <ItemPage model={of} home={{ name: list, go: () => keep({ of: null }) }} />
-  return <PageName value={list}><ItemList items={itemsOf(page).filter(isIn(category))} category={category} /></PageName>
+  const { words } = useTexts(tablet).build, list = words[category], leftFromRef = useRef<CatalogId | null>(null)
+  if (of) return <ItemPage model={of} leftFromRef={leftFromRef} home={{ name: list, go: () => keep({ of: null }) }} />
+  return <PageName value={list}><ItemList items={itemsOf(page).filter(isIn(category))} category={category} leftFromRef={leftFromRef} /></PageName>
 }
 
-function ItemList({ items, category }: { readonly items: readonly Item[]; readonly category: BuildCategory }) {
-  const { controls, memory, company } = useShop(), from = usePageName()
+/** L'arredo da cui torna chi usa la tastiera: nell'elenco riparte da lì, e non dalla prima tessera. Dopo un clic è `null`: non resta scelto niente (SC-167). */
+type LeftFrom = RefObject<CatalogId | null>
+
+function ItemList({ items, category, leftFromRef }: { readonly items: readonly Item[]; readonly category: BuildCategory; readonly leftFromRef: LeftFrom }) {
+  const { controls, memory, company } = useShop(), from = usePageName(), box = useRef<HTMLDivElement>(null), isThere = items.length > 0
+  useLayoutEffect(() => {
+    if (!isThere || leftFromRef.current === null) return
+    box.current?.querySelector<HTMLElement>(`[data-model="${leftFromRef.current}"] button`)?.focus()
+    leftFromRef.current = null
+  }, [isThere, leftFromRef])
   return (
-    <div className="flex h-full flex-col gap-3.5 low:gap-2.5">
+    <div ref={box} className="flex h-full flex-col gap-3.5 low:gap-2.5">
       <Back named className="self-start" />
-      {items.length > 0 && (
+      {isThere && (
         // un'altra categoria è un altro catalogo, e ognuno si ritrova dov'era
         <Catalog key={category} columns="build" point={memory.point(`build ${category}`)}>
           {items.map((item) => item === 'paint' ? <PaintTile key={item} onPaint={() => controls.paint([], company.main, from)} />
@@ -81,6 +89,8 @@ function ItemList({ items, category }: { readonly items: readonly Item[]; readon
 }
 
 interface BuildTileProps {
+  /** Se ha una pagina: tornando la si ritrova da qui. */
+  readonly model?: CatalogId
   readonly picture: ReactNode
   readonly name: string
   /** Quanto è grande, e quanti prodotti tiene. */
@@ -94,11 +104,11 @@ interface BuildTileProps {
   readonly onOpen?: () => void
 }
 /** Una tessera del catalogo (SC-74). */
-function BuildTile({ picture, name, about, price, isShort = false, children, onOpen }: BuildTileProps) {
+function BuildTile({ model, picture, name, about, price, isShort = false, children, onOpen }: BuildTileProps) {
   // nella finestra larga ci sta anche «Scaffale industriale piccolo» scritto normale
   const title = <ShortName most={25} className="min-[1400px]:[font-family:inherit]">{name}</ShortName>
   return (
-    <li className="tile grid grid-rows-[140px_auto_auto_44px] gap-1.75 p-2 pb-3 leading-[1.15] middling:grid-rows-[112px_auto_auto_44px] low:grid-rows-[96px_auto_auto_44px]">
+    <li data-model={model} className="tile grid grid-rows-[140px_auto_auto_44px] gap-1.75 p-2 pb-3 leading-[1.15] middling:grid-rows-[112px_auto_auto_44px] low:grid-rows-[96px_auto_auto_44px]">
       {picture}
       <div className="min-w-0 px-1.25 text-lg leading-[1.15]">
         {onOpen ? (
@@ -125,7 +135,7 @@ function BuildTile({ picture, name, about, price, isShort = false, children, onO
 function ItemTile({ item: { model, price, can }, onOpen }: { readonly item: BuildItem; readonly onOpen: () => void }) {
   const { controls } = useShop(), language = useLanguage(), { buttons } = useTexts(tablet).build
   return (
-    <BuildTile picture={<Miniature model={model} />} name={nameOf(model)[language]} about={aboutOf(getFurniture(model), language)} price={format[language].money(price)} isShort={!!can.buy} onOpen={onOpen}>
+    <BuildTile model={model} picture={<Miniature model={model} />} name={nameOf(model)[language]} about={aboutOf(getFurniture(model), language)} price={format[language].money(price)} isShort={!!can.buy} onOpen={onOpen}>
       {can.buy ? <Missing why={can.buy} /> : <Button onClick={() => controls.take(model, price)}>{buttons.buy}</Button>}
     </BuildTile>
   )
@@ -171,14 +181,20 @@ interface ItemPageProps {
   readonly model: CatalogId
   /** L'elenco che sta sotto: ci si torna riaprendo il tablet, quando non si sa più da dove si veniva. */
   readonly home: WayBack
+  readonly leftFromRef: LeftFrom
 }
 
 /** La pagina di un arredo, prima di comprarlo (SC-75): a che cosa serve, quanto contiene, dove va, quando arriva. */
-function ItemPage({ model, home }: ItemPageProps) {
+function ItemPage({ model, home, leftFromRef }: ItemPageProps) {
   const shop = useShop(), language = useLanguage(), page = usePage<BuildPage>(shop, { page: 'build', of: model }), entry = getFurniture(model)
-  const { placing } = useTexts(bars), quote = page?.quote, inside = contentsOf(entry, language)
+  const { placing } = useTexts(bars), quote = page?.quote, inside = contentsOf(entry, language), box = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const { current } = box
+    // mentre la pagina se ne va, il «‹» premuto con Invio ha ancora la tastiera; dopo un clic invece non ce l'ha nessuno
+    return () => { leftFromRef.current = current?.contains(document.activeElement) ? model : null }
+  }, [leftFromRef, model])
   return (
-    <div className="flex h-full flex-col gap-4 low:gap-3">
+    <div ref={box} className="flex h-full flex-col gap-4 low:gap-3">
       <header className="flex shrink-0 items-center gap-3">
         <Back home={home} />
         <h2 className="strong truncate pl-1 text-[27px] leading-[1.1]">{nameOf(model)[language]}</h2>

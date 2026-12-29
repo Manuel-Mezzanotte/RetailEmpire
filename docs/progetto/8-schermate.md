@@ -23,7 +23,7 @@ La scheda è lo stesso tablet, tenuto piccolo da una parte. Dove gli altri capit
 
 **SC-03 · 💡 Uno alla volta.** Aprire un riquadro chiude quello di prima: nessuna finestra sta mai sopra un'altra. Si chiude con la ✕, con Esc o con un clic sul negozio vuoto. `fase 1 · guida 8`
 
-**SC-04 · 💡 Si torna indietro.** Se da una pagina si salta a un'altra, o a una cosa nel negozio, in alto compare «‹» con il nome della pagina di prima: «‹ Rinunce». Riporta allo stesso punto della lista. `fase 1 · guida 7 e 92`
+**SC-04 · 💡 Si torna indietro.** Se da una pagina si salta a un'altra, o a una cosa nel negozio, in alto compare «‹» con il nome della pagina di prima: «‹ Rinunce». Riporta allo stesso punto della lista; con la tastiera, in «Costruisci», sull'arredo da cui si veniva 💡. `fase 1 · guida 7 e 92`
 
 **SC-05 · 💡 La conferma prende il posto.** La domanda compare nello stesso riquadro, al posto di ciò che c'era: le cifre, poi «Annulla» e il pulsante che dice l'azione, «Vendi per 300 €». Con «Annulla» si ritrova tutto com'era; chiudere il riquadro è lo stesso. `fase 1 · guida 3 e 19`
 

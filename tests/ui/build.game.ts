@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
 import { FURNITURE, nameOf } from '@/catalog'
-import { redrawn, resize, where, whereStill } from './looking'
+import { chosen, redrawn, resize, tabTo, where, whereStill } from './looking'
 import { button, inShop, lines } from './shop-page'
 
 const tablet = (page: Page): Locator => page.getByRole('dialog', { name: 'Costruisci' })
@@ -228,5 +228,36 @@ test('SC-14: chiuso e riaperto, il tablet è dov’era: la categoria, il punto d
     await page.getByText('Scaffale refrigerato · 2 × 1').waitFor()
     await again()
     await tablet(page).getByRole('heading', { name: 'Scaffale refrigerato' }).waitFor()
+  })
+})
+
+test('SC-04, SC-167: chi torna da un arredo con la tastiera si ritrova su quell’arredo, e non all’inizio dell’elenco; dopo un clic non resta scelto niente', async () => {
+  await inTablet(async (page) => {
+    const name = 'Scaffale refrigerato', title = tablet(page).getByRole('heading', { name }), back = button(page, 'Indietro: Tutto')
+    await boxes(page).first().waitFor()
+    await tabTo(page, name, 60)
+    const { top } = await scrolled(page)
+    // due volte: da lì si riapre subito
+    for (let times = 0; times < 2; times++) {
+      await page.keyboard.press('Enter')
+      await title.waitFor()
+      await tabTo(page, 'Indietro: Tutto')
+      await page.keyboard.press('Enter')
+      await title.waitFor({ state: 'detached' })
+      assert.deepEqual([await chosen(page), (await scrolled(page)).top], [name, top])
+    }
+    // aperto con la tastiera e chiuso con il mouse: Spazio è di nuovo la pausa
+    await page.keyboard.press('Enter')
+    await title.waitFor()
+    await back.click()
+    await title.waitFor({ state: 'detached' })
+    assert.equal(await chosen(page), 'niente')
+    // e il contrario: conta come si torna
+    await openItem(page, name)
+    await title.waitFor()
+    await tabTo(page, 'Indietro: Tutto')
+    await page.keyboard.press('Enter')
+    await title.waitFor({ state: 'detached' })
+    assert.equal(await chosen(page), name)
   })
 })
