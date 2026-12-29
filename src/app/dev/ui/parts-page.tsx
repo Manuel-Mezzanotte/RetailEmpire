@@ -57,7 +57,7 @@ export function PartsPage() {
   })
 
   return (
-    <main className="scrolls h-full bg-linear-to-b from-tray to-tray-low">
+    <main className="scrolls h-full bg-linear-to-b from-tray to-tray-low [--color-muted-foreground:var(--color-muted-on-tray)]">
       {(['first', 'usual', 'longest'] as const).map((which) => (
         <div key={which} data-testid={`bar-${which}`} className="mb-2"><TopBar bar={BARS[which]} onBell={press} onBalance={press} onState={press} onPause={press} onSettings={press} onManual={press} /></div>
       ))}

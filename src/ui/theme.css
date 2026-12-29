@@ -339,6 +339,9 @@
     outline: 3.5px solid var(--color-chosen-low);
     outline-offset: 2.5px;
   }
+  /* Scelto con Tab: il bordo scuro prende il posto di quello giallo, e che vale lo dice la spunta (SC-167). */
+  .swatch:is([aria-pressed='true'], [data-chosen]):focus-visible,
+  :checked:focus-visible + .swatch { outline: 3px solid var(--color-ring); }
   .swatch:is([aria-disabled='true'], :disabled),
   :disabled + .swatch {
     translate: none;
