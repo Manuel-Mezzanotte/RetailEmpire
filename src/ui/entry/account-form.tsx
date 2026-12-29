@@ -34,8 +34,8 @@ export function AccountForm({ children, note, problem, submit, doing, onSubmit, 
   return (
     // Invio in una casella vale come il pulsante. Mentre si aspetta non parte niente: una richiesta alla volta (`useSite`)
     <form ref={form} noValidate className="flex min-h-0 flex-col" onSubmit={(event) => { event.preventDefault(); onSubmit() }}>
-      {/* il bordo della casella scelta esce un poco dalla casella: qui ha il suo posto. In una finestra bassa le caselle si stringono: la registrazione ci sta tutta */}
-      <div className="-mx-2 flex min-h-0 flex-col overflow-y-auto px-2 pt-1 low:[&_input]:h-10 low:[&>*]:gap-0">{children}</div>
+      {/* il bordo della casella scelta esce un poco dalla casella: qui ha il suo posto. Più la finestra è bassa più le caselle si stringono: la registrazione ci sta tutta */}
+      <div className="-mx-2 flex min-h-0 flex-col overflow-y-auto px-2 pt-1 [&_input]:h-[clamp(40px,40px+(100vh-720px)*0.065,48px)] [&_label]:leading-tight [&>*]:gap-[clamp(0px,(100vh-720px)*0.035,5px)]">{children}</div>
       {note}
       {/* la riga c'è sempre: se comparisse mentre si preme, il pulsante si sposterebbe sotto il mouse */}
       <div className="min-h-6 shrink-0">{problem && <Problem>{problem}</Problem>}</div>

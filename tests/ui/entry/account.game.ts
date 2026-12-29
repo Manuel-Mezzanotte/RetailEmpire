@@ -331,8 +331,9 @@ test('SC-184: la prima volta l’italiano se il browser è in italiano, se no l�
       await button(page, 'Sign up').waitFor()
       assert.deepEqual(await page.locator('label').allInnerTexts(), ['Email', 'Username', 'Password', 'Confirm password'])
       await field(page, 'Username').fill('Marta')
+      // quella scelta sta un poco più in basso: è premuta
       const it = await where(button(page, 'Italiano')), en = await where(button(page, 'English'))
-      assert.ok(it.y < 40 && Math.abs(it.y - en.y) < 1 && en.x > it.x && en.x + en.width > 1_240, 'non sono in alto a destra')
+      assert.ok(it.y < 40 && Math.abs(it.y - en.y) < 4 && en.x > it.x && en.x + en.width > 1_240, 'non sono in alto a destra')
       await button(page, 'Italiano').click()
       await button(page, 'Registrati').waitFor()
       assert.ok(await holds(page, 'Nome utente', 'Marta'))
@@ -368,9 +369,9 @@ test('nella finestra più piccola la registrazione ci sta tutta, nelle due lingu
       assert.ok(await bottom(button(page, other)) <= 620)
       await page.getByText(warning).waitFor()
     }
-    // un'email su due righe: scorrono le caselle, e il messaggio della voce sbagliata è in vista
+    // un'email su tre righe: scorrono le caselle, e il messaggio della voce sbagliata è in vista
     await button(page, 'Italiano').click()
-    await writeSignUp(page, { ...somebody(), email: `una.persona.con.un.nome.lungo@un-dominio-di-prova-altrettanto-lungo.example` }, 'un’altra')
+    await writeSignUp(page, { ...somebody(), email: `una.persona.con.un.nome.lungo.${'x'.repeat(30)}@un-dominio-di-prova-${'y'.repeat(30)}.altrettanto-lungo.example` }, 'un’altra')
     await button(page, 'Registrati').click()
     const { scrollHeight, clientHeight } = await fields()
     assert.ok(scrollHeight > clientHeight)

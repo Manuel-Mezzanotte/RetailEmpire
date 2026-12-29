@@ -62,7 +62,7 @@ test('PA-18, SC-22: è già tutto scelto tranne il nome; scritto quello, «Crea 
 test('PA-19: accanto al nome si legge perché «Crea partita» è spento; chi non ha ancora finito di scrivere non ha sbagliato', async () => {
   await withNewGame(async (page) => {
     // in grigio e senza segno, o in rosso con il segno
-    const quiet = (text: string) => ({ text, color: 'rgb(70, 101, 105)', sign: false }), wrong = (text: string) => ({ text, color: 'rgb(170, 66, 13)', sign: true })
+    const quiet = (text: string) => ({ text, color: 'rgb(85, 104, 138)', sign: false }), wrong = (text: string) => ({ text, color: 'rgb(207, 47, 59)', sign: true })
     const cases: readonly (readonly [typed: string, message: ReturnType<typeof quiet> | null])[] = [
       ['', quiet(RULE)],
       ['   ', quiet(RULE)],

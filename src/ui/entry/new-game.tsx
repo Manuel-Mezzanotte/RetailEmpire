@@ -69,9 +69,10 @@ export function NewGamePage({ saves: { client, view }, onReady, onLeave, createS
       {/* Invio preme «Crea partita» (SC-165). Il modulo non occupa posto: in fila nella pagina ci sono le sue parti */}
       <form noValidate onSubmit={(event) => { event.preventDefault(); create() }} className="contents">
         <div className="my-auto flex min-h-0 gap-[clamp(36px,36px+(100vw-1280px)*.044,64px)]">
-          <section className="flex w-[min(430px+(100vw-1152px)*50/128,480px+(100vw-1280px)*80/640,560px)] shrink-0 flex-col gap-[calc(16*var(--grow))]">
+          <section className="flex w-[min(430px+(100vw-1152px)*50/128,480px+(100vw-1280px)*80/640,560px)] shrink-0 flex-col gap-[calc(16*var(--grow))] low:gap-2.5">
             <h1 className="text-[calc(30*var(--grow))] leading-tight font-semibold">{words.title}</h1>
-            <div className="-mx-2 flex min-h-0 flex-1 flex-col justify-between gap-[calc(16*var(--grow))] overflow-y-auto px-2 pb-1">
+            {/* nella finestra più piccola ci sta tutto anche quando il motivo, sotto il nome, va su due righe (SC-172) */}
+            <div className="-mx-2 flex min-h-0 flex-1 flex-col justify-between gap-[calc(16*var(--grow))] overflow-y-auto px-2 pb-2 low:gap-2.5 low:[&>div:first-child]:gap-0.5 low:[&_input]:h-11 narrow:[&_input]:px-3.5 low:[&_label]:leading-tight">
               <TextField label={words.name} value={typed} onChange={setTyped} maxLength={60} autoFocus autoComplete="off" problem={unfinished ? null : reason} hint={reason} />
               <Row label={words.symbol} above>
                 <PickOne
@@ -82,7 +83,7 @@ export function NewGamePage({ saves: { client, view }, onReady, onLeave, createS
                   {({ value }) => <ShopSymbol symbol={value} />}
                 </PickOne>
               </Row>
-              <div className="flex flex-col gap-[calc(16*var(--grow))]">
+              <div className="flex flex-col gap-[calc(16*var(--grow))] low:gap-2.5">
                 <Colors label={words.main} chosen={main} taken={second} onPick={setMain} />
                 <Colors label={words.second} chosen={second} taken={main} onPick={setSecond} />
               </div>
