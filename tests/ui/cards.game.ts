@@ -4,14 +4,12 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { isDeepStrictEqual } from 'node:util'
 import type { Locator, Page } from 'playwright-core'
-import { BAGS, DELIVERY, FIRST, FRIDGE, FULL, openCard } from './cards-tools'
+import { BAGS, DELIVERY, FIRST, FRIDGE, FULL, list, openCard } from './cards-tools'
 import { chosen, resize, tabTo, where, whereStill } from './looking'
 import { button, cell, inShop, lines, point, tablet, take } from './shop-page'
 import { card, SMALLEST } from './states'
 
 const beside = (page: Page): Locator => page.locator('.pointer-events-none.absolute.w-max')
-/** «Che cosa ci metti?»: l'elenco che ha preso il posto della scheda. */
-const list = (page: Page): Locator => card(page).getByRole('group', { name: 'Che cosa ci metti?', exact: true })
 /** Un ripiano nella scheda aperta, dal suo numero. */
 const shelf = (page: Page, number: number): Locator => card(page).locator(`li[value="${number}"]`)
 /** I ripiani gialli. */
