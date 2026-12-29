@@ -5,8 +5,9 @@ import type { Remedy } from '../../shared/notices'
 import { format, plural } from '../format'
 import { furnitureName, isInHand } from '../names'
 import type { ReasonTexts } from '../sentences'
+import { entry } from './entry'
 
-const { money, count, hour } = format.it
+const { money, count, hour } = format.it, newGame = entry.newGame.refusals
 const furniture = (named: Named): string => furnitureName(named, 'it')
 const andOthers = (others: number): string => (others > 0 ? plural(others, ' e un altro', ` e altri ${count(others)}`) : '')
 const noRoomFor = (units: number): string => `Non c’è posto per ${plural(units, '1 pezzo', `${count(units)} pezzi`)}`
@@ -123,6 +124,10 @@ export const reasons: ReasonTexts = {
   'skip.passed': 'Quest’ora è già passata.',
   'skip.closing': ({ customers }) =>
     plural(customers, 'C’è ancora 1 cliente nel negozio.', `Ci sono ancora ${count(customers)} clienti nel negozio.`),
+
+  // il nome del negozio, come in «Nuova partita»: PA-19
+  'name.malformed': () => newGame.nameMalformed,
+  'name.notOnSign': ({ signs }) => newGame.notOnSign({ signs: signs.join(' ') }),
 
   // prezzi: SO-04
   'price.range': ({ min, max }) => `Il prezzo va da ${money(min)} a ${money(max)}`,

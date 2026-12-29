@@ -21,9 +21,12 @@ test('PA-23: con un avatar o con l’altro la partita è la stessa, anche dopo s
   assert.deepEqual(days[0], days[1])
 })
 
-test('PA-26: dopo «Crea partita» nessun comando porta un nome, un simbolo o un avatar nuovi; i due colori sì', () => {
+test('PA-26: dopo «Crea partita» nessun comando porta un simbolo o un avatar nuovi; il nome del negozio e i due colori sì', () => {
   const [, commands] = /export type Command = Readonly<([\s\S]*?)\n>/.exec(readFileSync('src/shared/commands.ts', 'utf8')) ?? []
-  const fields = new Set([...commands.replaceAll(/\/\/.*/g, '').matchAll(/\b(\w+)\??:/g)].map(([, name]) => name))
+  const name = "{ do: 'shop.name'; name: string }"
+  assert.ok(commands.includes(name))
+  // tolto quello, nessun altro porta un nome
+  const fields = new Set([...commands.replace(name, '').replaceAll(/\/\/.*/g, '').matchAll(/\b(\w+)\??:/g)].map(([, name]) => name))
   assert.deepEqual(['name', 'shop', 'symbol', 'logo', 'avatar', 'look'].filter((name) => fields.has(name)), [])
   assert.ok(commands.includes("{ do: 'shop.colors'; main: Tint; second: Tint }"))
 })

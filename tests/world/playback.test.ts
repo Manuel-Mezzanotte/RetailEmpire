@@ -76,6 +76,7 @@ test('formati, 5: lo stato di prima, più le novità, dà lo stato di dopo', () 
     { at, is: 'dock', crates: [{ product: 'penne', units: 24 }, null, null, null, null, null] },
     { at, is: 'path', cells: road(lot(3, 3)) },
     { at, is: 'shop', state: 'closing' },
+    { at, is: 'name', name: 'Da Marta e figli' },
     { at, is: 'colors', main: 3, second: 4 },
     { at, is: 'structure', structure },
   ]], ...quiet(4)])
@@ -92,7 +93,7 @@ test('formati, 5: lo stato di prima, più le novità, dà lo stato di dopo', () 
   assert.equal(shop.people.get(3)?.person.id, 103)
   assert.deepEqual([shop.people.get(2)?.face, shop.people.get(2)?.hurry], ['upset', true])
   assert.deepEqual([shop.prices.get('spaghetti'), shop.prices.get('rice')], [130, 210])
-  assert.deepEqual([shop.dock[0]?.units, shop.path.length, shop.state, shop.main, shop.second], [24, 1, 'closing', 3, 4])
+  assert.deepEqual([shop.dock[0]?.units, shop.path.length, shop.state, shop.name, shop.main, shop.second], [24, 1, 'closing', 'Da Marta e figli', 3, 4])
   assert.equal(shop.structure, structure)
 })
 

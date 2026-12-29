@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Page } from 'playwright-core'
 import { withPage } from '../setup/browser'
+import { EAR } from './ear'
 import { button, inShop, open, tablet } from './shop-page'
 
 /** Ciò che la pagina ha chiesto dall'ultima volta. Restano fuori quanta gente si vede e ciò che succede nel negozio, che hanno dei numeri: li dice lui. */
@@ -50,25 +51,6 @@ test('AS-116: durante il salto niente, e arrivati si sente l’apertura', async 
     assert.deepEqual([...new Set(await said(page))], ['play button', 'hush all', 'hush shop', 'play shopOpen'])
   }, 'sounds=written&rules=real&game=first-delivery')
 })
-
-/** Quanti motori dei suoni ci sono, e un orecchio su ciò che va alle casse. È un testo perché `tsx` cambia le funzioni, e nella pagina non girano. */
-const EAR = `(() => {
-  const connect = AudioNode.prototype.connect
-  window.ears = []
-  AudioNode.prototype.connect = function (to, ...rest) {
-    if (to instanceof AudioDestinationNode) {
-      const ear = new AnalyserNode(this.context, { fftSize: 32768 })
-      connect.call(this, ear)
-      window.ears.push(ear)
-    }
-    return connect.call(this, to, ...rest)
-  }
-  window.loudest = () => Math.max(0, ...window.ears.map((ear) => {
-    const now = new Float32Array(ear.fftSize)
-    ear.getFloatTimeDomainData(now)
-    return now.reduce((most, x) => Math.max(most, Math.abs(x)), 0)
-  }))
-})()`
 
 test('AS-117: nel negozio il motore dei suoni nasce al primo clic, uno solo, e il tablet che si apre si sente davvero', async () => {
   await withPage('/dev/ui/shop', async (page) => {

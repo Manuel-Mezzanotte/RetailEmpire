@@ -21,6 +21,7 @@ function terminal(game = realGame(openReady('first-day'))): { readonly session: 
 test('le righe del terminale diventano i comandi dei formati', () => {
   const commands = {
     'time.pause on=no': { do: 'time.pause', on: false },
+    'shop.name name=Da_Marta': { do: 'shop.name', name: 'Da Marta' },
     'furniture.buy model=017 place=5,2,sud cost=1250': { do: 'furniture.buy', model: 'fridge-double-door', place: { col: 53, row: 68, floor: 0, facing: 2 }, cost: 125_000 },
     'furniture.move furniture=#12 place=5,2,ovest,1': { do: 'furniture.move', furniture: 12, place: { col: 53, row: 68, floor: 1, facing: 3 } },
     'wall.put piece=window at=3,1,ovest cost=60 value=0,50': { do: 'wall.put', piece: 'structure-window', at: { col: 51, row: 67, floor: 0, side: 'west' }, cost: 6_000, value: 50 },

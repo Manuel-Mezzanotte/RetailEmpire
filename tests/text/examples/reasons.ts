@@ -81,6 +81,8 @@ export const reasons: Examples = {
   'skip.always': [{}],
   'skip.passed': [{}],
   'skip.closing': [{ customers: 3 }],
+  'name.malformed': [{ is: 'short' }],
+  'name.notOnSign': [{ signs: ['@'] }],
   'price.range': [{ min: 1, max: 1_600 }],
 }
 
