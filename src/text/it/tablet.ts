@@ -149,6 +149,12 @@ export const tablet = {
       whatGoes: 'Che cosa ci metti?',
       filled: ({ units, holds }: { units: number; holds: number }) => `${count(units)} su ${count(holds)}`,
       only: 'Solo questo',
+      // dentro c'è ancora dell'altro, ma il cartellino è già il suo (ME-50)
+      onlyLater: ({ product }: { product: CatalogId }) => `Poi solo ${nameOf(product).it}`,
+      // sull'immagine: i pezzi senza un modulo, quelli che il negozio ha già e quelli in viaggio
+      youHave: ({ units }: { units: number }) => `ne hai ${count(units)}`,
+      onItsWay: ({ units }: { units: number }) => `${count(units)} in arrivo`,
+      closePick: 'Chiudi l’elenco',
       upTo: ({ units }: { units: number }) => `fino a ${count(units)}`,
       // la pagina di un prodotto (SC-84); per le buste di carta, le casse al posto dei ripiani
       where: 'Dov’è la merce',
