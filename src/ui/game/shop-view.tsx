@@ -26,7 +26,7 @@ import { SettingsSection, SettingsTabs } from '../settings/section'
 import { ProductTabs } from '../tablet/products/product-tabs'
 import { ProductsSection } from '../tablet/products/products-section'
 import { Beside } from './beside'
-import { holdsSomething, isInHand, type Now, type Section } from './controls'
+import { holdsSomething, isInHand, type Now, type Open, type Section } from './controls'
 import { useOneClick } from './one-click'
 import { useDrawnAhead } from './drawn-ahead'
 import { NewLevel, useNewLevel } from './new-level'
@@ -79,7 +79,7 @@ export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopV
               />
             </div>
           )}
-          {bar && <Begin paused={bar.paused} />}
+          {bar && <Begin paused={bar.paused} behind={WINDOWS.includes(open.is)} />}
           {!tablet && <NewLevel reached={reached} />}
           <ViewButtons wallsUp={now.wallsUp} />
           {/* in mezzo (SC-28); la barra della posa è più larga, e nelle finestre strette si sposta un poco per lasciare liberi i comandi della vista. Compare già al suo posto, e una scheda che si apre o si chiude non la muove: i tasti restano sotto il puntatore */}
@@ -124,11 +124,13 @@ export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopV
   )
 }
 
-/** In una partita appena aperta, sotto la barra (SC-30). Fatto partire il tempo una volta, non si legge più. */
-function Begin({ paused }: { readonly paused: boolean }) {
+/** Le finestre: ciò che si apre sopra il negozio. Con una cosa in mano invece il negozio è ancora lì, da guardare. */
+const WINDOWS: readonly Open['is'][] = ['tablet', 'card', 'notices', 'opening', 'painting']
+/** In una partita appena aperta, sotto la barra (SC-30). Fatto partire il tempo una volta, non si legge più. Con una finestra aperta aspetta che si chiuda. */
+function Begin({ paused, behind }: { readonly paused: boolean; readonly behind: boolean }) {
   const { begin } = useTexts(bars).top.words, [begun, setBegun] = useState(false)
   if (!paused && !begun) setBegun(true)
-  return paused && !begun && <p className="pointer-events-none! on-bar absolute top-15 left-1/2 -translate-x-1/2 rounded-[13px] px-4 py-1.5 font-semibold low:top-13">{begin}</p>
+  return paused && !begun && !behind && <p className="pointer-events-none! on-bar absolute top-15 left-1/2 -translate-x-1/2 rounded-[13px] px-4 py-1.5 font-semibold low:top-13">{begin}</p>
 }
 
 /** I comandi della vista, in basso a sinistra (SC-34). «Fuori» arriva con la facciata chiusa, piani e percorsi con la fase 4. */
