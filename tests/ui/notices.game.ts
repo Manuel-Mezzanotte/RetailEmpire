@@ -334,3 +334,17 @@ test('SC-124, SC-131: «Non c’è niente in vendita» ha accanto uno scaffale v
     assert.equal(seen, await picture(shelf))
   })
 })
+
+test('SC-30, SC-129: in una partita appena aperta l’avviso che passa e «Premi Spazio per cominciare» si leggono insieme, a ogni misura', async () => {
+  await inShop(async (page) => {
+    await line(page).waitFor()
+    const begin = page.getByText('Premi Spazio per cominciare', { exact: true })
+    for (const size of [SMALLEST, { width: 1280, height: 720 }, { width: 1920, height: 1080 }]) {
+      await page.setViewportSize(size)
+      const news = await whereStill(line(page)), told = await whereStill(begin), said = JSON.stringify({ size, news, told })
+      assert.ok(news.x < 20 && told.x >= news.x + news.width + 8 && told.x + told.width < size.width, said)
+      // se ci sta, è in mezzo
+      if (size.width >= 1280) assert.ok(Math.abs(told.x + told.width / 2 - size.width / 2) < 1, said)
+    }
+  }, 'failing=yes')
+})

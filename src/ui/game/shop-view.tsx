@@ -139,7 +139,12 @@ const WINDOWS: readonly Open['is'][] = ['tablet', 'card', 'notices', 'opening', 
 function Begin({ paused, behind }: { readonly paused: boolean; readonly behind: boolean }) {
   const { begin } = useTexts(bars).top.words, [begun, setBegun] = useState(false)
   if (!paused && !begun) setBegun(true)
-  return paused && !begun && !behind && <p className="pointer-events-none! on-bar absolute top-15 left-1/2 -translate-x-1/2 rounded-[13px] px-4 py-1.5 font-semibold low:top-13">{begin}</p>
+  return paused && !begun && !behind && (
+    // in mezzo; in una finestra stretta un poco più a destra, dove finisce la riga di ciò che è appena successo (SC-129)
+    <div className="pointer-events-none! absolute inset-x-0 top-15 flex before:min-w-[calc(var(--spacing-notices)+26px)] before:flex-1 after:flex-1 low:top-13">
+      <p className="on-bar shrink-0 rounded-[13px] px-4 py-1.5 font-semibold">{begin}</p>
+    </div>
+  )
 }
 
 /** I comandi della vista, in basso a sinistra (SC-34). «Fuori» arriva con la facciata chiusa, piani e percorsi con la fase 4. */
