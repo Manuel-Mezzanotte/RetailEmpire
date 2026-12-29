@@ -938,7 +938,7 @@ L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè
 | Un dipendente è scontento | La campana | L'avviso: si apre la sua scheda, con la causa in cima | «Turni» | 3 |
 | Un turno è scoperto | La campana | L'avviso: si aprono i Turni su quell'ora | «+ Aggiungi» | 3 |
 
-**SC-161 · 💡 «Portami lì».** Il pulsante si chiama sempre così. Se la cosa sta nel negozio il tablet si chiude, la telecamera ci va e si apre la scheda. Se è un numero, come un prezzo o un turno, si apre la pagina con quella riga già scelta. `fase 1 · guida 7 e 49`
+**SC-161 · 💡 «Portami lì».** Il pulsante si chiama sempre così. Se la cosa sta nel negozio il tablet si chiude, la telecamera ci va e si apre la scheda. Se è un numero, come un prezzo o un turno, si apre la pagina con quella riga già scelta. Dove il nome della cosa è già scritto, come in Magazzino › Scaffali (SC-81), il pulsante non si ripete: lo fa il nome, cliccandolo (SC-13). `fase 1 · guida 7 e 49`
 
 **SC-162 · 💡 Quando manca lo spazio.** «Aggiungi uno scaffale», «Aggiungi posti» e «Aggiungine altri» aprono Costruisci già nella categoria giusta. `fase 1 · guida 54 e 45`
 

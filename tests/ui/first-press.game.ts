@@ -1,5 +1,8 @@
 // Ciò che si vede risponde già. Con gli script lenti si preme nello stesso istante in cui il pulsante compare, da dentro la pagina: più
 // svelti di così non si può. Un clic o un tasto che si perde zitto è un difetto: o vale subito, o il pulsante non si vede ancora.
+//
+// Vale sul gioco costruito, quello di `npm run test:game`. Sul sito di sviluppo «Esci dall’account» cade, e non è un difetto: lì React rifà due
+// volte gli effetti di ciò che è appena comparso, e la richiesta partita in quell'istante si ferma. Chi gioca non lo vede mai.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Page } from 'playwright-core'
