@@ -34,23 +34,22 @@ async function take(page: Page, name: string): Promise<void> {
 }
 const says = async (page: Page, text: string): Promise<void> => { await bar(page).getByText(text, { exact: true }).waitFor({ timeout: 5_000 }) }
 
-test('SC-73: «Strutture» ha i cinque pezzi di muro, con quanto sono larghi e il prezzo, e «Dipingi», che è gratis; in «Tutto» ci sono solo gli arredi, ma cercandoli si trovano', async () => {
+test('SC-73: «Strutture» ha i cinque pezzi di muro, con quanto sono larghi e il prezzo, e «Dipingi», che è gratis; in «Tutto» vengono dopo gli otto arredi', async () => {
   await inShop(async (page) => {
     await button(page, 'Costruisci').click()
-    const boxes = tablet(page).getByRole('listitem')
-    await tablet(page).getByText('8 articoli').waitFor()
-    await tablet(page).getByRole('button', { name: 'Strutture', exact: true }).click()
-    await boxes.nth(5).waitFor()
-    assert.deepEqual(await Promise.all((await boxes.all()).map(lines)), [
+    const boxes = tablet(page).getByRole('listitem'), all = async (): Promise<string[][]> => Promise.all((await boxes.all()).map(lines))
+    const wanted = [
       ['Muro', '1 casella', 'Gratis', 'Metti'], ['Muro con finestra', '1 casella', said(SMALL), 'Metti'], ['Muro con finestra grande', '2 caselle', said(cost('wall-with-large-window')), 'Metti'],
       ['Vetrata nel muro esterno', '1 casella', said(WINDOW), 'Metti'], ['Ingresso o portone', '2 caselle', said(cost('door')), 'Metti'],
       ['Pareti e pavimenti', '26 colori', 'Gratis', 'Dipingi'],
-    ])
-    await tablet(page).getByRole('searchbox').fill('vetrata')
-    await tablet(page).getByText('1 articolo').waitFor()
-    assert.deepEqual((await lines(boxes.first()))[0], 'Vetrata nel muro esterno')
-    await tablet(page).getByRole('searchbox').fill('dipingi')
-    await boxes.filter({ hasText: 'Pareti e pavimenti' }).waitFor()
+    ]
+    await boxes.nth(13).waitFor()
+    const everything = await all()
+    assert.deepEqual([everything.length, everything.slice(8)], [14, wanted])
+    assert.ok(everything.slice(0, 8).every((one) => one.at(-1) === 'Compra'))
+    await tablet(page).getByRole('button', { name: 'Strutture', exact: true }).click()
+    await boxes.nth(6).waitFor({ state: 'detached' })
+    assert.deepEqual(await all(), wanted)
   }, NEW)
 })
 

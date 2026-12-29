@@ -7,7 +7,7 @@ import type { WallPage } from '@/shared/pages/wall'
 import { wall as EXAMPLES } from '@/stand-in/rules/pages/wall'
 import { sign as SIGNS } from '@/stand-in/rules/pages/sign'
 import { Company } from '@/ui/cards/sign-card'
-import { RemovalQuestion, WallActions, WallFacts } from '@/ui/cards/wall-card'
+import { RemovalQuestion, Swaps, WallActions, WallFacts } from '@/ui/cards/wall-card'
 import { ShopContext, type ShownShop } from '@/ui/game/shop'
 import { PageName } from '@/ui/parts/back'
 
@@ -16,38 +16,61 @@ const html = (thing: ReactNode): string => renderToStaticMarkup(<ShopContext val
 const words = (thing: ReactNode): string[] => html(thing).split(/<[^>]*>/).filter(Boolean)
 
 const facts = (page: Partial<WallPage>): string[] => words(<WallFacts page={{ ...EXAMPLES.full, ...page }} />)
-const actions = (can: WallPage['can']): string => html(<WallActions of={{ wall: EXAMPLES.full.edge, side: 0 }} page={{ ...EXAMPLES.full, can }} onRemove={() => undefined} takesFocus={false} />)
+const actions = (page: Partial<WallPage>): string => html(<WallActions of={{ wall: EXAMPLES.full.edge, side: 0 }} page={{ ...EXAMPLES.full, ...page }} onRemove={() => undefined} takesFocus={false} />)
 
-test('SC-59: di un pezzo di muro si legge quanto è largo; di una porta, o di un pezzo fra due stanze, anche che cosa divide', () => {
-  assert.deepEqual(facts({}), ['Larghezza: 1 casella'])
-  assert.deepEqual(facts(EXAMPLES.empty), ['Larghezza: 2 caselle', 'Tra la sala e l’esterno'])
-  assert.deepEqual(facts({ door: 'loading', sides: ['outside', 'back'], width: 2 }), ['Larghezza: 2 caselle', 'Tra il retro e l’esterno'])
-  assert.deepEqual(facts({ sides: ['sales', 'back'] }), ['Larghezza: 1 casella', 'Tra la sala e il retro'])
+/** Le scritte di ogni pulsante. */
+const buttons = (all: string): string[] => [...all.matchAll(/<button.*?<\/button>/g)].map(([button]) => button.replace(/<[^>]*>/g, ' ').trim().replace(/ +/g, ' '))
+
+test('SC-59, CO-127: di un pezzo di muro si legge quanto è largo; di una porta anche chi ci passa, e di un pezzo fra due stanze che cosa divide', () => {
+  assert.deepEqual(facts({}), ['Larga 1 casella'])
+  assert.deepEqual(facts({ piece: 'structure-wall' }), ['Largo 1 casella'])
+  assert.deepEqual(facts(EXAMPLES.empty), ['Largo 2 caselle', 'Entrano i clienti'])
+  assert.deepEqual(facts({ ...EXAMPLES.empty, door: 'loading', sides: ['outside', 'back'] }), ['Largo 2 caselle', 'Entra la merce'])
+  assert.deepEqual(facts({ sides: ['sales', 'back'] }), ['Larga 1 casella', 'Tra la sala e il retro'])
 })
 
-test('SC-59, CO-33: un pezzo che si può toccare ha i quattro pulsanti; un muro pieno non si sposta; un pezzo che nella fase 1 non si tocca si dipinge e basta', () => {
-  const no = { code: 'impossible' } as const, buttons = (can: WallPage['can']): string[] => [...actions(can).matchAll(/<button.*?<\/button>/g)].map(([button]) => button.replace(/<[^>]*>/g, ''))
-  assert.deepEqual(buttons({ change: null, move: null, remove: null }), ['Cambia pezzo', 'Dipingi', 'Sposta', 'Demolisci'])
-  assert.deepEqual(buttons({ change: null, move: no, remove: { code: 'wall.closesBuilding' } }), ['Cambia pezzo', 'Dipingi', 'Demolisci'])
-  assert.deepEqual(buttons({ change: no, move: no, remove: no }), ['Dipingi'])
+test('SC-59, CO-127, CO-128: sotto «Cambialo con» ci sono gli altri pezzi, con il loro prezzo; quanto torna di quello di adesso lo sente anche chi non vede, e uno che non si può mettere dice perché', () => {
+  const all = html(<Swaps page={EXAMPLES.full} />)
+  // i prezzi di CO-38: il muro pieno è gratis, 80, 200 e 400 €; la vetrata è quella che c'è già
+  assert.deepEqual(buttons(all), ['Muro gratis', 'Finestra 80 €', 'Finestra grande 200 €', 'Ingresso 400 €'])
+  assert.deepEqual([...all.matchAll(/aria-label="([^"]*)"/g)].map(([, label]) => label), ['Muro, gratis, ti tornano 120 €', 'Finestra, 80 €, ti tornano 120 €', 'Finestra grande, 200 €, ti tornano 120 €', 'Ingresso, 400 €, ti tornano 120 €'])
+  assert.doesNotMatch(all, /aria-disabled/)
+  // verso il retro lo stesso pezzo è un portone (CO-127)
+  assert.equal(buttons(html(<Swaps page={{ ...EXAMPLES.full, sides: ['back', 'outside'] }} />)).at(-1), 'Portone 400 €')
+  // l'unico ingresso non si cambia con un pezzo da cui non si entra (CO-32)
+  const last = html(<Swaps page={EXAMPLES.empty} />)
+  assert.equal(last.match(/<button(?=[^>]*aria-disabled="true")[^>]*title="Serve almeno un ingresso/g)?.length, 4)
+  assert.equal(html(<Swaps page={{ ...EXAMPLES.full, swaps: [] }} />), '')
 })
 
-test('SC-10, CO-32: «Demolisci» spento dice perché, accanto', () => {
-  const off = actions(EXAMPLES.empty.can), [, why] = /aria-describedby="([^"]+)"[^>]*>Demolisci/.exec(off) ?? []
-  assert.match(off, /<button[^>]*aria-disabled="true"[^>]*>Demolisci/)
-  assert.match(off, new RegExp(`id="${why}"[^>]*>Serve almeno un ingresso`))
+test('SC-59, CO-33: un pezzo che si può toccare si dipinge, si sposta gratis e si demolisce; un muro pieno non si sposta; un pezzo che nella fase 1 non si tocca si dipinge e basta', () => {
+  const no = { code: 'impossible' } as const, of = (can: WallPage['can']): string[] => buttons(actions({ can }))
+  assert.deepEqual(of({ change: null, move: null, remove: null }), ['Dipingi', 'Sposta, gratis', 'Demolisci'])
+  assert.deepEqual(of({ change: null, move: no, remove: { code: 'wall.closesBuilding' } }), ['Dipingi', 'Demolisci'])
+  assert.deepEqual(of({ change: no, move: no, remove: no }), ['Dipingi'])
 })
 
-test('SC-45, CO-35: prima di demolire si legge quanto torna, o niente se il pezzo c’era già', () => {
-  const ask = (page: WallPage): string[] => words(<RemovalQuestion page={page} />)
-  assert.deepEqual(ask({ ...EXAMPLES.full, back: 12_000 }), ['Demolire questo pezzo?', 'Ti tornano 120 €'])
-  assert.deepEqual(ask({ ...EXAMPLES.full, back: 100 }), ['Demolire questo pezzo?', 'Ti torna 1 €'])
-  assert.deepEqual(ask(EXAMPLES.empty), ['Demolire questo pezzo?', 'Non torna niente: c’era già.'])
+test('SC-10, CO-32, CO-35: accanto a «Demolisci» si legge quanto torna, e quando è spento perché', () => {
+  assert.match(actions({}), />Se lo togli ti tornano 120 €</)
+  assert.match(actions({ back: 0 }), />Se lo togli non ti torna niente</)
+  const off = actions(EXAMPLES.empty), button = /<button(?=[^>]*aria-disabled="true")[^>]*aria-describedby="([^"]+)"[^>]*>(?:<svg.*?<\/svg>)?(?:<span>)?Demolisci/.exec(off)
+  assert.ok(button, 'spento e con il suo perché')
+  assert.match(off, new RegExp(`id="${button[1]}"[^>]*>Serve almeno un ingresso`))
+  assert.doesNotMatch(off, /Se lo togli/)
 })
 
-test('SC-64, SC-190, PA-21 e PA-26: dell’insegna si leggono il nome e il simbolo; i due colori si scelgono fra sei, con il nome accanto, e quello dell’altra riga è spento', () => {
+test('SC-45, CO-35: prima di demolire si legge quanto torna, con il «+», o niente se il pezzo c’era già', () => {
+  const ask = (page: WallPage): string => html(<RemovalQuestion page={page} />)
+  assert.match(ask(EXAMPLES.full), /role="group" aria-label="Demolire questo pezzo\?"/)
+  assert.deepEqual(words(<RemovalQuestion page={EXAMPLES.full} />), ['Ti tornano', '+120,00 €'])
+  assert.deepEqual(words(<RemovalQuestion page={EXAMPLES.empty} />), ['Non torna niente: c’era già.'])
+})
+
+test('SC-64, SC-190, PA-19, PA-21 e PA-26: dell’insegna si cambiano il nome, fino a 24 lettere, e i due colori, fra sei con il nome accanto; quello dell’altra riga è spento e dice perché', () => {
   const card = html(<Company page={SIGNS.full} typed={SIGNS.full.name} onType={() => undefined} />)
-  assert.deepEqual(card.split(/<[^>]*>/).filter(Boolean), ['Insegna', 'Supermercato Dell&#x27;Angolo', 'Principale', 'Verde', 'Secondario', 'Arancio', 'Annulla'])
-  const inputs = [...card.matchAll(/<input[^>]*>/g)].map(([input]) => input), named = (which: string): string[] => inputs.filter((input) => input.includes(which)).map((input) => /aria-label="([^"]*)"/.exec(input)?.[1] ?? '')
-  assert.deepEqual([inputs.length, named('checked=""'), named('disabled=""')], [12, ['Verde', 'Arancio'], ['Arancio, già scelto nell’altra riga', 'Verde, già scelto nell’altra riga']])
+  assert.match(card, /<input(?=[^>]*aria-label="Nome del negozio")[^>]*value="Supermercato Dell&#x27;Angolo"/)
+  assert.deepEqual(words(<Company page={SIGNS.full} typed={SIGNS.full.name} onType={() => undefined} />).filter((one) => !/^\d/.test(one)), ['Insegna', 'Colore principale', 'Verde', 'Secondo colore', 'Arancio', 'Annulla', 'Fatto'])
+  assert.match(card, />24 su 24</)
+  const swatches = [...card.matchAll(/<button[^>]*class="swatch[^>]*>/g)].map(([one]) => one), named = (which: string): string[] => swatches.filter((one) => one.includes(which)).map((one) => /aria-label="([^"]*)"/.exec(one)?.[1] ?? '')
+  assert.deepEqual([swatches.length, named('aria-pressed="true"'), named('aria-disabled="true"')], [12, ['Verde', 'Arancio'], ['Arancio, già scelto nell’altra riga', 'Verde, già scelto nell’altra riga']])
 })
