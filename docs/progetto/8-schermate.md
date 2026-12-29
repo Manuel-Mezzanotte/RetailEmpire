@@ -748,7 +748,7 @@ Ordina, la scheda di un prodotto e Magazzino sono in [e-prodotti](../finestre/e-
 
 ## Gli avvisi
 
-**SC-124 · La finestrella degli avvisi.** Scende dalla campana. L'aspetto è in [e-altro](../finestre/e-altro.webp). Ogni avviso è una tessera che si preme: un'immagine di ciò di cui parla, il segno del livello nell'angolo, che cosa succede, che cosa fare e l'ora. In cima ci sono i più gravi, poi i più recenti; sotto, più piccoli, quelli «Da sapere», cioè le informazioni. In alto due tasti: **«Da sistemare»,** con il numero, che comprende quelli ancora da leggere, e **«Tutti»,** gli ultimi sette giorni e, dalla fase 2, un reparto solo. `fase 1 · guida 7 · dec. 85`
+**SC-124 · La finestrella degli avvisi.** Scende dalla campana. L'aspetto è in [e-altro](../finestre/e-altro.webp). Ogni avviso è una tessera che si preme: un'immagine di ciò di cui parla, il segno del livello nell'angolo, che cosa succede, che cosa fare e l'ora. In cima ci sono i più gravi, poi i più recenti; sotto, più piccoli, quelli «Da sapere», cioè le informazioni. In alto due tasti: **«Da sistemare»,** con il numero, che comprende quelli ancora da leggere, e **«Tutti»,** gli ultimi sette giorni e, dalla fase 2, un reparto solo. 💡 Di oggi si legge solo l'ora, «11:16»; entro sei giorni il nome del giorno, «sabato 09:49»; di quelli prima il numero, «giorno 3, 11:16». *Perché: dopo sette giorni il nome è lo stesso di oggi, e non si capirebbe quale.* `fase 1 · guida 7 · dec. 85`
 
 **SC-125 · Un problema, un avviso.** Se cambia si aggiorna: da «4 persone» a «6 persone». Quando il problema passa, l'avviso si chiude da solo e scrive l'ora. Se torna entro un'ora di gioco (un minuto vero) si riapre lo stesso. `fase 1 · guida 7`
 
