@@ -40,7 +40,10 @@ export const cards: Examples<typeof texts.it> = {
   },
   wall: {
     words: {
-      width: [{ cells: 1 }, { cells: 2 }],
+      wide: [{ cells: 1 }, { cells: 2 }],
+      wideHer: [{ cells: 1 }],
+      refund: [{ back: 6_400 }, { back: 100 }],
+      removing: [{ back: 32_000 }, { back: 100 }, { back: 0 }],
       between: [{ sides: ['sales', 'outside'] }, { sides: ['back', 'dock'] }, { sides: ['sales', 'back'] }, { sides: ['sales', 'sales'] }],
     },
   },

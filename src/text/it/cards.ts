@@ -109,19 +109,37 @@ export const cards = {
   },
   /** Un pezzo di muro (SC-59), e la domanda di «Demolisci» (SC-45). */
   wall: {
-    buttons: { change: 'Cambia pezzo', paint: 'Dipingi', remove: 'Demolisci' },
+    buttons: { paint: 'Dipingi', move: 'Sposta, gratis', remove: 'Demolisci' },
     words: {
       // «Ingresso o portone» è uno dei due (CO-127)
       entrance: 'Ingresso',
       loading: 'Portone',
-      width: ({ cells }: { cells: number }) => `Larghezza: ${plural(cells, '1 casella', `${count(cells)} caselle`)}`,
+      // un muro è largo, una vetrata e una porta sono larghe
+      wide: ({ cells }: { cells: number }) => `Largo ${plural(cells, '1 casella', `${count(cells)} caselle`)}`,
+      wideHer: ({ cells }: { cells: number }) => `Larga ${plural(cells, '1 casella', `${count(cells)} caselle`)}`,
+      // chi passa da un ingresso, e da un portone
+      customers: 'Entrano i clienti',
+      goods: 'Entra la merce',
       between: ({ sides: [here, there] }: { sides: WallPage['sides'] }) => (here === there ? `Dai due lati: ${BEYOND[here]}` : `Tra ${BEYOND[here]} e ${BEYOND[there]}`),
+      // i pezzi con cui si cambia, con un nome più corto di quello del catalogo: accanto c'è la loro immagine
+      swap: 'Cambialo con',
+      wall: 'Muro',
+      window: 'Finestra',
+      largeWindow: 'Finestra grande',
+      glass: 'Vetrata',
+      free: 'gratis',
+      // passandoci sopra: di quello di adesso torna qualcosa (CO-128)
+      refund: ({ back }: { back: Cents }) => `${plural(back / 100, 'ti torna', 'ti tornano')} ${money(back)}`,
+      removing: ({ back }: { back: Cents }) => (back === 0 ? 'Se lo togli non ti torna niente' : `Se lo togli ${plural(back / 100, 'ti torna', 'ti tornano')} ${money(back)}`),
       // quanto torna si dice come vendendo un arredo
       question: 'Demolire questo pezzo?',
     },
   },
   /** L'insegna (SC-64). I nomi dei colori sono quelli di «Nuova partita». */
-  sign: { words: { name: 'Insegna' } },
+  sign: {
+    buttons: { done: 'Fatto' },
+    words: { name: 'Insegna', shop: 'Nome del negozio', main: 'Colore principale', second: 'Secondo colore' },
+  },
   /** La domanda di «Vendi», che prende il posto della scheda (SC-62). */
   sale: {
     buttons: { sellFor: ({ value }: { value: Cents }) => `Vendi per ${fullMoney(value)}` },

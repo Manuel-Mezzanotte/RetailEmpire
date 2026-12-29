@@ -96,12 +96,12 @@ export const bars: typeof italian = {
   },
   paint: {
     buttons: {
-      piece: 'One piece', whole: 'Whole room',
-      walls: 'Walls', floor: 'Floors',
-      dropper: 'Eyedropper',
+      piece: 'One piece', whole: 'Room',
+      walls: 'Walls', floor: 'Floor',
+      dropper: 'Copy',
       apply: 'Apply', original: 'Original colors',
     },
-    info: { how: 'Drag the brush over walls or floors. From outside, “Whole room” means the whole outside of the store.' },
+    info: { how: 'Drag the brush over walls or floors, then press “Apply”. From outside, “Room” means the whole outside of the store.' },
     words: {
       name: 'Paint',
       what: 'What to paint',
@@ -109,6 +109,7 @@ export const bars: typeof italian = {
       all: 'Tints',
       company: 'Your colors',
       original: 'Original color',
+      free: 'free',
       tints: {
         0: 'White', 1: 'Cream', 2: 'Sand', 3: 'Light gray', 4: 'Gray', 5: 'Charcoal', 6: 'Light wood', 7: 'Dark wood',
         8: 'Powder pink', 9: 'Peach', 10: 'Light yellow', 11: 'Sage green', 12: 'Aqua', 13: 'Sky blue', 14: 'Lilac', 15: 'Taupe',

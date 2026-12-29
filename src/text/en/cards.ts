@@ -82,16 +82,30 @@ export const cards: typeof italian = {
     },
   },
   wall: {
-    buttons: { change: 'Change piece', paint: 'Paint', remove: 'Demolish' },
+    buttons: { paint: 'Paint', move: 'Move, free', remove: 'Demolish' },
     words: {
       entrance: 'Entrance',
       loading: 'Loading door',
-      width: ({ cells }) => `Width: ${plural(cells, '1 cell', `${count(cells)} cells`)}`,
+      wide: ({ cells }) => `${plural(cells, '1 cell', `${count(cells)} cells`)} wide`,
+      wideHer: ({ cells }) => `${plural(cells, '1 cell', `${count(cells)} cells`)} wide`,
+      customers: 'Customers come in here',
+      goods: 'Goods come in here',
       between: ({ sides: [here, there] }) => (here === there ? `On both sides: ${BEYOND[here]}` : `Between ${BEYOND[here]} and ${BEYOND[there]}`),
+      swap: 'Swap it for',
+      wall: 'Wall',
+      window: 'Window',
+      largeWindow: 'Large window',
+      glass: 'Storefront window',
+      free: 'free',
+      refund: ({ back }) => `you get back ${money(back)}`,
+      removing: ({ back }) => (back === 0 ? 'Take it out and you get nothing back' : `Take it out and you get back ${money(back)}`),
       question: 'Demolish this piece?',
     },
   },
-  sign: { words: { name: 'Store sign' } },
+  sign: {
+    buttons: { done: 'Done' },
+    words: { name: 'Store sign', shop: 'Store name', main: 'Main color', second: 'Second color' },
+  },
   sale: {
     buttons: { sellFor: ({ value }) => `Sell for ${fullMoney(value)}` },
     words: {

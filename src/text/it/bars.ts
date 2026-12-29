@@ -119,12 +119,13 @@ export const bars = {
   /** «Dipingi» (SC-51). */
   paint: {
     buttons: {
-      piece: 'Un pezzo', whole: 'Tutta la stanza',
-      walls: 'Pareti', floor: 'Pavimenti',
-      dropper: 'Contagocce',
+      piece: 'Un pezzo', whole: 'Stanza',
+      walls: 'Muri', floor: 'Pavimento',
+      // il contagocce: prende il colore da una cosa del negozio (CO-116)
+      dropper: 'Copia',
       apply: 'Applica', original: 'Colori iniziali',
     },
-    info: { how: 'Trascina il pennello su pareti o pavimenti. Da fuori, «Tutta la stanza» è tutto l’esterno del negozio.' },
+    info: { how: 'Trascina il pennello su muri o pavimenti, poi premi «Applica». Da fuori, «Stanza» è tutto l’esterno del negozio.' },
     words: {
       name: 'Dipingi',
       what: 'Che cosa si dipinge',
@@ -132,6 +133,7 @@ export const bars = {
       all: 'Le tinte',
       company: 'I tuoi colori',
       original: 'Colore iniziale',
+      free: 'gratis',
       // le 24 tinte di AS-26, con il numero che hanno in `TINTS`
       tints: {
         0: 'Bianco', 1: 'Crema', 2: 'Sabbia', 3: 'Grigio chiaro', 4: 'Grigio', 5: 'Antracite', 6: 'Legno chiaro', 7: 'Legno scuro',

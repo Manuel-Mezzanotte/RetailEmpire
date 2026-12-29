@@ -23,6 +23,8 @@ export interface Action {
   readonly short?: string
   readonly icon: LucideIcon
   readonly picture: ReactNode
+  /** L'immagine dice già tutto: nell'angolo non serve il segno. */
+  readonly plain?: true
   /** Perché non si può. Con `impossible` la tessera non c'è (SC-54). */
   readonly can: Reason | null
   /** Un comando alle regole, oppure qualcosa che si apre. */
@@ -47,20 +49,25 @@ export function Actions({ all, small = false }: ActionsProps) {
   )
 }
 
-/** Una tessera. Un lavoro che aspetta già si legge al posto del nome (SC-58); gli altri motivi fermandoci il mouse. */
-function One({ action: { name, short, icon, picture, can, does, takesFocus }, small }: { readonly action: Action; readonly small: boolean }) {
-  const { controls } = useShop(), language = useLanguage(), place = useRef<HTMLButtonElement>(null), isWaiting = useRef(false)
-  useEffect(() => { if (takesFocus) place.current?.focus({ preventScroll: true }) }, [takesFocus])
-  const press = (): void => {
-    if (typeof does === 'function') return does()
-    // un doppio clic è un comando solo: finché le regole non hanno risposto al primo, il secondo non vale
+/** Il comando di una tessera. Un doppio clic è uno solo: finché le regole non hanno risposto al primo, il secondo non vale. */
+export function useCommand() {
+  const { controls } = useShop(), place = useRef<HTMLButtonElement>(null), isWaiting = useRef(false)
+  const give = (command: Command): void => {
     if (!place.current || isWaiting.current) return
     isWaiting.current = true
-    controls.give(does, place.current.getBoundingClientRect(), () => { isWaiting.current = false })
+    controls.give(command, place.current.getBoundingClientRect(), () => { isWaiting.current = false })
   }
+  return { place, give }
+}
+
+/** Una tessera. Un lavoro che aspetta già si legge al posto del nome (SC-58); gli altri motivi fermandoci il mouse. */
+function One({ action: { name, short, icon, picture, plain, can, does, takesFocus }, small }: { readonly action: Action; readonly small: boolean }) {
+  const { place, give } = useCommand(), language = useLanguage()
+  useEffect(() => { if (takesFocus) place.current?.focus({ preventScroll: true }) }, [takesFocus, place])
+  const press = (): void => (typeof does === 'function' ? does() : give(does))
   const why = can && can.code !== 'impossible' ? sayReason(can, language) : null, listed = can?.code === 'work.listed' ? why : null
   const button = { ref: place, why, onClick: press, label: listed ? `${name}: ${listed}` : small && short ? name : undefined }
-  if (!small) return <ActionTile {...button} icon={icon} picture={picture}>{listed ?? name}</ActionTile>
+  if (!small) return <ActionTile {...button} icon={plain ? undefined : icon} picture={picture}>{listed ?? name}</ActionTile>
   return (
     <TileButton {...button} className="flex h-10.5 items-center justify-center gap-2 rounded-[14px] px-2 low:h-9.5">
       <Icon of={icon} size={18} /><span>{listed ?? short ?? name}</span>

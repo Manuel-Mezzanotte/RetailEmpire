@@ -1,21 +1,27 @@
 'use client'
 
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { Hammer, PaintRoller } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { nameOf } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
-import type { BuildPage } from '@/shared/pages/build'
-import type { WallPage } from '@/shared/pages/wall'
-import { cards, parts } from '@/text'
+import type { WallPage, WallSwap } from '@/shared/pages/wall'
+import { TINTS } from '@/shared/tints'
+import { cards, format, parts, sayReason } from '@/text'
 import { CommandButton } from '../game/command-button'
 import type { Open, Subject } from '../game/controls'
-import { useControls, usePage, useShop } from '../game/shop'
+import { Miniature } from '../game/miniature'
+import { useControls, useShop } from '../game/shop'
 import { useKeys } from '../keys'
 import { useLanguage, useTexts } from '../language'
 import { usePageName } from '../parts/back'
-import { Amount } from '../parts/amount'
 import { Button } from '../parts/button'
-import { RowButton, Why } from './button-row'
-import { Frame, useCardPage } from './frame'
+import { Icon } from '../parts/icon'
+import { Tile, TileButton } from '../parts/tile'
+import { Actions, move, useCommand } from './actions'
+import { Foot } from './foot'
+import { Bottom, Frame, useCardPage } from './frame'
+import { Returned } from './sale-question'
+import { isWritten, Why } from './why'
 
 type Wall = Extract<Subject, { readonly wall: unknown }>
 
@@ -32,28 +38,64 @@ export function WallCard({ of }: { readonly of: Wall }) {
     return true
   })
   if (!page) return null
+  const name = page.door ? words[page.door] : nameOf(page.piece)[language]
   return (
-    <Frame of={of} name={page.door ? words[page.door] : nameOf(page.piece)[language]} bottom={isAsking ? <Removal page={page} onCancel={back} /> : (
+    <Frame of={of} name={name} back={isAsking ? { name, go: back } : null} bottom={isAsking ? <Removal page={page} onCancel={back} /> : (
       <WallActions
         of={of} page={page} takesFocus={asking?.keys === true}
         // dopo un clic del mouse nessun pulsante resta scelto (SC-167)
         onRemove={() => setAsking({ open, piece: page.piece, on: true, keys: document.activeElement instanceof HTMLButtonElement })}
       />
     )}>
-      {isAsking ? <RemovalQuestion page={page} /> : <WallFacts page={page} />}
+      {isAsking ? <RemovalQuestion page={page} /> : <><WallFacts page={page} /><Swaps page={page} /></>}
     </Frame>
   )
 }
 
-/** Quanto è largo; di una porta, o di un pezzo fra due stanze, anche che cosa divide. */
-export function WallFacts({ page: { width, door, sides } }: { readonly page: WallPage }) {
-  const { words } = useTexts(cards).wall, isWithin = !sides.includes('outside')
+/** Le vetrate e le porte sono larghe, un muro è largo: l'inglese non cambia. */
+const ITS_A_SHE: readonly CatalogId[] = ['structure-window', 'structure-interior-door']
+
+/** Com'è e quanto è largo; di una porta anche chi ci passa, e di un pezzo fra due stanze che cosa divide. */
+export function WallFacts({ page: { piece, width, door, sides } }: { readonly page: WallPage }) {
+  const { words } = useTexts(cards).wall, wide = ITS_A_SHE.includes(piece) ? words.wideHer : words.wide
+  const about = door === 'entrance' ? words.customers : door === 'loading' ? words.goods : sides.includes('outside') ? null : words.between({ sides })
+  return (
+    <Tile className="grid grid-cols-[172px_minmax(0,1fr)] items-center gap-4 p-2">
+      <Miniature model={piece} className="h-26" />
+      <div className="pr-2 leading-[1.25]"><b className="strong text-[21px]">{wide({ cells: width })}</b>{about && <span className="block text-muted-foreground">{about}</span>}</div>
+    </Tile>
+  )
+}
+
+const NAMES = { 'structure-wall': 'wall', 'structure-wall-with-window': 'window', 'structure-wall-with-large-window': 'largeWindow', 'structure-window': 'glass' } as const
+
+/** «Cambialo con» (SC-59): gli altri pezzi che lì ci stanno. Un clic, e al suo posto c'è quello (CO-128). */
+export function Swaps({ page }: { readonly page: WallPage }) {
+  const { words } = useTexts(cards).wall
+  if (!page.swaps.length) return null
   return (
     <>
-      <p>{words.width({ cells: width })}</p>
-      {/* prima la stanza, poi ciò che le sta oltre: come la si dice */}
-      {(door || isWithin) && <p>{words.between({ sides: sides[0] === 'outside' ? [sides[1], sides[0]] : sides })}</p>}
+      <h3 className="strong pl-1.5 text-[19px] leading-none">{words.swap}</h3>
+      {page.swaps.map((swap) => <Swap key={swap.piece} page={page} swap={swap} />)}
     </>
+  )
+}
+
+/** Il prezzo è quello del pezzo nuovo. Quanto torna di quello di adesso lo dice già la riga in fondo; qui si legge fermandoci il mouse. */
+function Swap({ page: { edge, sides }, swap: { piece, price, back, can } }: { readonly page: WallPage; readonly swap: WallSwap }) {
+  const { words } = useTexts(cards).wall, language = useLanguage(), { place, give } = useCommand()
+  // lo stesso pezzo è un ingresso o un portone, secondo la stanza a cui dà (CO-127)
+  const key = Object.hasOwn(NAMES, piece) ? NAMES[piece as keyof typeof NAMES] : sides.includes('sales') ? 'entrance' : 'loading', name = words[key]
+  const cost = price === 0 ? words.free : format[language].money(price), refund = back > 0 ? words.refund({ back }) : null
+  return (
+    <TileButton
+      ref={place} why={isWritten(can) ? sayReason(can, language) : null} title={refund ?? undefined} label={[name, cost, refund].filter(Boolean).join(', ')}
+      onClick={() => give({ do: 'wall.put', piece, at: edge, cost: price, value: back })}
+      className="col-span-3 grid grid-cols-[72px_minmax(0,1fr)] items-center gap-2.75 rounded-[18px] p-1.75 pr-2.5 pb-2.25 text-left leading-[1.15]"
+    >
+      <Miniature model={piece} className="h-13.5" />
+      <span><b className="strong block">{name}</b><span className="font-normal text-muted-foreground">{cost}</span></span>
+    </TileButton>
   )
 }
 
@@ -64,33 +106,26 @@ interface WallActionsProps {
   /** Si torna dalla domanda, aperta con la tastiera: si riparte da «Demolisci». */
   readonly takesFocus: boolean
 }
-/** Ciò che se ne può fare. «Sposta» e «Demolisci» stanno in fondo, come «Sposta» e «Vendi» di un arredo; un pezzo che nella fase 1 non si tocca ha solo «Dipingi» (SC-54). */
-export function WallActions({ of, page: { piece, edge, can }, onRemove, takesFocus }: WallActionsProps) {
-  const shop = useShop(), { controls, company } = shop, { buttons } = useTexts(cards).wall, { move } = useTexts(cards).thing.buttons, name = usePageName(), id = useId(), last = useRef<HTMLSpanElement>(null)
-  // si comincia con un altro pezzo in mano: quale, si sceglie poi dalla barra in basso (decisione 68)
-  const other = usePage<BuildPage>(shop, { page: 'build' })?.walls.find((item) => item.piece !== piece)
-  useLayoutEffect(() => { if (takesFocus) last.current?.querySelector('button')?.focus({ preventScroll: true }) }, [takesFocus])
-  const look = { size: 'small', tone: 'quiet', className: 'text-sm', reason: id } as const
+/** Ciò che se ne può fare. Un pezzo che nella fase 1 non si tocca ha solo «Dipingi» (SC-54). */
+export function WallActions({ of, page: { piece, edge, back, can }, onRemove, takesFocus }: WallActionsProps) {
+  const { controls, company } = useShop(), { buttons, words } = useTexts(cards).wall, name = usePageName()
+  const celeste = <span className="absolute inset-0 grid place-items-center" style={{ background: TINTS[13].color }}><Icon of={PaintRoller} size={34} /></span>
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap gap-2">
-        <RowButton {...look} can={can.change} onClick={() => { if (other) controls.buildWall(other.piece, other.price) }}>{buttons.change}</RowButton>
-        <RowButton {...look} can={null} onClick={() => controls.paint([of], company.main, name)}>{buttons.paint}</RowButton>
-      </div>
-      {can.remove?.code !== 'impossible' && (
-        <div className="flex min-h-9 items-center gap-2">
-          <RowButton {...look} can={can.move} onClick={() => controls.moveWall(piece, edge)}>{move}</RowButton>
-          <div id={id} className="min-w-0 flex-1 text-right text-sm/tight text-balance text-muted-foreground"><Why>{can.remove ?? can.change ?? can.move}</Why></div>
-          <span ref={last} className="inline-flex"><RowButton {...look} can={can.remove} onClick={onRemove}>{buttons.remove}</RowButton></span>
-        </div>
-      )}
-    </div>
+    <Bottom>
+      <Actions
+        all={[
+          { name: buttons.paint, icon: PaintRoller, picture: celeste, plain: true, can: null, does: () => controls.paint([of], company.main, name) },
+          move(piece, { name: buttons.move, can: can.move, does: () => controls.moveWall(piece, edge) }),
+        ]}
+      />
+      {can.remove?.code !== 'impossible' && <Foot about={words.removing({ back })} icon={Hammer} can={can.remove} takesFocus={takesFocus} onClick={onRemove}>{buttons.remove}</Foot>}
+    </Bottom>
   )
 }
 
 /** La domanda di «Demolisci»: quanto torna (CO-35). Finché si legge, nel negozio quel pezzo è rosso (SC-45). */
-export function RemovalQuestion({ page: { edge, back } }: { readonly page: WallPage }) {
-  const { controls } = useShop(), { wall, sale } = useTexts(cards), id = useId(), box = useRef<HTMLDivElement>(null)
+export function RemovalQuestion({ page: { piece, edge, back } }: { readonly page: WallPage }) {
+  const { controls } = useShop(), { words } = useTexts(cards).wall, id = useId(), box = useRef<HTMLDivElement>(null)
   // chi legge ad alta voce sente la domanda, e Tab parte da qui
   useEffect(() => box.current?.focus({ preventScroll: true }), [])
   useEffect(() => {
@@ -98,9 +133,9 @@ export function RemovalQuestion({ page: { edge, back } }: { readonly page: WallP
     return () => controls.previewRemoval(null)
   }, [controls, edge])
   return (
-    <div ref={box} role="group" aria-labelledby={id} tabIndex={-1} className="flex flex-col gap-3 outline-none">
-      <h3 id={id} className="font-semibold">{wall.words.question}</h3>
-      <p className="text-lg font-semibold">{back === 0 ? sale.words.nothing : <>{sale.words.back} <Amount cents={back} /></>}</p>
+    <div ref={box} role="group" aria-labelledby={id} tabIndex={-1} className="outline-none">
+      <h3 id={id} className="sr-only">{words.question}</h3>
+      <Returned model={piece} value={back} />
     </div>
   )
 }
@@ -109,12 +144,12 @@ export function RemovalQuestion({ page: { edge, back } }: { readonly page: WallP
 function Removal({ page: { edge, back, can }, onCancel }: { readonly page: WallPage; readonly onCancel: () => void }) {
   const { buttons } = useTexts(cards).wall, { cancel } = useTexts(parts).buttons, reason = useId()
   return (
-    <div className="flex flex-col items-end gap-1">
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button tone="quiet" onClick={onCancel}>{cancel}</Button>
-        <CommandButton main command={{ do: 'wall.remove', at: edge, value: back }} can={can.remove} whyIn={reason}>{buttons.remove}</CommandButton>
+    <div className="flex flex-col gap-3 pb-1.5">
+      <div className="grid grid-cols-[130px_minmax(0,1fr)] gap-2.5 *:grid">
+        <Button size="large" onClick={onCancel} className="h-14.5 px-3">{cancel}</Button>
+        <CommandButton main wide icon={Hammer} className="h-14.5 px-3" command={{ do: 'wall.remove', at: edge, value: back }} can={can.remove} whyIn={reason}>{buttons.remove}</CommandButton>
       </div>
-      {can.remove && <div id={reason} className="text-right text-sm text-muted-foreground"><Why>{can.remove}</Why></div>}
+      {can.remove && <p id={reason} className="px-1.5 text-right leading-tight text-balance text-muted-foreground"><Why>{can.remove}</Why></p>}
     </div>
   )
 }
