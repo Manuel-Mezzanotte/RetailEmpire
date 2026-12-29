@@ -4,6 +4,7 @@ import { connectRules, RulesGone, type GameToOpen, type Opened, type OpenWire, t
 import type { PerMille } from '@/shared/basics'
 import type { PageState } from '@/shared/envelopes'
 import type { Snapshot } from '@/shared/snapshot'
+import type { Sounds } from '@/shared/sounds'
 import type { Studio, World, WorldEvent } from '@/shared/world'
 import { createMemory, type Memory } from '../memory'
 import { report } from '../report'
@@ -16,6 +17,7 @@ export interface OpenShop {
   readonly rules: RulesClient
   readonly world: World
   readonly controls: Controls
+  readonly sounds: Sounds
   /** Ciò che il tablet ricorda da un'apertura all'altra (SC-14). */
   readonly memory: Memory
   /** Le miniature. */
@@ -38,6 +40,8 @@ export interface OpenHow {
   /** Dove si disegna. */
   readonly place: HTMLElement
   readonly settings: Parameters<World['settings']>[0]
+  /** Dove si sente ciò che succede. */
+  readonly sounds: Sounds
   readonly tell: (status: GameStatus) => void
   /** Il negozio si vede: da qui si può chiedere e comandare. */
   readonly opened: (shop: OpenShop) => void
@@ -51,7 +55,7 @@ export interface OpenHow {
 const GIVE_UP = 10_000
 
 /** Apre una partita. Restituisce ciò che la chiude: da lì in poi non resta acceso niente, e non si dice più niente a nessuno. */
-export function openShop(game: GameToOpen, { place, settings, tell, opened, createWorld, createStudio, openWire }: OpenHow): () => void {
+export function openShop(game: GameToOpen, { place, settings, sounds, tell, opened, createWorld, createStudio, openWire }: OpenHow): () => void {
   // una tela nuova ogni volta: quella di prima ha già lasciato la scheda grafica, e non la riprende più
   const canvas = document.createElement('canvas')
   canvas.className = 'block size-full'
@@ -63,6 +67,7 @@ export function openShop(game: GameToOpen, { place, settings, tell, opened, crea
 
   const say = (status: GameStatus): void => { if (!over) tell(status) }
   const halt = (message: string): void => {
+    sounds.hush('shop')
     say({ is: 'stopped', message })
     over ??= 'stopped'
   }
@@ -87,6 +92,16 @@ export function openShop(game: GameToOpen, { place, settings, tell, opened, crea
     blind = null
   }
 
+  /**
+   * Il salto è finito. Il negozio 3D riparte da com'è adesso, in silenzio: se intanto ha aperto, il suono dell'apertura lo chiede la pagina
+   * (AS-116). Senza dire dov'è, e così si sente anche se il gioco era in pausa, e ci resta (PA-83). Che cosa tace dopo, lo dice la schermata.
+   */
+  function landed({ shop }: Snapshot): void {
+    if (document.hidden) return
+    sounds.hush('shop')
+    if (shop.state === 'open') sounds.play('shopOpen')
+  }
+
   async function open(): Promise<void> {
     say({ is: 'loading', doing: 'download', done: 0 })
     const make = createWorld && createStudio ? { createWorld, createStudio } : await downloadWorld()
@@ -96,6 +111,7 @@ export function openShop(game: GameToOpen, { place, settings, tell, opened, crea
         case 'frame': return world.frame(news.frame)
         case 'snapshot':
           world.open(news.snapshot, null).catch(stop)
+          if (controls.now().skipping) landed(news.snapshot)
           return controls.skipped()
         case 'skipping': return controls.skipping(news.now, news.until)
         case 'stopped': return stop(news.message)
@@ -106,6 +122,8 @@ export function openShop(game: GameToOpen, { place, settings, tell, opened, crea
         case 'loading': return say(event)
         case 'spare': return rules.spare(event.segments)
         case 'resync': return rules.resync()
+        case 'sound': return sounds.play(event.name, event.near, event.side)
+        case 'ears': return sounds.ears(event.distance, event.customers)
         // il negozio 3D l'ha già segnalato lui
         case 'broken': return halt(event.message)
         case 'lost':
@@ -119,8 +137,10 @@ export function openShop(game: GameToOpen, { place, settings, tell, opened, crea
         default: return controls.hear(event)
       }
     })
-    const memory = createMemory(), controls = createControls(rules, world, memory, stop), studio = make.createStudio(), free = pauseWhenSmall(rules)
+    const memory = createMemory(), controls = createControls(rules, world, memory, sounds, stop), studio = make.createStudio(), free = pauseWhenSmall(rules)
     turnOff = () => {
+      // nel menu il negozio non si sente più
+      sounds.hush('shop')
       see()
       free()
       controls.end()
@@ -135,7 +155,7 @@ export function openShop(game: GameToOpen, { place, settings, tell, opened, crea
     await world.open(answer.snapshot, answer.page?.camera ?? null)
     if (over) return
     shown = true
-    const shop: OpenShop = { rules, world, controls, studio, memory, company: answer.snapshot.shop, page: () => seen }
+    const shop: OpenShop = { rules, world, controls, sounds, studio, memory, company: answer.snapshot.shop, page: () => seen }
     opened(shop)
     say({ is: 'open', shop })
   }

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { processWire, type GameToOpen } from '@/runtime/client'
 import type { Notice } from '@/shared/notices'
+import type { Sounds } from '@/shared/sounds'
 import { createFakeRules, type Show } from '@/stand-in/rules'
 import { createStudio, createWorld } from '@/stand-in/world'
 import { Button, GameScreen, InBrowser, LanguageSwitch, type GameStatus } from '@/ui'
@@ -31,12 +32,16 @@ const say = (status: GameStatus | null): string => {
 /** L'avviso che aggiunge chi salva la partita, quando non ci riesce (PA-104). */
 const FAILING: readonly Notice[] = [{ id: -1, code: 'save.failing', level: 'urgent', about: null, data: {}, since: 0, until: null, read: false, goTo: { page: { page: 'settings' } } }]
 
-interface ShopPageProps { readonly realRules: boolean; readonly realWorld: boolean; readonly which: string | null; readonly show: Show | null; readonly settings: boolean; readonly failing: boolean; readonly beginning: Parameters<typeof createFakeRules>[0]; readonly refuse: boolean }
+/** Le parole di `Sounds`, scritte una dopo l'altra: `hush half`, `play tablet`. */
+const write = (what: string) => (...given: readonly unknown[]): void => { (Object.assign(window, { sounds: 'sounds' in window ? window.sounds : [] }).sounds as string[]).push([what, ...given].join(' ')) }
+const WRITTEN: Sounds = { wake: write('wake'), play: write('play'), ears: write('ears'), volumes: write('volumes'), sample: write('sample'), hush: write('hush') }
+
+interface ShopPageProps { readonly realRules: boolean; readonly realWorld: boolean; readonly which: string | null; readonly show: Show | null; readonly settings: boolean; readonly failing: boolean; readonly beginning: Parameters<typeof createFakeRules>[0]; readonly refuse: boolean; readonly written: boolean }
 
 /** Si disegna solo nel browser: così il pulsante compare quando risponde già, e un clic dato subito non si perde. */
 export const ShopPage = (props: ShopPageProps) => <InBrowser><Shop {...props} /></InBrowser>
 
-function Shop({ realRules, realWorld, which, show, settings, failing, beginning, refuse }: ShopPageProps) {
+function Shop({ realRules, realWorld, which, show, settings, failing, beginning, refuse, written }: ShopPageProps) {
   const [status, setStatus] = useState<GameStatus | null>(null), [on, setOn] = useState(false), [game] = useState(() => gameNamed(which))
   const [fake] = useState(() => {
     const rules = createFakeRules(beginning)
@@ -46,7 +51,7 @@ function Shop({ realRules, realWorld, which, show, settings, failing, beginning,
   })
   return (
     <main className="h-full">
-      {on && <GameScreen game={game} onStatus={setStatus} gamePage={(settings || failing) && <p className="p-6">Qui sta la pagina «Partita».</p>} notices={failing ? FAILING : undefined} {...(realWorld ? {} : { createWorld, createStudio })} openWire={realRules ? readyProcess : fake.openWire} />}
+      {on && <GameScreen game={game} onStatus={setStatus} gamePage={(settings || failing) && <p className="p-6">Qui sta la pagina «Partita».</p>} notices={failing ? FAILING : undefined} {...(realWorld ? {} : { createWorld, createStudio })} openWire={realRules ? readyProcess : fake.openWire} sounds={written ? WRITTEN : undefined} />}
       {/* a negozio aperto si ritira nel bordo sinistro, e torna passandoci sopra: se no coprirebbe il tablet */}
       <div className={`fixed top-1/2 left-0 flex -translate-y-1/2 items-center gap-3 rounded-r-xl bg-card p-2 pr-4 shadow-lg ${on ? '-translate-x-[calc(100%-0.75rem)] hover:translate-x-0 focus-within:translate-x-0' : ''}`}>
         <Button

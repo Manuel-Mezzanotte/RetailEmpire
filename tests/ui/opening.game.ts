@@ -191,8 +191,9 @@ test('SC-137: mentre il tempo corre si leggono il giorno e l’ora a cui è arri
 const REAL = 'rules=real&game=first-delivery'
 
 /**
- * Ferma il salto a metà. Una notte dura meno di un secondo, e i tasti arriverebbero a salto finito: del salto la pagina riceve la prima
- * notizia, le altre aspettano `resume`. Le regole non se ne accorgono. È un testo perché `tsx` cambia le funzioni, e nella pagina non girano.
+ * Ferma il salto a metà: del salto la pagina riceve la prima notizia, le altre aspettano `__resume`. Una notte dura meno di un secondo, e i
+ * tasti arriverebbero a salto finito. `__over` dice che le regole hanno già finito e la pagina non lo sa: è il momento peggiore, perché un
+ * comando mandato lì vale subito. È un testo perché `tsx` cambia le funzioni, e nella pagina non girano.
  */
 const HOLD_SKIP = `(() => {
   const post = Worker.prototype.postMessage
@@ -201,7 +202,11 @@ const HOLD_SKIP = `(() => {
     const hear = this.onmessage, held = []
     let holds = false
     this.onmessage = (event) => {
-      if (holds) return void held.push(event)
+      if (holds) {
+        held.push(event)
+        window.__over ||= event.data.kind === 'snapshot'
+        return
+      }
       holds = event.data.kind === 'skipping'
       hear.call(this, event)
     }
@@ -222,6 +227,7 @@ test('SC-136, SC-137: con le regole vere una notte intera passa in pochi secondi
     const start = Date.now()
     await button(page, 'Salta a domani, 08:00').click()
     await says(page, 'Fino alle 08:00')
+    await page.waitForFunction('window.__over')
     for (const key of ['Space', '1', '2', 'n', 'Escape', 'Enter']) await page.keyboard.press(key)
     await says(page, 'Fino alle 08:00')
     assert.ok(await page.evaluate('window.__resume()'), 'il salto non è mai stato fermo')

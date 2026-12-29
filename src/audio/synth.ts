@@ -7,8 +7,8 @@ export const RATE = 48_000
 export type Samples = Float32Array<ArrayBuffer>
 /** La sorte di una variante: da 0 a 1, 1 escluso. Con lo stesso seme viene sempre lo stesso suono. */
 export type Luck = () => number
-/** Come si prepara un suono: ogni variante è un colpo un poco diverso, non lo stesso suonato due volte (AS-114). */
-export type Paint = (luck: Luck) => Samples
+/** Come si prepara un suono: ogni variante, `take`, è un colpo un poco diverso, non lo stesso suonato due volte (AS-114). */
+export type Paint = (luck: Luck, take: number) => Samples
 
 export function lucky(seed: number): Luck {
   let state = Math.imul(seed + 1, 0x9e3779b1) | 0
@@ -107,8 +107,8 @@ export function soften(out: Samples, hz: number): Samples {
 }
 
 /** Quanto è forte un suono per l'orecchio, in decibel: il decimo di secondo più forte, contando meno i bassi e gli acutissimi (curva A). */
-export function loudness(samples: Samples): number {
-  const window = place(0.1), power = new Float32Array(samples.length), lows = [20.6, 20.6, 107.7, 737.9].map((hz) => 1 / (1 + 2 * Math.PI * hz / RATE)), top = 1 - Math.exp(-2 * Math.PI * 12_194 / RATE)
+export function loudness(samples: Samples, rate = RATE): number {
+  const window = Math.round(0.1 * rate), power = new Float32Array(samples.length), lows = [20.6, 20.6, 107.7, 737.9].map((hz) => 1 / (1 + 2 * Math.PI * hz / rate)), top = 1 - Math.exp(-2 * Math.PI * 12_194 / rate)
   const was = [0, 0, 0, 0], is = [0, 0, 0, 0], round = [0, 0]
   let sum = 0, most = 0
   for (let i = 0; i < samples.length; i++) {
@@ -122,21 +122,21 @@ export function loudness(samples: Samples): number {
   return 10 * Math.log10(most / window + 1e-12)
 }
 
-const FLOOR = 35, FADE_IN = 0.0004, FADE_OUT = 0.012
-/** Il punto più alto che un suono può toccare. */
-export const PEAK = 0.9
+const FLOOR = 35, FADE_OUT = 0.012
 
-/** L'ultimo passo di ogni suono: comincia e finisce a zero, se no farebbe «tac»; non ha un fondo fermo; ed è forte `loud` decibel (0 è il massimo). */
+/** L'ultimo passo di ogni suono: finisce a zero, se no farebbe «tac»; non ha un fondo fermo; ed è forte `loud` decibel (0 è il massimo). */
 export function finish(out: Samples, loud: number): Samples {
-  const sieve = new Sieve().at(FLOOR), rise = place(FADE_IN), drop = place(FADE_OUT)
+  const sieve = new Sieve().at(FLOOR), drop = place(FADE_OUT)
   for (let i = 0; i < out.length; i++) {
     sieve.pass(out[i])
     const left = out.length - 1 - i
-    out[i] = sieve.high * (i < rise ? i / rise : 1) * (left < drop ? 0.5 - 0.5 * Math.cos(Math.PI * left / drop) : 1)
+    out[i] = sieve.high * (left < drop ? 0.5 - 0.5 * Math.cos(Math.PI * left / drop) : 1)
   }
-  let peak = 0
-  for (const sample of out) peak = Math.max(peak, Math.abs(sample))
-  const scale = Math.min(10 ** ((loud - loudness(out)) / 20), PEAK / peak)
+  return level(out, loud)
+}
+/** Lo porta a `loud` decibel. */
+export function level(out: Samples, loud: number, rate = RATE): Samples {
+  const scale = 10 ** ((loud - loudness(out, rate)) / 20)
   for (let i = 0; i < out.length; i++) out[i] *= scale
   return out
 }

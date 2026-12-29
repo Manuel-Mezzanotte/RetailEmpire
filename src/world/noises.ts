@@ -18,15 +18,26 @@ export interface Source { readonly x: number; readonly z: number; readonly floor
 const CLOSE: ReadonlySet<SoundName> = new Set<SoundName>(['steps', 'shelf', 'crate', 'coolerDoor', 'scanner', 'build'])
 /** A che punto del passo tocca terra un piede, e poi l'altro (`walk` in `motions.json`). E a quanti metri al secondo si sta camminando. */
 const FEET = [0.08, 0.58], WALKS = 0.3
-/** Il campanello non suona a ogni persona: fra un colpo e l'altro passano almeno tanti secondi veri. */
-const BELL = 6
-/** Ogni quanti secondi veri si dice da dove si guarda, e quanti clienti si vedono. */
+/**
+ * Si sentono camminare solo le due persone più vicine al centro, e solo se si guarda da meno di tanti metri. *Perché:* in un negozio pieno quattrocento
+ * persone fanno più di mille passi al secondo, e darebbero fastidio (AS-112, decisione 82).
+ */
+const HEARD_WALKING = 2
+export const STEPS_WITHIN = 16
+/**
+ * Il campanello non suona a ogni persona: fra una volta e l'altra passano almeno tanti secondi veri. *Perché venti:* già nel primo negozio entra qualcuno ogni
+ * otto o dieci secondi, e più avanti uno al secondo. Così si sente al massimo tre volte al minuto: dice che arriva gente, e non diventa un ritornello (decisione 82).
+ */
+const BELL = 20
+/** Ogni quanti secondi veri si dice da dove si guarda, e quanti clienti si vedono; e si sceglie chi si sente camminare. */
 const EARS = 0.5
 /** Dopo un salto del browser si vede tutto insieme ciò che è successo intanto: ciò che è più vecchio di così non si sente. */
 const LATE = 1
 
 export class Noises {
   private readonly steps = new Map<number, number>()
+  /** Chi si sente camminare adesso. */
+  private walkers: readonly number[] = []
   /** Chi è dentro, fra chi cammina: chi ci arriva da fuori fa suonare la porta. */
   private readonly inside = new Set<number>()
   /** Le cose ancora da montare, e i pezzi di muro: per accorgersi di ciò che cambia. */
@@ -98,7 +109,7 @@ export class Noises {
       if (who === TRUCK) continue
       const now = motion.step[row], before = this.steps.get(row) ?? now
       this.steps.set(row, now)
-      if (motion.speed[row] > WALKS && view.distance < NORMAL_DISTANCE && FEET.some((foot) => passes(foot, before, now))) this.hear('steps', { x: motion.x[row], z: motion.z[row], floor: motion.floor(row) })
+      if (motion.speed[row] > WALKS && this.walkers.includes(row) && FEET.some((foot) => passes(foot, before, now))) this.hear('steps', { x: motion.x[row], z: motion.z[row], floor: motion.floor(row) })
       const inside = this.isInside(row)
       if (inside === this.inside.has(row)) continue
       if (!inside) { this.inside.delete(row); continue }
@@ -114,11 +125,14 @@ export class Noises {
     if ((this.toEars -= seconds) > 0) return
     this.toEars = EARS
     let customers = 0
+    const walking: { readonly row: number; readonly far: number }[] = []
     for (const [who, row] of rows) {
-      if (shop.people.get(who)?.person.kind !== 'customer' || motion.floor(row) !== view.floor) continue
+      if (who === TRUCK || motion.floor(row) !== view.floor) continue
       const { across, down } = this.seen({ x: motion.x[row], z: motion.z[row], floor: view.floor })
-      if (Math.abs(across) <= 1 && Math.abs(down) <= 1) customers++
+      if (shop.people.get(who)?.person.kind === 'customer' && Math.abs(across) <= 1 && Math.abs(down) <= 1) customers++
+      if (view.distance < STEPS_WITHIN && motion.speed[row] > WALKS) walking.push({ row, far: Math.hypot(across, down) })
     }
+    this.walkers = walking.toSorted((a, b) => a.far - b.far).slice(0, HEARD_WALKING).map(({ row }) => row)
     this.tell({ is: 'ears', distance: view.distance, customers })
   }
 }

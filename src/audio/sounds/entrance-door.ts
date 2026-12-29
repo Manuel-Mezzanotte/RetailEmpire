@@ -1,22 +1,22 @@
-import { about, finish, ring, silence, type Luck, type Mode, type Samples } from '../synth'
+import { NOTE } from '../things'
+import { about, finish, ring, silence, type Luck, type Samples } from '../synth'
 
-/** Le note di un campanellino d'ottone, contate dalla più bassa. Ognuna è doppia, appena scordata: è ciò che fa tremare il suono di una campana vera. */
-const NOTES = [
-  { times: 1, last: 0.95, loud: 1 }, { times: 2.02, last: 0.6, loud: 0.42 }, { times: 2.74, last: 0.42, loud: 0.3 }, { times: 4.15, last: 0.2, loud: 0.12 },
-] as const
-/** Il batacchio rimbalza: quando batte e quanto forte. */
-const HITS = [[0, 1], [0.118, 0.38], [0.262, 0.62], [0.437, 0.24]] as const
+/** Le due note: quando, quale, in quanto si spegne e quanto è forte. */
+const NOTES = [[0, NOTE.a5, 0.8, 0.9], [0.25, NOTE.e5, 0.95, 1]] as const
 
-/** La porta: il campanellino appeso sopra, smosso da chi entra. */
+/**
+ * La porta: il campanello elettronico di un negozietto aperto tutta la notte, un din don di due note larghe che scendono. Le parti di ogni nota sono
+ * multipli esatti, non come quelle di una campana di metallo: è ciò che lo fa sembrare elettronico. La seconda voce, appena più alta, lo scalda.
+ * L'ha scelto Manuel fra tre proposte, togliendo una terza nota che risaliva (decisione 82).
+ */
 export function entranceDoor(luck: Luck): Samples {
-  const out = silence(1.55), base = about(luck, 1_568, 0.002)
-  for (const [at, loud] of HITS) {
-    // ogni colpo prende la campana in un punto diverso: le note alte non sono mai le stesse
-    const modes = NOTES.flatMap(({ times, last, loud: part }, i): Mode[] => {
-      const share = part * (i ? about(luck, 1, 0.35) : 1), hz = base * times
-      return [{ hz, last, loud: share * 0.62 }, { hz: hz * 1.0032, last: last * 0.9, loud: share * 0.38 }]
-    })
-    ring(out, at * about(luck, 1, 0.08), modes, { loud: loud * about(luck, 1, 0.12), soft: 0.0016 })
+  // sempre le stesse note: da una volta all'altra cambiano appena il passo e la forza
+  const out = silence(1.5), pace = about(luck, 1, 0.02)
+  for (const [at, hz, last, loud] of NOTES) {
+    ring(out, at * pace, [
+      { hz, last, loud: 0.6 }, { hz: hz * 1.0014, last: last * 0.95, loud: 0.28 }, { hz: hz * 2, last: last * 0.6, loud: 0.15 }, { hz: hz * 3, last: last * 0.42, loud: 0.15 },
+      { hz: hz * 5, last: last * 0.2, loud: 0.04 },
+    ], { loud: loud * about(luck, 1, 0.08), soft: 0.006 })
   }
   return finish(out, -23)
 }

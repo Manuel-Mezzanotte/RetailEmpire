@@ -37,7 +37,6 @@ test('SC-84: la pagina di un prodotto: dov’è la merce, con l’ora di ciò ch
   }, 'show=full')
   // mai comprato: niente da nessuna parte, e niente da rifornire
   await inProducts(async (page) => {
-    await button(page, 'Pagina dopo').click()
     await button(page, 'Polenta').click()
     assert.deepEqual(await part(page, 'I suoi ripiani'), ['I suoi ripiani', 'Non ha un ripiano in sala.'])
     assert.deepEqual((await part(page, 'Dov’è la merce')).slice(0, 5), ['Dov’è la merce', 'In viaggio', '0', 'Allo scarico', '0'])

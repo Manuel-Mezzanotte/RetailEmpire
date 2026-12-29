@@ -143,32 +143,37 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 ## I colori dell'interfaccia
 
-**AS-27 · 💡 Il negozio resta la cosa più colorata.** Le due barre sono vetro scuro semitrasparente. Il tablet ha la cornice scura e lo schermo chiaro, con schede bianche. Non ci sono grandi riquadri di colore pieno. `fase 1 · guida 6 e 8`
+**AS-27 · Il negozio resta la cosa più colorata.** Le finestre sono un vassoio azzurro chiaro con sopra tessere bianche, nello stile «Giocattolo a tessere»: misure, spessori e pezzi sono in [STILE-E.md](../finestre/STILE-E.md). La tenda a strisce c'è solo sulle pagine grandi. La barra in alto, quella in basso e i comandi della vista sono tessere bianche sopra il negozio, senza una striscia scura dietro 💡. Non ci sono grandi riquadri di colore pieno. `fase 1 · guida 6 e 8 · dec. 85`
 
 **AS-28 · 💡 Un colore, un significato.** I colori aziendali non toccano l'interfaccia. `fase 1 · guida 6, 7, 8 e 28`
 
 | Colore | Valore | Vuol dire |
 |---|---|---|
-| Verde | `#00725e`, scritta bianca | I pulsanti, la voce scelta, un numero che va bene |
-| Arancio | `#ff9433`, scritta scura | Un pulsante solo per schermata, quello che chiude il lavoro: «Crea partita», «Applica al gruppo». In un calendario o in un grafico, il giorno scelto |
-| Mattone | `#aa420d` | Urgente; soldi che escono; qualcosa che manca |
-| Ambra | `#8a5a00` | Attenzione |
-| Blu | `#225787` | Informazione |
-| Giallo | `#ffd75d` | I punti sviluppo |
-| Testo | `#103536`, secondario `#466569` | Su fondo `#f0f5f1` e schede bianche |
-| Barre | `#0a3434`, opaco all'87% | Scritte bianche; il saldo in verde chiaro `#8fe3b5` |
+| Blu | `#3d96f5` → `#1c74dc`, scritta bianca da 20 in su | Il pulsante principale, uno solo per finestra |
+| Giallo sfumato | `#ffdc74` → `#ffc233`, scritta `#3d2a00` | Ciò che è scelto: sezione, giorno, ripiano. È anche abbassato |
+| Verde | `#0c8752`, bordo `#1f9d68` | Soldi che entrano |
+| Rosso | `#cf2f3b`, bordo `#dd5560` | Soldi che escono; un prodotto finito; ciò che fa perdere qualcosa. Sul giallo è `#9c1c27` |
+| Viola | `#6547c9`, bordo `#8a72dc` | Vendite mancate |
+| Giallo pieno | `#ffd34e`, scritta scura | Un'etichetta: il prezzo di vendita, i pezzi nel carrello, i punti sviluppo |
+| Arancio cartone | `#eab35f` → `#d18f35` | Quanto è pieno |
+| Verde a blocchi | `#3cc48b` → `#1fa36c` | Le ore di apertura |
+| Segno degli avvisi | Rosso `#cf2f3b`, arancio `#e2761b`, grigio `#55688a` | Urgente, attenzione, informazione |
+| Testo | `#1d2f4d`, secondario `#55688a` | Su tessere bianche e sul vassoio `#e8f2f9` → `#d6e4ee` |
 
-**AS-139 · 💡 Sulle barre scure i segni sono più chiari.** Urgente e saldo sotto zero `#ffa184`, attenzione `#ffc24d`, informazione `#9fd0ea`. Il giallo dei punti sviluppo fa il contrario: sullo schermo chiaro del tablet è solo il fondo di una scritta scura. *Perché: con i colori di AS-28 lì non si leggerebbero.* `fase 1 · guida 6 e 7`
+*Perché questa tabella è cambiata (dec. 85):* prima verde e arancio erano sia pulsanti sia numeri. Adesso verde e rosso parlano di soldi, e ciò che si preme si riconosce dallo spessore.
 
-**AS-29 · 💡 «Attenzione» è ambra, non verde.** *Perché: nella guida è verde, ma in tutto il resto del gioco il verde vuol dire che va bene.* `fase 1 · guida 7`
+**AS-139 · 💡 Sopra il negozio i segni stanno su una tessera.** Avvisi, saldo e stato sono scritti su bianco anche nella barra in alto: valgono i colori di AS-28, senza una seconda serie più chiara. *Perché:* prima le barre erano scure, e lì quei colori non si leggevano. `fase 1 · guida 6 e 7 · dec. 85`
+
+**AS-29 · 💡 «Attenzione» è arancio, non verde.** *Perché: nella guida è verde, ma in tutto il resto del gioco il verde vuol dire che va bene.* `fase 1 · guida 7`
 
 **AS-30 · Mai solo il colore.** Chi confonde i colori deve capire lo stesso, quindi accanto a ognuno c'è un segno. `fase 1 · guida 9`
 
 | Che cosa | Il colore | Il segno in più |
 |---|---|---|
 | Posa di un arredo o di un pezzo | Verde `#2fb463` o rossa `#f0453a` | Spunta, oppure croce e motivo scritto (CO-41) |
-| Avvisi | Mattone, ambra, blu | «!!», «!», «i» |
-| Soldi che entrano ed escono | Verde, mattone | «+» e «−» |
+| Avvisi | Rosso, arancio, grigio | «!!», «!», «i» |
+| Soldi che entrano ed escono | Verde, rosso | «+» e «−» |
+| Ciò che è scelto | Giallo | È abbassato; se le scelte sono più d'una, anche la spunta |
 | Energia, umore, pazienza | Verde, ambra, mattone | La percentuale |
 | Blocchi dei turni | Quelli di AS-140 | Il nome, due barrette, un «!», il tratteggio |
 | Nodi dell'albero | Pieno, vuoto, grigio | Il numero degli anelli e la parola |
@@ -530,13 +535,41 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 ## I suoni
 
-**AS-109 · Li crea il gioco.** Non ci sono registrazioni né suoni presi da altri. `fase 1 · dec. 20`
+**AS-109 · Li crea il gioco, oppure sono liberi.** Quasi tutti sono calcolati dal gioco. Passi, tablet, cantiere, montaggio, «Pronto», anta e collo sono suoni già fatti, tutti con licenza CC0: Manuel li ha ascoltati e scelti. Finché i file non sono nel gioco restano quelli calcolati. `fase 1 · dec. 20, 84 e 88`
 
-**AS-110 · 💡 Si parte piano.** I suoni sono bassi e morbidi. Le impostazioni hanno quattro volumi, da 0 a 100: Generale 60, Negozio 40, Avvisi 50, Musica 40. «Musica» compare con la fase 4. *Perché: il gioco resta acceso per ore.* `fase 1 · guida 3 e 101`
+| Suono | File | Autore | Pagina | Che cosa se ne fa |
+|---|---|---|---|---|
+| Passi | `Step 1, 2, 7, 8, 10, 11, 12.wav` | carrigsound | https://freesound.org/people/carrigsound/packs/2037/ | Sette varianti dello stesso passo; vanno ammorbidite e abbassate |
+| Tablet | `Picking up and Putting Down Object.wav` | mrh4hn | https://freesound.org/people/mrh4hn/sounds/426631/ | Dura 6,8 secondi: se ne tagliano il prendere, per aprire, e il posare, per chiudere |
+| Cantiere | `Wooden Tap` | AidanSounds | https://freesound.org/people/AidanSounds/sounds/704935/ | Un tocco solo sul legno |
+| Montaggio | `hammering 2.wav` | cognito perceptu | https://freesound.org/people/cognito%20perceptu/sounds/17012/ | Già corto, 1,6 secondi |
+| Pronto | `CupboardDoorLatchClick.wav` | chewiesmissus | https://freesound.org/people/chewiesmissus/sounds/213388/ | Mezzo secondo |
+| Anta del frigo | `Opening fridge door, grabbing stuff, closing fridge.` | Pfannkuchn | https://freesound.org/people/Pfannkuchn/sounds/342874/ | Dura 12,2 secondi: si tagliano solo l'aprirsi e il chiudersi, piano |
+| Collo | `equip-item-handle-cardboard-box.wav` | newagesoup | https://freesound.org/people/newagesoup/sounds/364736/ | Già corto, 1,5 secondi |
 
-**AS-111 · 💡 Si sente ciò che si guarda.** Un passo, un'anta o un bip si sentono solo se sono vicini al centro della vista. Più la telecamera sale, più si abbassano. Dalla distanza normale in su restano, piano, l'incasso, la porta, l'arredo pronto e l'allarme, insieme al brusio e ai suoni di fuori. `fase 1 · guida 97 e 101`
+La licenza è stata letta sulla pagina di ognuno il 28 dicembre 2026. **I file li scarica Manuel, a mano:** il sito chiede un account e non vuole programmi automatici, quindi nessun sottoagente apre quelle pagine. Il gioco non li scarica mai da lì: sono file suoi.
 
-**AS-112 · 💡 Quattrocento persone, non quattrocento suoni.** Insieme si sentono al massimo dodici suoni, e mai più di tre uguali. Se sono di più restano i più vicini. La folla è un suono solo: un brusio senza parole, che cresce con le persone in vista. `fase 1 · guida 101`
+**AS-110 · 💡 Si parte piano, e ognuno regola ciò che vuole.** I suoni sono bassi e morbidi: il gioco resta acceso per ore. Le impostazioni hanno nove volumi, da 0 a 100, perché ognuno possa spegnere solo ciò che gli dà fastidio (dec. 82). `fase 1 · guida 3 e 101`
+
+| Volume | Che cosa regola | Si parte da |
+|---|---|---|
+| Generale | Tutto insieme | 60 |
+| Musica | I brani dei diffusori e del menu. Compare con la fase 4 | 40 |
+| Avvisi | Attenzione, Urgente, Livello nuovo; dalla fase 3 l'allarme | 50 |
+| Casse | Lettore di codici e incasso; dalla fase 3 le casse automatiche | 40 |
+| Porta | Il campanello, l'apertura e la chiusura del negozio; dalla fase 3 la porta automatica, dalla 4 l'ascensore | 40 |
+| Passi | Chi cammina; dalla fase 2 anche le ruote dei carrelli | 40 |
+| Scaffali e lavori | Ripiani, ante, colli, montaggio, arredo pronto; dalla fase 2 la spesa abbandonata, dalla 3 scopa e mocio | 40 |
+| Fuori | Il camion; dalla fase 2 automobili, giorno e notte, dalla 4 pioggia e neve | 40 |
+| Pulsanti | La risposta a ciò che fa chi gioca: pulsanti, tablet, posa, «Non si può», cantiere; dalla fase 3 il nodo aperto | 40 |
+
+- *Perché questi:* ogni riga è una cosa che si riconosce a orecchio e che può dare fastidio da sola. I due che tornano più spesso, passi e porta, stanno ciascuno per conto suo. Una riga per ogni suono sarebbero più di trenta barre.
+- **«Tutto a zero»** porta a zero tutte e nove le barre. Poi basta alzare la sola cosa che si vuole sentire: se «Generale» è a zero torna da sé a 60. *Perché:* se no non si sentirebbe niente, e sembrerebbe un guasto.
+- **«Volumi iniziali»** li rimette tutti come nella tabella.
+
+**AS-111 · 💡 Si sente ciò che si guarda.** Un passo, un'anta o un bip si sentono solo se sono vicini al centro della vista. Più la telecamera sale, più si abbassano. I passi si sentono solo da ancora più vicino, sotto i 16 metri. Dalla distanza normale in su restano, piano, l'incasso, la porta, l'arredo pronto e l'allarme, insieme ai suoni di fuori. `fase 1 · guida 97 e 101`
+
+**AS-112 · 💡 Quattrocento persone, non quattrocento suoni.** Insieme si sentono al massimo dodici suoni, e mai più di tre uguali. Se sono di più restano i più vicini. La folla non ha un suono suo: niente brusio, nemmeno con il negozio pieno. Dei passi si sentono solo quelli delle **due persone** più vicine al centro: interi finché si vedono al massimo 4 clienti, poi sempre meno, e da 12 in su niente. *Perché:* parole di Manuel: con 400 persone «non posso stare lì a sentire 400.000 passi», e il brusio «dà fastidio e basta» (dec. 82). `fase 1 · guida 101`
 
 **AS-113 · 💡 Niente ronzii.** Frighi, luci e macchine non fanno rumore di continuo. *Perché: un ronzio che non smette stanca dopo dieci minuti.* `fase 1 · guida 101`
 
@@ -572,13 +605,12 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Cantiere | Si mette o si toglie un pezzo di muro; dalla fase 2 anche una porzione di edificio, o si compra un terreno | Due colpi, corti: se ne mettono dieci di fila | 1 |
 | Ripiano | Un pezzo si prende o si posa | Un tocco piccolo di vetro, cartone o plastica; dalla fase 4, per pane e dolci, di carta | 1 |
 | Anta | Si apre un frigo | La guarnizione che si stacca | 1 |
-| Porta | Entra qualcuno | Un campanellino, non a ogni persona | 1 |
-| Passi | Qualcuno cammina vicino | Suole morbide | 1 |
+| Porta | Entra qualcuno, al massimo una volta ogni 20 secondi veri | Il campanello elettronico di un negozietto aperto tutta la notte: un din don di due note che scendono (dec. 82) | 1 |
+| Passi | Qualcuno cammina vicino, con poca gente intorno (AS-112) | Un passo vero, leggerissimo: il suono più piano di tutti (dec. 82 e 84) | 1 |
 | Lettore di codici | A ogni gesto di chi passa la spesa in cassa, non a ogni pezzo (CL-86) | Un bip corto e basso | 1 |
-| Incasso | Un cliente ha pagato | Il cassetto e una moneta: il suono più bello del gioco | 1 |
+| Incasso | Un cliente ha pagato | Un tocco di legno, il cassetto, e la moneta che canta due note che salgono: il suono più bello del gioco (dec. 82) | 1 |
 | Apertura | Il negozio apre | Luci che si accendono e tre note che salgono | 1 |
 | Chiusura | È uscito l'ultimo cliente | Tre note che scendono | 1 |
-| Brusio | Ci sono clienti in vista | Voci senza parole | 1 |
 | Attenzione | Arriva quell'avviso | Due note tranquille | 1 |
 | Urgente | Arriva quell'avviso | Tre note più alte, chiare ma non d'allarme | 1 |
 | Livello nuovo | Si sale di livello | Un accordo caldo | 1 |
@@ -718,5 +750,5 @@ Lo fa `art/logo.py`, dopo che Manuel ha riconfermato il nome (decisione 21). I s
 | 104 | AS-75, da AS-79 a AS-82, AS-87, AS-100, AS-E5, AS-E7. Le quantità del guardaroba e gli abbinamenti vietati sono in `modelli.md`, 8.2 e 8.3; il cambio di mansione è in SQ-117 |
 | 105 | AS-96, AS-99, AS-100. La scelta e il percorso sono nel cap. 4; chi decide quando il pezzo passa di mano è in `DECISIONI.md` |
 | Altre | 3, 8, 10, 13, 14, 17, 20, 21, 24, 37, 38, 40, 41, 42, 45, 46, 47, 54, 58, 70, 71, 73, 76, 78, 79, 80, 84, 95 e 107: regole singole, con la pagina scritta accanto |
-| Decisioni | 17 AS-09, AS-15; 18 AS-32; 20 AS-109, AS-120, AS-128; 21 AS-133; 33 AS-03, da AS-11 a AS-13; 35 AS-146; 39 AS-95, AS-141; 45 AS-34; 47 AS-26, AS-54, AS-142; 48 AS-50; 52 AS-147; 54 AS-95; 61 AS-12, AS-81; 62 AS-12; 66 AS-90, AS-103, AS-149; 78 AS-133 |
+| Decisioni | 17 AS-09, AS-15; 18 AS-32; 20 AS-109, AS-120, AS-128; 21 AS-133; 33 AS-03, da AS-11 a AS-13; 35 AS-146; 39 AS-95, AS-141; 45 AS-34; 47 AS-26, AS-54, AS-142; 48 AS-50; 52 AS-147; 54 AS-95; 61 AS-12, AS-81; 62 AS-12; 66 AS-90, AS-103, AS-149; 78 AS-133; 85 AS-27, AS-28, AS-139; 82 AS-110, AS-112, AS-119; 84 AS-109; 88 AS-109 |
 | Dal piano | AS-14, AS-60, AS-61, AS-63, AS-70, AS-108, AS-129 |

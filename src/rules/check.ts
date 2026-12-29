@@ -1,7 +1,7 @@
 // I controlli sempre accesi (docs/tecnica/regole.md, 12). Nelle prove girano dopo ogni comando e a ogni minuto di gioco, in sviluppo a
 // ogni minuto. Quelli che guardano regole non ancora costruite si aggiungono con loro. I primi stanno in possible.ts: sono ciò senza cui una
 // partita non può andare avanti, e online si guardano quando si apre e quando si salva.
-import { LAST_LEVEL, LEDGER_DAYS, PAYING, STEP_ASIDE, WALK_CELL, getStructure } from '../catalog'
+import { LAST_LEVEL, LEDGER_DAYS, PAYING, PRODUCTS, STEP_ASIDE, WALK_CELL, getStructure } from '../catalog'
 import type { CatalogId, Time } from '../shared/basics'
 import { beside } from './beside'
 import { scanningOf } from './checkout/serve'
@@ -15,9 +15,10 @@ import { capacityOf, contentsOf, keyOf } from './goods/stay'
 import { stow } from './goods/stow'
 import { COMES, GOES, isAboard, nextArrival } from './goods/truck'
 import { pointsFor, xpForNext } from './growth/levels'
+import { isBuilt } from './growth/open'
 import { isSomeoneInside, whyNotOpen } from './hours/opening'
 import { isWithin } from './hours/week'
-import { isForSale, rangeOf, tagOf } from './money/prices'
+import { rangeOf, tagOf } from './money/prices'
 import { isEvent, isOpen, subjectOf } from './notices/notices'
 import { FACINGS, cellBeside, edgeNumber, edgeOf, edgesFrom, fromRuns } from './plan/cells'
 import { buildPlan, planOf } from './plan/plan'
@@ -103,11 +104,11 @@ function* growthAdds({ growth: { xp, level, points } }: State): Iterable<Problem
   if (points < 0 || points > received) yield { rule: 'SV-06', says: `livello ${level}, con ${points} punti: fin lì se ne ricevono ${received}` }
 }
 
-/** Un prezzo cambiato è di un prodotto in vendita, sta fra un centesimo e dieci volte il consigliato, e non è il consigliato (SO-03, SO-04). */
+/** Un prezzo cambiato è di un prodotto già costruito, anche se di merce rimasta non ce n'è più (decisione 83); sta fra un centesimo e dieci volte il consigliato, e non è il consigliato (SO-03, SO-04). */
 function* pricesHold(state: State): Iterable<Problem> {
   const { prices } = state.money
   for (const [index, { product, price }] of prices.entries()) {
-    if (!isForSale(state, product) || prices.findIndex((one) => one.product === product) !== index) yield { rule: 'SO-05', says: `${product} ha un prezzo di troppo` }
+    if (!PRODUCTS.some(({ id }) => id === product && isBuilt(id)) || prices.findIndex((one) => one.product === product) !== index) yield { rule: 'SO-05', says: `${product} ha un prezzo di troppo` }
     else if (price < rangeOf(product).min || price > rangeOf(product).max) yield { rule: 'SO-04', says: `${product} costa ${price}` }
     else if (price === tagOf(state, product).advised) yield { rule: 'SO-03', says: `${product}: ${price} è il consigliato, e non si scrive` }
   }

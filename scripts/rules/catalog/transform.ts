@@ -78,7 +78,8 @@ export function transform(files: Files, paint: PaintNames): { catalog: Catalog; 
       if (found.length !== 1) wrong(column, `«${value}» non è l’id di una voce`)
       return found[0] ?? ''
     }
-    const node = (column: Column<F>): CatalogId | 'start' => (text(column) === 'partenza' ? 'start' : idIn(text(column), column))
+    const nodeIn = (value: string, column: Column<F>): CatalogId | 'start' => (value === 'partenza' ? 'start' : idIn(value, column))
+    const node = (column: Column<F>): CatalogId | 'start' => nodeIn(text(column), column)
 
     function data<Data>(column: Column<F>, readers: WordReaders<Data>): Partial<Data> {
       const found: Partial<Data> = {}
@@ -92,7 +93,7 @@ export function transform(files: Files, paint: PaintNames): { catalog: Catalog; 
     // queste colonne ci sono in tutti i file
     const [id, it, en, phase] = ['id', 'nome_it', 'nome_en', 'fase'] as Column<F>[]
     const entry: Entry = { id: text(id), name: { it: text(it), en: text(en) }, phase: number(phase) as Phase, line: row[LINE] }
-    return { wrong, numberIn, number, nameIn, named, idsIn, ids, idIn, node, data, entry }
+    return { wrong, numberIn, number, nameIn, named, idsIn, ids, idIn, nodeIn, node, data, entry }
   }
 
   const byId = <E extends Entry>(entries: E[]): E[] => entries.sort((a, b) => (a.id < b.id ? -1 : 1))
@@ -186,7 +187,7 @@ export function transform(files: Files, paint: PaintNames): { catalog: Catalog; 
     return {
       ...cell.entry,
       stage: cell.number('tappa'), keeps: cell.named('ambiente', KEEPS), suggested: cell.ids('arredo_consigliato'),
-      nodes: row.nodi === 'partenza' ? ['start'] : cell.ids('nodi'),
+      nodes: list(row.nodi).map((node) => cell.nodeIn(node, 'nodi')),
     }
   }))
 

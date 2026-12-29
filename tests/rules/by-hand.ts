@@ -63,7 +63,7 @@ export const PRODUCTS: Readonly<Record<CatalogId, Product>> = {
   spaghetti: { keeps: 'normal', size: 1, crate: 20, cost: 100, form: 'shelves' }, penne: { keeps: 'normal', size: 1, crate: 24, cost: 50, form: 'shelves' },
   rice: { keeps: 'normal', size: 1, crate: 10, cost: 200, form: 'shelves' }, flour: { keeps: 'normal', size: 1, crate: 12, cost: 55, form: 'shelves' },
   sugar: { keeps: 'normal', size: 1, crate: 12, cost: 70, form: 'shelves' }, salt: { keeps: 'normal', size: 0.8, crate: 20, cost: 40, form: 'both' },
-  'olive-oil': { keeps: 'normal', size: 1.5, crate: 12, cost: 440, form: 'both' }, vinegar: { keeps: 'normal', size: 1.25, crate: 12, cost: 80, form: 'both' },
+  vinegar: { keeps: 'normal', size: 1.25, crate: 12, cost: 80, form: 'both' },
   polenta: { keeps: 'normal', size: 1, crate: 12, cost: 110, form: 'shelves' }, couscous: { keeps: 'normal', size: 1, crate: 12, cost: 125, form: 'shelves' },
   'fresh-milk': { keeps: 'cold', size: 1.25, crate: 24, cost: 60, form: 'both' }, 'lactose-free-milk': { keeps: 'cold', size: 1.25, crate: 12, cost: 95, form: 'both' },
   yogurt: { keeps: 'cold', size: 0.5, crate: 20, cost: 55, form: 'fridges' }, butter: { keeps: 'cold', size: 0.4, crate: 20, cost: 165, form: 'both' },

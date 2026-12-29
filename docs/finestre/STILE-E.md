@@ -1,0 +1,92 @@
+# Stile E · Giocattolo a tessere
+
+**Tutte le finestre del gioco si fanno così (decisione 85).** Questi disegni non sono esempi: sono le finestre come devono essere. Parole di Manuel: «come devono essere fatte in pratica, perché devono essere così come me le hai fatte». Chi costruisce una finestra apre la sua tavola, la tiene accanto e alla fine confronta.
+
+- **Vale la tavola** per l'aspetto, l'ordine e le parole; **vale il [capitolo 8](../progetto/8-schermate.md)** per ciò che la finestra fa. Se si contraddicono ci si ferma e si chiede al direttore.
+- **Le cifre e i nomi delle tavole sono di esempio.** Prezzi, colli e capienze vengono dal catalogo e dalle regole.
+- **Ciò che nella tavola non c'è** (un errore, una riga che arriva con una fase dopo) si fa con gli stessi pezzi, senza inventarne altri.
+
+## Quale tavola vale
+
+| Finestra | Tavola | Manuel |
+|---|---|---|
+| Finanze › Conto | [e-conto](e-conto.webp), a sinistra | approvata |
+| Scheda dello scaffale vuoto | [e-conto](e-conto.webp), a destra; misure e testo sono quelli di [e-negozio](e-negozio.webp) | approvata |
+| Orari, un giorno, una fascia, il salto | [e-orari](e-orari.webp) | approvata |
+| Carrello, con pochi o tanti prodotti; Prodotti › Prezzi; gli scaffali con lo stesso prodotto | [e-tanti](e-tanti.webp) | approvata |
+| Prodotti › Ordina; scheda del prodotto; Prodotti › Magazzino, prodotti e scaffali | [e-prodotti](e-prodotti.webp) | approvata |
+| Scaffale, scegliere il prodotto, conferma di vendita, scaffale industriale, scarico, frigorifero | [e-negozio](e-negozio.webp) | approvata |
+| Costruisci, ingresso, insegna, Dipingi | [e-costruisci](e-costruisci.webp) | le ha appena ricevute |
+| Avvisi, manuale, Registro, Impostazioni › Suoni | [e-altro](e-altro.webp) | le ha appena ricevute |
+
+Il primo disegno dello stile E (`stile-e.png`, nelle bozze) aveva anche **un carrello e degli orari più vecchi: non valgono**, qui non ci sono. Valgono `e-tanti` ed `e-orari`.
+
+Le finestre che non hanno una tavola (cassa, ordini inviati, camion, tu, cliente, buste, menu e accesso, le altre Impostazioni) si fanno con le stesse regole, partendo dalla tavola più vicina.
+
+Le misure al pixel sono nei file con cui le tavole sono state disegnate, sul Mac di Manuel: `.bozze/fase-1/finestre/stile-e.mjs` e `tavole-e.mjs`. Servono a leggere una misura, non a copiare il codice.
+
+**L'idea.** Una finestra è un vassoio azzurro con sopra dei blocchetti bianchi, uno per cosa. Lo spessore dice se si preme, l'immagine dice che cos'è, il colore dice solo ciò che è scritto qui.
+
+## Misure e testo
+
+| Pezzo | A 1440×900 | Sotto i 700 px di altezza |
+|---|---|---|
+| Vassoio | bordo bianco 4, angoli 28, sotto 8 di spessore `#a5bccc`, sfondo `#e8f2f9` → `#d6e4ee` | uguale |
+| Pagina grande | margini 28, 24, 34; colonna di sinistra 90 con 3 tasti alti 88 | margini 20, 14, 24; colonna 84, tasti 80 |
+| Finestrella | larga 432, a 14 dal bordo destro e a 60 dall'alto; orari 560; Avvisi 470, a sinistra | uguale: è disegnata a 640×620 |
+| Tessera | angoli 18, immagine dentro angoli 12, margine interno 8–10 | uguale |
+| Spazio fra tessere | 14–16 nelle pagine, 9–12 nelle finestrelle | 10–12 |
+| Pulsanti | alti 42–54, il principale 54–60; mai sotto 32 | alti 34–54 |
+
+- **Testo:** mai sotto 16 px. Nelle tavole già approvate le ore sulla linea del giorno e «20 pezzi» nel carrello sono ancora a 14: nel gioco vanno a 16. Nomi 18, titoli 21–28, cifre che contano 22–40. Archivo 400 e 600. Un nome lungo passa ad Archivo Condensed; con i puntini solo se non basta.
+- **Colori del testo:** `#1d2f4d`, secondario `#55688a`. Il bianco sul blu va solo da 20 px in su, perché in alto il contrasto è 3,05.
+- **Parole:** poche. Niente frasi di aiuto in vista, al massimo una ⓘ. «20 pezzi», non «1 collo».
+
+## Tessere e pulsanti
+
+- **Spessa 3 = si legge.** `0 3px 0 #b3c7d6`.
+- **Spessa 6 = si preme** (4–5 se piccola), con un filo chiaro intorno. Premuta, si abbassa.
+- **Gialla e abbassata di 4 = scelta.** `#ffdc74` → `#ffc233`, sotto `#c98508`. Se le scelte possono essere più di una, anche la spunta e il numero: «3 ripiani scelti».
+- **Spenta:** contenuto al 45%, spessore 3. Se mancano i soldi, al posto di «Compra» c'è «ti mancano 360 €».
+- **Posto vuoto:** tratteggio 3 px `#8fabbe` con «+ …».
+- **Blu = il pulsante principale, al massimo uno.** `#3d96f5` → `#1c74dc`, sotto 7 px `#11519f`. Se è un lavoro tuo ha la foto del personaggio.
+- **Ciò che fa perdere qualcosa** (Vendi, Demolisci) sta in fondo a destra, piccolo, bianco con scritta rossa, staccato dal resto. La conferma prende il posto della finestra, non si apre sopra.
+- **Quantità:** − numero +. A 1 il meno diventa un cestino.
+
+## Che cosa vogliono dire i colori
+
+Il colore non è mai da solo: c'è sempre un segno, una parola o un'icona.
+
+| Colore | Vuol dire |
+|---|---|
+| Verde `#0c8752`, bordo `#1f9d68` | soldi che entrano, con «+» |
+| Rosso `#cf2f3b`, bordo `#dd5560` | soldi che escono, con «−»; zero pezzi; ciò che fa perdere. Sul giallo `#9c1c27` |
+| Viola `#6547c9`, bordo `#8a72dc` | vendite mancate |
+| Giallo pieno `#ffd34e`, etichetta | il prezzo di vendita |
+| Arancio cartone `#eab35f` → `#d18f35` | quanto è pieno |
+| Blocchi verdi `#3cc48b` → `#1fa36c` | ore di apertura |
+| Quadratino rosso con «!!», arancio con «!», grigio con «i» | avviso urgente, attenzione, da sapere |
+
+Il bordo sotto di una tessera prende colore **solo per i soldi**. Niente campi grandi di colore pieno: fa eccezione solo la foto.
+
+## Tenda e scorrimento
+
+- **Tenda** magenta e bianca, alta 34 (28), **solo sulle pagine grandi**. Le finestrelle non ce l'hanno.
+- **Si scorre dentro la pagina**, con rotella, dito o barra larga 10 a destra. Titoli, totali e pulsante principale restano fermi. Una fila tagliata a metà fa capire che continua. Niente frecce di pagina.
+
+## Ogni finestra a 1152×620
+
+| Finestra | Che cosa cambia |
+|---|---|
+| Costruisci | 4 colonne, due file intere; le categorie perdono la miniatura |
+| Ordina | da 5 a 4 colonne; il carrello resta in basso |
+| Prezzi, Magazzino › Prodotti | da 3 a 2 colonne |
+| Carrello | tessere da 9 prodotti in su, in 3 colonne (a 1440: un nastro fino a 4, due fino a 10, poi tessere) |
+| Scheda del prodotto | foto più piccola, l'elenco degli scaffali scorre |
+| Magazzino › Scaffali | foto dello scaffale più stretta, pannello 272 con 2 colonne |
+| Orari | tre fasce ci stanno giuste; con una quarta l'elenco deve scorrere (non disegnato) |
+| Conto | restano le stesse tessere, più basse |
+| Registro | righe più basse, ne restano cinque; i totali stanno fermi |
+| Manuale | foto larghe 96 invece di 200, domande vicine da 3 a 2 |
+| Suoni | otto cursori in fila, più bassi; «Scaffali e lavori» va su due righe |
+| Finestrelle e Avvisi | uguali. Se gli avvisi sono di più, scorre l'elenco |

@@ -1,15 +1,13 @@
 // Chi suona davvero, con Web Audio. Che cosa si sente, e quanto, lo decide `mixer.ts`; qui ci sono solo i fili:
-// ogni suono → il suo gruppo (negozio, clic, avvisi) → generale → un freno → le casse. Negozio e clic passano anche per la stanza.
+// ogni suono, con il suo volume → il negozio, che può tacere, o i clic, che restano → generale → un freno → le casse. Tutto passa anche per la stanza, tranne gli avvisi.
 import type { SoundName, Sounds } from '../shared/sounds'
-import { orders, type Proposal } from './cookbook'
-import { FIRST_VOLUMES, levels, Mixer, WAYS, type Hush, type Turn, type Voice, type Voiced } from './mixer'
+import type { Dish } from './cookbook'
+import { levels, Mixer, WAYS, type Hush, type Turn, type Voice } from './mixer'
 import type { Painted } from './painter'
 import { report } from './report'
-import { RATE } from './synth'
+import { FIRST_VOLUMES, SAMPLES, VOLUME_OF } from './volumes'
 
 export interface SoundsHow {
-  /** Quale proposta per l'incasso si ascolta: serve a `/dev/sounds`, finché Manuel non ne ha scelta una. */
-  readonly sale?: () => Proposal
   /** Un suono è partito davvero. */
   readonly heard?: (name: SoundName) => void
 }
@@ -22,76 +20,77 @@ const PATIENCE = 0.6
 
 interface Wires {
   readonly context: AudioContext
-  readonly groups: Readonly<Record<'all' | 'shop' | 'clicks' | 'notices', GainNode>>
+  readonly groups: Readonly<Record<'all' | 'shop' | 'clicks', GainNode>>
   readonly room: ConvolverNode
 }
 
-export function createSpeaker({ sale, heard }: SoundsHow): Sounds {
-  const buffers = new Map<string, AudioBuffer>(), sounding = new Map<number, { readonly source: AudioBufferSourceNode; readonly gain: GainNode }>()
-  const dishOf = (name: string): string => (name === 'sale' && sale ? `sale/${sale()}` : name), seconds = (): number => performance.now() / 1000
-  const mixer = new Mixer(Math.random, (name, take) => buffers.get(`${dishOf(name)} ${take}`)?.duration ?? null)
+export function createSpeaker({ heard }: SoundsHow): Sounds {
+  const buffers = new Map<string, AudioBuffer>(), sounding = new Map<number, { readonly source: AudioBufferSourceNode; readonly gain: GainNode; readonly voice: Voice }>()
+  const seconds = (): number => performance.now() / 1000
+  const mixer = new Mixer(Math.random, (name, take) => buffers.get(`${name} ${take}`)?.duration ?? null)
   let wires: Wires | null = null, volumes = FIRST_VOLUMES, hush: Hush = 'none', timer: ReturnType<typeof setTimeout> | undefined
-  let asked: { readonly name: Voiced; readonly at: number } | null = null
+  let asked: { readonly name: SoundName; readonly at: number } | null = null
 
+  const loudOf = ({ name, loud }: Voice): number => loud * volumes[VOLUME_OF[name]] / 100
   /** I volumi si spostano in un attimo e non di colpo: un salto si sentirebbe come un «tac». */
   function turnKnobs(): void {
     if (!wires) return
     const { context, groups } = wires, now = context.currentTime
     for (const [name, level] of Object.entries(levels(volumes, hush)) as [keyof Wires['groups'], number][]) groups[name].gain.setTargetAtTime(level, now, TURN)
+    for (const { gain, voice } of sounding.values()) gain.gain.setTargetAtTime(loudOf(voice), now, TURN)
   }
   function connect(): Wires {
-    const context = new AudioContext({ latencyHint: 'interactive' }), group = (): GainNode => new GainNode(context, { gain: 0 })
-    const groups = { all: group(), shop: group(), clicks: group(), notices: group() }, room = new ConvolverNode(context, { disableNormalization: true }), echo = new GainNode(context, { gain: ROOM })
+    const context = new AudioContext({ latencyHint: 'interactive' }), group = (gain = 0): GainNode => new GainNode(context, { gain })
+    const groups = { all: group(), shop: group(), clicks: group(1) }, room = new ConvolverNode(context, { disableNormalization: true }), echo = new GainNode(context, { gain: ROOM })
     // il freno lavora solo se tanti suoni forti cadono insieme: tiene le casse sotto il massimo
     const brake = new DynamicsCompressorNode(context, { threshold: -6, knee: 6, ratio: 12, attack: 0.003, release: 0.15 })
-    groups.shop.connect(groups.all)
-    groups.clicks.connect(groups.all)
-    groups.notices.connect(groups.all)
-    groups.shop.connect(room)
-    groups.clicks.connect(room)
+    for (const one of [groups.shop, groups.clicks]) {
+      one.connect(groups.all)
+      one.connect(room)
+    }
     room.connect(echo).connect(groups.all).connect(brake).connect(context.destination)
     return { context, groups, room }
   }
 
   /** Prepara i suoni in un processo accanto: alla pagina resta solo da metterli via. */
-  function prepare(context: AudioContext, room: ConvolverNode): void {
-    const list = orders(sale !== undefined), worker = new Worker(new URL('./painter.ts', import.meta.url), { type: 'module', name: 'sounds' }), ears: Painted[] = []
-    let left = list.length
+  function prepare(): void {
+    const worker = new Worker(new URL('./painter.ts', import.meta.url), { type: 'module', name: 'sounds' }), walls: Painted[] = []
     worker.onmessage = ({ data }: MessageEvent<Painted>) => {
-      const { dish, take, samples } = data
+      if (!wires) return
+      const { context, room } = wires, { dish, take } = data
       if (dish === 'room') {
-        ears.push(data)
-        if (ears.length === 2) room.buffer = bufferOf(context, ears.map((ear) => ear.samples))
-      } else {
-        buffers.set(`${dish} ${take}`, bufferOf(context, [samples]))
-        if (asked && dish === dishOf(asked.name) && take === WAYS[asked.name].takes - 1) {
-          if (seconds() - asked.at < PATIENCE) act(mixer.play(asked.name, undefined, 0, seconds()))
-          asked = null
-        }
-      }
-      if (--left === 0) worker.terminate()
+        walls.push(data)
+        if (walls.length === 2) room.buffer = bufferOf(context, walls)
+      } else store(dish, take, bufferOf(context, [data]))
     }
     worker.onerror = (event) => {
       report(new Error(`i suoni non si preparano: ${event.message}`))
       worker.terminate()
     }
-    worker.postMessage(list)
+    worker.postMessage(null)
+  }
+  function store(dish: Dish, take: number, buffer: AudioBuffer): void {
+    buffers.set(`${dish} ${take}`, buffer)
+    if (!asked || dish !== asked.name || take !== WAYS[asked.name].takes - 1) return
+    if (seconds() - asked.at < PATIENCE) act(mixer.play(asked.name, undefined, 0, seconds()))
+    asked = null
   }
 
-  function start({ id, name, take, loud, speed, side, stays }: Voice): void {
-    const buffer = buffers.get(`${dishOf(name)} ${take}`)
+  function start(voice: Voice): void {
+    const { id, name, take, speed, side, stays } = voice, buffer = buffers.get(`${name} ${take}`)
     if (!wires || !buffer) return
-    const { context, groups } = wires, source = new AudioBufferSourceNode(context, { buffer, playbackRate: speed }), gain = new GainNode(context, { gain: loud })
-    source.connect(gain).connect(new StereoPannerNode(context, { pan: side * 0.7 })).connect(WAYS[name].kind === 'notice' ? groups.notices : stays ? groups.clicks : groups.shop)
+    const { context, groups } = wires, source = new AudioBufferSourceNode(context, { buffer, playbackRate: speed }), gain = new GainNode(context, { gain: loudOf(voice) })
+    source.connect(gain).connect(new StereoPannerNode(context, { pan: side * 0.7 })).connect(WAYS[name].kind === 'notice' ? groups.all : stays ? groups.clicks : groups.shop)
     source.onended = () => sounding.delete(id)
     source.start()
-    sounding.set(id, { source, gain })
+    sounding.set(id, { source, gain, voice })
     heard?.(name)
   }
   function stop({ id }: Voice, within: number): void {
     const voice = sounding.get(id)
     if (!wires || !voice) return
     const now = wires.context.currentTime
+    sounding.delete(id)
     voice.gain.gain.setTargetAtTime(0, now, within / 4)
     voice.source.stop(now + within)
   }
@@ -110,22 +109,26 @@ export function createSpeaker({ sale, heard }: SoundsHow): Sounds {
     wake() {
       if (!wires) {
         wires = connect()
-        prepare(wires.context, wires.room)
+        prepare()
         turnKnobs()
       }
       if (hush !== 'all' && wires.context.state !== 'running') wires.context.resume().catch(report)
     },
     play(name, near, side = 0) {
       // prima del primo clic il gioco è muto, e ciò che succede si salta (AS-117)
-      if (!wires || name === 'chatter') return
-      if (near === undefined && !buffers.has(`${dishOf(name)} ${WAYS[name].takes - 1}`)) asked = { name, at: seconds() }
+      if (!wires) return
+      if (near === undefined && !buffers.has(`${name} ${WAYS[name].takes - 1}`)) asked = { name, at: seconds() }
       else act(mixer.play(name, near, side, seconds()))
       later()
     },
-    ears(distance) { mixer.ears(distance, false) },
+    ears: (distance, customers) => mixer.ears(distance, customers),
     volumes(wanted) {
       volumes = wanted
+      mixer.turn(volumes)
       turnKnobs()
+    },
+    sample(which) {
+      if (wires && which !== 'music') act(mixer.sample(SAMPLES[which], seconds()))
     },
     hush(what) {
       const before = hush
@@ -141,8 +144,8 @@ export function createSpeaker({ sale, heard }: SoundsHow): Sounds {
     },
   }
 }
-function bufferOf(context: AudioContext, channels: Painted['samples'][]): AudioBuffer {
-  const buffer = context.createBuffer(channels.length, channels[0].length, RATE)
-  channels.forEach((samples, i) => buffer.copyToChannel(samples, i))
+function bufferOf(context: AudioContext, channels: readonly Painted[]): AudioBuffer {
+  const [{ samples, rate }] = channels, buffer = context.createBuffer(channels.length, samples.length, rate)
+  channels.forEach((channel, i) => buffer.copyToChannel(channel.samples, i))
   return buffer
 }

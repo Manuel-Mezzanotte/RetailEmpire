@@ -391,19 +391,19 @@ test('CO-80, ME-102, SC-07: ciò che non c’è più, non è ancora montato o ha
 
 test('SO-14, ME-102: con pochi soldi si legge quanto manca, al centesimo; prima però se non c’è posto', () => {
   const game = new TwoGames('pochi soldi', 1, 0)
-  // con 1.500 €: ventitré colli di olio non ci stanno, sei costano 316,80 € e il trasporto 4,50 €
-  assert.equal(game.order([{ product: 'olive-oil', crates: 6 }]), null)
-  assert.equal(game.book.balance, 150_000 - 31_680 - 450)
-  assert.deepEqual(game.order([{ product: 'olive-oil', crates: 23 }]), { code: 'order.noRoom', crates: 23, fits: 0 })
-  for (const spot of [[15, 2, 2], [16, 2, 2], [17, 2, 2], [18, 2, 2]] as const) game.buy('storage-rack-small', spot)
-  assert.equal(game.book.balance, 117_870 - 4 * 26_000)
+  // con 1.500 €: ventitré colli di riso non ci stanno, sei costano 120 € e il trasporto 4,50 €
+  assert.equal(game.order([{ product: 'rice', crates: 6 }]), null)
+  assert.equal(game.book.balance, 150_000 - 12_000 - 450)
+  assert.deepEqual(game.order([{ product: 'rice', crates: 23 }]), { code: 'order.noRoom', crates: 23, fits: 0 })
+  for (const spot of [[15, 2, 2], [16, 2, 2], [17, 2, 2], [18, 2, 2], [16, 5, 3]] as const) game.buy('storage-rack-small', spot)
+  assert.equal(game.book.balance, 137_550 - 5 * 26_000)
   game.pass(60_000, () => 60_000)
   for (const { id } of [...game.book.pieces]) { game.work({ kind: 'build', furniture: id }); game.finish() }
-  // tre colli: 158,40 € e 3 €. In cassa ci sono 138,70 €, ne mancano 22,70
-  assert.deepEqual(game.order([{ product: 'olive-oil', crates: 3 }]), { code: 'money.short', missing: 2_270 })
-  checkTablet(game, [{ product: 'olive-oil', crates: 3 }])
-  // due: 105,60 € e 2,50 €. Restano 30,60 €
-  assert.equal(game.order([{ product: 'olive-oil', crates: 2 }]), null)
-  assert.equal(game.book.balance, 3_060)
+  // quattro colli: 80 € e 3,50 €. In cassa ci sono 75,50 €, ne mancano 8
+  assert.deepEqual(game.order([{ product: 'rice', crates: 4 }]), { code: 'money.short', missing: 800 })
+  checkTablet(game, [{ product: 'rice', crates: 4 }])
+  // tre: 60 € e 3 €. Restano 12,50 €
+  assert.equal(game.order([{ product: 'rice', crates: 3 }]), null)
+  assert.equal(game.book.balance, 1_250)
   game.end()
 })

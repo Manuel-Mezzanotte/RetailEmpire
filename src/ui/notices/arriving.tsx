@@ -26,8 +26,8 @@ interface ArrivingProps {
  * già detto.
  */
 export function Arriving({ own, fresh, from }: ArrivingProps) {
-  const { controls } = useShop(), language = useLanguage(), { words } = useTexts(bell), pointer = usePointer(), box = useRef<HTMLDivElement>(null)
-  const [arrivals] = useState(createArrivals), line = useSyncExternalStore(arrivals.watch, arrivals.now, arrivals.now), isWaiting = line?.is === 'waiting'
+  const { controls, sounds } = useShop(), language = useLanguage(), { words } = useTexts(bell), pointer = usePointer(), box = useRef<HTMLDivElement>(null)
+  const [arrivals] = useState(() => createArrivals(sounds)), line = useSyncExternalStore(arrivals.watch, arrivals.now, arrivals.now), isWaiting = line?.is === 'waiting'
   useEffect(() => arrivals.hear([...own, ...fresh]), [arrivals, own, fresh])
   // chi sta per cliccare lì non deve trovarsi un'altra cosa sotto il puntatore: finché non se ne va, la riga aspetta
   useEffect(() => {

@@ -1,5 +1,5 @@
 id;nome_it;nome_en;tappa;fase;ambiente;arredo_consigliato;nodi;prodotti;varianti;fonte;note
-dept-pantry;Dispensa;Pantry;1;1;normale;001-003;partenza;10;0;misto;Scaffale a parete
+dept-pantry;Dispensa;Pantry;1;1;normale;001-003;partenza,node-breakfast;10;0;misto;Scaffale a parete
 dept-canned-goods;Conserve e salse;Canned goods and sauces;1;2;normale;005-007;node-breakfast;10;0;misto;Gondola
 dept-breakfast;Colazione;Breakfast;1;2;normale;001-003;node-breakfast;10;0;misto;Scaffale a parete
 dept-snacks;Snack e dolci;Snacks and sweets;1;2;normale;005-007,010;node-drinks;10;0;misto;Gondola e testata

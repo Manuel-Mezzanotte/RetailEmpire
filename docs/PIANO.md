@@ -44,7 +44,7 @@ Il contenuto dei giri scritto qui sotto si ricontrolla all'inizio di ogni fase, 
 
 ## Fase 1: Il primo negozio
 
-Un negozietto a un piano, venti prodotti, nessun dipendente. Il proprietario fa tutto.
+Un negozietto a un piano, diciannove prodotti, nessun dipendente. Il proprietario fa tutto.
 
 **Prima di iniziare: le risposte di Manuel** (25 dicembre 2026)
 - Il nome resta Retail Empire (decisione 21). Logo e insegna si fanno durante la fase.

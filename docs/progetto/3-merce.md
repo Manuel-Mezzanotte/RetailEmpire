@@ -101,7 +101,7 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 **ME-23 · Si ordina a colli interi.** Un collo contiene un prodotto solo; quanti pezzi, lo dice il catalogo. In un ordine si possono mettere più prodotti. `fase 1 · guida 10`
 
-**ME-24 · 💡 Solo prodotti aperti.** Si può ordinare, e assegnare a un ripiano o a un modulo, solo ciò che è già aperto (cap. 7). Se nel negozio manca un arredo adatto un avviso lo dice, ma l'ordine si può fare lo stesso. `fase 1 · guida 35 e 57`
+**ME-24 · 💡 Solo prodotti aperti.** Si può ordinare, e assegnare a un ripiano o a un modulo, solo ciò che è già aperto (cap. 7). Se nel negozio manca un arredo adatto un avviso lo dice, ma l'ordine si può fare lo stesso. La merce rimasta di un prodotto che non è più aperto si assegna e si vende fino all'ultimo pezzo, e poi basta: succede a chi aveva l'olio prima della decisione 83. `fase 1 · guida 35 e 57 · dec. 83`
 
 **ME-25 · 💡 Quanto costa il trasporto.** Ogni ordine paga 1,50 € più 0,50 € a collo: 2 € per un collo, 6,50 € per dieci. *Perché: conviene ordinare molto insieme, ma chi ha pochi soldi può fare anche un ordine piccolo.* `fase 1 · guida 65`
 

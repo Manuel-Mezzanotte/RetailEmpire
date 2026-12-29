@@ -1,13 +1,15 @@
 // «Ordina» (SC-77).
-import { BUILT_PHASE, PAPER_BAGS, PRODUCTS, SUPPLIES, asWritten, getGoods, hours, minutes } from '../../../catalog'
+import { BUILT_PHASE, NOT_SOLD_YET, PAPER_BAGS, PRODUCTS, SUPPLIES, asWritten, getGoods, hours, minutes } from '../../../catalog'
 import type { CatalogId } from '../../../shared/basics'
 import type { OrderItem, OrderPage } from '../../../shared/pages/order'
 import type { FakeShop } from '../shop'
 import { everywhere } from '../stores'
 import type { FakePage } from './index'
 
-/** Ciò che si ordina adesso, com'è scritto nel catalogo: lo schizzo di SC-77. I materiali, in fondo (ME-111). */
-export const FOR_ORDER: readonly CatalogId[] = [...asWritten(PRODUCTS).filter(({ phase }) => phase <= BUILT_PHASE).map(({ id }) => id), PAPER_BAGS]
+/** Tutta la merce già costruita, com'è scritta nel catalogo; i materiali, in fondo (ME-111). */
+export const ALL_BUILT: readonly CatalogId[] = [...asWritten(PRODUCTS).filter(({ phase }) => phase <= BUILT_PHASE).map(({ id }) => id), PAPER_BAGS]
+/** Quella che si ordina adesso: lo schizzo di SC-77. L'olio, che questo negozio ha ancora, no (decisione 83). */
+export const FOR_ORDER = ALL_BUILT.filter((id) => !NOT_SOLD_YET.includes(id))
 const page = 'order'
 
 /** `inShop`: di un prodotto quanti ce ne sono, e quanti ne arrivano. */

@@ -68,7 +68,7 @@ Come si entra nel gioco, come comincia una partita, come scorre il tempo e come 
 
 **PA-18 · Che cosa si sceglie.** Nome del negozio, logo, colori aziendali, avatar e, dalla fase 2, difficoltà. L'anteprima mostra subito il risultato sull'insegna. Con «Crea partita» si entra nel negozio, ancora chiuso. `fase 1 · guida 4`
 
-**PA-19 · 💡 Il nome del negozio.** Ha da 2 a 24 caratteri fra quelli della tabella, e almeno uno è una lettera o una cifra. Gli spazi all'inizio e alla fine si tolgono da soli. Se non va bene, «Crea partita» resta spento e accanto al nome si legge il perché: «Usa da 2 a 24 caratteri, con almeno una lettera o una cifra.», «Sull'insegna non si può scrivere: @». *Perché: sono i caratteri già pronti per l'insegna; e con 24 ci sta «Supermercato» con un cognome lungo.* `fase 1 · guida 4`
+**PA-19 · 💡 Il nome del negozio.** Ha da 2 a 24 caratteri fra quelli della tabella, e almeno uno è una lettera o una cifra. Gli spazi all'inizio e alla fine si tolgono da soli. Se non va bene, «Crea partita», o «Fatto» nella scheda dell'insegna, resta spento e accanto al nome si legge il perché: «Usa da 2 a 24 caratteri, con almeno una lettera o una cifra.», «Sull'insegna non si può scrivere: @». *Perché: sono i caratteri già pronti per l'insegna; e con 24 ci sta «Supermercato» con un cognome lungo.* `fase 1 · guida 4`
 
 | Caratteri | Quali |
 |---|---|
@@ -95,7 +95,9 @@ Come si entra nel gioco, come comincia una partita, come scorre il tempo e come 
 | Spese fisse | 0,75 | 1 | 1,25 | Utenze e detergenti (SO-23). Non merce, trasporto, stipendi, tasse e rate |
 | Tolleranza ai prezzi | 1,10 | 1 | 0,90 | Quanto un cliente accetta di pagare **in tutto** per un pezzo, non solo la parte sopra il consigliato (SO-10) |
 
-**PA-26 · 💡 Scelte definitive.** Nome del negozio, logo e avatar non si cambiano dopo «Crea partita», come la difficoltà (PA-24). I colori sì, cliccando l'insegna (cap. 8). `fase 1 · guida 4`
+**PA-26 · Scelte definitive.** Simbolo e avatar non si cambiano dopo «Crea partita», come la difficoltà (PA-24). **Nome del negozio e colori sì,** gratis e quando si vuole, cliccando l'insegna (SC-64). *Perché il nome sì:* lo ha chiesto Manuel, e cambia solo ciò che si legge. `fase 1 · guida 4 · dec. 86`
+
+- **Il nome nuovo e le copie salvate** 💡. Il nome fa parte della partita: vale da quando si cambia, su tutte le insegne, nel menu e sullo slot 1, che si aggiorna al primo salvataggio. Gli slot 2 e 3 tengono il nome che il negozio aveva quel giorno, e caricandoli torna quello. Il nome scritto a mano per una copia (PA-92) non si tocca. Anche il registro e il conto dei giorni passati restano com'erano. *Perché:* una copia è una fotografia di quel momento. Il nome è già nello stato della partita, quindi il formato dei salvataggi non cambia.
 
 **PA-27 · Lo stesso inizio per tutti.** Si parte con un edificio vuoto, lo scarico laterale, quattro posti auto e 1.500 €. Non ci sono merce, arredi o dipendenti; zero stelle, livello 1, zero punti. La pianta è nel cap. 2. `fase 1 · guida 4, 5, 11, 58 e 81`
 

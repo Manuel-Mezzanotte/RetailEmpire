@@ -34,9 +34,9 @@
 
 ## Che cosa manca
 
-- **I suoni:** i primi quattro si ascoltano in `/dev/sounds`, con tre proposte per l'incasso. Nel gioco non ci sono ancora.
+- **Le finestre nuove:** Manuel ha scelto lo stile «Giocattolo a tessere» e le finestre di oggi si rifanno tutte (decisioni 85, 86 e 87). I disegni e le regole sono in [finestre/STILE-E.md](finestre/STILE-E.md), il lavoro diviso in pezzi in [fasi/fase-1.md](fasi/fase-1.md), 5. Nel gioco non è ancora cominciato niente.
+- **I suoni:** Manuel li ha scelti tutti (decisioni 82, 84 e 88). Quelli calcolati, con il mixer e i volumi, sono nel ramo `first-store-sounds` e si ascoltano in `/dev/sounds`; nel gioco non ci sono ancora. I sette già fatti da altri li scarica lui a mano, dalle pagine scritte in AS-109: finché i file non arrivano restano quelli calcolati. Manca anche la pagina dei volumi (SC-155).
 - **Giro 4:** il resto delle impostazioni, le prove con 400 persone nel gioco vero (la scena di carico c'è), i conflitti fra due computer, le voci del manuale che mancano.
-- **La simulazione del primo giorno** va rifatta: è scritto sotto, in «Per riprendere».
 
 **Le regole senza prova.** Su 578, `npm run rules:missing -- --phase 1` ne elenca 50, giro per giro e con chi le fa. Il numero è un po' più alto del vero: lo script guarda solo i codici in testa al nome della prova, e alcune di queste hanno il codice in un altro punto, quasi sempre in fondo fra parentesi. Dove la prova copre davvero la regola, il codice va spostato in testa. Mancano anche 110 esempi dei capitoli.
 
@@ -59,10 +59,11 @@
 
 ## Per riprendere
 
+**La prossima ripresa comincia dalle finestre.** Chi ne stava costruendo una si ferma, legge [finestre/STILE-E.md](finestre/STILE-E.md) e riparte da [fasi/fase-1.md](fasi/fase-1.md), 5: prima i mattoni comuni, poi tre pezzi insieme.
+
 1. Si leggono questa pagina, [DECISIONI.md](DECISIONI.md) e [COME-SI-LAVORA.md](COME-SI-LAVORA.md). Il percorso intero di prova, dalla registrazione al primo scontrino, è `tests/journey.game.ts`.
 2. Dentro `first-store` c'è tutto fino alla ventiduesima unione. **Per la prossima:** i suoni nuovi (`first-store-sounds`, 89252b5) e le prove di `first-store-test-a` e `first-store-test-b`, che Prova A e Prova B rimettono prima in pari con la ventiduesima. A metà, da non unire finché chi li ha non dice che sono verdi: `first-store-account-net` e `first-store-world-pending`. `first-store-stranded` non serve più: il suo difetto è corretto.
 3. **Che cosa resta delle decisioni 70-81:**
-   - **La simulazione del primo giorno** si rifà una volta sola, con le liste nuove (CL-12), la strada intorno alle casse (76), gli scaffali senza attesa (77) e i prezzi dei muri (79). La fa W2, con i conti in `.bozze/fase-1/rapporti/primo-giorno.md`: cambiano i numeri di CL-12, di SO-71 e la tabella di SO-07.
    - **I due pezzi interni della decisione 80**, divisorio con finestra e ingresso interno a due ante, sono nel catalogo ma sono della fase 2.
    - **Niente da costruire per la decisione 73:** si controlla solo che «Ordina» non dica a quanto si vende, e che nessuna pagina dica quanti accettano un prezzo.
 4. Dopo ogni unione: `npm run verify`, `npm run test:random` (trova ciò che `verify` non vede), le prove nel browser dei pezzi toccati, la vetrina nuova e questa pagina.

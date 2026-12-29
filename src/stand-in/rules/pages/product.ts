@@ -6,7 +6,7 @@ import { whereIs } from '../stores'
 import { whyNotListed } from '../task-list'
 import { whyNotRestock } from '../work'
 import type { FakePage } from './index'
-import { FOR_ORDER } from './order'
+import { ALL_BUILT, FOR_ORDER } from './order'
 import { tagOf } from './prices'
 
 const page = 'product', at = 2 * DAY + hours(10)
@@ -22,13 +22,13 @@ export const product: FakePage<ProductPage> = {
       { furniture: FRIDGE, shelf: 3, units: 0, holds: 8, assigned: true },
     ],
     price: { cost: 60, advised: 160, price: 160 },
-    can: { restock: null },
+    can: { order: null, restock: null },
   },
   /** Un prodotto che il negozio non ha mai comprato. */
-  empty: { page, at, product: 'polenta', ...NOTHING, coming: [], shelves: [], price: { cost: 110, advised: 230, price: 230 }, can: { restock: { code: 'impossible' } } },
+  empty: { page, at, product: 'polenta', ...NOTHING, coming: [], shelves: [], price: { cost: 110, advised: 230, price: 230 }, can: { order: null, restock: { code: 'impossible' } } },
 
   read(shop, { of }) {
-    const id = FOR_ORDER.find((one) => one === of)
+    const id = ALL_BUILT.find((one) => one === of)
     if (id === undefined) return null
     const all = shop.shelves(OWNER), its = all.filter((one) => one.label === id), { dock, stockroom, displayed, carried, withCustomers } = whereIs(shop, id)
     return {
@@ -40,7 +40,7 @@ export const product: FakePage<ProductPage> = {
         return { furniture: named(piece), shelf, units: held === id ? units : 0, holds: holdsOf(getFurniture(piece.look.model), id), assigned: label === id }
       }),
       price: tagOf(id),
-      can: { restock: whyNotListed(shop, { kind: 'restockProduct', product: id }) ?? whyNotRestock(shop, its) },
+      can: { order: FOR_ORDER.includes(id) ? null : { code: 'impossible' }, restock: whyNotListed(shop, { kind: 'restockProduct', product: id }) ?? whyNotRestock(shop, its) },
     }
   },
 }

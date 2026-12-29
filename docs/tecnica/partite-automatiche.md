@@ -12,8 +12,8 @@ I codici a tre cifre, come 017, sono gli arredi di [arredi.csv](../catalogo/arre
 
 | Fase | Partita | Che cosa deve dire |
 |---|---|---|
-| 1 | I tre giocatori delle prime settimane, per 21 giorni, senza portacestini, frutta, dipendente, tasse e utenze | Con le liste di CL-12 il primo frigo arriva il giorno 5, 6 o 11, e gli utili sono quelli della tabella «Fase 1» sotto SO-71 ✅. Da rifare: da allora un collo può chiedere fino a dieci minuti |
-| 2 | Gli stessi, fino alla fine del Negozietto | SO-71, SO-80; SO-72, le prime due settimane. Senza dipendente e con 500 € in cassa finisce il giorno 19 per i primi due, il 24 per il tranquillo ✅ |
+| 1 | I tre giocatori delle prime settimane, per 21 giorni, senza portacestini, frutta, dipendente, tasse e utenze | Con le liste di CL-12 e senza olio il primo frigo arriva il giorno 11, 11 o 17, e gli utili sono quelli della tabella di SO-71 ✅ |
+| 2 | Gli stessi, fino alla fine del Negozietto | SO-71, SO-80; SO-72, le prime due settimane. Senza dipendente e con 500 € in cassa finiva il giorno 19 per i primi due, il 24 per il tranquillo: da rifare, adesso finisce più tardi (decisione 83) |
 | 2 | Gli stessi, con il prestito più grande appena si può chiedere | Il Negozietto non finisce prima del giorno 15 ✅ (SO-55) |
 | 2 | Un negozietto di quattro settimane, con tutti i prezzi più bassi o più alti, nelle tre difficoltà | SO-11, la colonna del Negozietto |
 | 3 | I quattro giocatori, fino alla fine del Minimarket | Le prime due righe di SO-74, la seconda colonna di SO-75 |
@@ -53,7 +53,7 @@ Il proprietario è solo, con 1.500 €. Prima di aprire compra la cassa compatta
 |---|---|---|---|
 | Scaffali piccoli prima di aprire | 3 | 2 | 2 |
 | Scaffali piccoli prima di pensare al frigo | 3 | 3 | 4 |
-| Primi prodotti, nell'ordine | riso, olio d'oliva, spaghetti, penne | spaghetti, riso, olio d'oliva, penne | spaghetti, penne, riso, olio d'oliva |
+| Primi prodotti, nell'ordine | riso, spaghetti, penne | spaghetti, riso, penne | spaghetti, penne, riso |
 | Secondi fra un incarico e il successivo | 1 | 2 | 4 |
 | Ordini durante il giorno | 10:00, 12:00, 14:00, 16:00 | 10:00, 13:00, 16:00 | 13:00 |
 | Compra qualcosa | 95 sere su 100 | 80 sere su 100 | 50 sere su 100 |
@@ -61,7 +61,7 @@ Il proprietario è solo, con 1.500 €. Prima di aprire compra la cassa compatta
 | Lo scaffale di deposito | dopo il frigo | dopo il frigo | prima del frigo |
 | Per assumere vuole da parte | 1 paga settimanale | 1 paga settimanale | 1,5 paghe settimanali |
 
-Dopo quei quattro prodotti si va nell'ordine di [prodotti.csv](../catalogo/prodotti.csv).
+Dopo quei tre prodotti si va nell'ordine di [prodotti.csv](../catalogo/prodotti.csv). L'olio d'oliva entra con «Colazione» (decisione 83).
 
 **Come ordina.** Alle ore della tabella, e la sera dopo gli acquisti.
 1. Guarda ogni prodotto che ha un ripiano: pezzi in sala, nel retro e in viaggio.
@@ -301,7 +301,7 @@ Le altre spese sono quelle del capitolo 5.
 - **Carrello di rifornimento e transpallet** (130 e 131) servono con la seconda e la terza somma, uno a testa: tre coppie e sette, una sola per chi vende una cosa sola e per il piccolo.
 - **Di ogni tipo si mette in gara il migliore.** ✅ Nei modelli è stato cercato: tutti i modi di scegliere i reparti quando sono pochi, seicento a caso quando sono tanti. Poi, partendo dai cinque migliori, si aggiunge, si toglie o si scambia un reparto alla volta finché il guadagno cresce, e i dodici migliori si rigiocano otto volte. Nel gioco vero basta provare quelli della tabella, e due o tre loro vicini 💡.
 
-✅ I negozi migliori:
+✅ I negozi migliori. Con l'olio a 4,90 € (decisione 83) le due righe dell'olio si cercano da capo:
 
 | Con i soldi di | Fase | Negozio | Che cosa vende | Posti auto | Casse | Caselle |
 |---|---|---|---|---|---|---|

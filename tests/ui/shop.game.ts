@@ -119,7 +119,9 @@ test('AS-106: un livello nuovo si legge per quattro secondi sotto la barra, con 
     await page.keyboard.press('Escape')
     assert.notDeepEqual(await words(top(page).getByText(/ · giorno /)), time, 'il tempo si è fermato')
     await top(page).getByText('5 PS').waitFor()
-  }, 'xp=1998')
+    // e si sente, una volta sola
+    assert.equal(await page.evaluate("window.sounds.filter((one) => one === 'play levelUp').length"), 1)
+  }, 'xp=1998&sounds=written')
 })
 
 test('SC-30: in pausa lo si legge accanto all’ora e un filo chiaro corre intorno al negozio; «Premi Spazio» si legge solo finché il tempo non è mai partito', async () => {

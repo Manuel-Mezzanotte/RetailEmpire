@@ -14,7 +14,8 @@ export interface ProductPage extends PageBase {
   readonly carried: number; readonly withCustomers: number     // si leggono solo se ce ne sono (ME-10)
   readonly shelves: readonly ProductShelf[]                    // i suoi ripiani in sala, e per le buste le casse; se non ce n'è nessuno, «Non ha un ripiano in sala»
   readonly price: PriceTag | null                              // null per un materiale
-  readonly can: Can<'restock'>                                 // «Rifornisci tutti» (ME-53); senza un ripiano non c'è
+  // «Ordina»: non c'è se il prodotto si compra più avanti e questa è la merce rimasta (decisione 83). «Rifornisci tutti» (ME-53): senza un ripiano non c'è
+  readonly can: Can<'order' | 'restock'>
 }
 export interface Coming { readonly units: number; readonly arrives: Time }
 export interface ProductShelf {
