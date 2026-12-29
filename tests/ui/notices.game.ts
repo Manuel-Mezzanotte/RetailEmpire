@@ -18,6 +18,8 @@ async function untilNews(page: Page): Promise<void> {
   await page.keyboard.press('Space')
   await line(page).waitFor()
 }
+/** Che cosa si guarda: «Da sistemare», con quanti sono, o «Tutti». */
+const view = (page: Page, name: string): Locator => drop(page).getByRole('group', { name: 'Quali avvisi' }).getByRole('button', { name, exact: true })
 /** Le righe della finestrella, ognuna con le sue scritte. */
 async function rows(page: Page): Promise<string[][]> {
   const all = drop(page).getByRole('listitem')
@@ -35,14 +37,21 @@ test('SC-124: dalla campana scendono gli avvisi, i più gravi per primi e poi i 
       ['!', 'Cassa 1: non serve nessuno', '3 clienti aspettano: servi tu.', '11:21'],
       ['!', 'Il magazzino è pieno', '2 colli sono rimasti allo scarico.', '10:40'],
       ['i', 'Sono arrivati 14 colli', '12 sono in magazzino, 2 allo scarico.', '10:40'],
-      ['i', 'Il conto di venerdì è pronto', 'Utile 43,20 €.', '00:00'],
+      ['i', 'Il conto di venerdì è pronto', 'Utile +43,20 €', '00:00'],
     ])
+    // in alto, quanti sono da sistemare; quelli che non chiedono niente stanno sotto «Da sapere», e sono più piccoli
+    const all = drop(page).getByRole('listitem'), tall = await all.evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().height))
+    await view(page, 'Da sistemare 3').waitFor()
+    assert.deepEqual([await drop(page).getByRole('heading', { name: 'Da sapere' }).count(), await all.count()], [1, 5])
+    assert.ok((await where(all.nth(2))).y < (await where(drop(page).getByRole('heading', { name: 'Da sapere' }))).y && Math.max(...tall.slice(3)) < Math.min(...tall.slice(0, 3)), tall.join(' '))
     // quelli da leggere si riconoscono: hanno la prima riga in grassetto
-    const bold = await drop(page).getByRole('listitem').evaluateAll((all) => all.map((row) => [...row.querySelectorAll('span, button')].some((node) => node.children.length === 0 && getComputedStyle(node).fontWeight === '600')))
-    assert.deepEqual(bold, [true, false, false, true, true])
-    // sta sotto il suo pulsante, larga 420 (SC-02)
-    const { x, y, width } = await whereStill(drop(page))
-    assert.deepEqual([x, y, width], [12, 56, 420])
+    const heavy = await all.evaluateAll((rows) => rows.map((row) => Math.max(...[...row.querySelectorAll('span, button')].filter((node) => node.children.length === 0 && node.textContent).map((node) => Number(getComputedStyle(node).fontWeight)))))
+    assert.deepEqual(heavy.map((weight) => weight >= 600), [true, false, false, true, true])
+    // ognuno ha un'immagine di ciò di cui parla: è la prima cosa a sinistra, e non è vuota
+    assert.deepEqual(await all.evaluateAll((rows) => rows.map((row) => row.querySelectorAll('canvas, img, svg').length > 0)), [true, true, true, true, true])
+    // scende dal suo pulsante
+    const { x, y } = await whereStill(drop(page)), from = await where(bell(page))
+    assert.ok(Math.abs(x - from.x) <= 4 && y >= from.y + from.height && y <= from.y + from.height + 20, JSON.stringify({ x, y, from }))
     // e si chiude come ogni riquadro, o ricliccando la campana (SC-03)
     for (const close of [() => bell(page).click(), () => page.keyboard.press('Escape'), () => button(page, 'Chiudi').click(), () => page.mouse.click(700, 400)]) {
       await close()
@@ -78,7 +87,7 @@ test('SC-125: un problema è un avviso solo: se cambia cambia la sua riga; quand
     assert.deepEqual(await unserved('3 clienti aspettano: servi tu.'), [since])
     await page.clock.runFor(9_000)
     await drop(page).getByText('Nessun avviso.').waitFor()
-    await button(page, 'Mostra: da sistemare').click()
+    await view(page, 'Tutti').click()
     const [solved = '', ...more] = await unserved('3 clienti aspettano: servi tu.')
     assert.deepEqual([solved.slice(0, -1), more], [`${since}–10:4`, []])
   })
@@ -109,13 +118,13 @@ test('SC-126, SC-129, SC-130: ciò che è solo da sapere fa salire il numero e b
     await page.waitForFunction(() => document.querySelector('header button[title=Avvisi]')?.textContent === '!')
     await bell(page).click()
     assert.deepEqual((await rows(page)).map(([, first]) => first), ['Burro: nessun pezzo in sala'])
-    // l'elenco si allunga, e un secondo clic cadrebbe su un avviso
-    await button(page, 'Mostra: da sistemare').dblclick()
+    await view(page, 'Tutti').dblclick()
     await drop(page).getByText('È arrivato 1 collo').waitFor()
     const [, solved = []] = await rows(page)
     assert.match(solved.at(-1) ?? '', new RegExp(`^${arrived.at(-1)}–10:3\\d$`))
-    // «Mostra» dice che cosa si guarda, e torna indietro
-    await button(page, 'Mostra: ultimi 7 giorni').click()
+    // il tasto premuto dice che cosa si guarda, e con l'altro si torna indietro
+    assert.deepEqual([await view(page, 'Tutti').getAttribute('aria-pressed'), await view(page, 'Da sistemare 1').getAttribute('aria-pressed')], ['true', 'false'])
+    await view(page, 'Da sistemare 1').click()
     await drop(page).getByText('È arrivato 1 collo').waitFor({ state: 'detached' })
   })
 })
@@ -124,9 +133,9 @@ test('SC-127: un clic su un avviso porta lì, alla scheda della cosa o alla pagi
   await inShop(async (page) => {
     const back = page.getByRole('button', { name: 'Indietro: Avvisi' })
     const goes: readonly (readonly [string, () => Promise<unknown>])[] = [
-      ['Il magazzino è pieno', async () => assert.deepEqual((await lines(card(page))).slice(0, 2), ['Avvisi', 'Scarico'])],
-      ['Cassa 1: non serve nessuno', async () => assert.equal((await lines(card(page)))[0], 'Avvisi')],
-      ['Il conto di venerdì è pronto', async () => tablet(page, 'Finanze').getByText(/^Venerdì/).first().waitFor()],
+      ['Il magazzino è pieno', async () => page.getByRole('region', { name: 'Scarico', exact: true }).waitFor()],
+      ['Cassa 1: non serve nessuno', async () => card(page).waitFor()],
+      ['Il conto di venerdì è pronto', async () => tablet(page, 'Finanze').getByRole('heading', { name: 'Utile di venerdì, giorno 33' }).waitFor()],
       ['Sono arrivati 14 colli', async () => assert.equal(await tablet(page, 'Prodotti').locator('[aria-current]').last().innerText(), 'Magazzino')],
     ]
     await page.keyboard.press('n')
@@ -160,8 +169,8 @@ test('SC-129: ciò che è grave si legge appena succede, sotto la campana, per c
     assert.deepEqual([await line(page).count(), await lines(bell(page))], [0, ['1', '!']])
     await untilNews(page)
     assert.deepEqual(await lines(line(page)), ['!', 'Cassa 1: non serve nessuno', '1 cliente aspetta: servi tu.'])
-    const { x, y, width } = await whereStill(line(page))
-    assert.deepEqual([x, y, width], [12, 56, 420])
+    const { x, y } = await whereStill(line(page)), from = await where(bell(page))
+    assert.ok(Math.abs(x - from.x) <= 4 && y >= from.y + from.height && y <= from.y + from.height + 20, JSON.stringify({ x, y, from }))
     await page.clock.runFor(3_900)
     assert.equal(await line(page).count(), 1)
     await page.clock.runFor(1_200)
@@ -184,7 +193,8 @@ test('SC-129: cliccando la riga si va dove porta l’avviso, e il primo mezzo se
     assert.notEqual(await under(), 'CANVAS')
     await line(page).getByRole('button', { name: 'Cassa 1: non serve nessuno' }).dblclick()
     // la riga ha finito, e non c'è una pagina a cui tornare
-    assert.equal((await lines(card(page)))[0], 'Cassa 1')
+    await page.getByRole('region', { name: 'Cassa 1', exact: true }).waitFor()
+    assert.equal(await page.getByRole('button', { name: /^Indietro/ }).count(), 0)
     assert.equal(await line(page).count(), 0)
     // cliccarla è averlo letto
     await page.getByRole('button', { name: 'Avvisi: 1 da leggere' }).waitFor()
@@ -250,20 +260,23 @@ test('SC-129: se il puntatore è già lì la riga aspetta che se ne vada; intant
   })
 })
 
-test('SC-129: con il tablet aperto la riga sta davanti a tutto ciò che c’è dentro, anche ai titoli di una tabella', async () => {
+test('SC-129: con il tablet aperto la riga sta davanti a tutto ciò che c’è dentro', async () => {
   await inShop(async (page) => {
     await button(page, 'Prodotti').click()
     await tablet(page, 'Prodotti').getByRole('button', { name: 'Magazzino', exact: true }).click()
-    const { x, y, width, height } = await whereStill(tablet(page, 'Prodotti').getByRole('columnheader').last())
     await line(page).waitFor()
     // per il primo mezzo secondo un clic non è suo
     await page.waitForTimeout(700)
-    // in questa pagina i titoli stanno più in basso della riga: la si porta lì sopra
-    assert.equal(await line(page).evaluate((one, [left, top]) => {
+    // la si porta sopra a ogni pulsante e a ogni scritta della pagina: è sempre lei quella che si vede
+    const below = await line(page).evaluate((one) => {
+      const things = [...document.querySelectorAll('[role=dialog] button, [role=dialog] h2, [role=dialog] li')].map((thing) => thing.getBoundingClientRect()).filter(({ x, y, width }) => width > 0 && x > 0 && y > 0 && y < innerHeight - 100 && x < innerWidth - 300)
       const box = one.getBoundingClientRect()
-      Object.assign((one as HTMLElement).style, { translate: `${left - box.left - 30}px ${top - box.top - 20}px` })
-      return one.contains(document.elementFromPoint(left, top))
-    }, [x + width / 2, y + height / 2]), true)
+      return [things.length > 5, things.filter(({ x, y }) => {
+        Object.assign((one as HTMLElement).style, { translate: `${x - box.left}px ${y - box.top}px` })
+        return !one.contains(document.elementFromPoint(x + 30, y + 30))
+      }).length]
+    })
+    assert.deepEqual(below, [true, 0])
   }, 'show=full&failing=yes')
 })
 
@@ -271,7 +284,7 @@ test('SC-11: senza avvisi la finestrella dice solo che non ce ne sono: in un neg
   await inShop(async (page) => {
     await button(page, 'Avvisi').click()
     await drop(page).waitFor()
-    assert.deepEqual(await lines(drop(page)), ['Avvisi', 'Nessun avviso.', 'Mostra: da sistemare'])
+    assert.deepEqual((await lines(drop(page))).slice(1), ['Avvisi', 'Da sistemare', 'Tutti', 'Nessun avviso.'])
   }, 'rules=real&game=new')
 })
 
@@ -281,7 +294,7 @@ test('SC-124: un avviso che aggiunge la pagina conta nella campana finché dura,
     await bell(page).click()
     const top = async (): Promise<string[]> => (await rows(page))[0].slice(0, 2)
     assert.deepEqual(await top(), ['!!', 'La partita non si salva'])
-    await button(page, 'Mostra: da sistemare').click()
+    await view(page, 'Tutti').click()
     assert.deepEqual(await top(), ['!!', 'La partita non si salva'])
     await button(page, 'Chiudi').click()
     assert.deepEqual(await lines(bell(page)), ['3', '!!'])
