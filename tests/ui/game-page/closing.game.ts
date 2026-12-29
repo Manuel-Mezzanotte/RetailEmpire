@@ -31,7 +31,7 @@ async function play(page: Page): Promise<string> {
 /** Rende grande la partita: nella copia che si fa chiudendo ci sono due milioni di caratteri in più, dove riaprendo si possono buttare. */
 const HEAVY = `(() => {
   const post = Worker.prototype.postMessage, weight = Array.from({ length: 100_000 }, () => Math.random())
-  Worker.prototype.postMessage = function (said, ...rest) { return post.call(this, said.kind === 'saveTo' ? { ...said, page: { ...said.page, weight } } : said, ...rest) }
+  Worker.prototype.postMessage = function (said, ...rest) { return post.call(this, said?.kind === 'saveTo' ? { ...said, page: { ...said.page, weight } } : said, ...rest) }
 })()`
 /** Il menu in una scheda nuova dello stesso browser. La scheda di prima, se c'è ancora, si chiude. */
 async function openAgain(page: Page, before = page): Promise<Page> {

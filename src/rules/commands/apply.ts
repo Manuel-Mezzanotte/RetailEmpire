@@ -26,6 +26,7 @@ import { shelfAssign } from './shelf-assign'
 import { shopClose } from './shop-close'
 import { shopColors } from './shop-colors'
 import { shopHours } from './shop-hours'
+import { shopName } from './shop-name'
 import { shopOpen } from './shop-open'
 import { timePause } from './time-pause'
 import { timeSkip } from './time-skip'
@@ -36,7 +37,7 @@ import { wallRemove } from './wall-remove'
 /** Le mosse costruite. Le altre di formati.md, 2 arrivano con i loro giri. */
 const RULES: { readonly [Name in CommandName]?: Rule<Name> } = {
   'time.pause': timePause, 'time.skip': timeSkip, 'shop.open': shopOpen, 'shop.close': shopClose, 'shop.hours': shopHours, 'furniture.buy': furnitureBuy, 'furniture.move': furnitureMove, 'furniture.sell': furnitureSell,
-  'shop.colors': shopColors, paint, 'wall.put': wallPut, 'wall.move': wallMove, 'wall.remove': wallRemove,
+  'shop.name': shopName, 'shop.colors': shopColors, paint, 'wall.put': wallPut, 'wall.move': wallMove, 'wall.remove': wallRemove,
   'goods.order': goodsOrder, 'price.set': priceSet, 'shelf.assign': shelfAssign, 'owner.go': ownerGo, 'owner.stop': ownerStop, 'owner.work': ownerWork,
   'owner.sort': ownerSort, 'owner.drop': ownerDrop, 'notice.read': noticeRead,
 }

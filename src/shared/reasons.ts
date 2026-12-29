@@ -2,6 +2,7 @@
 import type { CatalogId, Cents, Id, Named, Time } from './basics'
 import type { Keeps } from './catalog'
 import type { Remedy } from './notices'
+import type { ShopNameProblem } from './shop-name'
 
 /** `made` è l'id della cosa nata: l'arredo comprato, l'ordine inviato. Un comando rifiutato non ha cambiato niente (ME-102). */
 export type Reply = Readonly<{ ok: true; made?: Id } | { ok: false; why: Reason }>
@@ -83,6 +84,9 @@ export interface Reasons {
   readonly 'skip.always': NoData
   readonly 'skip.passed': NoData                                               // PA-78: l'ora del salto è già passata
   readonly 'skip.closing': { readonly customers: number }
+  // il nome del negozio: PA-19
+  readonly 'name.malformed': { readonly is: Exclude<ShopNameProblem, object> }  // `empty` e `short`: chi scrive non ha ancora finito
+  readonly 'name.notOnSign': { readonly signs: readonly string[] }             // i caratteri che sull'insegna non ci sono, ognuno una volta: al massimo `MOST_SIGNS`
   // prezzi
   readonly 'price.range': { readonly min: Cents; readonly max: Cents }         // SO-04
 }

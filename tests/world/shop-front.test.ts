@@ -246,6 +246,25 @@ test('AS-54: si ridisegna solo quando un muro si muove, o quando cambia il negoz
   assert.deepEqual(bare.group.children.map(({ children }) => children.length), [0, 0])
 })
 
+test('PA-26, AS-45: cambiando nome l’insegna si riscrive, il pannello si allarga con lui e si rimette sopra la porta', () => {
+  const palette = new Palette(), dressed = new Wardrobe(LEVELS.high, palette), sign = new ShopSign(library.sign, palette, dressed, () => 0), front = new ShopFront(sign, new StatePlate(library.sign, palette, dressed, () => 0))
+  const { shop } = new Playback(snapshot({})), company = { main: '#00836b', second: '#f08019' }, seen = (): { wide: number; shape: unknown; spots: number[] } => ({ wide: sign.wide, shape: sign.shape, spots: sign.spots.map(({ x }) => x) })
+  shop.apply({ at: 0, is: 'name', name: 'Bi' })
+  front.show(shop, company, 0)
+  front.update(() => HIGH)
+  const short = seen()
+  // largo 2 metri, il minimo, e in mezzo alla porta, che va da 58 a 60
+  assert.deepEqual([short.wide, short.spots], [2, [59]])
+  shop.apply({ at: 1, is: 'name', name: 'Supermercato Mezzanotte' })
+  front.show(shop, company, 0)
+  assert.equal(front.update(() => HIGH), true, 'si è mossa, e con lei la sua ombra')
+  const long = seen()
+  assert.notEqual(long.shape, short.shape)
+  // il muro finisce a 61: il pannello più largo scivola verso ovest quanto basta
+  assert.ok(long.wide > 5, `largo ${long.wide}`)
+  same(one(long.spots), 61 - long.wide / 2, 'il mezzo')
+})
+
 test('AS-23: se cambiano i colori dell’azienda cambia subito anche l’insegna', () => {
   const palette = new Palette(), sign = new ShopSign(library.sign, palette, new Wardrobe(LEVELS.high, palette), () => 0), zones = library.sign?.zones.map(({ name }) => name) ?? []
   const colors = (): string[] => ['disc', 'strip', 'panel'].map((name) => { const at = zones.indexOf(name) * 4; return `#${Buffer.from((palette.colors.image.data as Uint8Array).subarray(at, at + 3)).toString('hex')}` })

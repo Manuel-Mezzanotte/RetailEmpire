@@ -1,9 +1,9 @@
-// I lavori sui muri come comandi: mettere, spostare, demolire (capitolo 2, «Muri, porte e vetrate»), e i due colori aziendali. I prezzi e i
+// I lavori sui muri come comandi: mettere, spostare, demolire (capitolo 2, «Muri, porte e vetrate»), i due colori aziendali e il nome del negozio. I prezzi e i
 // bordi sono riscritti a mano da CO-38 e dal disegno di CO-07. Perché un pezzo non può stare lì lo prova walls.test.ts.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { STRUCTURE } from '../../src/catalog'
-import { advance, fingerprint, pack, takeFrame, unpack, type State } from '../../src/rules'
+import { advance, apply, fingerprint, pack, snapshot, summaryOf, takeFrame, unpack, type State } from '../../src/rules'
 import { applyDev } from '../../src/rules/commands/dev'
 import { canBuy } from '../../src/rules/growth/open'
 import { pay } from '../../src/rules/money/pay'
@@ -287,4 +287,30 @@ test('SC-64 e PA-21: i due colori si cambiano gratis, fra i sei della guida e di
   for (const [main, second] of [[27, 27], [23, 25], [27, 30], [27, 3], [-1, 25]] as const) assert.deepEqual(refused(state, { do: 'shop.colors', main, second }), { code: 'impossible' }, `${main} e ${second}`)
   // tutti e sei, in ogni coppia: 24, 25, 26, 27, 28 e 29
   for (let main = 24; main < 30; main++) for (let second = 24; second < 30; second++) if (main !== second) must(state, { do: 'shop.colors', main, second })
+})
+
+// ------------------------------------------------------------ il nome del negozio
+
+test('PA-26 e SC-64: il nome del negozio si cambia gratis e quando si vuole, e la vista lo sa subito; simbolo e colori restano', () => {
+  const state = newShop(), { money: { balance }, shop: { symbol, main, second } } = state
+  takeFrame(state)
+  for (const [typed, name] of [['Da Marta e figli', 'Da Marta e figli'], ['  Supermercato Dell’Angolo ', "Supermercato Dell'Angolo"], ['Bi', 'Bi']]) {
+    assert.deepEqual(apply(state, { do: 'shop.name', name: typed }), { ok: true })
+    assert.deepEqual(takeFrame(state).changes, [{ is: 'name', at: state.now, name }])
+    assert.deepEqual([state.shop.name, summaryOf(state).shop, snapshot(state).shop.name], [name, name, name])
+  }
+  assert.deepEqual([state.money.balance, state.shop.symbol, state.shop.main, state.shop.second], [balance, symbol, main, second])
+  // il formato è quello di prima: riaprendo la copia il nome nuovo c'è
+  assert.equal(unpack(structuredClone(pack(state))).shop.name, 'Bi')
+})
+
+test('PA-19: un nome che non va bene si rifiuta dicendo perché, e resta quello di prima', () => {
+  const state = newShop(), before = state.shop.name, print = fingerprint(state)
+  for (const [name, why] of [
+    ['', { code: 'name.malformed', is: 'empty' }], [' a ', { code: 'name.malformed', is: 'short' }], ['a'.repeat(25), { code: 'name.malformed', is: 'long' }], ['& -', { code: 'name.malformed', is: 'noLetters' }],
+    ['Da @ Marta @', { code: 'name.notOnSign', signs: ['@'] }], ['@#$%€!?', { code: 'name.notOnSign', signs: ['@', '#', '$', '%', '€'] }],
+  ] as const) assert.deepEqual(refused(state, { do: 'shop.name', name }), why, `«${name}»`)
+  // questo il tablet non lo manda mai
+  assert.deepEqual(refused(state, { do: 'shop.name', name: 12 } as never), { code: 'impossible' })
+  assert.deepEqual([state.shop.name, fingerprint(state)], [before, print])
 })

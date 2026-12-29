@@ -40,7 +40,7 @@ test('le parole dei rifiuti: strada, apertura e salto sono quelle del capitolo 1
 })
 
 test('le parole dei rifiuti: ogni frase è in un capitolo, tranne quelle scritte qui', () => {
-  const chapters = new Set(['CO-54', 'CO-80', 'ME-102', 'PA-38', 'PA-64', 'PA-85', 'PA-127', 'PA-128'].flatMap(wholeQuotesOf))
+  const chapters = new Set(['CO-54', 'CO-80', 'ME-102', 'PA-19', 'PA-38', 'PA-64', 'PA-85', 'PA-127', 'PA-128'].flatMap(wholeQuotesOf))
   const missing = spoken(reasons).filter((reason) => !chapters.has(said(reason))).map(({ code }) => code)
   assert.deepEqual([...new Set(missing)].sort(), [...NOT_IN_CHAPTERS].sort())
 })

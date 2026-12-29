@@ -9,6 +9,7 @@ export interface PageRequest {
   readonly show?: string                   // ciò che si è scelto in «Mostra» (SC-89), o la parte di una pagina che si vuole
   readonly shelves?: readonly number[]     // i ripiani scelti in una scheda, da 1: li vuole `assign`
   readonly cart?: readonly OrderLine[]     // i colli del carrello, nell'ordine in cui sono stati aggiunti (ME-32)
+  readonly name?: string                   // il nome del negozio che si sta scrivendo: lo vuole `sign` (PA-19)
 }
 export interface PageBase { readonly page: string; readonly at: Time }
 /** Per ogni pulsante il motivo per cui è spento, o `null` se si può. */
