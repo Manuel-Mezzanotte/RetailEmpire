@@ -105,7 +105,7 @@ function BuildTile({ picture, name, about, price, isShort = false, children, onO
           <button
             type="button"
             // tutta la tessera si clicca, ma il nome resta un pulsante solo per chi usa Tab
-            className="block w-full cursor-pointer text-left after:absolute after:inset-0 after:rounded-[18px]"
+            className="-my-1.5 block w-full cursor-pointer py-1.5 text-left after:absolute after:inset-0 after:rounded-[18px]"
             onClick={(event) => {
               leaveAfterClick(event)
               onOpen()

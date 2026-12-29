@@ -18,5 +18,6 @@ interface ShownNameProps {
 /** Il nome di un prodotto nella sua tessera, su una riga sola. Si clicca come gli altri (SC-13), ma il filo sotto compare solo passandoci sopra: nelle tavole non c'è. */
 export function ShownName({ product, className }: ShownNameProps) {
   const isLong = nameOf(product)[useLanguage()].length > LONG
-  return <ProductName product={product} className={cn('strong my-0 block min-h-0 min-w-0 truncate leading-[1.15] no-underline hover:underline', isLong && 'font-condensed', className)} />
+  // il margine intorno si clicca e non si vede: nessun pulsante è più basso di 32 (SC-171)
+  return <ProductName product={product} className={cn('strong -my-1.5 block min-h-8 min-w-0 truncate py-1.5 leading-[1.15] no-underline hover:underline', isLong && 'font-condensed', className)} />
 }
