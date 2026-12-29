@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
+import { furnishedShop } from '../rules/crowds'
 import { hardToRead, resize, where, whereStill } from './looking'
+import { playing } from './real-shop'
 import { button, inShop, lines, open, tablet, withShopPage } from './shop-page'
 import { card, SMALLEST } from './states'
 
@@ -314,4 +316,20 @@ test('SC-127, SC-129: un avviso che aggiunge la pagina passa davanti a quelli de
     await tablet(page, 'Impostazioni').getByText('Qui sta la pagina').waitFor()
     assert.equal(await line(page).count(), 0)
   }, 'show=full&failing=yes')
+})
+
+test('SC-124, SC-131: «Non c’è niente in vendita» ha accanto uno scaffale vuoto, lo stesso di «Costruisci»', async () => {
+  const { state } = furnishedShop(3, ['checkout-compact', 9, 9, 0, ['paper-bags', 300]], ['wall-shelf-small', 2, 2, 2, ['rice', 0]])
+  await playing(state, async (page) => {
+    const picture = (row: Locator): Promise<string> => row.locator('[data-picture] > span:not([data-waiting])').first().evaluate((image) => getComputedStyle(image).backgroundImage)
+    await bell(page).click()
+    const empty = drop(page).getByRole('listitem').filter({ hasText: 'Non c’è niente in vendita' })
+    await empty.waitFor()
+    await page.waitForFunction(() => [...document.querySelectorAll('section[aria-labelledby] li [data-picture] > span')].every((image) => getComputedStyle(image).backgroundImage.startsWith('url("blob:')))
+    const seen = await picture(empty)
+    await page.keyboard.press('1')
+    const shelf = tablet(page).getByRole('listitem').filter({ hasText: 'Scaffale a parete piccolo' }).first()
+    await shelf.locator('[data-picture] > span[style*=url]').first().waitFor()
+    assert.equal(seen, await picture(shelf))
+  })
 })

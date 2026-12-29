@@ -10,8 +10,10 @@ import { Photo, Picture, type PhotoName, type PictureTone } from '../parts/pictu
 
 /** Un posto si riconosce dalla sua foto. */
 const PLACES: Partial<Record<NoticeCode, { readonly of: PhotoName; readonly at?: string }>> = {
-  'checkout.unserved': { of: 'line' }, 'shop.nothingToSell': { of: 'floor' }, 'stockroom.full': { of: 'crates', at: '30% 50%' }, 'truck.holding': { of: 'truck' }, 'delivery.arrived': { of: 'truck' },
+  'checkout.unserved': { of: 'line' }, 'stockroom.full': { of: 'crates', at: '30% 50%' }, 'truck.holding': { of: 'truck' }, 'delivery.arrived': { of: 'truck' },
 }
+/** Dove non c'è niente in vendita si vede uno scaffale vuoto: il più piccolo, che nel catalogo è così. */
+const EMPTY_SHELF = 'wall-shelf-small'
 /** Ciò che non si può fotografare ha un'icona grande. */
 const SIGNS: Partial<Record<NoticeCode, LucideIcon>> = { 'save.failing': CloudOff, 'game.slow': Gauge, 'game.updated': RefreshCw }
 
@@ -25,7 +27,7 @@ export function PictureOf({ notice: { code, about, data }, className }: { readon
     return <Picture tone={tone} className={className}><span className={profit > 0 ? 'text-gain' : profit < 0 ? 'text-loss' : ''}><Icon of={PiggyBank} size={30} /></span></Picture>
   }
   if (sign) return <Picture className={className}><Icon of={sign} size={30} /></Picture>
-  const model = code === 'checkout.bags' ? PAPER_BAGS : code === 'product.missing' ? about : isNamed(data.furniture) ? data.furniture.model : null
+  const model = code === 'checkout.bags' ? PAPER_BAGS : code === 'product.missing' ? about : code === 'shop.nothingToSell' ? EMPTY_SHELF : isNamed(data.furniture) ? data.furniture.model : null
   const waiting = <Waiting of={code === 'product.missing' ? Package : code === 'checkout.bags' ? ShoppingBag : Store} />
   return <Picture className={className}>{model === null ? waiting : <Cutout model={String(model)} instead={waiting} />}</Picture>
 }
