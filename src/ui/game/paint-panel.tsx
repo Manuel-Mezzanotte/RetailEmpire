@@ -66,8 +66,8 @@ export function PaintPanel({ open: { part, whole, tint, dropper, spots } }: { re
         <div className="flex items-center gap-3">
           {/* un colore si legge anche, non si vede soltanto (AS-30, SC-190) */}
           <span aria-hidden className="swatch h-8.5 w-11 shrink-0 cursor-default" style={{ '--tint': tint === null ? 'transparent' : TINTS[tint].color } as React.CSSProperties}>{tint === null && <Icon of={Undo2} size={18} />}</span>
-          <p className="mr-auto flex items-baseline gap-3 leading-tight"><b className="strong text-[21px] leading-tight">{tint === null ? words.original : names[tint]}</b><span className="text-muted-foreground">{words.free}</span></p>
-          <TileButton chosen={dropper} onClick={() => controls.brush({ dropper: !dropper })} className="flex h-9 items-center gap-1.75 rounded-xl px-3 [--thick:5px]"><Icon of={Pipette} size={18} /><span>{buttons.dropper}</span></TileButton>
+          <p className="mr-auto flex min-w-0 items-baseline gap-3 leading-tight"><b className="strong text-[21px] leading-tight">{tint === null ? words.original : names[tint]}</b><span className="text-muted-foreground">{words.free}</span></p>
+          <TileButton chosen={dropper} onClick={() => controls.brush({ dropper: !dropper })} className="flex h-9 shrink-0 items-center gap-1.75 rounded-xl px-3 whitespace-nowrap [--thick:5px]"><Icon of={Pipette} size={18} /><span>{buttons.dropper}</span></TileButton>
         </div>
         <Tints label={words.all} all={ALL} names={names} chosen={tint} className="grid grid-cols-8 gap-x-2 gap-y-2.5" />
         <div className="flex items-center justify-between">

@@ -136,13 +136,13 @@ function Place({ name, units, picture, note, more }: PlaceProps) {
   return (
     <Tile className="flex flex-col p-2 pb-2.5 text-center leading-none low:pb-2">
       <div title={more || undefined}><Picture className="h-24 low:h-10">{picture}{note && <Badge className="absolute right-0 bottom-0 py-0.75 leading-tight tabular-nums">{note}</Badge>}</Picture></div>
-      <dd className={cn('strong mt-2 text-[32px] leading-none tabular-nums low:mt-1.5 low:text-[26px] low:leading-none', units === 0 && 'text-faint')}>{count(units)}{more && <span className="sr-only">, {more}</span>}</dd>
+      <dd className={cn('strong mt-2 text-[32px] leading-none tabular-nums low:mt-1.5 low:text-[26px] low:leading-none', units === 0 && 'text-muted-foreground')}>{count(units)}{more && <span className="sr-only">, {more}</span>}</dd>
       <dt className="mt-1 text-[17px] leading-tight font-semibold low:mt-0.5 low:text-base low:leading-tight">{name}</dt>
     </Tile>
   )
 }
 function Sold({ units, name }: { readonly units: number; readonly name: string }) {
-  return <Tile className="flex items-center gap-3 px-4.5 py-2.75 leading-none low:py-1.5"><dd className={cn('strong text-[34px] leading-none tabular-nums low:text-[26px] low:leading-none', units === 0 && 'text-faint')}>{format[useLanguage()].count(units)}</dd><dt className="text-[17px] leading-tight font-semibold low:text-base low:leading-tight">{name}</dt></Tile>
+  return <Tile className="flex items-center gap-3 px-4.5 py-2.75 leading-none low:py-1.5"><dd className={cn('strong text-[34px] leading-none tabular-nums low:text-[26px] low:leading-none', units === 0 && 'text-muted-foreground')}>{format[useLanguage()].count(units)}</dd><dt className="text-[17px] leading-tight font-semibold low:text-base low:leading-tight">{name}</dt></Tile>
 }
 
 /** I suoi ripiani in sala; per le buste, le casse. Ognuno apre il suo arredo, già lì. */

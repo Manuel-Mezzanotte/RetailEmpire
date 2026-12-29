@@ -13,13 +13,12 @@
   --color-white: #fff;
   --color-black: #000;
 
-  /* Le scritte: normali, secondarie, e uno zero che non conta. */
+  /* Le scritte: normali e secondarie. Secondario è anche uno zero che non conta. */
   --color-foreground: #1d2f4d;
   --color-muted-foreground: #55688a;
   /* La stessa, sul vassoio: il suo fondo è più scuro del bianco, e lì serve questa per arrivare a 4,5 (AS-21). La mette il vassoio da solo. */
   --color-muted-on-tray: #51648a;
   --color-muted-on-tile: #55688a;
-  --color-faint: #a3b4c2;
 
   /* Il vassoio, e lo spessore che ha sotto. */
   --color-tray: #e8f2f9;
@@ -94,9 +93,9 @@
   --color-fill: #eab35f;
   --color-fill-low: #d18f35;
   --color-fill-empty: #d5e1ea;
-  --color-hours: #3cc48b;
-  --color-hours-low: #1fa36c;
-  --color-hours-edge: #0c7048;
+  --color-hours: #0c8752;
+  --color-hours-low: #0a7346;
+  --color-hours-edge: #07532f;
   --color-awning: #d7356f;
 
   /* La posa (AS-30): accanto al colore c'è sempre un segno. */
@@ -224,6 +223,22 @@
     box-shadow: 0 2px 0 var(--edge), inset 0 0 0 1.5px var(--color-rim);
   }
 
+  /* Anche lo spessore si preme: si vede, quindi è pulsante. E mentre è abbassata vale ancora il posto dov'era, altrimenti chi preme sul bordo in
+     alto lascia il tasto fuori, e il clic si perde. */
+  .press::before,
+  .swatch::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 calc(-1 * var(--thick));
+    border-radius: inherit;
+  }
+  .press:active::before,
+  .swatch:active::before { inset: calc(2px - var(--thick)) 0 -2px; }
+  .press:is([aria-pressed='true'], [aria-current='page'], [data-chosen], [aria-disabled='true'], [data-disabled], :disabled)::before,
+  .swatch:is([aria-pressed='true'], [data-chosen])::before { inset: 0 0 -2px; }
+  /* un colore è basso: anche abbassato si preme per tutto il suo posto (SC-171) */
+  .swatch:is([aria-pressed='true'], [data-chosen])::before { top: -2px; }
+
   /* Scelta: gialla e abbassata. Dentro, le scritte secondarie e quelle rosse diventano più scure da sole. */
   .press:is([aria-pressed='true'], [aria-current='page'], [data-chosen]),
   :checked + .press,
@@ -335,6 +350,8 @@
 
   /* Un colore fra cui scegliere: il colore sta in `--tint`. Quello scelto ha un bordo giallo, e chi lo usa ci mette la spunta. */
   .swatch {
+    --thick: 4px;
+    position: relative;
     display: grid;
     place-items: center;
     border-radius: 12px;

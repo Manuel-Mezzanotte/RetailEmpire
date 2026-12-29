@@ -64,7 +64,7 @@ function GoodsTile({ goods: { product, stockroom, dock, coming } }: { readonly g
 function Units({ of, name }: { readonly of: number; readonly name: string }) {
   return (
     <span className="min-w-0 leading-tight whitespace-nowrap">
-      <span className={cn('block text-[28px] leading-none tabular-nums', of === 0 ? 'font-normal text-faint' : 'strong')}>{format[useLanguage()].count(of)}</span>
+      <span className={cn('block text-[28px] leading-none tabular-nums', of === 0 ? 'font-normal text-muted-foreground' : 'strong')}>{format[useLanguage()].count(of)}</span>
       <span className="font-normal text-muted-foreground">{name}</span>
     </span>
   )
