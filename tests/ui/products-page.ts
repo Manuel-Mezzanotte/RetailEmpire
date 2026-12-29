@@ -18,6 +18,9 @@ export const names = async (page: Page): Promise<string[]> => Promise.all((await
 /** Un collo in più: il primo lo mette «Aggiungi», gli altri il «+». */
 export const add = (page: Page, name: string): Promise<void> => tile(page, name).getByRole('button', { name: new RegExp(`^(Aggiungi|Un collo in più:) ${name}$`) }).click()
 
+/** «+ Ordina», accanto al nome nella pagina di un prodotto. In alto si chiama così anche la pagina. */
+export const orderIt = (page: Page): Locator => tablet(page).locator('header').filter({ has: page.getByRole('heading', { level: 2 }) }).getByRole('button', { name: 'Ordina', exact: true })
+
 export const review = (page: Page): Promise<void> => tablet(page).getByRole('button', { name: 'Guarda e paga' }).click()
 export const pay = (page: Page, sum: string): Locator => tablet(page).getByRole('button', { name: `Paga ${sum}`, exact: true })
 /** Ciò che c'è nel carrello, una tessera per volta: nome, costo, colli, pezzi. */
