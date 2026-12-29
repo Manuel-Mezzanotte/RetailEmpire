@@ -358,7 +358,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 | Corsia, curva, raccordo, passaggio del camion, area di manovra, e l'asfalto libero che verrebbe coperto | C'è sopra un'auto o il camion, o ci devono ancora passare nel viaggio che stanno facendo. Chi è fermo al suo posto non conta |
 | Scarico | C'è il camion |
 
-**CO-69 · 💡 Le cose appoggiate.** Ciò che è appoggiato su un arredo si sposta con lui. Per vendere l'arredo di sotto si toglie prima quello che ha sopra. `fase 1 · guida 19`
+**CO-69 · 💡 Le cose appoggiate.** Ciò che è appoggiato su un arredo si sposta con lui. Per vendere l'arredo di sotto si toglie prima quello che ha sopra. *Perché nella fase 2: nella 1 non c'è ancora niente che si posi sopra un altro arredo.* `fase 2 · guida 19`
 
 ---
 
