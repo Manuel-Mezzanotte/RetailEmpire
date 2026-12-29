@@ -50,7 +50,7 @@ function Spot({ crate }: { readonly crate: DockSpot | null }) {
   const { dock, goods } = useTexts(cards)
   return (
     <li className="tile col-span-2! p-1.75 pb-2.5 text-center leading-[1.15]">
-      <Picture className={`mb-1.75 h-20.5 low:h-16 ${GROUND}`}>{crate && <Cutout model={crate.product} crate />}</Picture>
+      <Picture className={`mb-1.75 h-20.5 low:h-12.5 ${GROUND}`}>{crate && <Cutout model={crate.product} crate />}</Picture>
       {crate ? <ProductName product={crate.product} className={`${TITLE} justify-center text-center leading-[1.15]`} /> : <b className="strong block text-muted-foreground">{dock.words.free}</b>}
       <span className="block text-muted-foreground">{crate ? goods.words.units({ units: crate.units }) : dock.words.emptySpot}</span>
     </li>

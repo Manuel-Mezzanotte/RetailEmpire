@@ -39,17 +39,18 @@ export function PaintPanel({ open: { part, whole, tint, dropper, spots } }: { re
       beside={<Info about={words.name}>{info.how}</Info>}
       onClose={() => controls.close()}
       bottom={(
-        <div id={bottom} className="-mt-1 flex flex-col gap-3 pb-1 low:gap-2.25">
+        <div id={bottom} className="-mt-1 flex flex-col gap-3 pb-1 low:gap-1.75">
           {/* perché «Applica» è spento: qui è per chi legge ad alta voce */}
           <p id={how} hidden>{info.how}</p>
-          <BareButton tone="main" size="large" icon={PaintRoller} off={isEmpty} reason={isEmpty ? how : undefined} onClick={apply} className="mb-1 h-13.5 text-[21px]">{buttons.apply}</BareButton>
+          <BareButton tone="main" size="large" icon={PaintRoller} off={isEmpty} reason={isEmpty ? how : undefined} onClick={apply} className="mb-1 h-13.5 text-[21px] low:h-12 low:min-h-0">{buttons.apply}</BareButton>
           <div className="grid grid-cols-2 gap-2.5">
-            <BareButton icon={Undo2} off={false} pressed={tint === null} onClick={() => controls.brush({ tint: null, dropper: false })} className="px-2">{buttons.original}</BareButton>
-            <BareButton off={isEmpty} onClick={() => controls.wipe()} className="px-2">{cancel}</BareButton>
+            <BareButton icon={Undo2} off={false} pressed={tint === null} onClick={() => controls.brush({ tint: null, dropper: false })} className="px-2 low:min-h-9.5">{buttons.original}</BareButton>
+            <BareButton off={isEmpty} onClick={() => controls.wipe()} className="px-2 low:min-h-9.5">{cancel}</BareButton>
           </div>
         </div>
       )}
     >
+      <div className="card-tiles">
       {/* due domande, una accanto all'altra: che cosa si dipinge, e quanto per volta */}
       <div className="grid grid-cols-[1fr_10px_1fr] gap-2">
         <Pair label={words.part}>
@@ -61,7 +62,7 @@ export function PaintPanel({ open: { part, whole, tint, dropper, spots } }: { re
           <ActionTile {...SMALL} picture={<Icon of={PaintBucket} size={32} />} chosen={whole} onClick={() => controls.brush({ whole: true })}>{buttons.whole}</ActionTile>
         </Pair>
       </div>
-      <Tile className="flex flex-col gap-3.25 px-3 pt-2.25 pb-3.25 low:gap-2.5">
+      <Tile className="flex flex-col gap-3.25 px-3 pt-2.25 pb-3.25 low:gap-2 low:pt-1.75 low:pb-2.75">
         <div className="flex items-center gap-3">
           {/* un colore si legge anche, non si vede soltanto (AS-30, SC-190) */}
           <span aria-hidden className="swatch h-8.5 w-11 shrink-0 cursor-default" style={{ '--tint': tint === null ? 'transparent' : TINTS[tint].color } as React.CSSProperties}>{tint === null && <Icon of={Undo2} size={18} />}</span>
@@ -74,11 +75,12 @@ export function PaintPanel({ open: { part, whole, tint, dropper, spots } }: { re
           <Tints label={words.company} all={[company.main, company.second]} names={names} chosen={tint} className="grid grid-cols-[43px_43px] gap-2.25" />
         </div>
       </Tile>
+      </div>
     </Card>
   )
 }
 
-const SMALL = { className: 'grid-rows-[52px_1fr] gap-1.5 p-1.5 pb-2.25 tracking-[-0.01em]' } as const
+const SMALL = { className: 'grid-rows-[52px_1fr] gap-1.5 p-1.5 pb-2.25 low:grid-rows-[44px_1fr] tracking-[-0.01em]' } as const
 
 /** Due tessere fra cui se ne sceglie una. */
 const Pair = ({ label, className, children }: { readonly label: string; readonly className?: string; readonly children: ReactNode }) =>
@@ -95,7 +97,7 @@ function Tints({ label, all, names, chosen, className }: TintsProps) {
   const { controls } = useShop()
   return (
     <div role="group" aria-label={label} className={className}>
-      {all.map((tint) => <Swatch key={tint} {...TINTS[tint]} name={names[tint]} chosen={tint === chosen} onClick={() => controls.brush({ tint, dropper: false })} className="h-9 low:h-8" />)}
+      {all.map((tint) => <Swatch key={tint} {...TINTS[tint]} name={names[tint]} chosen={tint === chosen} onClick={() => controls.brush({ tint, dropper: false })} className="h-9 low:h-7" />)}
     </div>
   )
 }

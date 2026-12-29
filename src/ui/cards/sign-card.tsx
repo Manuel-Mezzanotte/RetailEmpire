@@ -121,7 +121,7 @@ function SignTile({ page: { name: saved, symbol }, name, isGood, colors: { main,
   }, [studio, front, symbol, avatar, language, main, second])
   return (
     <Tile className="p-2">
-      <Picture className="h-34 low:h-28">{picture && <span aria-hidden className="absolute inset-0 bg-cover bg-[50%_14%]" style={{ backgroundImage: `url("${picture}")` }} />}</Picture>
+      <Picture className="h-34 narrow:h-30 low:h-20!">{picture && <span aria-hidden className="absolute inset-0 bg-cover bg-[50%_14%]" style={{ backgroundImage: `url("${picture}")` }} />}</Picture>
     </Tile>
   )
 }
@@ -137,13 +137,13 @@ interface ColorsProps {
 function Colors({ label, chosen, taken, onPick }: ColorsProps) {
   const { words } = useTexts(entry).newGame, box = useRef<HTMLDivElement>(null)
   return (
-    <Tile className="flex flex-col gap-2 px-3 pt-2.25 pb-3.25">
+    <Tile className="flex flex-col gap-2 px-3 pt-2.25 pb-3.25 low:gap-1.5 low:pt-1.75 low:pb-2.75">
       <p className="flex items-baseline justify-between leading-[1.1]"><span className="text-muted-foreground">{label}</span><b className="strong text-lg leading-[1.1]">{words.colors[chosen]}</b></p>
       <div ref={box} role="group" aria-label={label} className="grid grid-cols-6 gap-2.25">
         {COMPANY_TINTS.map((tint) => (
           <Swatch
             key={tint} {...TINTS[tint]} chosen={tint === chosen} off={tint === taken} name={tint === taken ? words.taken({ color: words.colors[tint] }) : words.colors[tint]}
-            onClick={() => { if (tint !== chosen) onPick(tint, box.current) }}
+            onClick={() => { if (tint !== chosen) onPick(tint, box.current) }} className="low:h-8"
           />
         ))}
       </div>

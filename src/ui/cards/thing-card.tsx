@@ -48,6 +48,9 @@ interface Doing {
   readonly focus: Step | null
 }
 
+/** Il riquadro che scorre, in una finestra bassa. */
+const scrollerOf = (inside: Element | null): Element | null => inside?.closest('.scrolls') ?? null
+
 /** Che cosa si stava facendo in ogni scheda da cui si è saltati altrove: tornando con il «‹» si ritrova uguale (SC-04). */
 const left = new WeakMap<Open, Doing>()
 
@@ -60,8 +63,9 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
   // finché la pagina nuova non è arrivata resta quella di prima: fra la scheda e ciò che ne prende il posto non si vede mai un riquadro vuoto
   const { page: last } = useLastPage<ThingPage | AssignPage | SalePage>(shop, step === 'sale' ? { page: 'sale', of } : step === 'assign' ? { page: 'assign', of, shelves: doing.about } : { page: 'furniture', of })
   // si chiedono insieme: la scheda di uno scaffale del retro compare già con ciò che aspetta allo scarico (ME-46), e quella di uno scaffale in
-  // sala con il prezzo del suo prodotto e quanti ce ne sono in magazzino. Se no crescerebbero un attimo dopo
-  const dock = usePage<DockPage>(shop, { page: 'dock' }), shown = last?.page === 'furniture' && !isRack(last.model) ? last : null
+  // sala con il prezzo del suo prodotto e quanti ce ne sono in magazzino. Se no crescerebbero un attimo dopo. Si chiedono anche mentre c'è
+  // l'elenco, o la domanda: così tornando ci sono già
+  const dock = usePage<DockPage>(shop, { page: 'dock' }), behind = last?.page === 'assign' || last?.page === 'sale' ? from : last, shown = behind?.page === 'furniture' && !isRack(behind.model) ? behind : null
   const product = shown?.shelves.length ? shown.shelves[wanted(shown)[0] - 1].product : null
   const { page: goods } = useLastPage<ProductPage | DockPage>(shop, product ? { page: 'product', of: product } : { page: 'dock' })
   const page = last?.page === 'furniture' && (isRack(last.model) ? dock : goods) === undefined ? undefined : last
@@ -71,12 +75,12 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
   // a che punto scorreva il riquadro prima dell'ultimo passo
   const box = useRef<HTMLDivElement>(null), before = useRef<{ readonly open: Open; readonly scrolled: number } | null>(null), isCard = page?.page === 'furniture' || page?.page === 'checkout' || page?.page === 'parcel'
   useLayoutEffect(() => {
-    const inside = box.current
-    if (!inside?.parentElement) return
+    const inside = box.current, scroller = scrollerOf(inside)
+    if (!inside || !scroller) return
     // l'elenco e la domanda si leggono dall'inizio
-    if (!isCard) inside.parentElement.scrollTop = 0
+    if (!isCard) scroller.scrollTop = 0
     // tornando si ritrova il punto dov'era (SC-05); la prima volta, se in una finestra bassa i ripiani scorrono, quello che si è cliccato si vede subito
-    else if (before.current?.open === open) inside.parentElement.scrollTop = before.current.scrolled
+    else if (before.current?.open === open) scroller.scrollTop = before.current.scrolled
     else inside.querySelector('li:has([aria-pressed="true"])')?.scrollIntoView({ block: 'nearest' })
   }, [isCard, open])
   const keep = (next: Doing): void => {
@@ -95,7 +99,7 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
 
   const name = furnitureName(page, language)
   const start = (next: Step, card: ThingPage, about: readonly number[] = []): void => {
-    before.current = { open, scrolled: box.current?.parentElement?.scrollTop ?? 0 }
+    before.current = { open, scrolled: scrollerOf(box.current)?.scrollTop ?? 0 }
     // dopo un clic del mouse nessun pulsante resta scelto (SC-167)
     keep({ ...doing, step: next, about, from: card, focus: document.activeElement instanceof HTMLButtonElement ? next : null })
   }
