@@ -46,7 +46,7 @@ test('SC-45, CO-35: prima di demolire si legge quanto torna, o niente se il pezz
 })
 
 test('SC-64, SC-190, PA-21 e PA-26: dell’insegna si leggono il nome e il simbolo; i due colori si scelgono fra sei, con il nome accanto, e quello dell’altra riga è spento', () => {
-  const card = html(<Company page={SIGNS.full} />)
+  const card = html(<Company page={SIGNS.full} typed={SIGNS.full.name} onType={() => undefined} />)
   assert.deepEqual(card.split(/<[^>]*>/).filter(Boolean), ['Insegna', 'Supermercato Dell&#x27;Angolo', 'Principale', 'Verde', 'Secondario', 'Arancio', 'Annulla'])
   const inputs = [...card.matchAll(/<input[^>]*>/g)].map(([input]) => input), named = (which: string): string[] => inputs.filter((input) => input.includes(which)).map((input) => /aria-label="([^"]*)"/.exec(input)?.[1] ?? '')
   assert.deepEqual([inputs.length, named('checked=""'), named('disabled=""')], [12, ['Verde', 'Arancio'], ['Arancio, già scelto nell’altra riga', 'Verde, già scelto nell’altra riga']])

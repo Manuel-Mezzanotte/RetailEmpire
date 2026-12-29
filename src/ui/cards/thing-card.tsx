@@ -7,28 +7,30 @@ import type { AssignPage } from '@/shared/pages/assign'
 import type { DockPage } from '@/shared/pages/dock'
 import type { FurniturePage, ThingPage } from '@/shared/pages/furniture'
 import type { ParcelPage } from '@/shared/pages/parcel'
+import type { ProductPage } from '@/shared/pages/product'
 import type { SalePage } from '@/shared/pages/sale'
-import type { Saying } from '@/shared/pages/saying'
-import { cards, furnitureName, parts } from '@/text'
-import { CommandButton } from '../game/command-button'
+import { cards, furnitureName, sayCard } from '@/text'
 import type { Open } from '../game/controls'
+import { Miniature } from '../game/miniature'
 import { useControls, useLastPage, usePage, useShop } from '../game/shop'
 import { useKeys } from '../keys'
 import { useLanguage, useTexts } from '../language'
-import { Choices } from '../parts/choice'
+import { Tile } from '../parts/tile'
+import { Actions, move } from './actions'
 import { AssignList } from './assign-list'
-import { OnIt } from './button-row'
 import { CheckoutActions } from './checkout-actions'
 import { CheckoutFacts } from './checkout-facts'
-import { Frame, useGone } from './frame'
+import { SellFoot } from './foot'
+import { Bottom, Frame, useGone } from './frame'
 import { chosenBy, isRack } from './layout'
-import { MoveOrSell } from './move-or-sell'
+import { OnIt, OwnerButton } from './main-button'
+import { OneShelf } from './one-shelf'
 import { SaleChoices, SaleQuestion } from './sale-question'
 import { Says } from './says'
 import { ShelfActions } from './shelf-actions'
 import { Shelves } from './shelves'
 
-/** Che cosa può prendere il posto della scheda (SC-05): l'elenco di «Assegna prodotto» (SC-61), o la domanda di «Vendi» (SC-62). */
+/** Che cosa può prendere il posto della scheda (SC-05): «Che cosa ci metti?» (SC-61), o la domanda di «Vendi» (SC-62). */
 type Step = 'assign' | 'sale'
 
 /** Che cosa si sta facendo nella scheda. Un clic nel negozio, anche sullo stesso ripiano, ricomincia da lì (SC-36). */
@@ -38,6 +40,8 @@ interface Doing {
   /** I ripiani scelti; `null` se è tutto. */
   readonly shelves: readonly number[] | null
   readonly step: Step | null
+  /** I ripiani a cui si sta dando un prodotto: quelli scelti, o il posto vuoto che si è cliccato. */
+  readonly about: readonly number[]
   /** La scheda da cui è partito l'ultimo passo: dice di che cosa si parla. */
   readonly from: ThingPage | null
   /** Il pulsante da cui è partito, se lo si è premuto con la tastiera: tornando è di nuovo scelto. */
@@ -49,32 +53,31 @@ const left = new WeakMap<Open, Doing>()
 
 /** La scheda di un arredo: finché è in viaggio la sagoma, poi il pacco da montare, poi l'arredo pronto (SC-59). Cambia da sola. */
 export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: number | null }) {
-  const shop = useShop(), { open } = useControls(shop), language = useLanguage(), { cancel } = useTexts(parts).buttons
+  const shop = useShop(), { controls } = shop, { open } = useControls(shop), language = useLanguage(), { thing } = useTexts(cards)
   const [kept, setKept] = useState<Doing | null>(() => left.get(open) ?? null)
-  const doing = kept?.open === open ? kept : { open, shelves: shelf === null ? null : [shelf], step: null, from: null, focus: null }, { step, from } = doing
+  const doing = kept?.open === open ? kept : { open, shelves: shelf === null ? null : [shelf], step: null, about: [], from: null, focus: null }, { step, from } = doing
   const wanted = ({ shelves }: FurniturePage): readonly number[] => doing.shelves ?? shelves.map((_, index) => index + 1)
   // finché la pagina nuova non è arrivata resta quella di prima: fra la scheda e ciò che ne prende il posto non si vede mai un riquadro vuoto
-  const { page: last } = useLastPage<ThingPage | AssignPage | SalePage>(shop, step === 'sale' ? { page: 'sale', of } : step && from?.page === 'furniture' ? { page: 'assign', of, shelves: wanted(from) } : { page: 'furniture', of })
-  // si chiedono insieme: la scheda di uno scaffale del retro compare già con ciò che aspetta allo scarico (ME-46), e non cresce un attimo dopo
-  const dock = usePage<DockPage>(shop, { page: 'dock' }), page = last?.page === 'furniture' && isRack(last.model) && dock === undefined ? undefined : last
+  const { page: last } = useLastPage<ThingPage | AssignPage | SalePage>(shop, step === 'sale' ? { page: 'sale', of } : step === 'assign' ? { page: 'assign', of, shelves: doing.about } : { page: 'furniture', of })
+  // si chiedono insieme: la scheda di uno scaffale del retro compare già con ciò che aspetta allo scarico (ME-46), e quella di uno scaffale in
+  // sala con il prezzo del suo prodotto e quanti ce ne sono in magazzino. Se no crescerebbero un attimo dopo
+  const dock = usePage<DockPage>(shop, { page: 'dock' }), shown = last?.page === 'furniture' && !isRack(last.model) ? last : null
+  const product = shown?.shelves.length ? shown.shelves[wanted(shown)[0] - 1].product : null
+  const { page: goods } = useLastPage<ProductPage | DockPage>(shop, product ? { page: 'product', of: product } : { page: 'dock' })
+  const page = last?.page === 'furniture' && (isRack(last.model) ? dock : goods) === undefined ? undefined : last
   // che cosa è scelto si decide una volta, appena si sa che cosa c'è sul ripiano cliccato: mentre lo si riempie la scelta non cambia da sola
   if (kept?.open !== open && shelf !== null && page?.page === 'furniture') setKept({ ...doing, shelves: chosenBy(shelf, page.shelves) })
   useEffect(() => { if (kept) left.set(kept.open, kept) }, [kept])
-  // com'era il riquadro prima dell'ultimo passo: quanto era alto, e a che punto scorreva
-  const box = useRef<HTMLDivElement>(null), before = useRef<{ readonly open: Open; readonly tall: number; readonly scrolled: number } | null>(null), isCard = page?.page === 'furniture' || page?.page === 'checkout' || page?.page === 'parcel'
+  // a che punto scorreva il riquadro prima dell'ultimo passo
+  const box = useRef<HTMLDivElement>(null), before = useRef<{ readonly open: Open; readonly scrolled: number } | null>(null), isCard = page?.page === 'furniture' || page?.page === 'checkout' || page?.page === 'parcel'
   useLayoutEffect(() => {
-    const inside = box.current, card = inside?.closest('section'), was = before.current?.open === open ? before.current : null
-    if (!inside?.parentElement || !card) return
-    if (isCard) {
-      // tornando si ritrova il punto dov'era (SC-05); la prima volta, se in una finestra bassa i ripiani scorrono, quello che si è cliccato si vede subito
-      if (was) inside.parentElement.scrollTop = was.scrolled
-      else inside.querySelector('li:has([aria-pressed="true"]), li:has([data-in])')?.scrollIntoView({ block: 'nearest' })
-      return
-    }
-    // l'elenco e la domanda si leggono dall'inizio, in un riquadro mai più basso di prima: il secondo clic di un doppio clic non cade sul negozio
-    inside.parentElement.scrollTop = 0
-    inside.style.minHeight = `${inside.offsetHeight + Math.max(0, (was?.tall ?? 0) - card.offsetHeight)}px`
-    return () => { inside.style.minHeight = '' }
+    const inside = box.current
+    if (!inside?.parentElement) return
+    // l'elenco e la domanda si leggono dall'inizio
+    if (!isCard) inside.parentElement.scrollTop = 0
+    // tornando si ritrova il punto dov'era (SC-05); la prima volta, se in una finestra bassa i ripiani scorrono, quello che si è cliccato si vede subito
+    else if (before.current?.open === open) inside.parentElement.scrollTop = before.current.scrolled
+    else inside.querySelector('li:has([aria-pressed="true"])')?.scrollIntoView({ block: 'nearest' })
   }, [isCard, open])
   const keep = (next: Doing): void => {
     left.set(open, next)
@@ -90,56 +93,57 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
   useGone(page)
   if (!page) return null
 
-  const start = (next: Step, card: ThingPage): void => {
-    before.current = { open, tall: box.current?.closest('section')?.offsetHeight ?? 0, scrolled: box.current?.parentElement?.scrollTop ?? 0 }
+  const name = furnitureName(page, language)
+  const start = (next: Step, card: ThingPage, about: readonly number[] = []): void => {
+    before.current = { open, scrolled: box.current?.parentElement?.scrollTop ?? 0 }
     // dopo un clic del mouse nessun pulsante resta scelto (SC-167)
-    keep({ ...doing, step: next, from: card, focus: document.activeElement instanceof HTMLButtonElement ? next : null })
+    keep({ ...doing, step: next, about, from: card, focus: document.activeElement instanceof HTMLButtonElement ? next : null })
   }
+  const moving = isCard ? move(page.model, { name: thing.buttons.move, can: page.can.move, does: () => controls.move(page) }) : undefined
   return (
     <Frame
-      of={of} name={furnitureName(page, language)}
-      bottom={(
-        <div className="flex flex-col gap-1.5">
-          {page.page === 'assign' && <Choices other={{ text: cancel, onClick: back }} />}
-          {page.page === 'sale' && <SaleChoices page={page} onCancel={back} />}
+      of={of} name={name} back={isCard ? null : { name, go: back }}
+      bottom={page.page === 'assign' ? undefined : page.page === 'sale' ? <SaleChoices page={page} onCancel={back} /> : (
+        <Bottom>
           {page.page === 'parcel' && <Build page={page} />}
-          {page.page === 'furniture' && page.shelves.length > 0 && <ShelfActions page={page} dock={dock} chosen={wanted(page)} takesFocus={doing.focus === 'assign'} onAssign={() => start('assign', page)} />}
-          {page.page === 'checkout' && <CheckoutActions page={page} />}
-          {(page.page === 'furniture' || page.page === 'checkout' || page.page === 'parcel') && <MoveOrSell page={page} takesFocus={doing.focus === 'sale'} onSell={() => start('sale', page)} />}
-        </div>
+          {page.page === 'checkout' && <CheckoutActions page={page} move={moving} />}
+          {page.page === 'furniture' && page.shelves.length > 0
+            ? <ShelfActions spotsOpen page={page} dock={dock} chosen={wanted(page)} goods={goods?.page === 'product' ? goods : null} takesFocus={doing.focus === 'assign'} onAssign={(about) => start('assign', page, about)} move={moving} />
+            : page.page !== 'checkout' && moving && <Actions all={[moving]} />}
+          <SellFoot page={page} takesFocus={doing.focus === 'sale'} onClick={() => start('sale', page)} />
+        </Bottom>
       )}
     >
-      <div ref={box}>
+      <div ref={box} className="card-tiles">
         {page.page === 'assign' && from?.page === 'furniture' && <AssignList page={page} from={from} onDone={back} />}
-        {page.page === 'sale' && <SaleQuestion page={page} />}
-        {page.page === 'parcel' && <Says>{page.says}</Says>}
+        {page.page === 'sale' && <SaleQuestion page={page} paid={from?.paid} />}
+        {page.page === 'parcel' && <OnTheWay page={page} />}
         {page.page === 'checkout' && (
           <div className="flex flex-col gap-3">
             <Says could={[{ code: 'bags.missing' }, { code: 'checkout.unserved', waiting: 99 }]}>{page.says}</Says>
             <CheckoutFacts page={page} />
           </div>
         )}
-        {page.page === 'furniture' && (
-          <div className="flex flex-col gap-3">
-            {/* prima di tutto che cosa succede (SC-56) */}
-            <Says could={couldSay(page)}>{page.says}</Says>
-            {page.shelves.length > 0 && <Shelves model={getFurniture(page.model)} shelves={page.shelves} chosen={wanted(page)} onChoose={(shelves) => keep({ ...doing, shelves, focus: null })} />}
-          </div>
-        )}
+        {page.page === 'furniture' && page.shelves.length > 0 && (page.shelves.length === 1 && !isRack(page.model)
+          ? <OneShelf page={page} goods={goods?.page === 'product' ? goods : null} />
+          : <Shelves model={getFurniture(page.model)} shelves={page.shelves} chosen={wanted(page)} onChoose={(shelves) => keep({ ...doing, shelves: shelves.length === page.shelves.length ? null : shelves, focus: null })} onFill={(empty) => start('assign', page, [empty])} />)}
       </div>
     </Frame>
+  )
+}
+
+/** Un arredo in viaggio, o ancora da montare: com'è, e quanto manca (SC-59). */
+function OnTheWay({ page: { model, says } }: { readonly page: ParcelPage }) {
+  return (
+    <Tile className="grid grid-cols-[172px_minmax(0,1fr)] items-center gap-4 p-2">
+      <Miniature model={model} className="h-26" />
+      <b className="strong pr-2 text-[21px] leading-[1.15]">{sayCard(says, useLanguage())}</b>
+    </Tile>
   )
 }
 
 /** «Monta», appena il pacco è arrivato; mentre lo si monta, chi lo fa (SC-57). */
 function Build({ page: { id, coming, can } }: { readonly page: ParcelPage }) {
   const { words, buttons } = useTexts(cards).thing
-  return coming ? <OnIt>{words.building}</OnIt> : <CommandButton main command={{ do: 'owner.work', work: { kind: 'build', furniture: id } }} can={can.build}>{buttons.build}</CommandButton>
-}
-
-/** Ciò che la prima riga può dire finché nessuno cambia un cartellino: il suo posto c'è sempre, e la scheda non si muove. */
-function couldSay({ model, shelves }: FurniturePage): readonly Saying[] {
-  if (isRack(model)) return [{ code: 'modules.room' }, { code: 'modules.full' }]
-  const labels = [...new Set(shelves.flatMap(({ label }) => label ?? []))]
-  return labels.length ? [{ code: 'nothing.missing' }, ...labels.map((product): Saying => ({ code: 'product.missing', product }))] : [{ code: 'shelves.free' }]
+  return coming ? <OnIt>{words.building}</OnIt> : <OwnerButton command={{ do: 'owner.work', work: { kind: 'build', furniture: id } }} can={can.build}>{buttons.build}</OwnerButton>
 }

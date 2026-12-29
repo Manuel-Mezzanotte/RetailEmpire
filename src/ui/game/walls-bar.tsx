@@ -8,8 +8,8 @@ import { bars, format, parts } from '@/text'
 import { useLanguage, useTexts } from '../language'
 import { BarButton } from '../parts/bar'
 import { BottomBar } from '../parts/bottom-bar'
-import { leaveAfterClick } from '../parts/button'
 import { Icon } from '../parts/icon'
+import { Tile, TileButton } from '../parts/tile'
 import type { Now, Open } from './controls'
 import { Miniature } from './miniature'
 import { SHORT } from './placing-bar'
@@ -28,9 +28,12 @@ export function WallsBar({ open, grid }: { readonly open: WallInHand; readonly g
   return (
     <BottomBar>
       {open.is === 'walls' ? <><Pieces chosen={open.piece} /><Sums open={open} /></> : (
-        <p className="flex gap-6 pr-3 pl-2 font-semibold"><span>{nameOf(open.piece)[language]}</span><span>{free}</span></p>
+        <Tile className="flex items-center gap-3.5 p-1.5 pr-5">
+          <Miniature model={open.piece} className="h-16 w-20" />
+          <p className="leading-[1.25]"><b className="strong block text-[19px]">{nameOf(open.piece)[language]}</b><span className="text-muted-foreground">{free}</span></p>
+        </Tile>
       )}
-      <div className="flex shrink-0 flex-col whitespace-nowrap">
+      <div className="flex shrink-0 flex-col justify-center gap-2 whitespace-nowrap">
         <BarButton byKey="G" on={grid} onClick={() => controls.toggleGrid()}>{gridKey}</BarButton>
         <BarButton byKey="Esc" onClick={() => controls.close()}>{open.is === 'walls' ? done : cancel}</BarButton>
       </div>
@@ -41,24 +44,20 @@ export function WallsBar({ open, grid }: { readonly open: WallInHand; readonly g
 /** Il posto per cinque c'è anche prima che arrivino: la barra non si allarga sotto il mouse. */
 function Pieces({ chosen }: { readonly chosen: string }) {
   const { label } = useTexts(bars).walls.words, page = usePage<BuildPage>(useShop(), { page: 'build' })
-  return <ul aria-label={label} className="flex min-w-84 shrink-0 gap-1">{page?.walls.map((item) => <li key={item.piece}><Piece item={item} isChosen={item.piece === chosen} /></li>)}</ul>
+  return <ul aria-label={label} className="flex min-w-103 shrink-0 gap-2">{page?.walls.map((item) => <li key={item.piece}><Piece item={item} isChosen={item.piece === chosen} /></li>)}</ul>
 }
 
 /** Un pezzo si prende in mano anche con pochi soldi (SO-14): il prezzo lo dice già, in rosso, e perché non si può lo dice la sagoma. */
 function Piece({ item: { piece, price, can }, isChosen }: { readonly item: WallItem; readonly isChosen: boolean }) {
   const { controls } = useShop(), language = useLanguage(), { free } = useTexts(bars).placing.words, cost = price === 0 ? free : format[language].money(price)
   return (
-    <button
-      type="button" aria-pressed={isChosen} aria-label={`${nameOf(piece)[language]}, ${cost}`}
-      className="flex w-16 cursor-pointer select-none flex-col items-center rounded-xl px-1 pt-1 transition-colors hover:bg-white/15 aria-pressed:bg-white aria-pressed:text-foreground"
-      onClick={(event) => {
-        leaveAfterClick(event)
-        controls.buildWall(piece, price)
-      }}
+    <TileButton
+      chosen={isChosen} label={`${nameOf(piece)[language]}, ${cost}`} onClick={() => controls.buildWall(piece, price)}
+      className="grid h-full w-19 content-center justify-items-center gap-0.5 rounded-[14px] p-1 pb-1.5 [--thick:5px]"
     >
-      <Miniature model={piece} className="size-12 rounded-lg" />
-      <span className={cn('text-sm leading-5 font-semibold whitespace-nowrap', can.buy && !isChosen && 'text-bar-urgent')}>{cost}</span>
-    </button>
+      <Miniature model={piece} className="h-12 w-full" />
+      <span className={cn('leading-5 whitespace-nowrap', can.buy && !isChosen && 'text-urgent')}>{cost}</span>
+    </TileButton>
   )
 }
 
@@ -68,15 +67,15 @@ function Sums({ open: { piece, price, quote, covers, placed, spent } }: { readon
   // sul muro il saldo lo dice la sagoma, che conta anche ciò che torna (CO-128)
   const after = covers ? covers.after : quote?.after, cost = quote?.price ?? price
   return (
-    <div className="w-108 pr-2 pl-3 text-sm">
-      <p className="flex items-baseline justify-between gap-4 text-base font-semibold">
-        <span>{nameOf(piece)[language]}</span>
-        <span className="shrink-0">{cost === 0 ? placing.free : after === null || after === undefined ? money(cost) : placing.price({ price: cost, after })}</span>
+    <Tile className="flex w-112 flex-col justify-center px-3.5 pt-1 pb-1.5 leading-tight">
+      <p className="flex items-baseline justify-between gap-x-4 narrow:flex-col">
+        <b className="strong">{nameOf(piece)[language]}</b>
+        <span className="shrink-0 font-semibold">{cost === 0 ? placing.free : after === null || after === undefined ? money(cost) : placing.price({ price: cost, after })}</span>
       </p>
-      <p className="min-h-5">
-        {covers?.replaces ? words.instead(covers.replaces) : quote?.short && <span className="flex items-center gap-1.5 text-bar-warning"><Icon of={TriangleAlert} size={16} />{placing[SHORT[quote.short]]}</span>}
+      <p className="min-h-5 text-muted-foreground">
+        {covers?.replaces ? words.instead(covers.replaces) : quote?.short && <span className="flex items-center gap-1.5 font-semibold text-warning"><Icon of={TriangleAlert} size={18} />{placing[SHORT[quote.short]]}</span>}
       </p>
-      <p className="min-h-5">{placed > 0 && words.placed({ placed, spent })}</p>
-    </div>
+      <p className="min-h-5 text-muted-foreground">{placed > 0 && words.placed({ placed, spent })}</p>
+    </Tile>
   )
 }

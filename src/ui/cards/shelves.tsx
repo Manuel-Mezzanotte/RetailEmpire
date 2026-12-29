@@ -6,148 +6,146 @@ import { nameOf } from '@/catalog'
 import type { FurnitureModel } from '@/shared/catalog'
 import type { ShelfCard } from '@/shared/pages/furniture'
 import { cards, format } from '@/text'
-import { ProductName } from '../game/names'
+import { Cutout, Miniature } from '../game/miniature'
 import { useLanguage, useTexts } from '../language'
-import { leaveAfterClick } from '../parts/button'
-import { isDoor, same, sidesOf, type Side } from './layout'
+import { FillBar } from '../parts/fill-bar'
+import { Picture } from '../parts/picture'
+import { ModuleTile, ShortName } from '../parts/product-tiles'
+import { Segments, type Segment } from '../parts/segments'
+import { ChosenMark, EmptySpot, Tile, TileButton } from '../parts/tile'
+import { placeName } from './chosen-name'
+import { isDoor, isRack, same, sidesOf, type Side } from './layout'
 
 interface ShelvesProps {
   readonly model: FurnitureModel
   /** Il ripiano 1 è il primo (CA-11). */
   readonly shelves: readonly ShelfCard[]
-  /** I numeri di quelli scelti. */
+  /** I numeri di quelli scelti. Se sono tutti, nessuno è giallo: lo è «Tutto». */
   readonly chosen?: readonly number[]
-  /** Si è scelto un ripiano, una porta intera o tutto. Senza, come quando il ripiano è uno solo, si clicca il nome del prodotto (SC-13). */
-  readonly onChoose?: (shelves: readonly number[]) => void
+  /** Si è scelto un ripiano, una porta intera o tutto. Cliccando quello già scelto si torna a tutto. */
+  readonly onChoose: (shelves: readonly number[]) => void
+  /** «Metti un prodotto», in un posto vuoto: apre subito l'elenco per quello. Senza, lo si sceglie e basta. */
+  readonly onFill?: (shelf: number) => void
 }
 
+/** Fino a quanti ripiani si vedono grandi, con il nome del prodotto. */
+const FEW = 2
+
 /** I ripiani di un arredo disegnati al loro posto, come nel negozio (SC-60); in magazzino sono i suoi moduli. */
-export function Shelves({ model, shelves, chosen = [], onChoose }: ShelvesProps) {
-  const { buttons, words } = useTexts(cards).shelves, sides = sidesOf(model), all = shelves.map((_, index) => index + 1)
-  const head = { chosen, onChoose }
+export function Shelves({ model, shelves, chosen = [], onChoose, onFill }: ShelvesProps) {
+  const all = shelves.map((_, index) => index + 1), sides = sidesOf(model), isAll = chosen.length === all.length
+  const shelf = (number: number, isWide: boolean) => {
+    const isChosen = !isAll && chosen.includes(number)
+    return <Shelf key={number} model={model} number={number} card={shelves[number - 1]} isBig={all.length <= FEW} isWide={isWide} isChosen={isChosen} onChoose={() => onChoose(isChosen && chosen.length === 1 ? all : [number])} onFill={onFill && (() => onFill(number))} />
+  }
   return (
-    <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-      {all.length > 1 && onChoose && <Head {...head} shelves={all}>{buttons.all}</Head>}
-      {sides.map((columns, side) => (
-        <Fragment key={side}>
-          {sides.length > 1 && <p className="bg-muted px-3 py-0.5 text-sm font-semibold text-muted-foreground">{side === 0 ? words.front : words.back}</p>}
-          <Columns model={model} columns={columns} shelves={shelves} chosen={chosen} onChoose={onChoose} />
-        </Fragment>
-      ))}
+    <div className="flex flex-col gap-3 low:gap-2.25">
+      {!isRack(model.id) && all.length > 1 && <Keys model={model} all={all} sides={sides} chosen={chosen} onChoose={onChoose} />}
+      {all.length <= FEW
+        ? (
+          <Tile className="grid grid-cols-[112px_minmax(0,1fr)] gap-3 p-2.5 pb-3.25">
+            <Miniature model={model.id} className="h-full" />
+            <ol className="grid gap-2.75">{all.map((number) => shelf(number, true))}</ol>
+          </Tile>
+        )
+        : sides.map((columns, side) => <Columns key={side} columns={columns} chosen={isAll ? [] : chosen} onChoose={onChoose} shelf={shelf} />)}
     </div>
   )
 }
 
-/** Le colonne di un lato, una accanto all'altra. Con tre o più porte se ne vede una alla volta, scelta in cima con il suo numero (SC-198). */
-function Columns({ model, columns, shelves, chosen = [], onChoose }: ShelvesProps & { readonly columns: Side }) {
-  const { buttons, words } = useTexts(cards).shelves, [last, setLast] = useState(0)
-  const many = columns.length > 2, inside = columns.findIndex((column) => chosen.length < shelves.length && chosen.some((shelf) => column.includes(shelf)))
-  const at = inside < 0 ? last : inside, shown = many ? [columns[at]] : columns, head = { chosen, onChoose }
-  return (
-    <>
-      {many && (
-        <div className="flex divide-x divide-border">
-          {columns.map((column, index) => (
-            <Head
-              key={index} {...head} shelves={column} name={words.door({ door: index + 1 })} isShown={index === at}
-              onChoose={(door) => {
-                setLast(index)
-                onChoose?.(door)
-              }}
-            >
-              {String(index + 1)}
-            </Head>
-          ))}
-        </div>
-      )}
-      {columns.length === 2 && columns.every((column) => isDoor(model, column)) && onChoose && (
-        <div className="grid grid-cols-2 divide-x divide-border">
-          <Head {...head} shelves={columns[0]}>{buttons.leftDoor}</Head>
-          <Head {...head} shelves={columns[1]}>{buttons.rightDoor}</Head>
-        </div>
-      )}
-      {/* le righe sono in fila da una porta all'altra, come le mensole di un frigo; con Tab si passa dall'alto in basso, poi alla colonna accanto */}
-      <ol className="grid grid-flow-col" style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${shown[0].length}, auto)` }}>
-        {shown.flatMap((column, index) => column.map((shelf, row) => (
-          <li key={shelf} value={shelf} className={cn('grid', row > 0 && 'border-t border-border', index > 0 && 'border-l border-border')}>
-            <Shelf card={shelves[shelf - 1]} isModule={model.category === 'stockroom'} isNarrow={shown.length > 1} isIn={chosen.length > 1 && chosen.includes(shelf)} isChosen={shelves.length > 1 && same(chosen, [shelf])} onChoose={onChoose && shelves.length > 1 ? () => onChoose([shelf]) : undefined} />
-          </li>
-        )))}
-      </ol>
-    </>
-  )
+interface KeysProps extends Pick<ShelvesProps, 'model' | 'onChoose'> {
+  readonly all: readonly number[]
+  readonly sides: readonly Side[]
+  readonly chosen: readonly number[]
+}
+/** «Tutto», e poi le porte, o il davanti e il dietro: scelgono più ripiani insieme (SC-60). */
+function Keys({ model, all, sides, chosen, onChoose }: KeysProps) {
+  const { buttons, words } = useTexts(cards).shelves, [columns] = sides
+  const groups: readonly (readonly [string, readonly number[]])[] = sides.length > 1
+    ? [[words.front, sides[0].flat()], [words.back, sides[1].flat()]]
+    : columns.length === 2 && columns.every((column) => isDoor(model, column)) ? [[buttons.leftDoor, columns[0]], [buttons.rightDoor, columns[1]]] : []
+  const keys: readonly (Segment<string> & { readonly shelves: readonly number[] })[] = [[buttons.all, all] as const, ...groups].map(([name, shelves]) => ({ id: name, name, shelves }))
+  return <Segments size="small" label={words.which} all={keys} chosen={keys.find(({ shelves }) => same(shelves, chosen))?.id ?? null} onChoose={(id) => onChoose(keys.find((key) => key.id === id)?.shelves ?? all)} />
 }
 
-interface HeadProps extends Pick<ShelvesProps, 'chosen' | 'onChoose'> {
-  /** I ripiani che si scelgono da qui. */
-  readonly shelves: readonly number[]
-  readonly children: string
-  readonly name?: string
-  /** Il numero di una porta è segnato finché è quella che si vede, anche se si è scelto un suo ripiano solo. */
-  readonly isShown?: boolean
+interface ColumnsProps {
+  readonly columns: Side
+  readonly chosen: readonly number[]
+  readonly onChoose: (shelves: readonly number[]) => void
+  readonly shelf: (number: number, isWide: boolean) => React.ReactNode
 }
-/** «Tutto», «Porta destra»: scelgono più ripiani insieme. */
-function Head({ shelves, chosen = [], onChoose, children, name, isShown }: HeadProps) {
-  const isChosen = same(chosen, shelves)
+/** Le colonne di un lato, una accanto all'altra. Con tre o più porte se ne vede una alla volta, scelta in cima con il suo numero (SC-198). */
+function Columns({ columns, chosen, onChoose, shelf }: ColumnsProps) {
+  const { words } = useTexts(cards).shelves, [last, setLast] = useState(0)
+  // quella del ripiano scelto; con «Tutto» resta quella che si stava guardando
+  const many = columns.length > 2, inside = columns.findIndex((column) => chosen.some((number) => column.includes(number))), at = inside < 0 ? last : inside, shown = many ? [columns[at]] : columns
   return (
-    <button
-      type="button" aria-label={name} title={name} aria-pressed={isChosen} aria-current={isShown || undefined}
-      className={cn(
-        'min-h-8 w-full cursor-pointer px-2 py-1 text-sm font-semibold transition-colors',
-        isChosen ? 'bg-primary text-primary-foreground' : isShown ? 'bg-card text-primary inset-shadow-[0_-3px_var(--color-primary)]' : 'bg-muted hover:bg-accent',
+    <Fragment>
+      {many && (
+        <Segments
+          size="small" label={words.doors} chosen={at} all={columns.map((_, index) => ({ id: index, name: String(index + 1) }))}
+          onChoose={(index) => {
+            setLast(index)
+            onChoose(columns[index])
+          }}
+        />
       )}
-      onClick={(event) => {
-        leaveAfterClick(event)
-        onChoose?.(shelves)
-      }}
-    >
-      {children}
-    </button>
+      {/* le righe sono in fila da una porta all'altra, come le mensole di un frigo; con Tab si passa dall'alto in basso, poi alla colonna accanto */}
+      <ol className="grid grid-flow-col gap-x-2.5 gap-y-2 pb-0.5 low:gap-y-1.5" style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${shown[0].length}, auto)` }}>
+        {shown.flatMap((column) => column.map((number) => shelf(number, shown.length === 1)))}
+      </ol>
+    </Fragment>
   )
 }
 
 interface ShelfProps {
+  readonly model: FurnitureModel
+  readonly number: number
   readonly card: ShelfCard
-  /** Un modulo dice se è assegnato o libero (SC-59). Libero può avere della merce lo stesso: ce l'ha messa una consegna (ME-39). */
-  readonly isModule: boolean
-  /** Accanto ce n'è un altro: il nome sta sopra e i pezzi sotto. */
-  readonly isNarrow: boolean
-  readonly isIn: boolean
+  /** L'arredo ne ha uno o due: c'è posto per il nome e per «60 su 125». */
+  readonly isBig: boolean
+  /** Accanto non ce n'è un altro. */
+  readonly isWide: boolean
   readonly isChosen: boolean
-  readonly onChoose?: () => void
+  readonly onChoose: () => void
+  readonly onFill?: () => void
 }
-/** Un ripiano: prodotto, pezzi e quanti ce ne stanno. Il posto del «!» c'è sempre: quando compare non sposta niente. In magazzino non serve. */
-function Shelf({ card: { product, label, units, holds, missing }, isModule, isNarrow, isIn, isChosen, onChoose }: ShelfProps) {
-  const { words } = useTexts(cards).shelves, language = useLanguage(), name = product ? nameOf(product)[language] : isModule ? words.freeModule : words.noProduct
-  const quiet = isChosen ? 'text-primary-foreground' : 'text-muted-foreground'
+/** Un ripiano, o un modulo: prodotto, pezzi e quanti ce ne stanno. Senza un prodotto è un posto da riempire. */
+function Shelf({ model, number, card: { product, label, units, holds, missing }, isBig, isWide, isChosen, onChoose, onFill }: ShelfProps) {
+  const { thing, shelves: { words } } = useTexts(cards), language = useLanguage(), { count, filled } = format[language], isModule = isRack(model.id), place = placeName(model.id, number, language)
+  if (!product) {
+    return (
+      <li value={number} className="grid">
+        <EmptySpot label={[thing.buttons.assign, place].filter(Boolean).join(', ')} chosen={isChosen && !(isModule && onFill)} onClick={onFill ?? onChoose} className={isBig ? 'h-22 low:h-18' : 'h-11.5 gap-1.5 rounded-xl px-1.5 text-base low:h-9.5'}>{thing.buttons.assign}</EmptySpot>
+      </li>
+    )
+  }
+  const name = nameOf(product)[language]
   // i pezzi di un altro prodotto restano dove sono, anche se il cartellino è già cambiato (ME-42, ME-50)
-  const after = !product ? null : label !== null && label !== product ? words.then({ product: label }) : isModule ? (label ? words.assigned : words.free) : label ? null : words.thenNothing
+  const after = label !== null && label !== product ? words.then({ product: label }) : label === null && !isModule ? words.thenNothing : null
+  // chi legge ad alta voce sente tutto ciò che si vede: dov'è, quanti ce ne sono, se è finito, e che cosa verrà dopo
+  const about = [name, place, filled(units, holds), missing && words.finished, after].filter(Boolean).join(', ')
+  if (isBig) {
+    return (
+      <li value={number} className="grid">
+        <ModuleTile
+          picture={<Cutout model={product} />} name={name} units={units} holds={holds} chosen={isChosen} label={about} onClick={onChoose}
+          amount={<><b className={cn(units === 0 && 'text-loss')}>{count(units)}</b> {words.outOf({ holds })}</>} only={isModule && label !== null ? words.only : undefined}
+        />
+      </li>
+    )
+  }
   return (
-    <div
-      data-in={isIn || undefined}
-      className={cn(
-        'relative flex min-h-10 items-center gap-2 py-1 text-sm/tight transition-colors', isNarrow ? 'pr-1.5 pl-2.5' : 'pr-2.5 pl-3',
-        isChosen ? 'bg-primary text-primary-foreground [--color-ring:var(--color-primary-foreground)]' : isIn ? 'bg-accent' : onChoose && 'hover:bg-accent',
-      )}
-    >
-      <div className={cn('flex min-w-0 flex-1', isNarrow ? 'flex-col' : 'flex-wrap items-center gap-x-2')}>
-        {onChoose ? (
-          <button
-            type="button" aria-pressed={isChosen}
-            // si clicca tutto il ripiano, non solo il nome
-            className={cn('cursor-pointer text-left after:absolute after:inset-0', !product && quiet)}
-            onClick={(event) => {
-              leaveAfterClick(event)
-              onChoose()
-            }}
-          >
-            {name}
-          </button>
-        ) : product ? <ProductName product={product} /> : <span className={quiet}>{name}</span>}
-        {after && <span className={quiet}>{after}</span>}
-        {product && <span className={cn('font-semibold tabular-nums', !isNarrow && 'ml-auto')}>{format[language].filled(units, holds)}</span>}
-      </div>
-      {missing ? <span role="img" title={words.finished} aria-label={words.finished} className="grid size-5 shrink-0 place-items-center rounded-full bg-urgent font-semibold text-white">!</span> : !isModule && <span className="size-5 shrink-0" />}
-    </div>
+    <li value={number} className="grid">
+      <TileButton
+        chosen={isChosen} label={about} title={name} onClick={onChoose}
+        className={cn('grid h-11.5 items-center low:h-9.5 gap-2.25 rounded-xl py-1 pr-2.75 pl-1.25 [--thick:4px]', isWide ? 'grid-cols-[44px_minmax(0,124px)_minmax(0,1fr)_auto]' : 'grid-cols-[44px_minmax(0,1fr)_auto]')}
+      >
+        <Picture tone={isChosen ? 'white' : 'plain'} className="h-full rounded-lg"><Cutout model={product} />{isChosen && <ChosenMark />}</Picture>
+        {isWide && <ShortName>{name}</ShortName>}
+        <FillBar value={units} of={holds} />
+        <span className="font-normal"><b className={cn('strong', units === 0 && 'text-loss')}>{count(units)}</b>/{count(holds)}</span>
+      </TileButton>
+    </li>
   )
 }

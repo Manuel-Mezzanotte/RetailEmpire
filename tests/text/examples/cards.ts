@@ -16,7 +16,8 @@ export const cards: Examples<typeof texts.it> = {
     words: {
       door: [{ door: 2 }],
       then: [{ product: 'yogurt' }],
-      several: [{ product: 'fresh-milk', shelves: 5 }],
+      several: [{ shelves: 1 }, { shelves: 5 }],
+      outOf: [{ holds: 20 }, { holds: 1_000 }],
       place: [
         { isModule: false, row: 3, side: 'right', door: null }, { isModule: false, row: 3, side: null, door: null }, { isModule: false, row: 3, side: null, door: 2 },
         { isModule: false, row: null, side: 'back', door: null }, { isModule: true, row: 2, side: null, door: null }, { isModule: true, row: null, side: 'left', door: null },
@@ -32,27 +33,34 @@ export const cards: Examples<typeof texts.it> = {
   },
   assign: {
     words: {
+      upTo: [{ holds: 20 }],
+      have: [{ units: 60 }],
       waiting: [{ units: 1, arriving: 0 }, { units: 60, arriving: 0 }, { units: 60, arriving: 24 }, { units: 60, arriving: 1 }, { units: 0, arriving: 24 }],
     },
   },
   wall: {
     words: {
-      width: [{ cells: 1 }, { cells: 2 }],
+      wide: [{ cells: 1 }, { cells: 2 }],
+      wideHer: [{ cells: 1 }],
+      refund: [{ back: 6_400 }, { back: 100 }],
+      removing: [{ back: 32_000 }, { back: 100 }, { back: 0 }],
       between: [{ sides: ['sales', 'outside'] }, { sides: ['back', 'dock'] }, { sides: ['sales', 'back'] }, { sides: ['sales', 'sales'] }],
     },
   },
   sale: {
     buttons: { sellFor: [{ value: 4_500 }, { value: 1_037_550 }] },
     words: {
-      back: [{ value: 4_500 }, { value: 100 }],
       toStockroom: [{ units: 1 }, { units: 27 }],
       toDock: [{ units: 1 }, { units: 20 }],
+      goToStockroom: [{ units: 1 }, { units: 11 }],
+      goToDock: [{ units: 1 }, { units: 11 }],
     },
   },
   checkout: { words: { filled: [{ units: 340, holds: 500 }, { units: 0, holds: 2_000 }] } },
   dock: {
     words: {
-      waiting: [{ crates: 1 }, { crates: 6 }],
+      waiting: [{ crates: 0 }, { crates: 1 }, { crates: 6 }],
+      freePart: [{ percent: '66%' }],
     },
   },
   truck: {

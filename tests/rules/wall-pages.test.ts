@@ -68,6 +68,31 @@ test('SC-59 e SC-45: la scheda di una vetrata dice che pezzo è e quanto torna; 
   assert.deepEqual([state.money.balance, wall(state, [4, 12, 'north'])?.piece], [150_000 - COST[GLASS] + BACK[GLASS], WALL])
 })
 
+test('SC-59, CO-128: sotto «Cambialo con» ci sono gli altri quattro pezzi, con quanto costano e quanto torna di quello di adesso; un clic li mette davvero', () => {
+  const at = [4, 12, 'north'] as const, swaps = (state: State) => wall(state, at)!.swaps
+  assert.deepEqual(swaps(newShop()), [[SMALL, 8_000], [LARGE, 20_000], [GLASS, 15_000], [DOOR, 40_000]].map(([piece, price]) => ({ piece, price, back: 0, can: null })), 'da un muro pieno non torna niente')
+  /** Lì c'è una finestra pagata 80 €, da cui ne tornano 64, e in cassa sono rimasti questi centesimi. */
+  const withWindow = (left: number): State => { const state = withBalance(8_000 + left); put1(state, SMALL, at, 8_000); return state }
+  assert.deepEqual(swaps(withWindow(100_000)), [[WALL, 0], [LARGE, 20_000], [GLASS, 15_000], [DOOR, 40_000]].map(([piece, price]) => ({ piece, price, back: 6_400, can: null })))
+  // con quei 64 € e altri 86 si compra una vetrata da 150; con un centesimo di meno no
+  assert.deepEqual(swaps(withWindow(8_600)).map(({ can }) => can), [null, { code: 'money.short', missing: 5_000 }, null, { code: 'money.short', missing: 25_000 }])
+  assert.deepEqual(swaps(withWindow(8_599))[2].can, { code: 'money.short', missing: 1 })
+  // ogni tessera accesa è un comando che le regole accettano, con quei due numeri
+  for (const { piece, price, back } of swaps(withWindow(100_000))) {
+    const state = withWindow(100_000)
+    must(state, { do: 'wall.put', piece, at: wall(state, at)!.edge, cost: price, value: back })
+    assert.deepEqual([wall(state, at)!.piece, state.money.balance], [piece, 100_000 - price + back])
+  }
+})
+
+test('SC-59: un pezzo che lì non ci sta non si propone; l’unico ingresso si vede con che cosa si cambierebbe, ma spento; dentro non si cambia niente', () => {
+  const state = newShop(), of = (at: WallPlace) => wall(state, at)!.swaps
+  // l'ultimo tratto della facciata, prima dell'angolo: i pezzi larghi due uscirebbero dal muro
+  assert.deepEqual(of([13, 12, 'north']).map(({ piece }) => piece), [SMALL, GLASS])
+  assert.deepEqual(of([11, 12, 'north']).map(({ piece, can }) => [piece, can]), [WALL, SMALL, LARGE, GLASS].map((piece) => [piece, { code: 'wall.lastEntrance' }]))
+  for (const at of [[14, 5, 'west'], [14, 3, 'west']] as const) assert.deepEqual(of(at), [])
+})
+
 test('SC-59: un pezzo largo ha la stessa scheda da tutti i suoi bordi; dove un muro non c’è la scheda non si apre', () => {
   const state = newShop()
   put1(state, LARGE, [4, 12, 'north'], COST[LARGE])
