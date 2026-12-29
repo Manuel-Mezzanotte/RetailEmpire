@@ -112,12 +112,12 @@ test('la porta della pagina: se il processo muore si legge che la partita non si
   const saves = createSavesClient('marta', (one) => { news.push(one) }, (_hear, fail) => {
     broken = fail
     return { post: (message) => { sent.push(message) }, close: () => { closed = true } }
-  })
+  }, code(7))
   const looking = saves.look()
-  assert.deepEqual(sent, [{ kind: 'start', player: 'marta' }, { kind: 'look', n: 1 }])
+  assert.deepEqual(sent, [{ kind: 'start', player: 'marta', window: code(7) }, { kind: 'look', n: 1 }])
   broken('non c’è memoria')
   await assert.rejects(looking, /si sono fermati: non c’è memoria/)
-  assert.deepEqual(news, [{ kind: 'state', state: { word: 'unsynced', savedAt: null, failing: true } }])
+  assert.deepEqual(news, [{ kind: 'state', state: { word: 'unsynced', savedAt: null, failing: true, elsewhere: false, access: 'in', build: null } }])
   await assert.rejects(saves.look(), /si sono fermati/)
   await assert.rejects(saves.send(), /si sono fermati/)
   assert.equal(sent.length, 2, 'non gli si parla più')
@@ -134,7 +134,7 @@ test('la porta della pagina: una partita pronta quando nessuno aspetta più si r
   })
   const stop = new AbortController(), opening = saves.open(1, code(1), null, stop.signal)
   stop.abort(new Error('basta aspettare'))
-  hear({ kind: 'reply', n: 1, reply: { is: 'ready', play: 4, saved: null } })
+  hear({ kind: 'reply', n: 1, reply: { is: 'ready', play: 4, saved: null, save: null } })
   assert.deepEqual(sent.slice(2), [{ kind: 'forget', n: 1 }, { kind: 'leave', play: 4 }])
   return assert.rejects(opening, /basta aspettare/)
 })
@@ -219,7 +219,7 @@ test('la memoria del browser: per ogni finestra aperta resta l’ultima copia fa
   assert.deepEqual(await lasts(), [2])
   const other = bench.open()
   await other.saves.look()
-  await bench.reopen(other, 1)
+  await bench.reopen(other, 1, true)
   assert.deepEqual(await lasts(), [2, 2])
   tab.close()
   await other.saves.look()

@@ -168,18 +168,16 @@ test('le risposte del sito: una copia che ha già trovato una delle sue la segue
   assert.deepEqual([bench.inSlots, bench.waiting, tab.view.asking], [[5, null, null], [], []])
 })
 
-for (const no of ['PLAYING_ELSEWHERE', 'AUTH_REQUIRED', 'ACCOUNT_CHANGED', 'BUSY', 'UNAVAILABLE'] as const) {
+for (const no of ['AUTH_REQUIRED', 'ACCOUNT_CHANGED', 'BUSY', 'UNAVAILABLE'] as const) {
   test(`le risposte del sito: con ${no} la copia aspetta e riprova`, async (t) => {
     const { bench, tab, play } = await playing(t)
-    if (no === 'PLAYING_ELSEWHERE') bench.other.plays()
-    else if (no === 'AUTH_REQUIRED') bench.server.player = null
+    if (no === 'AUTH_REQUIRED') bench.server.player = null
     else if (no === 'ACCOUNT_CHANGED') bench.server.player = 'luca'
     else bench.server.trouble({ on: 'PUT', refuse: no satisfies PlainRefusal, times: 1 })
     await tab.saves.copy(play, copyAt(2))
     await bench.until('«Da sincronizzare»', () => tab.state.word === 'unsynced')
     assert.deepEqual([bench.waiting, bench.onSite(1), tab.state.failing, tab.view.asking], [[2], 1, false, []])
     bench.server.player = 'marta'
-    if (no === 'PLAYING_ELSEWHERE') bench.other.stops()
     await bench.pass(30)
     await bench.saved(tab)
     assert.deepEqual([bench.waiting, bench.onSite(1)], [[], 2])
@@ -203,7 +201,7 @@ test('PA-120: le copie di una scheda aperta restano a lei, e quando si chiude le
   assert.deepEqual([bench.onSite(1), bench.waiting], [2, []])
 })
 
-test('due finestre dello stesso browser: una copia rimasta la prende la prima che la apre, e all’altra si dice che è cambiato qualcosa', async (t) => {
+test('due finestre dello stesso browser: una copia rimasta la prende la prima che la apre, e all’altra si dice che si sta giocando lì (PA-106)', async (t) => {
   const { bench, tab, play } = await playing(t)
   bench.server.trouble({ on: 'PUT', offline: true })
   await tab.saves.copy(play, copyAt(2))
@@ -213,13 +211,16 @@ test('due finestre dello stesso browser: una copia rimasta la prende la prima ch
   const save = first.view.slots[0]?.save ?? ''
   assert.equal(second.view.slots[0]?.save, save)
   const [one, two] = await Promise.all([first.saves.open(1, save, null), second.saves.open(1, save, null)])
-  assert.deepEqual([one.is, two.is].sort(), ['changed', 'ready'])
+  assert.deepEqual([one.is, two.is].sort(), ['elsewhere', 'ready'])
 })
 
 test('due finestre dello stesso browser: ognuna tiene la sua copia dello stesso slot, e nessuna copre l’altra', async (t) => {
   const { bench, tab, play } = await playing(t), other = bench.open()
   await other.saves.look()
-  const there = await bench.reopen(other, 1), back = bench.server.trouble({ on: 'PUT', offline: true })
+  // senza la regola della finestra: il sito non dice a nessuna delle due che gioca anche l'altra
+  bench.server.trouble({ on: 'POST /api/play', offline: true })
+  bench.server.site.leave(tab.code)
+  const there = await bench.reopen(other, 1, true), back = bench.server.trouble({ on: 'PUT', offline: true })
   await tab.saves.copy(play, copyAt(2))
   await bench.pass(1)
   await other.saves.copy(there, copyAt(3))

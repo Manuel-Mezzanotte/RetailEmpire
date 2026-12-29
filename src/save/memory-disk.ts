@@ -31,4 +31,9 @@ export class MemoryDisk implements Disk {
       for (const row of this.rows.values()) if (row.player === old) for (const store of [this.rows, this.files]) store.delete(row.save)
     }
   }
+  wipe: Disk['wipe'] = async (player) => {
+    this.visits.delete(player)
+    for (const last of this.lasts.values()) if (last.player === player) this.lasts.delete(last.window)
+    for (const row of this.rows.values()) if (row.player === player) for (const store of [this.rows, this.files]) store.delete(row.save)
+  }
 }

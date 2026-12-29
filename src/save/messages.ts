@@ -12,17 +12,24 @@ export interface SlotsView {
   readonly last: SlotNumber | null
   /** Se il sito li ha detti almeno una volta: prima, di uno slot senza niente non si sa se è vuoto. */
   readonly known: boolean
+  /** Che cosa ha il sito in ogni slot, anche dove davanti c'è una copia di questo browser. */
+  readonly onSite: readonly [StoredSave | null, StoredSave | null, StoredSave | null]
+  /** Tutte le copie che aspettano in questo browser, dalla più vecchia, anche quelle di un'altra scheda aperta: eliminando si mostrano tutte (PA-98). */
+  readonly here: readonly HereCopy[]
   /** Le copie che il sito non ha ancora, dalla più vecchia: partono in quest'ordine (PA-120). Quelle di una scheda ancora aperta le manda lei. */
   readonly waiting: readonly ShownCopy[]
   /** Le copie che non possono partire da sole: sul sito c'è altro, e sceglie il giocatore (PA-108, PA-121). */
   readonly asking: readonly Asking[]
 }
-/** Una copia di questo browser, e ciò che il sito ha nel suo slot: un'altra, o niente se lì la partita è stata eliminata. */
-export interface Asking {
+/** Una copia che aspetta in questo browser. */
+export interface HereCopy {
   readonly slot: SlotNumber
   readonly copy: ShownCopy
   /** Quando è nata, secondo questo computer: il sito una data non gliel'ha ancora data. */
   readonly madeAt: string
+}
+/** Una copia di questo browser, e ciò che il sito ha nel suo slot: un'altra, o niente se lì la partita è stata eliminata. */
+export interface Asking extends HereCopy {
   readonly there: StoredSave | null
   /** Quale copia si perde conservandola in uno dei due slot manuali (PA-109). */
   readonly lost: { readonly 2: ShownCopy | null; readonly 3: ShownCopy | null }
@@ -38,6 +45,12 @@ export interface SavesState {
   readonly savedAt: string | null
   /** «La partita non si salva»: va tenuta aperta la pagina (PA-104). */
   readonly failing: boolean
+  /** La partita è passata a un'altra finestra: qui si ferma, e sceglie il giocatore (PA-107). */
+  readonly elsewhere: boolean
+  /** `over`: l'accesso è finito (PA-122); `another`: in questo browser è entrato un altro account (PA-125). Appena rientra quello giusto torna `in`. */
+  readonly access: 'in' | 'over' | 'another'
+  /** La versione del gioco che c'è sul sito (SC-128); null finché non l'ha detta: lo dice a chi gioca. */
+  readonly build: string | null
 }
 
 /** Che cosa si fa della partita dello slot 1, per far posto a un'altra: la risposta alla domanda di PA-29 e PA-97. */
@@ -48,8 +61,10 @@ export interface Room {
   readonly keepIn: { readonly slot: 2 | 3; readonly saw: Uuid | null } | null
 }
 export type Opening = Readonly<
-  /** Si può giocare: `play` è il numero di questa partita aperta; `saved` il testo da dare alle regole, null per una nuova. */
-  | { is: 'ready'; play: number; saved: Bytes | null }
+  /** Si può giocare: `play` è il numero di questa partita aperta; `saved` il testo da dare alle regole, e `save` il codice della copia, null per una nuova. */
+  | { is: 'ready'; play: number; saved: Bytes | null; save: Uuid | null }
+  /** Si sta giocando in un'altra finestra (PA-106): `savedAt` è l'ultimo salvataggio nello slot 1. «Continua qui» richiede la stessa cosa con `take`. */
+  | { is: 'elsewhere'; savedAt: string | null }
   /** Intanto qualcosa è cambiato, e non si è fatto niente: quella copia lì non c'è più, oppure la domanda va rifatta. */
   | { is: 'changed'; view: SlotsView }
   /** La copia è rovinata: si conserva com'è (PA-119). */
@@ -71,18 +86,29 @@ export interface ByHand {
   readonly name: string | null
   /** La copia che la conferma ha mostrato; null se lo slot era vuoto. */
   readonly saw: Uuid | null
+  /** «Conserva questa copia» di una partita passata a un'altra finestra (PA-107): qui finisce, e la sua ultima copia per lo slot 1 lascia questo browser. */
+  readonly moves?: true
 }
 /** `changed`: nello slot non c'è più la copia mostrata, e la conferma si rifà. `left`: quella partita non è più aperta. */
 export type Kept = 'kept' | 'changed' | 'left'
 
 export type Chosen = 'done' | 'changed'
 
+/** Che cosa si è visto prima di eliminare uno slot (PA-98): la copia del sito, e quelle che aspettano in questo browser. */
+export interface Erasing {
+  readonly slot: SlotNumber
+  readonly saw: Uuid | null
+  readonly copies: readonly Uuid[]
+}
+
 /** Ciò che la pagina chiede, e che cosa riceve. */
 export interface Questions {
   look: { ask: object; reply: SlotsView }
   picture: { ask: { readonly slot: SlotNumber; readonly save: Uuid }; reply: Bytes | null }
-  begin: { ask: { readonly game: Uuid; readonly room: Room | null }; reply: Opening }
-  open: { ask: { readonly slot: SlotNumber; readonly save: Uuid; readonly room: Room | null }; reply: Opening }
+  begin: { ask: { readonly game: Uuid; readonly room: Room | null; readonly take: boolean }; reply: Opening }
+  open: { ask: { readonly slot: SlotNumber; readonly save: Uuid; readonly room: Room | null; readonly take: boolean }; reply: Opening }
+  /** «Riprendila qui» (PA-107). */
+  resume: { ask: { readonly play: number }; reply: Opening }
   copy: { ask: { readonly play: number; readonly copy: FreshCopy; readonly byHand: ByHand | null }; reply: Kept }
   /** Una copia per lo slot 1 che arriva dritta dal processo delle regole, da `from` (docs/tecnica/salvataggi.md, 5). */
   copyFrom: { ask: { readonly play: number; readonly from: MessagePort; readonly picture: Bytes | null }; reply: Kept }
@@ -90,14 +116,17 @@ export interface Questions {
   send: { ask: object; reply: boolean }
   /** `saw`: la copia del sito che la domanda ha mostrato. */
   choose: { ask: { readonly save: Uuid; readonly saw: Uuid | null; readonly choice: Choice }; reply: Chosen }
+  erase: { ask: Erasing; reply: Chosen }
+  /** L'account non esiste più (PA-12): di lui in questo browser non resta niente. */
+  wipe: { ask: object; reply: 'done' }
 }
 export type Question = { [Kind in keyof Questions]: { readonly kind: Kind; readonly n: number } & Questions[Kind]['ask'] }[keyof Questions]
 export type ToSaves =
-  | { readonly kind: 'start'; readonly player: string }
+  | { readonly kind: 'start'; readonly player: string; readonly window: Uuid }
   | Question
   | { readonly kind: 'forget'; readonly n: number }      // nessuno aspetta più quella risposta
   | { readonly kind: 'leave'; readonly play: number }    // quella partita non è più aperta
-  | { readonly kind: 'online' }                          // è tornata la rete: ciò che aspetta parte subito
+  | { readonly kind: 'online' }                          // è tornata la rete, o è rientrato l'account: ciò che aspetta parte subito, e il segnale anche
 export type FromSaves =
   | { readonly kind: 'reply'; readonly n: number; readonly reply: Questions[keyof Questions]['reply'] }
   | { readonly kind: 'failed'; readonly n: number; readonly message: string }

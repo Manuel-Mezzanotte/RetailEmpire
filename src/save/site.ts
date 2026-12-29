@@ -1,7 +1,8 @@
 // Le richieste al sito che riguardano le partite (docs/tecnica/salvataggi.md, 4). Una risposta è un sì, un no con il suo codice, o silenzio:
 // la rete manca, il sito è spento, o sono passati sessanta secondi.
 import {
-  PLAYER_HEADER, REFUSAL_STATUS, SAVE_HEADER, type CopyRequest, type SaveAnswer, type SiteRefusal, type SlotNumber, type SlotsAnswer, type Uuid,
+  PLAYER_HEADER, REFUSAL_STATUS, SAVE_HEADER, type CopyRequest, type EraseRequest, type PlayAnswer, type PlayRequest, type SaveAnswer, type SiteRefusal, type SlotNumber,
+  type SlotsAnswer, type Uuid,
 } from '../shared/saves'
 import { after } from './clock'
 import type { Bytes } from './rows'
@@ -18,15 +19,19 @@ export interface SiteLink {
   picture(slot: SlotNumber, save: Uuid, stop: AbortSignal): Promise<Reply<Bytes>>
   put(slot: SlotNumber, envelope: Bytes): Promise<Reply<SaveAnswer>>
   copy(request: CopyRequest, stop: AbortSignal): Promise<Reply<SaveAnswer>>
+  erase(slot: SlotNumber, request: EraseRequest, stop: AbortSignal): Promise<Reply<SaveAnswer>>
+  /** «Qui si gioca», e «qui non si gioca più» (./presence.ts). */
+  play(request: PlayRequest): Promise<Reply<PlayAnswer>>
+  leave(window: Uuid): Promise<Reply<object>>
 }
 
-/** Quanto si aspetta una risposta, in millisecondi. */
-const PATIENCE = 60_000
+/** Quanto si aspetta una risposta, in millisecondi. Un segnale non pesa niente: se tarda tanto si è perso, e quello dopo aspetta il suo turno. */
+const PATIENCE = 60_000, SIGNAL = 10_000
 
 export function createSiteLink(player: string, send: typeof fetch, report: (error: unknown) => void): SiteLink {
-  async function ask<Answer>(line: string, read: (response: Response) => Promise<Answer>, { stop, body }: { readonly stop?: AbortSignal; readonly body?: Bytes | object }): Promise<Reply<Answer>> {
+  async function ask<Answer>(line: string, read: (response: Response) => Promise<Answer>, { stop, body, patience = PATIENCE }: { readonly stop?: AbortSignal; readonly body?: Bytes | object; readonly patience?: number }): Promise<Reply<Answer>> {
     const [method, address] = line.split(' '), envelope = body instanceof Uint8Array, late = new AbortController()
-    const cancel = after(PATIENCE, () => late.abort(new Error(`${line}: il sito non ha risposto in ${PATIENCE / 1_000} secondi`)))
+    const cancel = after(patience, () => late.abort(new Error(`${line}: il sito non ha risposto in ${patience / 1_000} secondi`)))
     try {
       const response = await send(address, {
         method,
@@ -54,5 +59,8 @@ export function createSiteLink(player: string, send: typeof fetch, report: (erro
     picture: (slot, save, stop) => ask(`GET /api/saves/${slot}/picture?save=${save}`, bytes, { stop }),
     put: (slot, body) => ask(`PUT /api/saves/${slot}`, json<SaveAnswer>, { body }),
     copy: (body, stop) => ask('POST /api/saves/copy', json<SaveAnswer>, { stop, body }),
+    erase: (slot, body, stop) => ask(`DELETE /api/saves/${slot}`, json<SaveAnswer>, { stop, body }),
+    play: (body) => ask('POST /api/play', json<PlayAnswer>, { body, patience: SIGNAL }),
+    leave: (window) => ask('DELETE /api/play', json<object>, { body: { window }, patience: SIGNAL }),
   }
 }

@@ -12,7 +12,7 @@ const OTHER = code(901)
 test('i salvataggi: gli slot si leggono dal sito, e «Continua» riapre l’ultima copia secondo la sua data', async (t) => {
   const bench = new Bench(t), tab = bench.open()
   assert.deepEqual([tab.view.known, tab.view.last], [false, null])
-  assert.deepEqual(await tab.saves.look(), { slots: [null, null, null], last: null, known: true, waiting: [], asking: [] })
+  assert.deepEqual(await tab.saves.look(), { slots: [null, null, null], last: null, known: true, waiting: [], asking: [], onSite: [null, null, null], here: [] })
   bench.other.saves(1, file(10))
   await bench.pass(60)
   const second = bench.other.saves(2, { ...file(5), name: 'Prima del nuovo piano', picture: PICTURE })
@@ -95,7 +95,7 @@ test('SC-31: riaprendo una partita andata avanti senza la rete si sa quando il s
   await again.saves.look()
   await bench.reopen(again, 1)
   await bench.breathe()
-  assert.deepEqual(again.state, { word: 'unsynced', savedAt: confirmed, failing: false })
+  assert.deepEqual(again.state, { word: 'unsynced', savedAt: confirmed, failing: false, elsewhere: false, access: 'in', build: 'stand-in' })
   // intanto un altro computer ci ha salvato altro: quella non è l'ultima copia di questa partita
   again.close()
   bench.other.saves(1, file(90))

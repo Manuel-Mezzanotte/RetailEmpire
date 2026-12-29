@@ -24,6 +24,8 @@ export interface Disk {
   setLast(last: Last, open: ReadonlySet<Uuid>): Promise<void>
   /** Segna che un account è entrato adesso, e toglie le copie di quelli che non rientrano da troppo tempo (`entered`, in ./rows.ts). */
   enter(player: string, now: number, open: ReadonlySet<Uuid>): Promise<void>
+  /** Toglie tutto ciò che è di un account. */
+  wipe(player: string): Promise<void>
 }
 export interface ShelfParts {
   readonly disk: Disk
@@ -69,6 +71,14 @@ export class Shelf {
   }
 
   async file(save: Uuid): Promise<CopyFile | null> { return this.files.get(save) ?? this.parts.within(WRITE, this.parts.disk.file(save)) }
+
+  /** L'account non esiste più: di lui non resta niente, nemmeno in memoria. */
+  async wipe(): Promise<void> {
+    const { disk, player, within } = this.parts
+    this.rows = []
+    for (const kept of [this.files, this.unwritten, this.unremoved]) kept.clear()
+    await within(WRITE, disk.wipe(player))
+  }
 
   private async write(edit: Edit, tries: number): Promise<boolean> {
     const { disk, player, within, report } = this.parts

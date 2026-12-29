@@ -1,9 +1,10 @@
 // Il processo dei salvataggi: comprime, conserva nel browser, spedisce e riapre (docs/tecnica/salvataggi.md, 4 e 5). Qui non c'è niente del
 // browser: memoria, rete e orologio li riceve. Così in Node si provano anche ventimila storie a caso.
 import type { GameCopy } from '../shared/envelopes'
-import { packSave, pictureType, SAVE_LIMITS, type SaveAnswer, type SaveHeader, type SiteRefusal, type SlotNumber, type StoredSave, type Uuid } from '../shared/saves'
+import { ERASED_COPIES, packSave, pictureType, SAVE_LIMITS, type SaveAnswer, type SaveHeader, type SiteRefusal, type SlotNumber, type StoredSave, type Uuid } from '../shared/saves'
 import type { Files } from './file'
-import type { Asking, ByHand, Chosen, FreshCopy, FromSaves, Kept, Opening, Question, Questions, Room, SavesState, ShownCopy, SlotsView, ToSaves } from './messages'
+import type { Asking, ByHand, Chosen, Erasing, FreshCopy, FromSaves, HereCopy, Kept, Opening, Question, Questions, Room, SavesState, ShownCopy, SlotsView, ToSaves } from './messages'
+import { Presence } from './presence'
 import { added, changed, confirmed, newest, removed, waitingFor, type Bytes, type Row } from './rows'
 import { Shelf, type Disk } from './shelf'
 import type { Reply, SiteLink } from './site'
@@ -22,6 +23,8 @@ export interface SavesParts {
   readonly after: (time: number, run: () => void) => () => void
   readonly uuid: () => Uuid
   readonly post: (message: FromSaves, give: ArrayBuffer[]) => void
+  /** Il posto di chi gioca è passato a questa finestra: le altre dello stesso browser lo sanno subito (PA-107). */
+  readonly took: () => void
   readonly report: (error: unknown) => void
 }
 
@@ -59,6 +62,7 @@ class Silent extends Error {}
 
 export class SavesProcess {
   private readonly shelf: Shelf
+  private readonly presence: Presence
   /** I tre slot come li ha detti il sito, corretti con ciò che ha confermato dopo. */
   private slots: readonly (StoredSave | null)[] | null = null
   private windows: ReadonlySet<Uuid> = new Set()
@@ -93,8 +97,9 @@ export class SavesProcess {
   private over = false
 
   constructor(private readonly parts: SavesParts) {
-    const { disk, player, report } = parts
+    const { after, disk, player, report, site, took, window } = parts
     this.shelf = new Shelf({ disk, player, report, within: (time, work) => this.within(time, work) })
+    this.presence = new Presence({ after, report, site, took, window, changed: () => this.say() })
   }
 
   hear(message: Exclude<ToSaves, { kind: 'start' }>): void {
@@ -102,14 +107,18 @@ export class SavesProcess {
       case 'forget': return this.asked.get(message.n)?.abort()
       case 'leave':
         this.games.delete(message.play)
+        if (this.games.size === 0) this.presence.end()
         return this.go()
-      case 'online': return this.go()
+      case 'online':
+        this.presence.beat().catch(this.parts.report)
+        return this.go()
       default: return this.answer(message)
     }
   }
   /** Da qui in poi non parte più niente. */
   end(): void {
     this.over = true
+    this.presence.stop()
     this.cancelRetry?.()
     for (const stop of this.asked.values()) stop.abort()
   }
@@ -138,9 +147,12 @@ export class SavesProcess {
     switch (question.kind) {
       case 'look': return this.look(stop)
       case 'picture': return this.picture(question.slot, question.save, stop)
-      case 'begin': return this.begin(question.game, question.room, stop)
-      case 'open': return this.reopen(question, stop)
+      case 'begin': return this.inPlace(question.take, stop, () => this.begin(question.game, question.room, stop))
+      case 'open': return this.inPlace(question.take, stop, () => this.reopen(question, stop))
+      case 'resume': return this.resume(question.play, stop)
       case 'choose': return this.choose(question)
+      case 'erase': return this.erase(question, stop)
+      case 'wipe': return this.wipe()
       case 'send': return this.sendNow(stop)
       case 'copy': return this.copyInTurn(question.play, question.copy, question.byHand)
       // finché non arriva non fa aspettare le altre: se le regole si fermano, non arriva mai
@@ -171,9 +183,12 @@ export class SavesProcess {
 
   private async list(stop: AbortSignal): Promise<boolean> {
     const reply = await orStop(stop, this.parts.site.list(stop))
+    this.hearAccess(reply)
     if (reply.is === 'yes') this.slots = reply.answer.slots
     return reply.is === 'yes'
   }
+  /** Se il sito non risponde non si sa niente di nuovo di chi è dentro. */
+  private hearAccess(reply: Reply<unknown>): void { if (reply.is !== 'silence') this.presence.hear(reply.is === 'no' ? reply.no : null) }
   private refresh(): Promise<void> {
     return this.turn(async () => {
       this.windows = await this.parts.windows()
@@ -195,41 +210,90 @@ export class SavesProcess {
     const latest = SLOTS.reduce<SlotNumber | null>((last, slot) => ((this.onSite(slot)?.savedAt ?? '') > (last ? this.onSite(last)?.savedAt ?? '' : '') ? slot : last), null)
     const asking = free.flatMap((row): readonly Asking[] => {
       const why = this.held.get(row.save), others = removed(this.shelf.rows, row.save)
-      return why && why !== 'refused' ? [{ slot: row.slot, copy: shownRow(row), madeAt: new Date(row.at).toISOString(), there: why.there, lost: { 2: shown(2, others), 3: shown(3, others) } }] : []
+      return why && why !== 'refused' ? [{ ...hereRow(row), there: why.there, lost: { 2: shown(2, others), 3: shown(3, others) } }] : []
     })
-    return { slots: [shown(1), shown(2), shown(3)], last: newest(free)?.slot ?? latest, known: this.slots !== null, waiting: free.map(shownRow), asking }
+    return {
+      slots: [shown(1), shown(2), shown(3)], last: newest(free)?.slot ?? latest, known: this.slots !== null, waiting: free.map(shownRow), asking,
+      onSite: [this.onSite(1), this.onSite(2), this.onSite(3)], here: this.shelf.rows.toSorted((a, b) => a.at - b.at).map(hereRow),
+    }
   }
 
   // ---------------------------------------------------------------- aprire
 
+  /**
+   * Prima di aprire una partita si chiede il posto (PA-105): se ce l'ha un'altra finestra non cambia niente, e sceglie il giocatore (PA-106). Se
+   * il sito non risponde si va avanti: senza la rete si gioca con ciò che c'è qui, e il segnale dopo dirà com'è andata.
+   */
+  private async inPlace(take: boolean, stop: AbortSignal, open: () => Promise<Opening>): Promise<Opening> {
+    try {
+      // una copia rimasta da una finestra chiusa: era lei a giocare, e può non essere riuscita a dire che se ne andava
+      await this.refresh()
+      this.presence.bury(this.shelf.rows.flatMap((row) => (row.window !== this.parts.window && this.isFree(row) ? row.window : [])))
+      const there = await orStop(stop, this.presence.claim(take))
+      return there ? { is: 'elsewhere', ...there } : await open()
+    } finally {
+      // non si è aperto niente: il posto torna libero
+      if (this.games.size === 0) this.presence.end()
+    }
+  }
   private async begin(game: Uuid, room: Room | null, stop: AbortSignal): Promise<Opening> {
     await this.copying
     return this.start(await this.makeRoom(room, null, stop), { game, base: null, print: null }, null)
   }
 
   /** Riapre una copia: quella che aspetta qui, o quella del sito. */
-  private async reopen({ slot, save, room }: Extract<Question, { kind: 'open' }>, stop: AbortSignal): Promise<Opening> {
+  private async reopen({ slot, save: asked, room, take }: Extract<Question, { kind: 'open' }>, stop: AbortSignal): Promise<Opening> {
     await this.copying
     await this.refresh()
+    // «Continua qui» riparte dall'ultima (PA-106): di là, dopo che questa pagina l'aveva mostrata, si può aver salvato ancora
+    const latest = take && slot === 1
+    if (latest) await this.list(stop)
     const row = this.waiting(slot), found = row ? await this.fromHere(row) : await this.download(slot, stop)
-    if (found?.save !== save) {
+    if (!found || (found.save !== asked && !latest)) {
       if (!row) await this.list(stop)
       return this.changed()
     }
     // l'ultimo salvataggio confermato di questa partita: lei stessa, o quella da cui era andata avanti senza la rete
-    const there = this.onSite(slot), savedAt = slot === 1 && there?.save === (row ? row.after : save) ? there?.savedAt ?? null : null
-    let text: Bytes, game: Uuid
-    try {
-      text = await this.parts.files.open(found.file)
-      game = gameOf(text)
-    } catch (error) {
-      this.parts.report(error)
-      return { is: 'broken' }
-    }
-    this.setLast(found.file)
+    const { save } = found, there = this.onSite(slot), savedAt = slot === 1 && there?.save === (row ? row.after : save) ? there?.savedAt ?? null : null
+    const read = await this.unpack(found)
+    if (!read) return { is: 'broken' }
     // si va avanti dalla sua ultima copia: non si perde niente, e la prossima viene dopo di lei
     const place = slot === 1 ? { after: save, kept: null, row: row ? save : null } : await this.makeRoom(room, found, stop)
-    return this.start(place, { game, base: slot === 1 ? save : found.base, print: slot === 1 ? await this.parts.files.print(text) : null }, text, savedAt)
+    return this.start(place, { game: read.game, base: slot === 1 ? save : found.base, print: slot === 1 ? read.print : null }, { save, text: read.text }, savedAt)
+  }
+  /** La partita dentro una copia; null se è rovinata, e allora resta com'è (PA-119). */
+  private async unpack({ file }: Found): Promise<{ readonly text: Bytes; readonly game: Uuid; readonly print: string } | null> {
+    try {
+      const text = await this.parts.files.open(file), game = gameOf(text)
+      this.setLast(file)
+      return { text, game, print: await this.parts.files.print(text) }
+    } catch (error) {
+      this.parts.report(error)
+      return null
+    }
+  }
+  /**
+   * «Riprendila qui» (PA-107). Prima si apre la copia del sito, e solo allora se ne va da questo browser l'ultima della partita che era qui:
+   * il giocatore l'ha vista ferma, e ha scelto di lasciarla. Le altre che aspettano restano, e al loro turno fanno la loro domanda.
+   */
+  private async resume(play: number, stop: AbortSignal): Promise<Opening> {
+    await this.copying
+    const mine = this.games.get(play)
+    if (!(await this.list(stop))) throw new Silent('il sito non dice che cosa c’è nello slot 1')
+    // lì non c'è più niente: non si toglie il posto a nessuno, e non si perde niente
+    if (!mine || !this.onSite(1)) return this.changed()
+    await orStop(stop, this.presence.claim(true))
+    const found = await this.download(1, stop)
+    if (!found) {
+      await this.list(stop)
+      return this.changed()
+    }
+    const read = await this.unpack(found), { save } = found, there = this.onSite(1)
+    if (!read) return { is: 'broken' }
+    stop.throwIfAborted()
+    await this.turn(() => this.shelf.change((rows) => (mine.row === null ? rows : removed(rows, mine.row))))
+    mine.row = null
+    return this.start({ after: save, kept: null, row: null }, { game: read.game, base: save, print: read.print }, { save, text: read.text }, there?.save === save ? there.savedAt : null)
   }
   private async fromHere({ save, base }: Row): Promise<Found> {
     const file = await this.shelf.file(save)
@@ -249,7 +313,7 @@ export class SavesProcess {
   }
 
   /** La partita è aperta, se la copia di cui prenderà il posto non se l'è presa intanto un'altra finestra. */
-  private async start(place: Place | Opening, game: Omit<Game, keyof Place>, saved: Bytes | null, savedAt: string | null = null): Promise<Opening> {
+  private async start(place: Place | Opening, game: Omit<Game, keyof Place>, from: { readonly save: Uuid; readonly text: Bytes } | null, savedAt: string | null = null): Promise<Opening> {
     if ('is' in place) return place
     const play = ++this.plays, opened = await this.turn(async () => {
       const now = place.row === null ? place : await this.adopt(place.row)
@@ -258,8 +322,9 @@ export class SavesProcess {
     })
     if (!opened) return this.changed()
     this.savedAt = savedAt
+    this.presence.begin()
     this.go()
-    return { is: 'ready', play, saved }
+    return { is: 'ready', play, saved: from && from.text, save: from && from.save }
   }
   /** Una copia rimasta da una finestra chiusa diventa di questa, com'è adesso. Null se è di un'altra finestra aperta. */
   private async adopt(save: Uuid): Promise<Place | null> {
@@ -348,10 +413,12 @@ export class SavesProcess {
         const waiting = this.waiting(slot, rows)
         // si sostituisce solo ciò che si è visto: se intanto lì c'è altro, la conferma si rifà
         if ((waiting?.save ?? this.onSite(slot)?.save ?? null) !== saw && !rows.some((row) => row.save === save)) return rows
-        return added(rows, { ...fresh, after: saw, kept: null }, waiting, now())
+        // passa qui nella stessa scrittura che la toglie dallo slot 1: in nessun momento manca da tutte e due le parti (PA-107)
+        return added(byHand?.moves && game.row !== null ? removed(rows, game.row) : rows, { ...fresh, after: saw, kept: null }, waiting, now())
       }, { save, picture, file })
       if (!this.shelf.rows.some((row) => row.save === save)) return false
       if (slot === 1) Object.assign(game, { base: save, row: save, print })
+      else if (byHand?.moves) game.row = null
       return true
     })
     if (kept) this.setLast(file)
@@ -398,6 +465,52 @@ export class SavesProcess {
       this.held.delete(save)
       return 'done'
     }).finally(() => this.go())
+  }
+
+  /**
+   * Elimina uno slot (PA-98): dal sito, e da questo browser, ciò che il giocatore ha visto e solo quello. Finché il sito non dice di sì qui non
+   * si tocca niente. Se la risposta si perde si richiede con lo stesso codice.
+   */
+  private async erase({ slot, saw, copies }: Erasing, stop: AbortSignal): Promise<Chosen> {
+    const { uuid, site, after } = this.parts, erase = uuid()
+    await this.copying
+    await this.refresh()
+    // una copia mostrata può essere già partita, e prima di lei un'altra di cui ha preso il posto: se arrivano dopo non devono tornare
+    const sent = this.shelf.rows.flatMap((row) => (row.slot === slot && copies.includes(row.save) ? row.sent.toReversed() : []))
+    const codes = [...new Set([...copies, ...sent])].slice(0, ERASED_COPIES)
+    for (let i = 0; i < TRIES; i++) {
+      const reply = await orStop(stop, site.erase(slot, { erase, saw, copies: codes }, stop))
+      this.hearAccess(reply)
+      if (reply.is === 'yes') {
+        await this.turn(() => this.erased(slot, copies, reply.answer.now === null))
+        this.go()
+        return 'done'
+      }
+      if (reply.is === 'no') {
+        if (reply.no.code !== 'NEWER_COPY') throw new Silent(`il sito non elimina lo slot ${slot}: ${reply.no.code}`)
+        // la conferma si rifà: deve mostrare ciò che c'è adesso
+        await this.list(stop)
+        return 'changed'
+      }
+      await orStop(stop, new Promise<void>((next) => { after(AGAIN, next) }))
+    }
+    throw new Silent(`il sito non dice se ha eliminato lo slot ${slot}`)
+  }
+  private async erased(slot: SlotNumber, copies: readonly Uuid[], empty: boolean): Promise<void> {
+    const games = slot === 1 ? [...this.games.values()] : []
+    // chi l'ha eliminato giocandoci lo sa già: ciò che salva dopo ricrea lo slot senza chiedere (salvataggi.md, 4)
+    await this.shelf.change((rows) => rows.filter((row) => row.slot !== slot || !copies.includes(row.save)).map((row) => (games.some((game) => game.row === row.save) ? { ...row, after: null, kept: null } : row)))
+    for (const game of games) Object.assign(game, { after: null, kept: null, print: null }, game.row !== null && copies.includes(game.row) && { row: null })
+    if (empty && this.slots) this.slots = this.slots.map((copy, i) => (i === slot - 1 ? null : copy))
+  }
+  /** L'account è stato eliminato (PA-12). Da qui in poi non parte e non nasce più niente. */
+  private async wipe(): Promise<'done'> {
+    this.over = true
+    this.presence.stop()
+    this.cancelRetry?.()
+    this.games.clear()
+    await this.turn(() => this.shelf.wipe())
+    return 'done'
   }
 
   // ---------------------------------------------------------------- spedire
@@ -448,9 +561,11 @@ export class SavesProcess {
     const games = [...this.games.values()]
     return this.shelf.rows.filter((row) => this.isFree(row) && (games.length === 0 || (row.window === this.parts.window && (row.byHand || games.some((game) => game.row === row.save)))))
   }
-  private next(): Row | undefined { return this.mine().filter(({ save }) => this.goes(save)).reduce<Row | undefined>((first, row) => (first && first.at <= row.at ? first : row), undefined) }
+  private next(): Row | undefined { return this.mine().filter((row) => this.goes(row)).reduce<Row | undefined>((first, row) => (first && first.at <= row.at ? first : row), undefined) }
 
-  private goes(save: Uuid): boolean {
+  private goes({ save, slot }: Row): boolean {
+    // la partita è passata a un'altra finestra: il sito nello slot 1 la rifiuterebbe, e intanto qui il giocatore sceglie (PA-107)
+    if (slot === 1 && this.presence.elsewhere) return false
     const why = this.held.get(save)
     return why === undefined || (why !== 'refused' && why.again === true)
   }
@@ -490,6 +605,7 @@ export class SavesProcess {
 
   /** Che cosa si fa con la risposta: la tabella di salvataggi.md, 4. */
   private async hearSite(row: Row, reply: Reply<SaveAnswer>): Promise<Sent | 'again'> {
+    this.hearAccess(reply)
     this.wait = reply.is === 'no' && reply.wait !== null ? reply.wait * 1_000 : null
     this.diskFull = reply.is === 'no' ? reply.no.code === 'DISK_FULL' : this.diskFull && reply.is === 'silence'
     if (reply.is === 'silence') return 'later'
@@ -500,8 +616,12 @@ export class SavesProcess {
     }
     switch (reply.no.code) {
       case 'NEWER_COPY': return this.newer(row, reply.no)
-      // il disco pieno, troppe richieste, un'altra finestra che gioca, l'accesso finito: può passare
-      case 'DISK_FULL': case 'BUSY': case 'UNAVAILABLE': case 'TOO_MANY_REQUESTS': case 'PLAYING_ELSEWHERE': case 'AUTH_REQUIRED': case 'ACCOUNT_CHANGED': return 'later'
+      case 'PLAYING_ELSEWHERE':
+        // chi gioca qui lo deve sapere subito. Si richiede: questa risposta può essere di prima che il posto tornasse qui
+        this.presence.beat().catch(this.parts.report)
+        return 'later'
+      // il disco pieno, troppe richieste, l'accesso finito: può passare
+      case 'DISK_FULL': case 'BUSY': case 'UNAVAILABLE': case 'TOO_MANY_REQUESTS': case 'AUTH_REQUIRED': case 'ACCOUNT_CHANGED': return 'later'
       default:
         this.parts.report(new Error(`salvataggi: il sito non può prendere una copia (${reply.no.code})`))
         this.held.set(row.save, 'refused')
@@ -541,11 +661,12 @@ export class SavesProcess {
 
   private state(): SavesState {
     const mine = this.mine(), first = [...this.games.values()].some(({ print }) => print === null)
-    const stuck = this.failed || mine.some(({ save }) => this.held.has(save))
+    const { elsewhere, access, build } = this.presence, stuck = this.failed || elsewhere || mine.some(({ save }) => this.held.has(save))
     return {
       word: this.unfit || (mine.length > 0 && stuck) ? 'unsynced' : mine.length > 0 || first ? 'waiting' : 'saved',
       savedAt: this.savedAt,
       failing: this.unfit || (mine.length > 0 && (this.diskFull || mine.some(({ save }) => this.held.get(save) === 'refused' || (this.failed && !this.shelf.stored(save))))),
+      elsewhere, access, build,
     }
   }
   /** Alla pagina arriva solo ciò che è cambiato. */
@@ -597,6 +718,7 @@ function orStop<Result>(stop: AbortSignal, work: Promise<Result>): Promise<Resul
 }
 
 const shownRow = ({ save, base, name, summary, picture }: Row): ShownCopy => ({ save, base, name, summary, picture, savedAt: null })
+const hereRow = (row: Row): HereCopy => ({ slot: row.slot, copy: shownRow(row), madeAt: new Date(row.at).toISOString() })
 const headerOf = ({ save, after, base, kept, game, name, summary }: Row, window: Uuid): Omit<SaveHeader, 'picture' | 'file'> => ({ save, after, base, kept, game, window, name, summary })
 
 /** Il codice della partita, che è scritto nel suo testo (salvataggi.md, 2). */

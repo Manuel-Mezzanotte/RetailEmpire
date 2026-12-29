@@ -62,6 +62,16 @@ export class IndexedDisk implements Disk {
     await written(transaction)
   }
 
+  wipe: Disk['wipe'] = async (player) => {
+    const transaction = writing(await this.open(), ['visits', 'copies', 'files', 'last'])
+    const [seen, copies, files, lasts] = (['visits', 'copies', 'files', 'last'] as const).map((name) => transaction.objectStore(name))
+    seen.delete(player)
+    const reading = copies.index('player').getAllKeys(player), kept: IDBRequest<Last[]> = lasts.getAll()
+    reading.onsuccess = () => { for (const save of reading.result) for (const store of [copies, files]) store.delete(save) }
+    kept.onsuccess = () => { for (const last of kept.result) if (last.player === player) lasts.delete(last.window) }
+    await written(transaction)
+  }
+
   private open(): Promise<IDBDatabase> {
     const forget = (): void => { this.opening = null }
     this.opening ??= new Promise<IDBDatabase>((resolve, reject) => {
