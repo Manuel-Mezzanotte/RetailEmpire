@@ -238,7 +238,7 @@ test('PA-99, SC-12: «Esci» ferma il tempo, salva nello slot 1, aspetta che il 
     await openPage(page)
     await button(page, 'Esci').click()
     await button(page, 'Salvo la partita…').waitFor()
-    await tablet(page).getByText('In pausa', { exact: true }).waitFor()
+    await tablet(page).getByRole('button', { name: 'Fai ripartire' }).waitFor()
     const now = await hour(page)
     for (const other of await tablet(page).getByRole('button', { name: /^(Salvo|Salva qui|Carica)/ }).all()) assert.equal(await other.getAttribute('aria-disabled'), 'true')
     assert.equal(await inMenu(page).count(), 0)

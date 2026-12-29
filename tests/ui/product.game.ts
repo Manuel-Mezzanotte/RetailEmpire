@@ -142,14 +142,15 @@ test('SC-162: senza uno scaffale nel retro «Aggiungi uno scaffale» apre Costru
   }, 'rules=real&game=new')
 })
 
-test('SC-84, SC-183: nella finestra più piccola il nome di uno scaffale va su due righe, ma il suo numero non resta mai da solo', async () => {
+test('SC-84, SC-183: quando il nome di uno scaffale non ci sta su una riga, il suo numero non resta mai da solo', async () => {
   await inOrder(async (page) => {
     await resize(page, SMALLEST)
     await openProduct(page, 'Riso')
     const name = tablet(page).getByRole('region', { name: 'I suoi ripiani' }).getByText(/^Scaffale a parete .+ \d+,?$/).first()
     await name.waitFor()
     /** Le righe in cui il browser l'ha scritto davvero. */
-    const written = await name.evaluate((node) => {
+    const written = (width: number): Promise<string[]> => name.evaluate((node, width) => {
+      node.style.maxWidth = `${width}px`
       const text = document.createTreeWalker(node, NodeFilter.SHOW_TEXT).nextNode()!, all = new Map<number, string>()
       ;[...text.nodeValue!].forEach((letter, at) => {
         const range = document.createRange()
@@ -159,8 +160,11 @@ test('SC-84, SC-183: nella finestra più piccola il nome di uno scaffale va su d
         all.set(y, (all.get(y) ?? '') + letter)
       })
       return [...all.values()].map((row) => row.replaceAll('\u00a0', ' ').trim())
-    })
-    assert.equal(written.length, 2, JSON.stringify(written))
-    assert.match(written[1], /^\D+ \d+,?$/)
+    }, width)
+    // con il posto che ha qui sta su una riga; in uno sempre più stretto, come con un nome più lungo, va a capo
+    const all: string[][] = []
+    for (let width = 260; width >= 80; width -= 20) all.push(await written(width))
+    for (const rows of all) assert.match(rows.at(-1) ?? '', /^\D+ \d+,?$/, JSON.stringify(all))
+    assert.deepEqual([all[0].length, all.some((rows) => rows.length > 1)], [1, true], JSON.stringify(all))
   }, 'rules=real&game=full-plan')
 })

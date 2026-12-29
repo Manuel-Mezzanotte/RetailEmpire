@@ -62,7 +62,7 @@ test('SC-157, SC-04: si apre sulla voce della schermata che si aveva davanti, e 
     assert.equal(await question(page), asked('stockroom'))
     await book(page).getByRole('button', { name: 'Indietro: Costruisci' }).click()
     await tablet(page).waitFor()
-    assert.equal(await tablet(page).getByRole('button', { name: 'Magazzino', exact: true }).getAttribute('aria-current'), 'true')
+    assert.equal(await tablet(page).getByRole('button', { name: 'Magazzino', exact: true }).getAttribute('aria-current'), 'page')
   }, 'rules=real&game=full-plan')
 })
 
@@ -78,7 +78,7 @@ test('SC-158: «Portami lì» apre la scheda della cassa e la pagina dell’ordi
     assert.equal(await question(page), asked('serve'))
     await book(page).getByRole('button', { name: asked('bags'), exact: true }).click()
     await go.nth(1).click()
-    await tablet(page, 'Prodotti').getByRole('button', { name: 'Materiali', exact: true }).and(page.locator('[aria-current=true]')).waitFor()
+    await tablet(page, 'Prodotti').getByRole('button', { name: 'Materiali', exact: true }).and(page.locator('[aria-current=page]')).waitFor()
   }, 'rules=real&game=first-line')
 })
 

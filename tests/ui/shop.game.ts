@@ -495,7 +495,7 @@ test('SC-167: dopo un clic nessun pulsante resta scelto, e con Tab si arriva a t
     await tabTo(page, 'Scaffali')
     await page.keyboard.press('Space')
     await tablet(page).getByRole('button', { name: 'Fai ripartire' }).waitFor()
-    assert.equal(await tablet(page).getByRole('button', { name: 'Tutto', exact: true }).getAttribute('aria-current'), 'true')
+    assert.equal(await tablet(page).getByRole('button', { name: 'Tutto', exact: true }).getAttribute('aria-current'), 'page')
   })
 })
 
@@ -525,7 +525,7 @@ test('SC-185: la lingua cambia subito, anche a partita aperta, e ciò che era ap
     await button(page, 'English').click()
     const english = page.getByRole('dialog', { name: 'Build' })
     await english.waitFor()
-    assert.equal(await english.getByRole('button', { name: 'Fridges' }).getAttribute('aria-current'), 'true')
+    assert.equal(await english.getByRole('button', { name: 'Fridges' }).getAttribute('aria-current'), 'page')
     await english.getByRole('button', { name: 'Double-door fridge' }).waitFor()
     assert.deepEqual((await words(top(page))).slice(0, 7), ['1', '!', 'Level 12', '4 DP', '€2,450', 'Wednesday 10:00', 'Paused'])
     // anche ciò che non si vede: gli XP con la virgola delle migliaia, e il giorno

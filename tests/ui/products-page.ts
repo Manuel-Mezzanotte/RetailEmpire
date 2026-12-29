@@ -15,6 +15,8 @@ export const tiles = (page: Page): Locator => tablet(page).getByRole('listitem')
 export const tile = (page: Page, name: string): Locator => tiles(page).filter({ has: button(page, name) })
 /** I nomi dei prodotti del catalogo, nell'ordine in cui si leggono. */
 export const names = async (page: Page): Promise<string[]> => Promise.all((await tiles(page).all()).map((one) => one.getByRole('button').first().innerText()))
+/** «Aggiungi», sulla tessera di chi non è ancora nel carrello. Senza il nome sono tutti, nell'ordine del catalogo. */
+export const addButton = (page: Page, name = '.+'): Locator => tablet(page).getByRole('button', { name: new RegExp(`^Aggiungi ${name}$`) })
 /** Un collo in più: il primo lo mette «Aggiungi», gli altri il «+». */
 export const add = (page: Page, name: string): Promise<void> => tile(page, name).getByRole('button', { name: new RegExp(`^(Aggiungi|Un collo in più:) ${name}$`) }).click()
 

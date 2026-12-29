@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
 import { furnishedShop } from '../rules/crowds'
 import { hardToRead, resize, where, whereStill } from './looking'
+import { addButton, orderIt } from './products-page'
 import { playing } from './real-shop'
 import { button, inShop, lines, open, tablet, withShopPage } from './shop-page'
 import { card, SMALLEST } from './states'
@@ -105,7 +106,7 @@ test('SC-126, SC-129, SC-130: ciò che è solo da sapere fa salire il numero e b
     await open(page)
     // un ordine, e mezz'ora dopo il camion
     await button(page, 'Prodotti').click()
-    await tablet(page, 'Prodotti').getByRole('listitem').first().getByRole('button', { name: '+1 collo' }).click()
+    await addButton(page).first().click()
     await button(page, 'Guarda e paga').click()
     await button(page, /^Paga /).click()
     await tablet(page, 'Prodotti').getByRole('table').waitFor()
@@ -160,7 +161,7 @@ test('SC-127: un clic su un avviso porta lì, alla scheda della cosa o alla pagi
   await inShop(async (page) => {
     await bell(page).click()
     await drop(page).getByRole('button', { name: 'Burro: finito in sala' }).click()
-    await tablet(page, 'Prodotti').getByRole('region', { name: 'Dov’è la merce' }).getByRole('button', { name: 'Ordina' }).click()
+    await orderIt(page).click()
     await button(page, /^Paga /).waitFor()
   })
 })

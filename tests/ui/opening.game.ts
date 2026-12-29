@@ -7,6 +7,7 @@ import { apply } from '../../src/rules'
 import { lot } from '../../src/shared/basics'
 import { furnishedShop } from '../rules/crowds'
 import { resize, whereStill } from './looking'
+import { addButton } from './products-page'
 import { gameNow, playing, Twins } from './real-shop'
 import { button, inShop, lines, open, tablet, withShopPage } from './shop-page'
 import { card, openFridge, SMALLEST } from './states'
@@ -229,8 +230,7 @@ const jump = (page: Page): Locator => card(page).getByRole('region', { name: 'Sa
 /** Ordina un collo del primo prodotto: con le regole finte arriva mezz'ora dopo. */
 async function orderOne(page: Page, product?: string): Promise<void> {
   await button(page, 'Prodotti').click()
-  const goods = tablet(page, 'Prodotti').getByRole('listitem')
-  await (product ? goods.filter({ has: page.getByText(product, { exact: true }) }) : goods).first().getByRole('button', { name: '+1 collo' }).click()
+  await addButton(page, product).first().click()
   await button(page, 'Guarda e paga').click()
   await button(page, /^Paga /).click()
   await tablet(page, 'Prodotti').getByRole('table').waitFor()
