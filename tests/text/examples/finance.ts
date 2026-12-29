@@ -8,8 +8,14 @@ export const finance: Examples<typeof texts.it> = {
   words: { day: [{ day: 34 }] },
   account: {
     words: {
-      missing: [{ customers: 5, lost: 1_420 }, { customers: 1, lost: null }],
-      price: [{ customers: 3, lost: 900 }, { customers: 1, lost: null }],
+      profitToday: [{ day: 34 }],
+      profitOf: [{ day: 33 }],
+      shortDay: [{ day: 33 }],
+      receipts: [{ receipts: 1 }, { receipts: 80 }],
+      without: [{ customers: 1 }, { customers: 14 }],
+      customerCount: [{ customers: 1 }, { customers: 12 }],
+      lastMissing: [{ product: 'fresh-milk' }],
+      lastPrice: [{ product: 'fresh-milk' }],
       closing: [{ customers: 2 }, { customers: 1 }],
     },
   },
@@ -32,6 +38,9 @@ export const finance: Examples<typeof texts.it> = {
       },
     },
   },
-  ledger: { buttons: { show: [{ what: 'Banco frigo' }] } },
-  prices: { words: { priceOf: [{ product: 'fresh-milk' }], less: [{ product: 'fresh-milk' }], more: [{ product: 'fresh-milk' }] } },
+  ledger: {
+    buttons: { show: [{ what: 'Banco frigo' }] },
+    words: { today: [{ day: 34 }], day: [{ day: 33 }], receipts: [{ receipts: 1 }, { receipts: 80 }], from: [{ at: 47_572_000 }], left: [{ after: 1_109_440 }, { after: -1_250 }] },
+  },
+  prices: { words: { priceOf: [{ product: 'fresh-milk' }], less: [{ product: 'fresh-milk' }], more: [{ product: 'fresh-milk' }], toAdvised: [{ product: 'fresh-milk' }] } },
 }

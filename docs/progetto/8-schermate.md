@@ -258,11 +258,11 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 | Ingranaggio | – | Impostazioni | 1 |
 | «?» | – | Manuale | 1 |
 
-**SC-30 · 💡 La pausa si vede.** Accanto all'ora si legge «In pausa» e un filo chiaro corre lungo il bordo del negozio. In una partita appena aperta (PA-48), sotto la barra si legge anche «Premi Spazio per cominciare». `fase 1 · guida 14`
+**SC-30 · 💡 La pausa si vede.** Nella barra sopra il negozio, accanto all'ora, si legge «In pausa», e un filo chiaro corre lungo il bordo del negozio. Nel tablet la scritta non c'è: lo dice il tasto della pausa, che diventa giallo con ▶. *Perché: nella testata del tablet ci sono anche le pagine o le categorie, e con un saldo di cinque cifre la scritta spingeva fuori la ✕.* In una partita appena aperta (PA-48), sotto la barra si legge anche «Premi Spazio per cominciare». `fase 1 · guida 14`
 
 **SC-31 · 💡 Il salvataggio si vede solo se serve.** Quando una copia resta «Da sincronizzare» (PA-103), accanto all'ingranaggio compare una nuvola sbarrata. Passandoci sopra si legge l'ora dell'ultimo salvataggio confermato. `fase 1 · guida 12 e 113`
 
-**SC-194 · 💡 La barra in alto ci sta sempre.** XP, giorno e anno non sono mai in vista: si leggono fermando il mouse sulla loro voce. Con i numeri più lunghi, dalla fase 2, si tolgono anche i soldi impegnati. Livello, saldo, ora e stato restano sempre. *Perché:* nelle tavole la barra ha solo ciò che serve mentre si gioca, e il negozio resta a tutto schermo. `fase 1 · guida 6 · dec. 85`
+**SC-194 · 💡 La barra in alto ci sta sempre.** XP, giorno e anno non sono mai in vista: si leggono fermando il mouse sulla loro voce, o arrivandoci con Tab (SC-167), e chi legge ad alta voce li sente sempre. Con i numeri più lunghi, dalla fase 2, si tolgono anche i soldi impegnati. Livello, saldo, ora e stato restano sempre. *Perché:* nelle tavole la barra ha solo ciò che serve mentre si gioca, e il negozio resta a tutto schermo. `fase 1 · guida 6 · dec. 85`
 
 **SC-32 · La barra in basso.** Dalla fase 3 i pulsanti sono cinque: Costruisci, Prodotti, Personale, Regole, Finanze. Prima sono tre, perché la squadra non c'è ancora: Costruisci, Prodotti, Finanze. `fase 1 · guida 6`
 
@@ -748,7 +748,7 @@ Ordina, la scheda di un prodotto e Magazzino sono in [e-prodotti](../finestre/e-
 
 ## Gli avvisi
 
-**SC-124 · La finestrella degli avvisi.** Scende dalla campana. L'aspetto è in [e-altro](../finestre/e-altro.webp). Ogni avviso è una tessera che si preme: un'immagine di ciò di cui parla, il segno del livello nell'angolo, che cosa succede, che cosa fare e l'ora. In cima ci sono i più gravi, poi i più recenti; sotto, più piccoli, quelli «Da sapere», cioè le informazioni. In alto due tasti: **«Da sistemare»,** con il numero, che comprende quelli ancora da leggere, e **«Tutti»,** gli ultimi sette giorni e, dalla fase 2, un reparto solo. `fase 1 · guida 7 · dec. 85`
+**SC-124 · La finestrella degli avvisi.** Scende dalla campana. L'aspetto è in [e-altro](../finestre/e-altro.webp). Ogni avviso è una tessera che si preme: un'immagine di ciò di cui parla, il segno del livello nell'angolo, che cosa succede, che cosa fare e l'ora. In cima ci sono i più gravi, poi i più recenti; sotto, più piccoli, quelli «Da sapere», cioè le informazioni. In alto due tasti: **«Da sistemare»,** con il numero, che comprende quelli ancora da leggere, e **«Tutti»,** gli ultimi sette giorni e, dalla fase 2, un reparto solo. 💡 Di oggi si legge solo l'ora, «11:16»; entro sei giorni il nome del giorno, «sabato 09:49»; di quelli prima il numero, «giorno 3, 11:16». *Perché: dopo sette giorni il nome è lo stesso di oggi, e non si capirebbe quale.* `fase 1 · guida 7 · dec. 85`
 
 **SC-125 · Un problema, un avviso.** Se cambia si aggiorna: da «4 persone» a «6 persone». Quando il problema passa, l'avviso si chiude da solo e scrive l'ora. Se torna entro un'ora di gioco (un minuto vero) si riapre lo stesso. `fase 1 · guida 7`
 
@@ -1009,7 +1009,7 @@ L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè
 | Tessere per fila in Prezzi e Magazzino | 2 | 3 | 4 💡 |
 | Colonna delle sezioni | 84 | 90 | 90 |
 | Miniature nelle categorie di Costruisci | No | Se ci stanno | Sì |
-| «1.450 / 2.000 XP» nella barra (SC-194) | Fermando il mouse | Se ci sta | Sempre |
+| «1.450 / 2.000 XP» nella barra (SC-194) | Fermando il mouse, o con Tab | Uguale | Uguale |
 
 **SC-171 · 💡 Che cosa non si restringe.** Le scritte sono alte almeno 16, i pulsanti almeno 32. *Perché 16 e non più 14:* Manuel trovava le finestre fitte e difficili da leggere (dec. 85). Le due barre restano uguali. Le tabelle non perdono colonne. `fase 1 · guida 6`
 

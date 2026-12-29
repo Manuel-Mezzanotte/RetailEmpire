@@ -14,11 +14,14 @@ function when(at: Time, now: Time): string {
 
 export const bell = {
   buttons: {
-    toFix: 'Mostra: da sistemare',
-    week: 'Mostra: ultimi 7 giorni',
+    toFix: 'Da sistemare',
+    // gli ultimi sette giorni (SC-124)
+    week: 'Tutti',
   },
   words: {
     notices: 'Avvisi',
+    show: 'Quali avvisi',
+    toKnow: 'Da sapere',
     unread: ({ unread }: { unread: number }) => `Avvisi: ${count(unread)} da leggere`,
     urgent: 'Urgente',
     warning: 'Attenzione',

@@ -1,14 +1,12 @@
 'use client'
 
-import { cn } from 'cn'
 import { useEffect, useRef } from 'react'
 import type { Time } from '@/shared/basics'
 import type { Notice } from '@/shared/notices'
-import { bell, sayNotice } from '@/text'
+import { bell } from '@/text'
 import { useShop } from '../game/shop'
-import { useLanguage, useTexts } from '../language'
-import { Sign } from './sign'
-import { What } from './what'
+import { useTexts } from '../language'
+import { NoticeTile } from './notice-tile'
 
 interface NoticeRowProps {
   readonly notice: Notice
@@ -16,10 +14,9 @@ interface NoticeRowProps {
   /** Come si chiama la pagina a cui poi si torna. */
   readonly from: string
 }
-/** Un avviso in un elenco. Che cosa succede, che cosa fare e l'ora; di uno finito anche quando è finito (SC-130). Quelli da leggere sono in grassetto. */
+/** Un avviso in un elenco, con l'ora; di uno finito anche quando è finito (SC-130). */
 export function NoticeRow({ notice, now, from }: NoticeRowProps) {
-  const { controls } = useShop(), { words } = useTexts(bell), row = useRef<HTMLLIElement>(null), { id, level, since, until } = notice
-  const { second } = sayNotice(notice, useLanguage()), over = until !== null, isNew = !notice.read && !over
+  const { controls } = useShop(), { words } = useTexts(bell), row = useRef<HTMLLIElement>(null), { id, level, since, until } = notice, isNew = !notice.read && until === null
   // in un elenco lungo si è letto solo ciò a cui si è arrivati scorrendo (SC-126)
   useEffect(() => {
     if (!isNew || !row.current) return
@@ -28,11 +25,8 @@ export function NoticeRow({ notice, now, from }: NoticeRowProps) {
     return () => watcher.disconnect()
   }, [controls, id, since, isNew])
   return (
-    <li ref={row} className="relative grid grid-cols-[auto_1fr_auto] gap-x-3 rounded-xl border border-border bg-card px-3 py-2 transition-colors has-[button:hover]:border-primary">
-      <span className="row-span-2"><Sign level={level} over={over} /></span>
-      <What notice={notice} onClick={() => controls.goToNotice(notice, from)} className={cn('col-span-2', isNew && 'font-semibold', over && 'text-muted-foreground')} />
-      <span className="text-sm text-muted-foreground">{second}</span>
-      <span className="self-end text-sm text-muted-foreground">{over ? words.solved({ since, until, now }) : words.when({ since, now })}</span>
+    <li ref={row}>
+      <NoticeTile notice={notice} small={level === 'info'} onClick={() => controls.goToNotice(notice, from)}>{until === null ? words.when({ since, now }) : words.solved({ since, until, now })}</NoticeTile>
     </li>
   )
 }

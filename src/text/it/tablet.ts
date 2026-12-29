@@ -16,6 +16,9 @@ const otherDay = (at: Time, now: Time): string | null => {
 const when = (at: Time, now: Time): string => [otherDay(at, now), `alle ${hour(at)}`].filter(Boolean).join(' ')
 const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1)
 const crateCount = (crates: number): string => plural(crates, '1 collo', `${count(crates)} colli`)
+const unitCount = (units: number): string => plural(units, '1 pezzo', `${count(units)} pezzi`)
+/** «il 66%», «l’8%», «lo 0%»: l’articolo segue come si legge il numero. */
+const the = (whole: number): string => `${whole === 0 ? 'lo ' : [1, 8, 11].includes(whole) || (whole >= 80 && whole < 90) ? 'l’' : 'il '}${percent(whole * 10)}`
 /** Che cosa manca in sala per un prodotto, dalla categoria del catalogo (ME-24). */
 const LACKING: Readonly<Record<string, string>> = { shelving: 'uno scaffale', refrigeration: 'un frigo', checkouts: 'una cassa' }
 
@@ -33,13 +36,17 @@ export const tablet = {
       // le categorie (SC-73)
       all: 'Tutto',
       shelving: 'Scaffali',
-      refrigeration: 'Refrigerazione',
+      refrigeration: 'Frigoriferi',
       checkouts: 'Casse',
       stockroom: 'Magazzino',
       structures: 'Strutture',
       categories: 'Categorie',
+      // torna con la fase 2, quando gli arredi saranno tanti (../../ui/tablet/search.ts)
       search: 'Cerca un arredo',
-      items: ({ items }: { items: number }) => plural(items, '1 articolo', `${count(items)} articoli`),
+      // al posto di «Compra»: sotto c’è la cifra
+      missing: ({ missing }: { missing: Cents }) => plural(missing / 100, 'ti manca', 'ti mancano'),
+      // una cassa non tiene prodotti
+      oneLine: 'una fila',
       // quanto è largo un pezzo di muro
       cells: ({ cells }: { cells: number }) => plural(cells, '1 casella', `${count(cells)} caselle`),
       // «Dipingi» (SC-51): che cosa si colora, e con quante tinte
@@ -56,14 +63,14 @@ export const tablet = {
   },
   products: {
     buttons: {
-      // le pagine, sotto i nomi delle sezioni (SC-70); «Ordini inviati» sta sotto i reparti (SC-77)
+      // le pagine, accanto ai nomi delle sezioni (SC-70); «Ordini inviati» sta in fondo ai reparti (SC-77)
       order: 'Ordina',
       stockroom: 'Magazzino',
       sent: 'Ordini inviati',
-      add: '+1 collo',
-      // nel carrello, ai lati di quanti colli sono
-      less: '−1',
-      more: '+1',
+      // il primo collo di un prodotto; poi al suo posto ci sono «−», il numero e «+»
+      add: 'Aggiungi',
+      // nel carrello: si torna a scegliere
+      addMore: 'Aggiungi prodotti',
       review: 'Guarda e paga',
       pay: ({ total }: { total: Cents }) => `Paga ${fullMoney(total)}`,
       accept: 'Tieni solo questi',
@@ -71,12 +78,17 @@ export const tablet = {
       goOrder: 'Ordina merce',
       // nella pagina di un prodotto: tutti i suoi ripiani, con un clic (ME-53)
       restockAll: 'Rifornisci tutti',
+      // sotto il prezzo: si rimette quello consigliato
+      backTo: ({ advised }: { advised: Cents }) => `Torna a ${fullMoney(advised)}`,
       // in «Magazzino»: una riga per prodotto, o gli scaffali del retro (SC-81)
       goods: 'Prodotti',
       racks: 'Scaffali',
+      // un modulo vuoto, e lo stesso mentre si sceglie
+      fill: 'Metti un prodotto',
+      choose: 'Scegli che cosa',
+      leaveFree: 'Lascia libero',
     },
     info: {
-      crateCost: 'Il prezzo è quello di tutto il collo, non di un pezzo.',
       room: 'La merce in viaggio conta come già arrivata.',
     },
     words: {
@@ -84,29 +96,34 @@ export const tablet = {
       groups: 'Reparti',
       supplies: 'Materiali',
       search: 'Cerca un prodotto',
-      crateCost: 'Prezzo del collo',
-      // sotto il nome di un prodotto (SC-77): quanti pezzi ha un collo, quanti ce ne sono nel negozio e quanti stanno arrivando
-      have: ({ crate, have, coming }: { crate: number; have: number; coming: number }) => `${count(crate)} pz, ne hai ${count(have)}${coming > 0 ? ` +${count(coming)}` : ''}`,
+      // sotto il nome di un prodotto (SC-77): quanti pezzi arrivano ogni volta, e quanti ce ne sono nel negozio. Quelli in viaggio sono accanto a un camioncino
+      have: ({ crate, have }: { crate: number; have: number }) => `${unitCount(crate)}, ne hai ${count(have)}`,
+      units: ({ units }: { units: number }) => unitCount(units),
+      // chi legge ad alta voce sente di che prodotto sono «Aggiungi», «−» e «+»
+      first: ({ product }: { product: CatalogId }) => `Aggiungi ${nameOf(product).it}`,
+      less: ({ product }: { product: CatalogId }) => `Un collo in meno: ${nameOf(product).it}`,
+      more: ({ product }: { product: CatalogId }) => `Un collo in più: ${nameOf(product).it}`,
       crates: ({ crates }: { crates: number }) => crateCount(crates),
       // il carrello (SC-77, SC-78, SC-201)
       cart: 'Carrello',
-      inCart: ({ crates, goods }: { crates: number; goods: Cents }) => `Carrello: ${crateCount(crates)} · ${fullMoney(goods)}`,
       emptyCart: 'Il carrello è vuoto.',
-      units: ({ units }: { units: number }) => plural(units, '1 pezzo', `${count(units)} pezzi`),
-      less: ({ product }: { product: CatalogId }) => `−1 collo: ${nameOf(product).it}`,
-      more: ({ product }: { product: CatalogId }) => `+1 collo: ${nameOf(product).it}`,
-      goods: ({ crates, units }: { crates: number; units: number }) => `Merce: ${crateCount(crates)}, ${plural(units, '1 pezzo', `${count(units)} pezzi`)}`,
+      inCart: ({ products, crates }: { products: number; crates: number }) => `${plural(products, '1 prodotto', `${count(products)} prodotti`)}, ${crateCount(crates)}`,
+      withTransport: 'trasporto compreso',
+      receipt: 'Scontrino dell’ordine',
+      line: ({ product, crates }: { product: CatalogId; crates: number }) => `${count(crates)} × ${nameOf(product).it}`,
+      products: ({ products }: { products: number }) => plural(products, '1 prodotto', `${count(products)} prodotti`),
       transport: 'Trasporto',
       total: 'Totale',
       after: 'Dopo restano',
-      arrives: ({ crates, at, now }: { crates: number; at: Time; now: Time }) => `${plural(crates, '1 collo arriva', `${count(crates)} colli arrivano`)} ${when(at, now)}`,
+      // quando arriva: di solito tutto insieme, se no una riga per volta
+      arrives: ({ at, now }: { at: Time; now: Time }) => `Arriva ${when(at, now)}`,
+      arrivesPart: ({ crates, at, now }: { crates: number; at: Time; now: Time }) => `${crateCount(crates)} ${when(at, now)}`,
       goes: ({ stockroom, dock }: { stockroom: number; dock: number }) => {
-        if (dock === 0) return plural(stockroom, 'Andrà in magazzino', 'Andranno tutti in magazzino')
-        if (stockroom === 0) return plural(dock, 'Andrà allo scarico', 'Andranno tutti allo scarico')
+        if (dock === 0) return `${crateCount(stockroom)}, in magazzino`
+        if (stockroom === 0) return `${crateCount(dock)}, allo scarico`
         return `${count(stockroom)} in magazzino, ${count(dock)} allo scarico`
       },
-      fits: 'Un ordine più piccolo, che ci sta:',
-      line: ({ product, crates }: { product: CatalogId; crates: number }) => `${nameOf(product).it} · ${crateCount(crates)}`,
+      fits: 'Ci sta un ordine più piccolo:',
       lacking: ({ product, category }: { product: CatalogId; category: string }) => `${nameOf(product).it}: manca ${LACKING[category] ?? 'l’arredo adatto'}`,
       withoutBags: 'Buste di carta: senza non si può aprire',
       shortCheckout: ({ after }: { after: Cents }) => `Dopo restano ${money(after)}: non bastano per una cassa`,
@@ -125,23 +142,44 @@ export const tablet = {
       // il magazzino (SC-80)
       noGoods: 'Qui vedrai la merce che non è in sala.',
       room: 'Posto libero',
-      roomLeft: ({ free, space }: { free: Size; space: Size }) => `Posto libero: ${percent(Math.floor((free * 100) / space) * 10)}`,
+      roomLeft: ({ free, space }: { free: Size; space: Size }) => `Libero ${the(Math.floor((free * 100) / space))}`,
       view: 'Che cosa si vede',
       noRacks: 'Nel retro non c’è ancora uno scaffale: la merce resta allo scarico.',
-      product: 'Prodotto',
-      inStockroom: 'In magazzino',
-      atDock: 'Allo scarico',
-      coming: 'In viaggio',
+      // sotto i tre numeri di una tessera
+      stock: 'magazzino',
+      dock: 'scarico',
+      coming: 'in viaggio',
+      // gli scaffali del retro, un modulo per volta (SC-81)
+      whatGoes: 'Che cosa ci metti?',
+      filled: ({ units, holds }: { units: number; holds: number }) => `${count(units)} su ${count(holds)}`,
+      only: 'Solo questo',
+      // dentro c'è ancora dell'altro, ma il cartellino è già il suo (ME-50)
+      onlyLater: ({ product }: { product: CatalogId }) => `Poi solo ${nameOf(product).it}`,
+      // sull'immagine: i pezzi che il negozio ha già e che non hanno un modulo
+      youHave: ({ units }: { units: number }) => `ne hai ${count(units)}`,
+      closePick: 'Chiudi l’elenco',
+      upTo: ({ units }: { units: number }) => `fino a ${count(units)}`,
       // la pagina di un prodotto (SC-84); per le buste di carta, le casse al posto dei ripiani
       where: 'Dov’è la merce',
+      inStockroom: 'in magazzino',
+      atDock: 'allo scarico',
       arriving: ({ units, arrives, now }: { units: number; arrives: Time; now: Time }) =>
         arrives > now ? `${plural(units, '1 arriva', `${count(units)} arrivano`)} ${when(arrives, now)}` : plural(units, '1 aspetta posto sul camion', `${count(units)} aspettano posto sul camion`),
-      displayed: 'Esposti',
-      atCheckouts: 'Alle casse',
-      carried: 'In mano',
-      withCustomers: 'Con i clienti',
-      soldToday: 'Venduti oggi',
-      soldInWeek: 'Venduti negli ultimi sette giorni',
+      waiting: 'Aspetta posto',
+      displayed: 'in sala',
+      atCheckouts: 'alle casse',
+      // sopra l’immagine: solo se ce ne sono (ME-10)
+      carried: ({ units }: { units: number }) => `${count(units)} in mano`,
+      withCustomers: ({ units }: { units: number }) => `${count(units)} con i clienti`,
+      // accanto al loro numero
+      soldToday: ({ units }: { units: number }) => plural(units, 'venduto oggi', 'venduti oggi'),
+      soldInWeek: ({ units }: { units: number }) => plural(units, 'venduto negli ultimi 7 giorni', 'venduti negli ultimi 7 giorni'),
+      cost: 'Costo',
+      advised: 'Consigliato',
+      isAdvised: 'È già il prezzo consigliato',
+      // quanto resta di un pezzo, sopra la cifra
+      earn: 'guadagni',
+      lose: 'perdi',
       shelves: 'I suoi ripiani',
       checkouts: 'Le casse',
       noShelf: 'Non ha un ripiano in sala.',

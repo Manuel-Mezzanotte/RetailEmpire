@@ -149,7 +149,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 | Colore | Valore | Vuol dire |
 |---|---|---|
-| Blu | `#3d96f5` → `#1c74dc`, scritta bianca da 20 in su | Il pulsante principale, uno solo per finestra |
+| Blu | `#3d96f5` → `#1c74dc`, scritta bianca da 20 in su | Il pulsante principale, uno solo per finestra. Con il mouse sopra resta di questo blu e si accende il filo chiaro: più chiaro, il bianco non si leggerebbe |
 | Giallo sfumato | `#ffdc74` → `#ffc233`, scritta `#3d2a00` | Ciò che è scelto: sezione, giorno, ripiano. È anche abbassato |
 | Verde | `#0c8752`, bordo `#1f9d68` | Soldi che entrano |
 | Rosso | `#cf2f3b`, bordo `#dd5560` | Soldi che escono; un prodotto finito; ciò che fa perdere qualcosa. Sul giallo è `#9c1c27` |
@@ -158,7 +158,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Arancio cartone | `#eab35f` → `#d18f35` | Quanto è pieno |
 | Verde a blocchi | `#3cc48b` → `#1fa36c` | Le ore di apertura |
 | Segno degli avvisi | Rosso `#cf2f3b`, arancio `#e2761b`, grigio `#55688a` | Urgente, attenzione, informazione |
-| Testo | `#1d2f4d`, secondario `#55688a` | Su tessere bianche. Sul vassoio, `#e8f2f9` → `#d6e4ee`, il secondario è `#51648a`: appena più scuro, quanto basta per 4,5 a 1 (AS-21) |
+| Testo | `#1d2f4d`, secondario `#55688a` | Su tessere bianche. Sul vassoio, `#e8f2f9` → `#d6e4ee`, il secondario è `#51648a`: appena più scuro, quanto basta per 4,5 a 1 (AS-21). Per lo stesso motivo lì il verde è `#0a7346` e il rosso `#bc2b36`: è il saldo in cima al tablet |
 
 *Perché questa tabella è cambiata (dec. 85):* prima verde e arancio erano sia pulsanti sia numeri. Adesso verde e rosso parlano di soldi, e ciò che si preme si riconosce dallo spessore.
 

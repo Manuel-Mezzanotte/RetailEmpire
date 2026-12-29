@@ -10,8 +10,13 @@ const top = (page: Page): Locator => page.locator('header').first()
 const tablet = (page: Page): Locator => page.getByRole('dialog', { name: 'Costruisci' })
 /** Il pulsante della barra in basso: nel tablet ce n'è un altro con lo stesso nome. */
 const build = (page: Page): Locator => button(page, 'Costruisci').last()
-/** Le scritte di una voce dopo l'altra, da sinistra. */
-const words = async (thing: Locator): Promise<string[]> => (await thing.innerText()).replaceAll('\u00a0', ' ').split('\n').map((line) => line.trim()).filter(Boolean)
+/** Le scritte di una voce dopo l'altra, da sinistra: quelle che si vedono. Ciò che è scritto solo per chi legge ad alta voce, gli XP e il giorno, sta in un punto. */
+const words = (thing: Locator): Promise<string[]> => thing.evaluate((node) => [node, ...node.querySelectorAll('*')].flatMap((one) => {
+  const { width, height } = one.getBoundingClientRect(), text = [...one.childNodes].filter((inside) => inside.nodeType === 3).map((inside) => inside.nodeValue).join('').replaceAll('\u00a0', ' ').trim()
+  return text && width > 1 && height > 1 ? [text] : []
+}))
+/** L'ora che si legge nella barra in alto: «Sabato 11:24». */
+const hour = (page: Page): Locator => top(page).getByText(/^\S+ \d\d:\d\d$/)
 /** Il negozio com'è disegnato adesso, ridotto a un numero. Con il tempo fermo cambia solo se si muove la vista. */
 const pictureNow = (page: Page): Promise<number> => page.locator('canvas').evaluate((canvas) => {
   const small = document.createElement('canvas')
@@ -44,7 +49,10 @@ test('SC-01, SC-28: lo schermo è il negozio, con i numeri in alto, i pulsanti i
     assert.deepEqual(await where(shop), { x: 0, y: 0, width: 1280, height: 720 })
     assert.deepEqual(await where(top(page)), { x: 0, y: 0, width: 1280, height: 44 })
     const bottom = await where(build(page).locator('..')), view = await where(button(page, 'Muri').locator('..'))
-    assert.deepEqual([bottom.height, bottom.y + bottom.height], [56, 720])
+    // alti 56 con il loro spessore, che è di 6; e sotto si vede tutto
+    const thick = await build(page).evaluate((node) => parseFloat(getComputedStyle(node).getPropertyValue('--thick')))
+    assert.deepEqual([bottom.height + thick, thick], [56, 6])
+    assert.ok(bottom.y + bottom.height + thick < 720 && bottom.y > 640, JSON.stringify(bottom))
     assert.ok(Math.abs(bottom.x + bottom.width / 2 - 640) < 1, `i pulsanti in basso non sono nel mezzo: ${JSON.stringify(bottom)}`)
     assert.ok(view.x < 20 && view.y + view.height > 700 && view.x + view.width < bottom.x, JSON.stringify(view))
     // in mezzo non c'è niente: da ogni parte si tocca il negozio
@@ -60,24 +68,49 @@ test('SC-01, SC-28: lo schermo è il negozio, con i numeri in alto, i pulsanti i
     assert.deepEqual(covered, [])
     // il tablet si apre sopra: il negozio è ancora lì sotto, e intorno si vede
     await build(page).click()
-    const { x, y, width, height } = await whereStill(tablet(page))
+    const around = await whereStill(tablet(page))
     assert.deepEqual(await where(shop), { x: 0, y: 0, width: 1280, height: 720 })
-    assert.ok(x > 40 && y > 20 && 1280 - x - width > 40 && 720 - y - height > 20, `intorno al tablet il negozio non si vede: ${JSON.stringify({ x, y, width, height })}`)
+    // i margini di SC-170: 28 sopra, 24 ai lati, 34 sotto
+    assert.deepEqual(around, { x: 24, y: 28, width: 1232, height: 658 })
   })
 })
 
 test('SC-29: le voci della barra in alto stanno sempre nello stesso ordine, e alla fine c’è il «?»', async () => {
   await inShop(async (page) => {
-    // SC-28: la campana con quanti avvisi sono da leggere e il segno del più grave, livello, punti sviluppo, saldo, ora con il giorno, stato
-    assert.deepEqual(await words(top(page)), ['3', '!', 'Liv. 12', '1.450 / 2.000 XP', '4 PS', '36.480 €', 'Sabato 11:24 · giorno 34', 'Aperto'])
+    // SC-28: la campana con quanti avvisi sono da leggere e il segno del più grave, livello, punti sviluppo, saldo, ora, stato
+    assert.deepEqual(await words(top(page)), ['3', '!', 'Livello 12', '4 PS', '36.480 €', 'Sabato 11:24', 'Aperto'])
     const help = await where(button(page, 'Manuale'))
     assert.ok(help.x + help.width > 1260, JSON.stringify(help))
     assert.ok((await where(button(page, 'Avvisi: 3 da leggere'))).x < 20)
   }, 'show=full')
   // il primo minuto di una partita nuova: senza punti sviluppo la voce non c'è
   await inShop(async (page) => {
-    assert.deepEqual(await words(top(page)), ['Liv. 1', '0 / 130 XP', '1.500 €', 'Lunedì 07:00 · giorno 1', 'In pausa', 'Chiuso'])
+    assert.deepEqual(await words(top(page)), ['Livello 1', '1.500 €', 'Lunedì 07:00', 'In pausa', 'Chiuso'])
   }, 'show=empty')
+})
+
+test('SC-194, SC-167: gli XP, il giorno e l’anno non sono in vista: si leggono fermando il mouse o arrivandoci con Tab, e chi legge ad alta voce li sente', async () => {
+  await inShop(async (page) => {
+    const level = top(page).locator('[data-item]').filter({ hasText: 'Livello 12' }), time = top(page).locator('[data-item]').filter({ hasText: 'Sabato 11:24' })
+    const plain = (text: string | null): string => (text ?? '').replaceAll('\u00a0', ' ')
+    for (const [voice, more] of [[level, '1.450 / 2.000 XP'], [time, 'giorno 34']] as const) {
+      const said = voice.getByText(more, { exact: true }), isSeen = () => said.evaluate((node) => { const { width, height } = node.getBoundingClientRect(); return width > 20 && height > 15 && getComputedStyle(node).clipPath === 'none' })
+      // fermando il mouse, e per chi legge ad alta voce: è scritto nella pagina, ma non si vede
+      assert.deepEqual([plain(await voice.getAttribute('title')), await said.count(), await isSeen()], [more, 1, false])
+      const before = await where(voice)
+      // un clic non la sceglie: Spazio resta la pausa
+      await voice.click()
+      assert.deepEqual([await chosen(page), await isSeen()], ['niente', false])
+      await page.locator('body').evaluate((body) => { body.tabIndex = -1; body.focus() })
+      for (let presses = 0; presses < 12 && !await voice.evaluate((node) => node === document.activeElement); presses++) await page.keyboard.press('Tab')
+      assert.ok(await isSeen(), `con Tab «${more}» non si legge`)
+      const { x, y, width, height } = await where(said)
+      assert.ok(x >= 0 && x + width <= 1280 && y >= before.y + before.height && y + height < 100, JSON.stringify({ x, y, width, height }))
+      assert.deepEqual(await where(voice), before, 'la voce si è spostata')
+      await page.keyboard.press('Tab')
+      assert.equal(await isSeen(), false)
+    }
+  }, 'show=full')
 })
 
 test('SC-29: accanto ai punti sviluppo una ⓘ dice che cosa sono; senza punti non c’è nemmeno lei', async () => {
@@ -99,7 +132,7 @@ test('AS-106: un livello nuovo si legge per quattro secondi sotto la barra, con 
     assert.equal(await news.count(), 0)
     await page.keyboard.press('Space')
     await news.waitFor({ timeout: 60_000 })
-    const from = Date.now(), time = await words(top(page).getByText(/ · giorno /))
+    const from = Date.now(), time = await words(hour(page))
     assert.deepEqual(await words(news), ['Livello 13', '+1 punto sviluppo'])
     await page.waitForTimeout(300)
     const { x, y, width } = await where(news)
@@ -117,7 +150,7 @@ test('AS-106: un livello nuovo si legge per quattro secondi sotto la barra, con 
     const lasted = Date.now() - from
     assert.ok(lasted > 3_000 && lasted < 6_000, `è durata ${lasted}`)
     await page.keyboard.press('Escape')
-    assert.notDeepEqual(await words(top(page).getByText(/ · giorno /)), time, 'il tempo si è fermato')
+    assert.notDeepEqual(await words(hour(page)), time, 'il tempo si è fermato')
     await top(page).getByText('5 PS').waitFor()
     // e si sente, una volta sola
     assert.equal(await page.evaluate("window.sounds.filter((one) => one === 'play levelUp').length"), 1)
@@ -129,7 +162,8 @@ test('SC-30: in pausa lo si legge accanto all’ora e un filo chiaro corre intor
     const begin = page.getByText('Premi Spazio per cominciare', { exact: true }), thread = page.locator('.border-white\\/80')
     const time = await where(top(page).getByText(/^Mercoledì/)), paused = await where(top(page).getByText('In pausa'))
     assert.ok(paused.x > time.x && paused.x < time.x + time.width + 140, 'non è accanto all’ora')
-    assert.deepEqual(await where(thread), { x: 0, y: 44, width: 1280, height: 676 })
+    // lungo il bordo del negozio, che è tutta la finestra (SC-28)
+    assert.deepEqual(await where(thread), { x: 0, y: 0, width: 1280, height: 720 })
     const told = await where(begin)
     assert.ok(told.y > 44 && told.y < 80 && Math.abs(told.x + told.width / 2 - 640) < 1, `non è sotto la barra: ${JSON.stringify(told)}`)
     // il filo non copre niente: ci si clicca attraverso
@@ -249,7 +283,8 @@ test('SC-29: il saldo si clicca e apre il conto di oggi, anche se si stava guard
     await finance.getByText('finora').waitFor()
     await page.keyboard.press('Escape')
     const pause = await where(button(page, 'Fai ripartire')), help = await where(button(page, 'Manuale'))
-    assert.deepEqual([help.y, help.width, help.height], [pause.y, pause.width, pause.height])
+    // il gioco è fermo: la pausa è gialla, e abbassata di 3 (STILE-E.md)
+    assert.deepEqual([help.y + 3, help.width, help.height], [pause.y, pause.width, pause.height])
     assert.ok(help.x >= pause.x + pause.width && help.x + help.width <= 1280)
   }, 'rules=real&game=tenth-day')
 })
@@ -258,7 +293,7 @@ test('SC-29: l’ingranaggio sta dopo la pausa e apre il tablet sulla pagina di 
   const gear = (page: Page): Locator => page.getByRole('button', { name: 'Impostazioni' }), settings = (page: Page): Locator => page.getByRole('dialog', { name: 'Impostazioni' })
   await inShop(async (page) => {
     const pause = await where(button(page, 'Fai ripartire')), { x, y, width, height } = await where(gear(page))
-    assert.deepEqual([y, height, width], [pause.y, pause.height, pause.width])
+    assert.deepEqual([y + 3, height, width], [pause.y, pause.height, pause.width])
     assert.ok(x >= pause.x + pause.width && x + width <= 1280, JSON.stringify({ pause, x, width }))
     await gear(page).click()
     await settings(page).getByText('Qui sta la pagina «Partita».').waitFor()
@@ -483,7 +518,9 @@ test('SC-185: la lingua cambia subito, anche a partita aperta, e ciò che era ap
     await english.waitFor()
     assert.equal(await english.getByRole('button', { name: 'Refrigeration' }).getAttribute('aria-current'), 'true')
     await english.getByRole('button', { name: 'Double-door fridge' }).waitFor()
-    assert.deepEqual((await words(top(page))).slice(0, 7), ['1', '!', 'Level 12', '1,450 / 2,000 XP', '4 DP', '€2,450', 'Wednesday 10:00 · day 3'])
+    assert.deepEqual((await words(top(page))).slice(0, 7), ['1', '!', 'Level 12', '4 DP', '€2,450', 'Wednesday 10:00', 'Paused'])
+    // anche ciò che non si vede: gli XP con la virgola delle migliaia, e il giorno
+    assert.deepEqual([await top(page).getByTitle(/^1,450\s\/\s2,000\sXP$/).count(), await top(page).getByTitle(/^day\s3$/).count()], [1, 1])
     await page.keyboard.press('Escape')
     await button(page, 'Whole store').waitFor()
     await button(page, 'Italiano').click()

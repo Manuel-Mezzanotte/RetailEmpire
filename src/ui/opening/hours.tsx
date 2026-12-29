@@ -1,47 +1,54 @@
 'use client'
 
-import { Plus, X } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { cn } from 'cn'
+import { useState } from 'react'
 import type { Time } from '@/shared/basics'
 import { dayOf } from '@/shared/slots'
-import { bars, type Language } from '@/text'
+import { bars } from '@/text'
 import { useShop } from '../game/shop'
-import { useKeys } from '../keys'
-import { useLanguage, useTexts } from '../language'
-import { CameFrom } from '../parts/back'
-import { Button, IconButton, leaveAfterClick } from '../parts/button'
-import { Card } from '../parts/card'
-import { useOwnFocus } from '../parts/focus'
-import { Segments } from '../parts/segments'
-import { PickTime } from './pick-time'
-import { ALWAYS, endsOf, kindOf, slotsToStart, startsOf, withOneMore, type Slots, type Week } from './slots'
+import { useTexts } from '../language'
+import { leaveAfterClick } from '../parts/button'
+import { MIDNIGHT, minuteOf, type Week } from './slots'
 
-/** «08:00–13:00», «24 ore», «chiuso». */
-function inWords(slots: Slots, language: Language): readonly string[] {
-  const { words } = bars[language].opening, kind = kindOf(slots)
-  return kind === 'slots' ? slots.map(words.slot) : [words[kind]]
-}
+/** Dove sta un'ora sulla linea del giorno. */
+export const at = (time: number): string => `${(time / MIDNIGHT) * 100}%`
+/** Le ore scritte sopra la linea. */
+export const MARKS = [0, 360, 720, 1_080, 1_440] as const
+/** «8», «8:30»: sul blocco di una fascia il posto è poco. */
+const short = (time: number): string => `${Math.floor(time / 60)}${time % 60 ? `:${String(time % 60).padStart(2, '0')}` : ''}`
+/** Un carattere e lo spazio intorno, in minuti sulla linea della settimana: dove le due ore non ci stanno il blocco resta senza, e si leggono aprendo il giorno. */
+const LETTER = 29, AROUND = 30
 
-/** Gli orari (SC-133): un giorno per riga. Cliccandone uno si cambia. */
-export function Hours({ at, week, onDay }: { readonly at: Time; readonly week: Week; readonly onDay: (day: number) => void }) {
-  const { words } = useTexts(bars).opening, language = useLanguage(), today = (dayOf(at) - 1) % week.length
+/** Gli orari (SC-135): un giorno per riga, da 0 a 24 ore, con i blocchi verdi quando si è aperti. Oggi è giallo, con una linea sull'ora di adesso. Cliccandone uno si apre in grande. */
+export function Hours({ now, week, onDay }: { readonly now: Time; readonly week: Week; readonly onDay: (day: number) => void }) {
+  const { words } = useTexts(bars).opening, today = (dayOf(now) - 1) % week.length, minute = minuteOf(now)
   return (
     <div>
-      <h3 className="font-semibold">{words.hours}</h3>
-      <ul className="mt-1">
+      <div aria-hidden className="mr-2 mb-1.75 ml-14.5 flex justify-between leading-none text-muted-foreground low:mb-1.25">{MARKS.map((time) => <span key={time} className="flex w-0 justify-center">{time / 60}</span>)}</div>
+      <ul className="grid gap-1.75">
         {week.map((slots, i) => (
           <li key={i}>
             <button
               type="button"
               aria-current={i === today ? 'date' : undefined}
-              className="-mx-2 flex min-h-8 w-[calc(100%+1rem)] cursor-pointer items-center justify-between gap-2 rounded-lg px-2 text-left transition-colors hover:bg-accent aria-[current=date]:font-semibold"
+              data-chosen={i === today || undefined}
+              aria-label={[words.day({ day: i + 1 }), ...(slots.length ? slots.map(words.slot) : [words.closed])].join(' ')}
+              className="press grid h-8 w-full grid-cols-[40px_1fr] items-center gap-2 rounded-xl py-1 pr-2 pl-2.5 [--thick:4px]"
               onClick={(event) => {
                 leaveAfterClick(event)
                 onDay(i)
               }}
             >
-              <span>{words.day({ day: i + 1 })}</span>
-              <span className="flex gap-3 text-sm tabular-nums">{inWords(slots, language).map((text) => <span key={text}>{text}</span>)}</span>
+              <b className="strong">{words.shortDay({ day: i + 1 })}</b>
+              <Line className="h-5.5 rounded-[7px]">
+                {slots.length === 0 && <span className="absolute inset-0 grid place-items-center leading-none font-normal text-muted-foreground">{words.closed}</span>}
+                {slots.map(({ from, to }) => (
+                  <span key={from} style={{ left: at(from), width: at(to - from) }} className="absolute inset-y-0 flex items-center justify-between rounded-[7px] bg-linear-to-b from-hours to-hours-low px-1 leading-none tracking-tight text-white shadow-[inset_0_2px_0_rgb(255_255_255/40%),0_1.5px_0_var(--color-hours-edge)]">
+                    {(short(from) + short(to)).length * LETTER + AROUND <= to - from && <><span>{short(from)}</span><span>{short(to)}</span></>}
+                  </span>
+                ))}
+                {i === today && <span style={{ left: at(minute) }} className="absolute -inset-y-1.5 -ml-px w-0.75 rounded-xs bg-foreground shadow-[0_0_0_1.5px_#fff]" />}
+              </Line>
             </button>
           </li>
         ))}
@@ -50,73 +57,16 @@ export function Hours({ at, week, onDay }: { readonly at: Time; readonly week: W
   )
 }
 
-interface DayHoursProps {
-  readonly week: Week
-  readonly onChange: Put
-  /** Quale giorno: 0 è lunedì. */
-  readonly day: number
-  readonly onBack: () => void
-}
-/** Un giorno (SC-135): «Chiuso», le sue fasce o «24 ore». Ogni scelta vale subito (PA-66). */
-export function DayHours({ week, onChange, day, onBack }: DayHoursProps) {
-  const { controls } = useShop(), { buttons, words } = useTexts(bars).opening, box = useRef<HTMLElement>(null)
-  const slots = week[day], kind = kindOf(slots), more = withOneMore(slots), [before, remember] = useState<Slots | null>(null), last = slots.length === 1
-  const change = (next: Slots): void => onChange(week.with(day, next), box.current)
-  const set = (i: number, side: 'from' | 'to', time: number): void => change(slots.with(i, { ...slots[i], [side]: time }))
-  useOwnFocus(box)
-  // Esc riporta alla settimana, e un'altra volta chiude tutto
-  useKeys('confirm', ({ key }) => {
-    if (key === 'Escape') onBack()
-    return key === 'Escape'
-  })
-  return (
-    <CameFrom value={{ name: words.hours, go: onBack }}>
-      <Card ref={box} tabIndex={-1} name={words.day({ day: day + 1 })} onClose={() => controls.close()} className="pointer-events-auto w-drop starting:translate-x-0 starting:opacity-100">
-        <div className="flex flex-col gap-3">
-          <Segments
-            label={words.day({ day: day + 1 })} chosen={kind}
-            all={[{ id: 'closed', name: buttons.closed }, { id: 'slots', name: buttons.slots }, { id: 'always', name: buttons.always }]}
-            onChoose={(next) => {
-              if (next === kind) return
-              // chi ci ripensa ritrova le fasce che aveva
-              if (kind === 'slots') remember(slots)
-              change({ closed: [], slots: before ?? slotsToStart(week), always: ALWAYS }[next])
-            }}
-          />
-          {kind === 'slots' && (
-            <ul className="flex flex-col gap-2">
-              {slots.map((slot, i) => (
-                <li key={i} className="flex items-center gap-2">
-                  {words.from}<PickTime label={words.from} value={slot.from} all={startsOf(slots, i)} onPick={(time) => set(i, 'from', time)} />
-                  {words.to}<PickTime label={words.to} value={slot.to} all={endsOf(slots, i)} onPick={(time) => set(i, 'to', time)} />
-                  {/* tolta l'ultima il giorno sarebbe chiuso: per quello c'è il suo pulsante */}
-                  {!last && <IconButton icon={X} label={words.remove(slot)} onClick={() => change(slots.toSpliced(i, 1))} />}
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="flex flex-wrap justify-between gap-2">
-            {kind === 'slots' && more && <Button tone="quiet" size="small" icon={Plus} onClick={() => change(more)}>{buttons.addSlot}</Button>}
-            <span className="ml-auto">
-              <Button
-                tone="quiet" size="small"
-                onClick={() => {
-                  onChange(week.map(() => slots), box.current)
-                  onBack()
-                }}
-              >
-                {buttons.copy}
-              </Button>
-            </span>
-          </div>
-        </div>
-      </Card>
-    </CameFrom>
-  )
-}
+/** La linea di un giorno: grigia dove si è chiusi, con un segno ogni sei ore. */
+export const Line = ({ ref, className, children }: { readonly ref?: React.Ref<HTMLSpanElement>; readonly className?: string; readonly children: React.ReactNode }) => (
+  <span ref={ref} className={cn('relative block bg-[#dbe6ee]', className)}>
+    {MARKS.slice(1, -1).map((time) => <span key={time} style={{ left: at(time) }} className="absolute inset-y-0 w-px bg-[#c1d0dc]" />)}
+    {children}
+  </span>
+)
 
 /** Cambia l'orario. `place` è il riquadro da cui si è scelto: se le regole dicono di no, il perché si legge lì. */
-type Put = (next: Week, place: HTMLElement | null) => void
+export type Put = (next: Week, place: HTMLElement | null) => void
 /** L'orario da far vedere, e come cambiarlo. Quello appena scelto si legge subito, e il giorno dopo parte da lì: le regole lo ripetono un attimo più tardi. Se dicono di no torna quello di prima. */
 export function useWeek(week: Week): readonly [Week, Put] {
   const { controls } = useShop(), [mine, setMine] = useState<Week | null>(null)

@@ -13,8 +13,8 @@
 | Finanze › Conto | [e-conto](e-conto.webp), a sinistra | approvata |
 | Scheda dello scaffale vuoto | [e-conto](e-conto.webp), a destra; misure e testo sono quelli di [e-negozio](e-negozio.webp) | approvata |
 | Orari, un giorno, una fascia, il salto | [e-orari](e-orari.webp) | approvata |
-| Carrello, con pochi o tanti prodotti; Prodotti › Prezzi; gli scaffali con lo stesso prodotto | [e-tanti](e-tanti.webp) | approvata |
-| Prodotti › Ordina; scheda del prodotto; Prodotti › Magazzino, prodotti e scaffali | [e-prodotti](e-prodotti.webp) | approvata |
+| Carrello, con pochi o tanti prodotti; Prodotti › Prezzi | [e-tanti](e-tanti.webp) | approvata |
+| Prodotti › Ordina; scheda del prodotto, con gli scaffali che lo tengono; Prodotti › Magazzino, prodotti e scaffali | [e-prodotti](e-prodotti.webp) | approvata |
 | Scaffale, scegliere il prodotto, conferma di vendita, scaffale industriale, scarico, frigorifero | [e-negozio](e-negozio.webp) | approvata |
 | Costruisci, ingresso, insegna, Dipingi | [e-costruisci](e-costruisci.webp) | le ha appena ricevute |
 | Avvisi, manuale, Registro, Impostazioni › Suoni | [e-altro](e-altro.webp) | le ha appena ricevute |
@@ -39,7 +39,7 @@ Le misure al pixel sono nei file con cui le tavole sono state disegnate, sul Mac
 | Pulsanti | alti 42–54, il principale 54–60; mai sotto 32 | alti 34–54 |
 
 - **Testo:** mai sotto 16 px. Nelle tavole già approvate le ore sulla linea del giorno e «20 pezzi» nel carrello sono ancora a 14: nel gioco vanno a 16. Nomi 18, titoli 21–28, cifre che contano 22–40. Archivo 400 e 600. Un nome lungo passa ad Archivo Condensed; con i puntini solo se non basta.
-- **Colori del testo:** `#1d2f4d`; secondario `#55688a` sulle tessere bianche e `#51648a` sul vassoio, dove il fondo è più scuro (AS-28). Il bianco sul blu va solo da 20 px in su, perché in alto il contrasto è 3,05.
+- **Colori del testo:** `#1d2f4d`; secondario `#55688a` sulle tessere bianche e `#51648a` sul vassoio, dove il fondo è più scuro (AS-28); lì il verde è `#0a7346` e il rosso `#bc2b36`. Il bianco sul blu va solo da 20 px in su, perché in alto il contrasto è 3,05.
 - **Parole:** poche. Niente frasi di aiuto in vista, al massimo una ⓘ. «20 pezzi», non «1 collo».
 
 ## Tessere e pulsanti

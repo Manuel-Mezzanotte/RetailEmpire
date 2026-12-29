@@ -12,6 +12,7 @@
 |---|---|---|
 | `Card` | Una finestrella sopra il negozio. Dentro ha sei colonne: di suo una tessera le prende tutte | `<Card name="Scarico" onFind={…} onClose={…} bottom={<Choices wide … />}>` |
 | `Card width` | `notices` è larga 470, `opening` 560, senza 432 | `<Card width="opening" beside={<span>Aperto 12 ore</span>} …>` |
+| `Card head` | Al posto della riga del titolo, ✕ compresa: il cartello «Chiuso» degli orari, «‹ Settimana». `name` resta, e si sente e basta | `<Card width="opening" name={…} head={<Sign … />}>` |
 | `Tablet` | La pagina grande, con la tenda. Nell'angolo c'è il logo del gioco. Le pagine o le categorie vanno in `pages`; senza, si legge il nome | `<Tablet pages={<Tabs … />} …>` |
 | `Catalog` | Le tessere di un catalogo, che scorre dentro la pagina: `build`, `order`, `wide`, `half` dicono quante colonne | `<Catalog columns="order">{tiles}</Catalog>` |
 | `CatalogTitle` | Il nome di un reparto in mezzo al catalogo | `<CatalogTitle>Banco frigo</CatalogTitle>` |
