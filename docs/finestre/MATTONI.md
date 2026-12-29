@@ -12,7 +12,7 @@
 |---|---|---|
 | `Card` | Una finestrella sopra il negozio. Dentro ha sei colonne: di suo una tessera le prende tutte | `<Card name="Scarico" onFind={…} onClose={…} bottom={<Choices wide … />}>` |
 | `Card width` | `notices` è larga 470, `opening` 560, senza 432 | `<Card width="opening" beside={<span>Aperto 12 ore</span>} …>` |
-| `Tablet` | La pagina grande, con la tenda. Le pagine o le categorie vanno in `pages`; senza, si legge il nome | `<Tablet pages={<Tabs … />} …>` |
+| `Tablet` | La pagina grande, con la tenda. Nell'angolo c'è il logo del gioco. Le pagine o le categorie vanno in `pages`; senza, si legge il nome | `<Tablet pages={<Tabs … />} …>` |
 | `Catalog` | Le tessere di un catalogo, che scorre dentro la pagina: `build`, `order`, `wide`, `half` dicono quante colonne | `<Catalog columns="order">{tiles}</Catalog>` |
 | `CatalogTitle` | Il nome di un reparto in mezzo al catalogo | `<CatalogTitle>Banco frigo</CatalogTitle>` |
 | `Scroller` | Ogni altra cosa che scorre. Vuole un genitore `flex` con un'altezza | `<Scroller point={point}>…</Scroller>` |
@@ -41,6 +41,7 @@ Due tessere affiancate in una `Card`: `className="col-span-3"`; tre: `"col-span-
 | `Button tone="main"` | Il principale, blu: **uno solo per finestra** | `<Button tone="main" size="large" wide photo={<Photo of="owner" />} onClick={…}>Rifornisci</Button>` |
 | `Button` | Tutti gli altri: tessera bianca | `<Button icon={Plus} onClick={…}>Aggiungi prodotti</Button>` |
 | `Button tone="danger"` | Fa perdere qualcosa: scritta rossa, in fondo a destra | `<Button tone="danger" icon={Tag} onClick={…}>Vendi</Button>` |
+| `CommandButton` | Un `Button` che dà un comando alle regole: con `main` è blu e lo preme anche Invio | `<CommandButton main wide photo={<Photo of="owner" />} command={…} can={can.restock}>…</CommandButton>` |
 | `IconButton` | La sola icona, solo per i segni di AS-138 | `<IconButton icon={X} label={close} onClick={…} />` |
 | `Choices`, `Confirm` | «Annulla» e il principale; la conferma prende il posto di ciò che c'era | `<Choices wide other={…} main={…} />` |
 | `Quantity` | «−, numero, +»; a 1 il «−» diventa il cestino. `size`: `small`, `normal`, `large`, `huge` | `<Quantity size="large" value={2} unit="48 pezzi" less={…} more={…} />` |
@@ -59,7 +60,7 @@ Due tessere affiancate in una `Card`: `className="col-span-3"`; tre: `"col-span-
 | `Miniature` | Un arredo o un prodotto nel suo riquadro. **Vuole un'altezza** | `<Miniature model="penne" className="h-24" />` |
 | `Cutout` | La stessa immagine da sola, dentro un `Picture` o su una mensola | `<Cutout model="rice" className="h-11" />` |
 | `Picture` | Il riquadro. `tone`: `plain`, `gain`, `loss`, `missed`, `you`, `white` sopra il giallo. **Vuole un'altezza** | `<Picture tone="you" className="h-24">…</Picture>` |
-| `Photo` | Le foto del negozio: `truck`, `crates`, `stockroom`, `line`, `sign`, `floor`, `owner` | `<Picture className="h-24"><Photo of="truck" /></Picture>` |
+| `Photo` | Le foto del negozio: `truck`, `crates`, `stockroom`, `line`, `sign`, `floor`, `owner`. `owner` è il proprietario scelto: lo dice `Avatar`, una volta sola, intorno al negozio | `<Picture className="h-24"><Photo of="truck" /></Picture>` |
 | `Shelf` | La mensola magenta sotto un prodotto | `<Picture><Shelf /><Cutout … /></Picture>` |
 | `FillBar` | Quanto è pieno; `plain` per tutto ciò che non è merce | `<FillBar value={11} of={20} />` |
 | `Amount` | Una cifra di soldi con segno e colore; lo zero è normale | `<Amount cents={11780} />` |
@@ -73,6 +74,7 @@ Due tessere affiancate in una `Card`: `className="col-span-3"`; tre: `"col-span-
 ## Che cosa ricordare
 
 - **Dentro ciò che è scelto i colori cambiano da soli.** `text-muted-foreground`, `text-loss` e `text-urgent` lì diventano quelli scuri: non si scrivono due volte.
+- **Il testo secondario** è appena più scuro sul vassoio che su una tessera (AS-28): si scrive sempre `text-muted-foreground`, e il colore giusto lo mette il fondo.
 - **Rosso e arancio come testo piccolo vanno su una tessera, non sul vassoio.** Sul fondo del vassoio il rosso ha un contrasto di 3,9 a 1, su bianco 5,1.
 - **`strong`** è il grassetto delle tavole, per titoli e cifre che contano.
 - **Cifre che cambiano:** hanno già la larghezza fissa ovunque. Se cambia il numero delle cifre, la larghezza del posto la dà la finestra.

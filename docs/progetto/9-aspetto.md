@@ -158,7 +158,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Arancio cartone | `#eab35f` → `#d18f35` | Quanto è pieno |
 | Verde a blocchi | `#3cc48b` → `#1fa36c` | Le ore di apertura |
 | Segno degli avvisi | Rosso `#cf2f3b`, arancio `#e2761b`, grigio `#55688a` | Urgente, attenzione, informazione |
-| Testo | `#1d2f4d`, secondario `#55688a` | Su tessere bianche e sul vassoio `#e8f2f9` → `#d6e4ee` |
+| Testo | `#1d2f4d`, secondario `#55688a` | Su tessere bianche. Sul vassoio, `#e8f2f9` → `#d6e4ee`, il secondario è `#51648a`: appena più scuro, quanto basta per 4,5 a 1 (AS-21) |
 
 *Perché questa tabella è cambiata (dec. 85):* prima verde e arancio erano sia pulsanti sia numeri. Adesso verde e rosso parlano di soldi, e ciò che si preme si riconosce dallo spessore.
 
@@ -261,7 +261,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-47 · 💡 Nessun simbolo somiglia a un marchio vero.** Per esempio la mela è intera, con due foglie. Il direttore li confronta con i marchi dei supermercati e delle grandi aziende prima che entrino nel gioco. `fase 1 · guida 101`
 
-**AS-48 · 💡 Dove si rivede il simbolo.** Nell'anteprima della nuova partita, nell'angolo del tablet, sulle buste della spesa (AS-90). Dalla fase 3 anche sul logo da parete (206) e sull'insegna stradale (282). `fase 1 · guida 4 e 8`
+**AS-48 · 💡 Dove si rivede il simbolo.** Nell'anteprima della nuova partita e sulle buste della spesa (AS-90). Nell'angolo delle pagine grandi c'è invece il logo del gioco (AS-134). Dalla fase 3 anche sul logo da parete (206) e sull'insegna stradale (282). `fase 1 · guida 4 e 8 · dec. 85`
 
 **AS-49 · 💡 Aperto o chiuso si legge sulla porta.** Sotto l'insegna, in mezzo alla porta, una targhetta luminosa dice «Aperto», «In chiusura» o «Chiuso» (PA-67). Quando il muro si abbassa va con l'insegna, fra lei e la porta. Aperto è verde, in chiusura ambra; chiuso ha la luce spenta. La parola c'è sempre (AS-30), e dalla distanza normale si legge. *Perché spenta e non rossa:* un negozio chiuso di notte non è un problema, e nel gioco il mattone vuol dire urgente (AS-28). `fase 1 · guida 6 e 70`
 
@@ -667,7 +667,7 @@ Lo fa `art/logo.py`, dopo che Manuel ha riconfermato il nome (decisione 21). I s
 
 **AS-133 · Gli scaffali a gradini.** Tre scaffali uno accanto all'altro, sempre più alti: uno, due e tre ripiani, con arance, scatole e bottiglie. L'ha scelto Manuel fra tre proposte. *Perché: racconta il gioco, dal primo negozio all'ipermercato, e si riconosce anche piccolo.* Non somiglia al gioco con lo stesso nome su Steam, che ha solo una scritta. `fase 1 · dec. 21 e 78`
 
-**AS-134 · 💡 Dove compare.** Nell'accesso, nel caricamento e nel menu, accanto al nome, che resta una scritta vera (AS-131). E come icona del sito, nella scheda del browser e sul telefono: lì il fondo è chiaro e pieno, perché dove è trasparente il telefono mette il nero. Durante la partita c'è invece il simbolo del negozio (AS-48). `fase 1 · guida 3 e 107`
+**AS-134 · 💡 Dove compare.** Nell'accesso, nel caricamento e nel menu, accanto al nome, che resta una scritta vera (AS-131). E come icona del sito, nella scheda del browser e sul telefono: lì il fondo è chiaro e pieno, perché dove è trasparente il telefono mette il nero. Durante la partita sta nell'angolo delle pagine grandi, sopra le sezioni (SC-70); il simbolo del negozio si rivede altrove (AS-48). `fase 1 · guida 3 e 107 · dec. 85`
 
 ---
 
@@ -750,5 +750,5 @@ Lo fa `art/logo.py`, dopo che Manuel ha riconfermato il nome (decisione 21). I s
 | 104 | AS-75, da AS-79 a AS-82, AS-87, AS-100, AS-E5, AS-E7. Le quantità del guardaroba e gli abbinamenti vietati sono in `modelli.md`, 8.2 e 8.3; il cambio di mansione è in SQ-117 |
 | 105 | AS-96, AS-99, AS-100. La scelta e il percorso sono nel cap. 4; chi decide quando il pezzo passa di mano è in `DECISIONI.md` |
 | Altre | 3, 8, 10, 13, 14, 17, 20, 21, 24, 37, 38, 40, 41, 42, 45, 46, 47, 54, 58, 70, 71, 73, 76, 78, 79, 80, 84, 95 e 107: regole singole, con la pagina scritta accanto |
-| Decisioni | 17 AS-09, AS-15; 18 AS-32; 20 AS-109, AS-120, AS-128; 21 AS-133; 33 AS-03, da AS-11 a AS-13; 35 AS-146; 39 AS-95, AS-141; 45 AS-34; 47 AS-26, AS-54, AS-142; 48 AS-50; 52 AS-147; 54 AS-95; 61 AS-12, AS-81; 62 AS-12; 66 AS-90, AS-103, AS-149; 78 AS-133; 85 AS-27, AS-28, AS-139; 82 AS-110, AS-112, AS-119; 84 AS-109; 88 AS-109 |
+| Decisioni | 17 AS-09, AS-15; 18 AS-32; 20 AS-109, AS-120, AS-128; 21 AS-133; 33 AS-03, da AS-11 a AS-13; 35 AS-146; 39 AS-95, AS-141; 45 AS-34; 47 AS-26, AS-54, AS-142; 48 AS-50; 52 AS-147; 54 AS-95; 61 AS-12, AS-81; 62 AS-12; 66 AS-90, AS-103, AS-149; 78 AS-133; 85 AS-27, AS-28, AS-48, AS-134, AS-139; 82 AS-110, AS-112, AS-119; 84 AS-109; 88 AS-109 |
 | Dal piano | AS-14, AS-60, AS-61, AS-63, AS-70, AS-108, AS-129 |
