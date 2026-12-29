@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
 import { resize, where, whereStill } from './looking'
 import { add, departments, inOrder, pages, tablet, tiles } from './products-page'
-import { balance, button, lines, tablet as anySection } from './shop-page'
+import { balance, button, lines, open, tablet as anySection, withShopPage } from './shop-page'
 
 const goTo = (page: Page, name: 'Ordina' | 'Magazzino'): Promise<void> => pages(page).getByRole('button', { name }).click()
 const sent = (page: Page): Locator => departments(page).getByRole('button', { name: /^Ordini inviati/ })
@@ -149,5 +149,28 @@ test('SC-72, SC-14: il magazzino scorre sotto la sua testata ferma, con l’ulti
     await whereStill(tablet(page))
     await stillThere('chiuso e riaperto')
     await balance(page, '2.259,20 €')
+  })
+})
+
+test('SC-129, SC-80: l’avviso che passa non copre quanto posto resta nel magazzino, né la sua ⓘ, né le due viste', async () => {
+  await withShopPage('/dev/ui/shop?show=full', async (page) => {
+    // il tempo della pagina sta fermo: la riga non se ne va mentre la si guarda
+    await page.clock.install()
+    await open(page)
+    await page.mouse.move(700, 500)
+    await page.keyboard.press('2')
+    await whereStill(tablet(page))
+    await goTo(page, 'Magazzino')
+    const line = page.locator('[role=status] > div'), room = tablet(page).getByText(/^Libero /)
+    await Promise.all([line.waitFor(), room.waitFor()])
+    for (const name of ['Prodotti', 'Scaffali']) {
+      const views = tablet(page).getByRole('group', { name: 'Che cosa si vede' }).getByRole('button', { name })
+      await views.click()
+      for (const size of [{ width: 1152, height: 620 }, { width: 1280, height: 720 }, { width: 1440, height: 900 }]) {
+        await resize(page, size)
+        const said = await whereStill(line), all = await Promise.all([views, room, room.locator('xpath=following::button[1]')].map(where)), [view, left, info] = all
+        assert.ok(view.x + view.width <= said.x && said.x + said.width <= left.x && left.x < info.x, `${name}, a ${size.width} × ${size.height}: ${JSON.stringify({ said, all })}`)
+      }
+    }
   })
 })

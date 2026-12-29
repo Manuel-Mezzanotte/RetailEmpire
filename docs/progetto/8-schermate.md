@@ -758,7 +758,7 @@ Ordina, la scheda di un prodotto e Magazzino sono in [e-prodotti](../finestre/e-
 
 **SC-128 · 💡 Due avvisi hanno un pulsante.** «Il gioco è stato aggiornato» ha «Ricarica», che prima salva. Dalla fase 3, con il nodo «Avvisi di coda», quello della fila dice chi può aprire un'altra cassa e ha «Chiama Luca» (SV-78). `fase 1 · guida 91 · piano`
 
-**SC-129 · 💡 Quando arriva.** «Urgente» e «Attenzione» mostrano una riga sotto la campana per 5 secondi veri; se sono di più c'è scritto «e altri 2». Se lì è aperta una finestrella la riga sta subito sotto; con il tablet aperto sta in alto a destra, sotto la ✕. Se il puntatore è già in quel punto la riga aspetta, e per il primo mezzo secondo non prende clic. «Informazione» fa solo salire il numero. `fase 1 · guida 7`
+**SC-129 · 💡 Quando arriva.** «Urgente» e «Attenzione» mostrano una riga sotto la campana per 5 secondi veri; se sono di più c'è scritto «e altri 2». Se lì è aperta una finestrella la riga sta subito sotto; con il tablet aperto sta in alto a destra, sotto la ✕; in «Magazzino» un poco più a sinistra, perché lì si legge quanto posto resta 💡. Se il puntatore è già in quel punto la riga aspetta, e per il primo mezzo secondo non prende clic. «Informazione» fa solo salire il numero. `fase 1 · guida 7`
 
 **SC-130 · 💡 Quanto restano.** Sette giorni di gioco, con l'ora di inizio e quella di fine. Poi spariscono. `fase 1 · guida 7`
 
