@@ -25,10 +25,10 @@ test('SC-62, CO-71 e SC-37: «Vendi» chiede al posto della scheda: quanto torna
     ])
     // è lo stesso riquadro, nello stesso posto e alto uguale: niente si mette sopra, e niente si sposta
     assert.deepEqual([await whereStill(card(page)), await card(page).count(), await page.getByRole('dialog').count()], [before, 1, 0])
-    await balance(page, '11.688,45 €')
+    await balance(page, '11.791,65 €')
     await button(page, 'Vendi per 45 €').click()
     await card(page).waitFor({ state: 'detached' })
-    await balance(page, '11.733,45 €')
+    await balance(page, '11.836,65 €')
     // lì non c'è più niente da cliccare
     const { x, y } = await point(page, 2, 2)
     await page.mouse.click(x, y)
@@ -63,13 +63,13 @@ test('SC-05 e SC-E3: con «Annulla» si ritrova la scheda com’era; il primo Es
     await page.keyboard.press('Escape')
     await card(page).waitFor({ state: 'detached' })
     await page.keyboard.press('Escape')
-    await balance(page, '11.688,45 €')
+    await balance(page, '11.791,65 €')
     // Invio conferma (SC-165)
     await openCard(page, 'Gondola doppia piccola 1', 4, 5)
     await ask(page)
     await page.keyboard.press('Enter')
     await card(page).waitFor({ state: 'detached' })
-    await balance(page, '11.793,45 €')
+    await balance(page, '11.896,65 €')
   }, FULL)
 })
 

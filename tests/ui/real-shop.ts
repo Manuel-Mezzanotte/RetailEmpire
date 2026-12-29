@@ -163,14 +163,18 @@ export class Twins {
   async owner(english = false): Promise<string[]> {
     const { page } = this, { cell, from, since } = this.here.people.find(({ kind }) => kind === 'owner') ?? assert.fail(), [col, row] = inLot(cell), [wasCol, wasRow] = inLot(from ?? cell)
     // fermato a metà di un passo, che dura 0,4 minuti, lo si vede fra le due caselle
-    const left = from === null ? 0 : Math.max(0, 1 - (this.here.now - since) / 400), { x, y } = seenAt(page, col + (wasCol - col) * left, row + (wasRow - row) * left, 0.8)
-    await this.nothingOpen()
-    await page.mouse.move(x + 6, y + 6)
-    await page.mouse.move(x, y)
-    await page.waitForTimeout(100)
-    await page.mouse.click(x, y)
-    await page.getByRole('region', { name: english ? 'You' : 'Tu', exact: true }).waitFor()
-    return lines(card(page))
+    const left = from === null ? 0 : Math.max(0, 1 - (this.here.now - since) / 400), you = page.getByRole('region', { name: english ? 'You' : 'Tu', exact: true })
+    // dalla cintola in su: a seconda di dove si è fermato, un arredo lì davanti può coprirne una parte
+    for (const up of [0.8, 1.2, 1.5, 0.5]) {
+      const { x, y } = seenAt(page, col + (wasCol - col) * left, row + (wasRow - row) * left, up)
+      await this.nothingOpen()
+      await page.mouse.move(x + 6, y + 6)
+      await page.mouse.move(x, y)
+      await page.waitForTimeout(100)
+      await page.mouse.click(x, y)
+      if (await you.waitFor({ timeout: 2_000 }).then(() => true, () => false)) return lines(card(page))
+    }
+    return assert.fail(`il proprietario non si trova in ${wasCol}, ${wasRow} → ${col}, ${row}`)
   }
   /** Chiude tutto, e rimette la prima inquadratura. */
   async nothingOpen(): Promise<void> {
