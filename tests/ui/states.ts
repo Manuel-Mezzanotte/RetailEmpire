@@ -72,7 +72,7 @@ export async function inEveryState(lookAt: (page: Page, state: string) => Promis
     // il tablet si riapre dov'era: in «Strutture»
     await page.keyboard.press('1')
     await anyTablet(page).getByRole('listitem').nth(5).getByRole('button').click()
-    await button(page, /^(Pavimenti|Floors)$/).click()
+    await button(page, /^(Pavimento|Floor)$/).click()
     await look(page, 'il pennello')
     await page.mouse.click(304, 300)
     await look(page, 'il pennello, dopo un clic')
