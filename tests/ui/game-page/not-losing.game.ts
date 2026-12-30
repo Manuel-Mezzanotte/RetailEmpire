@@ -98,11 +98,13 @@ test('PA-106, PA-107, PA-108: due browser: uno gioca senza rete e muore, l’alt
     await notice(there, 'La partita è aperta in un’altra finestra.').getByRole('button', { name: 'Continua qui' }).click()
     await inShop(there)
     await play(there, /^Lunedì 07:0[1-3]$/)
-    const theirs = await stop(there), saved = nextSave(there)
-    await show(there, false)
-    await saved
-    // se ne va dicendolo al sito: finché sembra che di là si giochi, la copia di qui aspetta
-    await there.goto('/api/session')
+    const theirs = await stop(there)
+    // esce, e il sito lo sa: finché sembra che di là si giochi, la copia di qui aspetta
+    const left = there.waitForResponse((answer) => answer.request().method() === 'DELETE' && answer.url().endsWith('/api/play'))
+    await button(there, 'Impostazioni').click()
+    await button(there, 'Esci').click()
+    await inMenu(there).waitFor()
+    await left
     await other.close()
 
     await crash(page)
@@ -147,6 +149,20 @@ async function enter(page: Page, { username, password }: Person): Promise<void> 
   await button(page, 'Accedi').click()
   await inMenu(page).waitFor()
 }
+
+test('PA-122, PA-104: se finisce l’accesso e nemmeno il browser riesce a scrivere, non si legge che la copia resta qui: si chiede di tenere aperta la pagina', async () => {
+  await withNewGame(async (page) => {
+    await createGame(page, 'Via Roma')
+    await page.context().clearCookies()
+    // a disco pieno il browser annulla ciò che si stava scrivendo
+    await (await process(page, 'saves')).evaluate('void (IDBObjectStore.prototype.put = function () { try { this.transaction.abort() } catch {} return {} })')
+    await play(page, /^Lunedì 07:0[1-9]$/)
+    await show(page, false)
+    const out = notice(page, 'Per salvare serve di nuovo l’accesso.')
+    await out.getByText('La partita non si salva. Tieni aperta questa pagina.', { exact: true }).waitFor()
+    assert.equal(await out.getByText('La copia resta in questo browser', { exact: false }).count(), 0)
+  }, '/dev/entry', /AbortError|il browser non|salvataggi|40[01]/)
+})
 
 test('PA-98, PA-121: eliminato lo slot 1 da un’altra scheda mentre qui si gioca, la partita aperta non sparisce: si chiede, e «Rimettila lì» la rimanda', async () => {
   await withNewGame(async (page) => {
