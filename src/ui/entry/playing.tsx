@@ -2,21 +2,29 @@
 
 import { cn } from 'cn'
 import { useEffect, useEffectEvent, useRef, useState, type ComponentProps } from 'react'
+import type { Asking, Choice, Opening } from '@/save/client'
+import type { Player } from '@/shared/account'
 import type { Uuid } from '@/shared/saves'
 import { entry, parts, saves as texts } from '@/text'
 import { GameScreen } from '../game/game-screen'
 import type { GameStatus, OpenShop } from '../game/open-shop'
+import { Cloud } from '../game-page/cloud'
+import { MovedAway, PlayingElsewhere } from '../game-page/another-window'
 import { useFailing } from '../game-page/failing'
 import { GamePage } from '../game-page/game-page'
 import { keepSaving, type Keeper } from '../game-page/keeper'
 import { useOpening, type OpenedGame, type WhyShut } from '../game-page/opening'
 import { OpeningProblem } from '../game-page/questions'
 import type { Saves } from '../game-page/saves'
+import { TwoCopies, useChoosing } from '../game-page/two-copies'
 import { useTexts } from '../language'
 import { Button } from '../parts/button'
 import { FullScreenNotice } from '../parts/full-screen-notice'
 import { Problem } from '../parts/problem'
+import { report } from '../report'
+import { useSite } from '../site'
 import { Frame } from './frame'
+import { SignInAgain } from './sign-in-again'
 
 /** Nelle pagine di sviluppo, la mappa piatta e le miniature finte al posto del negozio 3D. */
 export type StandIns = Pick<ComponentProps<typeof GameScreen>, 'createWorld' | 'createStudio'>
@@ -24,11 +32,14 @@ export type StandIns = Pick<ComponentProps<typeof GameScreen>, 'createWorld' | '
 interface PlayingProps extends StandIns {
   readonly opened: OpenedGame
   readonly saves: Saves
+  readonly player: Player
   /** Le copie che il gioco non è riuscito ad aprire, e perché. */
   readonly shut: ReadonlyMap<Uuid, WhyShut>
   readonly onShut: (save: Uuid, why: WhyShut) => void
   /** Si torna al menu. */
   readonly onLeave: () => void
+  /** L'accesso è finito, e non si rientra: si torna alla pagina dell'accesso (PA-125). */
+  readonly onOut: () => void
   /** La partita da aprire non si apre. `again`: non era quella con cui si era entrati, ma un'altra caricata dopo. */
   readonly onBack: (again: boolean) => void
 }
@@ -41,8 +52,8 @@ export function Playing({ opened, ...rest }: PlayingProps) {
 
 type Loading = Extract<GameStatus, { is: 'loading' }>
 
-function Attempt({ opened, saves, shut, onShut, onLeave, onBack, again, onAgain, ...standIns }: PlayingProps & { readonly again: boolean; readonly onAgain: (opened: OpenedGame) => void }) {
-  const { client } = saves, { play, from, first } = opened, { words, buttons } = useTexts(entry).loading, { retry } = useTexts(parts).buttons, { load } = useTexts(texts)
+function Attempt({ opened, saves, player, shut, onShut, onLeave, onOut, onBack, again, onAgain, ...standIns }: PlayingProps & { readonly again: boolean; readonly onAgain: (opened: OpenedGame) => void }) {
+  const { client } = saves, { play, from, first } = opened, { words, buttons } = useTexts(entry).loading, { retry } = useTexts(parts).buttons, { load, apart } = useTexts(texts)
   const [loading, setLoading] = useState<Loading>({ is: 'loading', doing: 'download', done: 0 }), [shop, setShop] = useState<OpenShop | null>(null), [stopped, setStopped] = useState(false)
   const keeper = useRef<Keeper>(null), lastCopy = useOpening(saves, begin, goBack), notices = useFailing(shop, saves.state.failing), open = shop !== null
 
@@ -52,6 +63,21 @@ function Attempt({ opened, saves, shut, onShut, onLeave, onBack, again, onAgain,
     const mine = keeper.current = keepSaving(client, { play, shop, first })
     return () => mine.end()
   }, [client, play, shop, first, stopped])
+
+  // Sul sito c'è altro, e sceglie il giocatore (PA-108). La partita si ferma, e la copia di cui si parla è la partita com'è adesso: se dopo
+  // è cambiato qualcosa ne nasce un'altra, che farà la stessa domanda
+  const asking = saves.view?.asking[0], asked = asking?.copy.save, [ready, setReady] = useState<Uuid | 'moved' | 'out' | null>(null), [theirs, setTheirs] = useState<Uuid | null>(null), site = useSite()
+  const choosing = useChoosing(saves, chosen)
+  // Anche quando la partita passa a un'altra finestra (PA-107), o finisce l'accesso (PA-122), qui si ferma, e la copia di cui si parla è la partita com'è adesso
+  const moved = saves.state.elsewhere && !stopped, out = saves.state.access !== 'in', why = asked ?? (moved ? 'moved' : out ? 'out' : null)
+  useEffect(() => {
+    if (!shop || !why) return
+    shop.controls.pause(true)
+    // la domanda si fa comunque: anche se quest'ultima copia non riesce, o se non è cambiato niente
+    const now = async (): Promise<void> => { if (keeper.current?.behind) await keeper.current.keep() }
+    now().catch(report).finally(() => setReady(why))
+  }, [shop, why])
+  useEffect(() => (moved && ready === 'moved' ? keeper.current?.rest() : undefined), [moved, ready])
 
   // SC-153: se c'è qualcosa che il sito non ha ancora, è il browser a chiedere se si vuole davvero uscire
   const unsaved = useEffectEvent((): boolean => keeper.current?.closing() || saves.state.word !== 'saved')
@@ -84,13 +110,30 @@ function Attempt({ opened, saves, shut, onShut, onLeave, onBack, again, onAgain,
     client.leave(play)
     onAgain(next)
   }
+  /** Scelto che cosa fare della partita aperta: si riapre quella del sito, o si torna al menu se lì non c'è più niente (PA-108, PA-121). */
+  function chosen({ slot, there }: Asking, choice: Choice): void {
+    if (slot !== 1 || choice === 'back') return
+    // da qui in poi di questa non nascono più copie: ne farebbero un'altra uguale a quella appena messa via
+    client.leave(play)
+    if (there) reopen(there.save)
+    else onLeave()
+  }
+  function reopen(save: Uuid): void {
+    setTheirs(save)
+    site.ask((stop) => client.open(1, save, null, stop), (opening: Opening) => {
+      if (opening.is === 'ready' && opening.saved) onAgain({ play: opening.play, game: { saved: opening.saved }, from: save, first: false })
+      else if (opening.is === 'broken') goBack(save, 'convert')
+      // intanto lì c'è un'altra copia ancora: si sceglie dal menu
+      else onLeave()
+    })
+  }
   /** Si riparte dalla sua ultima copia. Se non ne ha ancora fatta una è cambiato poco o niente, e si riparte da com'era. */
   const retryIt = (): void => (keeper.current?.kept ? lastCopy.load(1) : onAgain(opened))
 
   return (
     <>
       <GameScreen
-        game={opened.game} onStatus={hear} notices={notices} {...standIns}
+        game={opened.game} onStatus={hear} notices={notices} cloud={<Cloud {...saves.state} />} {...standIns}
         gamePage={<GamePage saves={saves} keeper={keeper} shut={shut} onShut={onShut} onReady={begin} onLeave={leave} />}
       />
       {/* sta sopra il negozio finché non è pronto, poi svanisce; finito di svanire, per il browser non c'è più */}
@@ -109,6 +152,16 @@ function Attempt({ opened, saves, shut, onShut, onLeave, onBack, again, onAgain,
             : <Progress {...loading} over={open} />}
         </Frame>
       </div>
+      {asking && ready === asked && <TwoCopies key={asked} asking={asking} choosing={choosing} />}
+      {moved && !asking && ready === why && <MovedAway saves={saves} play={play} keeper={keeper} onReady={begin} onShut={goBack} onLeave={leave} />}
+      {/* sta sopra le altre domande: finché non si rientra il sito non risponde a nessuna. Chi rientra trova la partita in pausa, com'era */}
+      {out && open && ready !== null && <SignInAgain player={player} another={saves.state.access === 'another'} failing={saves.state.failing} onEntered={() => client.wake()} onLeave={() => { client.leave(play); onOut() }} />}
+      {stopped && <PlayingElsewhere {...lastCopy} doing={load.buttons.opening} />}
+      {theirs && (
+        <FullScreenNotice title={apart.words.reopening} main={{ text: retry, doing: site.waiting ? load.buttons.opening : null, onClick: () => reopen(theirs) }} other={{ text: buttons.toMenu, onClick: onLeave }}>
+          {site.silent && <OpeningProblem problem="silent" />}
+        </FullScreenNotice>
+      )}
       {open && stopped && (
         <FullScreenNotice title={words.stopped} main={{ text: retry, doing: lastCopy.waiting ? load.buttons.opening : null, onClick: retryIt }} other={{ text: buttons.toMenu, onClick: leave }}>
           {lastCopy.problem && <OpeningProblem problem={lastCopy.problem} />}

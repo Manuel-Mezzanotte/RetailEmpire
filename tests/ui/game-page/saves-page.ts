@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import type { APIResponse, Locator, Page } from 'playwright-core'
-import { packSave, PLAYER_HEADER, type SlotNumber, type SlotsAnswer, type StoredSave, type Uuid } from '../../../src/shared/saves'
+import { type EraseRequest, packSave, PLAYER_HEADER, type SlotNumber, type SlotsAnswer, type StoredSave, type Uuid } from '../../../src/shared/saves'
 import type { SlotSummary } from '../../../src/shared/slots'
 import { button } from '../entry/entry-page'
 import { create, inShop, nameField } from '../entry/new-game-page'
@@ -10,10 +10,11 @@ import { create, inShop, nameField } from '../entry/new-game-page'
 declare const window: { readonly __said: readonly { readonly kind: string; readonly player?: string }[] }
 
 /** Una domanda al sito, con l'accesso di chi è nella pagina ma senza passare da lei. */
-async function ask(page: Page, line: string, body?: Uint8Array): Promise<APIResponse> {
-  const [method, address] = line.split(' '), player = await page.evaluate(() => window.__said.find(({ kind }) => kind === 'start')?.player ?? '')
+async function ask(page: Page, line: string, body?: Uint8Array | object): Promise<APIResponse> {
+  const [method, address] = line.split(' '), player = await page.evaluate(() => window.__said.findLast(({ kind }) => kind === 'start')?.player ?? '')
   const answer = await page.context().request.fetch(address, {
-    method, data: body && Buffer.from(body), headers: { [PLAYER_HEADER]: player, origin: new URL(page.url()).origin, ...(body && { 'content-type': 'application/octet-stream' }) },
+    method, data: body && Buffer.from(body instanceof Uint8Array ? body : JSON.stringify(body)),
+    headers: { [PLAYER_HEADER]: player, origin: new URL(page.url()).origin, ...(body && { 'content-type': body instanceof Uint8Array ? 'application/octet-stream' : 'application/json' }) },
   })
   assert.equal(answer.status(), 200, `${line}: ${await answer.text()}`)
   return answer
@@ -33,11 +34,20 @@ interface Elsewhere extends Partial<SlotSummary> {
 }
 /** Un altro computer salva in uno slot la partita che c'è nello slot 1. Si può cambiare ciò che si legge di lei, o darle un file tutto suo. */
 export async function saveElsewhere(page: Page, slot: SlotNumber, { name = null, base = null, file, ...summary }: Elsewhere = {}): Promise<Uuid> {
-  const slots = await slotsOf(page), [first] = slots, there = slots[slot - 1], save = randomUUID()
+  const slots = await slotsOf(page), [first] = slots, there = slots[slot - 1], save = randomUUID(), window = randomUUID()
   assert.ok(first, 'nello slot 1 non c’è una partita da cui partire')
   const game = file ?? await fileIn(page, 1)
-  await ask(page, `PUT /api/saves/${slot}`, packSave({ save, after: there?.save ?? null, base, kept: null, game: randomUUID(), window: randomUUID(), name, summary: { ...first.summary, ...summary } }, null, game))
+  // nello slot 1 scrive solo chi gioca: di là si apre la partita, si salva e si chiude
+  if (slot === 1) await ask(page, 'POST /api/play', { window, take: true })
+  await ask(page, `PUT /api/saves/${slot}`, packSave({ save, after: there?.save ?? null, base, kept: null, game: randomUUID(), window, name, summary: { ...first.summary, ...summary } }, null, game))
+  if (slot === 1) await ask(page, 'DELETE /api/play', { window })
   return save
+}
+
+/** Un altro computer elimina uno slot, dopo aver visto ciò che c'è sul sito (PA-98). */
+export async function eraseElsewhere(page: Page, slot: SlotNumber): Promise<void> {
+  const saw = (await slotsOf(page))[slot - 1]?.save ?? null
+  await ask(page, `DELETE /api/saves/${slot}`, { erase: randomUUID(), saw, copies: [] } satisfies EraseRequest)
 }
 
 /** La pagina si nasconde, come cambiando scheda, o torna in vista. */

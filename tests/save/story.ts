@@ -1,6 +1,6 @@
 // Una storia a caso di salvataggi, con il motore vero di src/save e il sito finto (docs/tecnica/salvataggi.md, 8): due computer, fino a tre
-// finestre, richieste e risposte che si perdono o arrivano minuti dopo, ore senza rete, schede chiuse di colpo, computer che dormono, slot
-// eliminati altrove, il disco pieno, il sito che torna alla copia della notte. Ogni finestra è un giocatore che fa cose a caso, e legge le
+// finestre che si passano la partita, richieste e risposte che si perdono o arrivano minuti dopo, ore senza rete, schede chiuse di colpo,
+// computer che dormono, slot eliminati qui e altrove, il disco pieno, il sito che torna alla copia della notte. Ogni finestra è un giocatore che fa cose a caso, e legge le
 // domande solo dalla porta che usa anche la pagina. Il tempo è finto: dieci ore passano in un attimo.
 //
 // Danno: una copia sparisce da ogni posto, sito e browser, e il giocatore non l'ha vista e scelto di perderla. Delle copie dello slot 1
@@ -30,20 +30,23 @@ export interface Weather {
   /** Quanto è probabile che per qualche ora il disco del sito sia pieno, e che il browser non riesca a scrivere. */
   readonly fullDisk: number
   readonly brokenBrowser: number
+  /** Quanto è probabile che su un computer per qualche ora l'accesso sia finito, o che ci sia entrato un altro account (PA-122, PA-125). */
+  readonly signedOut: number
   /** Quante volte in una storia un altro computer elimina uno slot. */
   readonly erases: number
 }
-const WEATHER: Weather = { hours: 10, lose: 0.06, late: 0.06, night: 'never', fullDisk: 0, brokenBrowser: 0, erases: 2 }
+const WEATHER: Weather = { hours: 10, lose: 0.06, late: 0.06, night: 'never', fullDisk: 0, brokenBrowser: 0, signedOut: 0, erases: 2 }
 
 /** Le ventimila storie, per tempo che fa. */
 export const KINDS: readonly { readonly what: string; readonly stories: number; readonly weather: Partial<Weather> }[] = [
-  { what: 'giornate come le altre', stories: 8_000, weather: {} },
+  { what: 'giornate come le altre', stories: 6_000, weather: {} },
+  { what: 'per qualche ora l’accesso è finito', stories: 2_000, weather: { signedOut: 1 } },
   { what: 'il sito torna alla copia della notte', stories: 2_000, weather: { night: 'some' } },
   { what: 'il sito torna a una notte in cui la partita non era ancora nata', stories: 2_000, weather: { night: 'first' } },
   { what: 'il sito torna indietro appena si conserva una partita', stories: 2_000, weather: { night: 'keeping' } },
   { what: 'per qualche ora il disco del sito è pieno', stories: 2_000, weather: { fullDisk: 1 } },
   { what: 'per qualche ora il browser non riesce a scrivere', stories: 2_000, weather: { brokenBrowser: 1 } },
-  { what: 'tutto insieme, e tante eliminazioni', stories: 2_000, weather: { night: 'some', fullDisk: 1, brokenBrowser: 1, erases: 6 } },
+  { what: 'tutto insieme, e tante eliminazioni', stories: 2_000, weather: { night: 'some', fullDisk: 1, brokenBrowser: 1, signedOut: 1, erases: 6 } },
 ]
 export interface Outcome {
   readonly damages: readonly string[]
@@ -57,6 +60,8 @@ interface Computer {
   asleep: number
   /** Il browser non riesce a scrivere. */
   broken: boolean
+  /** Che cosa risponde il sito a chi non è più dentro. */
+  out: 'AUTH_REQUIRED' | 'ACCOUNT_CHANGED' | null
 }
 interface Event { readonly at: number; readonly n: number; readonly run: () => void; readonly computer: Computer | null; dead: boolean }
 /** Una copia dell'albero, in uno slot. */
@@ -69,7 +74,7 @@ export class Story {
   readonly notes: Record<string, number> = {}
   readonly log: string[] = []
   private readonly site = createFakeServer().site
-  private readonly computers: readonly Computer[] = ['A', 'B'].map((name) => ({ name, disk: new MemoryDisk(), online: true, asleep: 0, broken: false }))
+  private readonly computers: readonly Computer[] = ['A', 'B'].map((name) => ({ name, disk: new MemoryDisk(), online: true, asleep: 0, broken: false, out: null }))
   private readonly tabs: Tab[] = []
   private readonly damages: string[] = []
   private codes = 0
@@ -115,7 +120,7 @@ export class Story {
     this.site.diskFull = false
     for (const tab of this.tabs) tab.die()
     for (const computer of this.computers) {
-      Object.assign(computer, { online: true, asleep: 0, broken: false })
+      Object.assign(computer, { online: true, asleep: 0, broken: false, out: null })
       const tab = this.openTab(computer, false)
       let done = false
       tab.tidy().then(() => { done = true }, (error: unknown) => this.damage(`una finestra tranquilla si è rotta: ${String(error)}`))
@@ -187,7 +192,7 @@ export class Story {
   // ---------------------------------------------------------------- il mondo intorno
 
   private schedule(end: number): void {
-    const { night, fullDisk, brokenBrowser, erases } = this.weather
+    const { night, fullDisk, brokenBrowser, signedOut, erases } = this.weather
     for (const computer of this.computers) {
       const toggle = (): void => {
         if (this.over) return
@@ -206,6 +211,15 @@ export class Story {
         const from = this.between(0, end)
         this.after(from, () => { computer.broken = true })
         this.after(from + this.between(MINUTE, 3 * HOUR), () => { computer.broken = false })
+      }
+      if (signedOut > 0 && this.chance(signedOut)) {
+        const from = this.between(0, end)
+        this.after(from, () => { computer.out = this.one(['AUTH_REQUIRED', 'ACCOUNT_CHANGED'] as const); this.note('accesso finito') })
+        // rientrando dalla partita la pagina riprova subito; da un'altra scheda, qui lo si scopre con il segnale dopo
+        this.after(from + this.between(MINUTE, 3 * HOUR), () => {
+          computer.out = null
+          if (this.chance(0.5)) for (const tab of this.tabs) if (tab.alive && tab.computer === computer) tab.online()
+        })
       }
     }
     if (this.chance(fullDisk)) {
@@ -268,6 +282,23 @@ export class Story {
     this.moved.push(one)
     return one
   }
+  /** Lo stesso, per una copia di cui si sa solo a che punto è. */
+  moveSnap(from: SlotNumber, slot: SlotNumber, snap: number): object {
+    const one = { from, slot, snap }
+    this.moved.push(one)
+    return one
+  }
+  agreeSnap(slot: SlotNumber, snap: number): object {
+    const one = { slot, snap }
+    this.agreed.push(one)
+    return one
+  }
+  /** Eliminate, e il sito l'ha detto: non devono tornare. */
+  erasedHere(saves: readonly Uuid[]): void { for (const save of saves) this.erased.add(save) }
+  /** Il posto è passato a una finestra: le altre dello stesso browser lo sentono subito. */
+  took(by: Tab): void { for (const tab of this.tabs) if (tab !== by && tab.alive && tab.computer === by.computer) this.after(this.between(1, 20), () => tab.online(), tab.computer) }
+  /** La pagina che se ne va lo dice al sito, e di solito arriva. */
+  goodbye(code: Uuid, computer: Computer): void { if (this.chance(0.7)) this.after(this.between(40, 1_500), () => { if (!computer.out) this.site.leave(code) }) }
   /** La conferma si è rifatta, o non si è fatto niente: ciò che si era visto non vale come accettato. */
   unagree(them: readonly object[]): void {
     this.agreed = this.agreed.filter((one) => !them.includes(one))
@@ -333,6 +364,8 @@ export class Story {
     return {
       file: disk.file,
       setLast: disk.setLast,
+      enter: disk.enter,
+      wipe: disk.wipe,
       edit: async (player, change) => {
         if (this.chance(0.25)) await tab.wait(this.between(1, 40))
         if (!computer.broken) return disk.edit(player, change)
@@ -360,7 +393,7 @@ export class Story {
       stop?.addEventListener('abort', () => give({ is: 'silence' }), { once: true })
       if (lost()) return
       this.after(travel(), () => {
-        const answer = this.onSite(work), { epoch } = this
+        const answer = computer.out ? { code: computer.out } : this.onSite(work), { epoch } = this
         if (lost()) return
         this.after(travel(), () => {
           if (!computer.online || epoch !== this.epoch) return
@@ -393,6 +426,16 @@ export class Story {
         }
         return answer
       }, stop),
+      erase: (slot, request, stop) => ask(() => {
+        const answer = this.site.erase(slot, request)
+        this.say(`   sito, slot ${slot} eliminato da ${tab.name} → ${JSON.stringify('code' in answer ? answer.code : 'sì')}`)
+        return answer
+      }, stop),
+      play: (request) => ask(() => this.site.play(request)),
+      leave: (window) => ask<object>(() => {
+        this.site.leave(window)
+        return {}
+      }),
     }
   }
 
@@ -418,8 +461,8 @@ class Tab {
   readonly code: Uuid
   readonly saves: SavesClient
   private work: SavesProcess | null = null
-  private view: SlotsView = { slots: [null, null, null], last: null, known: false, asking: [] }
-  private state: SavesState = { word: 'saved', savedAt: null, failing: false }
+  private view: SlotsView = { slots: [null, null, null], last: null, known: false, waiting: [], asking: [], onSite: [null, null, null], here: [] }
+  private state: SavesState = { word: 'saved', savedAt: null, failing: false, elsewhere: false, access: 'in', build: null }
   /** Le copie della partita aperta, dall'ultima volta che si è letto «Salvato». */
   private made: Copy[] = []
 
@@ -433,7 +476,7 @@ class Tab {
     }, (hear) => {
       const work = this.work = new SavesProcess({
         player: PLAYER, window: code, disk: story.diskFor(this), site: story.link(this), files, windows: () => Promise.resolve(story.openWindows(computer)),
-        now: () => story.now, after: (time, run) => story.after(time, run, computer), uuid: () => story.uuid(), post: (message) => { if (this.alive) hear(message) },
+        now: () => story.now, after: (time, run) => story.after(time, () => { if (this.alive) run() }, computer), uuid: () => story.uuid(), post: (message) => { if (this.alive) hear(message) }, took: () => story.took(this),
         report: (error) => { if (!expected.test(String(error))) story.damage(`un errore che non doveva esserci: ${String(error)}`) },
       })
       return { post: (message) => { if (message.kind !== 'start') work.hear(message) }, close: () => work.end() }
@@ -444,6 +487,7 @@ class Tab {
     this.story.say(`finestra ${this.name} chiusa`)
     this.alive = false
     this.work?.end()
+    this.story.goodbye(this.code, this.computer)
   }
 
   /** Il browser dice che è tornata la rete: al processo dei salvataggi arriva da solo. */
@@ -472,6 +516,7 @@ class Tab {
       const pick = story.random()
       if (pick < 0.05) { this.die(); story.closed(); return }
       if (pick < 0.1) { await this.wait(story.between(MINUTE, 30 * MINUTE)); continue }
+      if (pick > 0.97) { await this.erase(story.one(SLOTS)); continue }
       const { last } = this.view, opened = await this.open(pick < 0.22 ? 'new' : pick < 0.75 && last ? last : story.one(SLOTS))
       if (opened) await this.play(opened)
     }
@@ -503,13 +548,14 @@ class Tab {
 
   private async open(which: SlotNumber | 'new'): Promise<Playing | null> {
     const { story, saves } = this
-    for (let i = 0; i < 4; i++) {
+    let take = false
+    for (let i = 0; i < 5; i++) {
       const copy = which === 'new' ? null : this.view.slots[which - 1]
       if (which !== 'new' && !copy) return null
       const room = which === 1 ? { room: null, lost: [], kept: [] } : await this.room(copy && which !== 'new' ? { ...copy, slot: which } : null)
       if (!room) return null
       const game = story.uuid()
-      const opening = await this.ask((stop): Promise<Opening> => (which === 'new' || !copy ? saves.begin(game, room.room, stop) : saves.open(which, copy.save, room.room, stop)))
+      const opening = await this.ask((stop): Promise<Opening> => (which === 'new' || !copy ? saves.begin(game, room.room, stop, take) : saves.open(which, copy.save, room.room, stop, take)))
       story.note(which === 'new' ? 'nuova partita' : `carica lo slot ${which}`)
       if (opening?.is === 'ready') {
         story.say(`finestra ${this.name} apre ${which === 'new' ? 'una partita nuova' : `lo slot ${which}`}`)
@@ -522,12 +568,58 @@ class Tab {
       }
       story.unagree(room.lost)
       if (opening) story.note(opening.is)
+      if (opening?.is === 'elsewhere') {
+        // PA-106: «Continua qui», o «Annulla»
+        story.unagree(room.kept)
+        await this.wait(story.between(SECOND, 2 * MINUTE))
+        if (story.chance(0.25)) return null
+        take = true
+        continue
+      }
       // una copia fra slot chiesta e rimasta senza risposta può essersi fatta, o farsi fra un minuto: ciò che lì si perde era già accettato
       if (opening?.is !== 'changed') return null
       story.unagree(room.kept)
       await this.wait(story.between(SECOND, 10 * SECOND))
     }
     return null
+  }
+
+  /** La partita è passata a un'altra finestra: la copia è quella di adesso, e il giocatore sceglie (PA-107). Null se si torna al menu. */
+  private async movedAway(playing: Playing): Promise<Playing | null | 'again'> {
+    const { story, saves } = this
+    await this.copy(playing)
+    await this.wait(story.between(SECOND, 10 * MINUTE))
+    if (story.chance(0.55)) {
+      const yes = story.agreeSnap(1, playing.live), opening = await this.ask((stop) => saves.resume(playing.play, stop))
+      story.note(`riprendila qui: ${opening?.is ?? 'senza risposta'}`)
+      if (opening?.is === 'ready' && opening.saved) {
+        const { game, snap } = read(opening.saved)
+        story.say(`finestra ${this.name} riprende la partita dal sito: copia ${snap}`)
+        this.made = []
+        return { play: opening.play, game, live: snap, last: snap, dirty: false }
+      }
+      if (opening) story.unagree([yes])
+      return opening?.is === 'changed' ? null : 'again'
+    }
+    await this.ask((stop) => saves.look(stop))
+    const slot = story.one([2, 3] as const), gone = this.view.slots[slot - 1], yes = [story.moveSnap(1, slot, playing.live), ...(gone ? [story.agree(slot, gone.save)] : [])]
+    const kept = await this.copy(playing, { slot, saw: gone?.save ?? null, moves: true })
+    story.note(kept ? 'conserva questa copia' : 'conferma rifatta')
+    if (kept) return null
+    story.unagree(yes)
+    return 'again'
+  }
+  /** «Elimina» (PA-98): tutto ciò che si vede di quello slot, e solo quello. */
+  private async erase(slot: SlotNumber, playing: Playing | null = null): Promise<void> {
+    const { story, view } = this, saw = view.onSite[slot - 1]?.save ?? null, copies = view.here.flatMap((one) => (one.slot === slot ? one.copy.save : []))
+    if (saw === null && copies.length === 0) return
+    await this.wait(story.between(SECOND, MINUTE))
+    const yes = [...(saw === null ? [] : [saw]), ...copies].map((save) => story.agree(slot, save)), erased = await this.ask((stop) => this.saves.erase({ slot, saw, copies }, stop))
+    story.note(`elimina: ${erased ?? 'senza risposta'}`)
+    if (erased === 'changed') story.unagree(yes)
+    if (erased !== 'done') return
+    story.erasedHere([...(saw === null ? [] : [saw]), ...copies])
+    if (slot === 1 && playing) playing.last = null
   }
 
   /** Le copie che non possono partire da sole. Dice se fra queste c'era quella della partita aperta, e che cosa se n'è fatto. */
@@ -558,7 +650,7 @@ class Tab {
 
   // ---------------------------------------------------------------- giocare
 
-  private async copy(playing: Playing, byHand?: { readonly slot: SlotNumber; readonly saw: Uuid | null }): Promise<boolean> {
+  private async copy(playing: Playing, byHand?: { readonly slot: SlotNumber; readonly saw: Uuid | null; readonly moves?: true }): Promise<boolean> {
     if (playing.dirty) Object.assign(playing, { live: this.story.grow(playing.live), dirty: false })
     const { play, game, live } = playing
     const kept = await this.saves.copy(play, { bytes: write(game, live), summary: SUMMARY, picture: null }, byHand && { ...byHand, name: null })
@@ -598,6 +690,13 @@ class Tab {
       await this.wait(story.between(10 * SECOND, 3 * MINUTE))
       if (story.chance(0.8)) playing.dirty = true
       if (story.now >= next) { await this.copy(playing); next = story.now + 2 * MINUTE }
+      if (this.state.elsewhere) {
+        const other = await this.movedAway(playing)
+        if (other === 'again') continue
+        leave()
+        if (!other) return
+        playing = other
+      }
       const then = await this.decide(), pick = story.random()
       if (then === 'menu') return leave()
       // PA-108: se era la partita aperta, si riapre subito quella del sito
@@ -610,6 +709,7 @@ class Tab {
         if (!other) return
         playing = other
       } else if (pick < 0.05) await this.byHand(playing)
+      else if (pick > 0.995) await this.erase(story.one(SLOTS), playing)
       else if (pick < 0.08) await this.copy(playing)                    // la pagina si nasconde
       else if (pick < 0.1) {                                           // la scheda si chiude di colpo, magari mentre fa la copia
         if (story.chance(0.5)) this.copy(playing).catch((error: unknown) => { throw error })

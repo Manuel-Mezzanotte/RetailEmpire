@@ -9,7 +9,8 @@ import type { CompanyTint } from '@/shared/tints'
 import type { Studio } from '@/shared/world'
 import { entry, parts, saves as texts } from '@/text'
 import { lostBy, stillHolds } from '../game-page/copies'
-import type { OpenedGame } from '../game-page/opening'
+import { PlayingElsewhere } from '../game-page/another-window'
+import type { OpenedGame, OpeningCopy } from '../game-page/opening'
 import { BeforeNewGame } from '../game-page/questions'
 import type { Saves } from '../game-page/saves'
 import { useTexts } from '../language'
@@ -42,6 +43,8 @@ interface NewGameProps {
 export function NewGamePage({ saves: { client, view }, onReady, onLeave, createStudio }: NewGameProps) {
   const { words, buttons, refusals } = useTexts(entry).newGame, { noAnswer } = useTexts(parts).words, { notKept } = useTexts(texts).room.refusals, why = useId()
   const site = useSite(), [room, setRoom] = useState<Room | null>(null), [refused, setRefused] = useState(false)
+  // PA-106: «Continua qui» vale finché la partita non è cominciata
+  const [elsewhere, setElsewhere] = useState<OpeningCopy['elsewhere']>(null), [taken, setTaken] = useState(false)
   const [typed, setTyped] = useState(''), [symbol, setSymbol] = useState(SYMBOLS.indexOf('apple')), [avatar, setAvatar] = useState<0 | 1>(1)
   const [main, setMain] = useState<CompanyTint>(24), [second, setSecond] = useState<CompanyTint>(25)
 
@@ -52,12 +55,14 @@ export function NewGamePage({ saves: { client, view }, onReady, onLeave, createS
   const there = lostBy(view, null)
   if (there && !(room && stillHolds(view, room))) return <Frame><BeforeNewGame view={view} there={there} onAnswer={setRoom} onCancel={onLeave} /></Frame>
 
-  function create(): void {
+  function create(take = taken): void {
+    setTaken(take)
     const [seed] = crypto.getRandomValues(new Uint32Array(1)), game = crypto.randomUUID()
     // PA-24: la difficoltà si sceglie dalla fase 2
     const start = { shop, symbol, main, second, avatar, difficulty: 'normal', seed, game } as const
     setRefused(false)
-    site.ask((stop) => client.begin(game, there && room, stop), (opening) => {
+    site.ask((stop) => client.begin(game, there && room, stop, take), (opening) => {
+      setElsewhere(opening.is === 'elsewhere' ? { savedAt: opening.savedAt } : null)
       if (opening.is === 'ready') onReady({ play: opening.play, game: { start }, from: null, first: true })
       // PA-118: non è cambiato niente
       else setRefused(opening.is === 'notKept')
@@ -107,6 +112,7 @@ export function NewGamePage({ saves: { client, view }, onReady, onLeave, createS
           <BareButton submit tone="main" size="large" off={!!wrong} reason={wrong ? why : undefined} doing={site.waiting ? buttons.creating : null}>{buttons.create}</BareButton>
         </footer>
       </form>
+      <PlayingElsewhere elsewhere={elsewhere} waiting={site.waiting} problem={site.silent ? 'silent' : null} doing={buttons.creating} take={() => create(true)} cancel={() => setElsewhere(null)} />
     </WidePage>
   )
 }
