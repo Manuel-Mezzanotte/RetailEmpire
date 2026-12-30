@@ -510,6 +510,8 @@ export class SavesProcess {
     this.presence.stop()
     this.cancelRetry?.()
     this.games.clear()
+    // una copia che si sta ancora comprimendo si finisce prima: arrivando dopo resterebbe qui
+    await this.copying
     await this.turn(() => this.shelf.wipe())
     return 'done'
   }
