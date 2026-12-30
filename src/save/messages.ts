@@ -45,7 +45,7 @@ export interface SavesState {
   readonly savedAt: string | null
   /** «La partita non si salva»: va tenuta aperta la pagina (PA-104). */
   readonly failing: boolean
-  /** La partita è passata a un'altra finestra: qui si ferma, e sceglie il giocatore (PA-107). */
+  /** La partita è passata a un'altra finestra: qui si ferma, e sceglie il giocatore (PA-107). Dal menu: una copia non parte, perché altrove si sta giocando. */
   readonly elsewhere: boolean
   /** `over`: l'accesso è finito (PA-122); `another`: in questo browser è entrato un altro account (PA-125). Appena rientra quello giusto torna `in`. */
   readonly access: 'in' | 'over' | 'another'

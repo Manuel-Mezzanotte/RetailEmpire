@@ -2,7 +2,8 @@
 // sono in docs/tecnica/salvataggi.md, 4.
 import { SAVE_LIMITS } from '../shared/saves'
 
-const WIDTH = 480, HEIGHT = 270
+/** 4:3, fra «Continua» e la tessera alta di «Carica partita», che la ritagliano ognuna a modo suo. Più grande, da vicino, non sta più nel peso. */
+const WIDTH = 640, HEIGHT = 480
 /** Si comincia dalla qualità migliore, e si scende finché ci sta: a questa grandezza la differenza non si nota. */
 const QUALITIES = [0.6, 0.45, 0.3, 0.2, 0.1] as const
 /** Safari non sa scrivere WebP, e invece di dirlo dà un PNG, che pesa quattro volte tanto e il sito rifiuta. Allora si chiede un JPEG. */
@@ -22,7 +23,7 @@ export async function slotPicture(view: HTMLCanvasElement): Promise<Uint8Array<A
   return null
 }
 
-/** La parte di mezzo, larga 480 punti. Si dimezza un passo alla volta: tutto insieme il browser salta dei punti, e la merce diventa un puntinato. */
+/** La parte di mezzo, larga 640 punti. Si dimezza un passo alla volta: tutto insieme il browser salta dei punti, e la merce diventa un puntinato. */
 function shrink(view: HTMLCanvasElement): HTMLCanvasElement | null {
   if (!view.width || !view.height) return null
   const scale = Math.min(view.width / WIDTH, view.height / HEIGHT)

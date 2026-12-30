@@ -32,9 +32,8 @@ export function LoadGamePage({ saves, shut, onReady, onShut, onLeave }: LoadGame
     return true
   })
   return (
-    <WidePage onLeave={onLeave}>
-      <div className="flex min-h-0 flex-1 flex-col gap-4.5">
-        <h1 className="text-[calc(30*var(--grow))] leading-tight font-semibold">{words.title}</h1>
+    <WidePage title={words.title} onLeave={onLeave}>
+      <div className="flex min-h-0 flex-col">
         <Slots>
           {SLOTS.map((slot) => {
             const copy = copyIn(view, slot), mine = opening.slot === slot && !question

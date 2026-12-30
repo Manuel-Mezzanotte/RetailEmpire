@@ -81,7 +81,7 @@ I pesi sono quelli della partita più grande che riusciamo a immaginare, già co
 
 **La busta** che si spedisce è una sola: le quattro lettere `RES1`, la lunghezza della testata (4 byte, il più basso per primo), la testata in JSON, l'immagine, la partita. Nella testata, che pesa al massimo 16 kB, ci sono i codici della sezione 4, il nome della copia, il riassunto dello slot ([formati.md](formati.md), 10) e i due pesi. *Perché una busta e non tre richieste:* riassunto, immagine e partita arrivano insieme o non arrivano.
 
-**L'immagine** (PA-87) è la vista del negozio in quel momento: 480 × 270, WebP o JPEG, al massimo 40 kB. La prepara il Negozio 3D ([negozio-3d.md](negozio-3d.md), 4.6); il sito riconosce il tipo dalle prime lettere e rifiuta gli altri. Se non può, la busta parte senza: un'immagine non ferma mai un salvataggio.
+**L'immagine** (PA-87) è la vista del negozio in quel momento: 640 × 480, WebP o JPEG, al massimo 40 kB. La prepara il Negozio 3D ([negozio-3d.md](negozio-3d.md), 4.6); il sito riconosce il tipo dalle prime lettere e rifiuta gli altri. Se non può, la busta parte senza: un'immagine non ferma mai un salvataggio.
 
 ---
 
@@ -195,7 +195,7 @@ Quando il sito dice «fatto» il browser toglie le copie mostrate, e solo quelle
 | `NEWER_COPY`, slot vuoto, `knew` falso | Nessuno ha eliminato niente: il mini PC è tornato alla copia della notte, e quella partita non l'ha mai vista. La rimanda da sola con `after` vuoto (PA-121) |
 | `NEWER_COPY`, slot vuoto, `knew` vero | Lo slot è stato eliminato da un'altra finestra. Mostra la copia e chiede, anche mentre si gioca (PA-121, SC-26). «Rimettila lì» la rimanda con `after` vuoto; «Lasciala perdere» la toglie dal browser e, se è la partita aperta, riporta al menu |
 | `NEWER_COPY`, in ogni altro caso | Le due copie, una accanto all'altra (PA-108). Quella del browser resta lì finché non si è scelto; se la si conserva, la copia nuova per lo slot manuale nasce nella stessa scrittura che toglie questa. Poi, se era la partita aperta, si riapre subito quella del sito; prima del menu, invece, si passa alla copia che aspetta dopo (PA-120) |
-| `PLAYING_ELSEWHERE` | L'avviso di PA-106 o PA-107 |
+| `PLAYING_ELSEWHERE` | L'avviso di PA-106 o PA-107. Prima del menu, dove qui non gioca nessuno, `elsewhere` in `SavesState` lo dice lo stesso: la pagina scrive che si sta giocando altrove, e non che il sito non risponde (PA-120) |
 | `401`, `ACCOUNT_CHANGED` | Un'ultima copia nel browser, pausa, e di nuovo nome e password (PA-122). Nel secondo caso si legge quale account serve. «Torna all'accesso» chiude la partita in ogni caso, e la copia aspetta nel browser. *Perché:* un account eliminato da un altro computer non rientra più |
 | Nessuna risposta in 60 secondi, o errore del sito | «Da sincronizzare». Riprova quando torna la rete, e ogni 30 secondi |
 | `503`, `DISK_FULL` | Il disco del mini PC è quasi pieno (sezione 10). «Da sincronizzare», e in più l'avviso di PA-104, che chiede di tenere aperta la pagina. Riprova come qui sotto, e quando torna lo spazio la copia parte da sola (PA-126) |

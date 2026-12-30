@@ -42,6 +42,10 @@ test('PA-16, SC-24, PA-87, PA-92: dal menu si vedono i tre slot, anche quelli vu
     assert.deepEqual(await read(page, 1), ['Slot 1', 'Via Roma', 'Giorno 1, lunedì 07:00', '1.500 €', 'Salvato', realDate(first?.savedAt), 'Carica'])
     await page.keyboard.press('Escape')
     await inMenu(page).waitFor()
+    // nel menu c'è quella di «Continua»: si guarda da una pagina che non ne ha
+    await button(page, 'Impostazioni').click()
+    await page.getByRole('heading', { name: 'Impostazioni', exact: true }).waitFor()
+    for (let tries = 0; tries < 50 && await imagesKept(page); tries++) await page.waitForTimeout(40)
     assert.equal(await imagesKept(page), 0)
 
     // una copia fatta a mano porta il suo nome, o il suo momento; lo slot 1 sempre quello del negozio

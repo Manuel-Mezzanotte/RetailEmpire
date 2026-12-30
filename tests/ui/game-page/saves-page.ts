@@ -106,5 +106,8 @@ export async function stop(page: Page): Promise<string> {
   return hour(page)
 }
 
-/** Che cosa si legge sotto «Continua». */
-export const underContinue = (page: Page): Promise<string> => page.getByRole('navigation').getByText(/, giorno [\d.]+, \S+ \d\d:\d\d$/).innerText()
+/** Che cosa si legge sotto «Continua», in una riga sola: «Via Roma, giorno 1, lunedì 07:05». */
+export async function underContinue(page: Page): Promise<string> {
+  const said = await page.getByRole('navigation').getByRole('button', { name: 'Continua', exact: true }).evaluate((node) => document.getElementById(node.getAttribute('aria-describedby') ?? '')?.innerText ?? '')
+  return said.trim().replace(/\s*\nG/, ', g')
+}

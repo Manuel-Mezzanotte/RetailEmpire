@@ -6,6 +6,8 @@
 @custom-variant low (@media (max-height: 699.98px));
 /* 1280 × 720: con le tessere alte come al solito l'ultima fila finirebbe giusto in fondo, e l'elenco sembrerebbe finito (SC-72) */
 @custom-variant middling (@media (min-height: 700px) and (max-height: 759.98px));
+/* Registrazione e «Nuova partita» sono le pagine più alte: si stringono già da qui */
+@custom-variant short (@media (max-height: 889.98px));
 @custom-variant narrow (@media (max-width: 1299.98px));
 
 /* `static`: i nomi ci sono tutti anche come variabili, usati o no. */
@@ -98,7 +100,7 @@
   --color-hours: #0c8752;
   --color-hours-low: #0a7346;
   --color-hours-edge: #07532f;
-  --color-awning: #d7356f;
+  --color-awning: #f93f7b;
 
   /* La posa (AS-30): accanto al colore c'è sempre un segno. */
   --color-pose-yes: #2fb463;
@@ -390,8 +392,9 @@
     box-shadow: inset 0 3px 0 #dbe5ec;
     color: var(--color-foreground);
   }
-  /* bianca sul bianco di una tessera non si vedrebbe: lì ha il bordo */
-  .tile .field { box-shadow: inset 0 3px 0 #dbe5ec, inset 0 0 0 1.5px var(--color-input); }
+  /* bianca sul bianco di una tessera non si vedrebbe: lì ha il bordo, e lo hanno anche quelle grandi dell'accesso */
+  .tile .field,
+  .field[data-large] { box-shadow: inset 0 3px 0 #dbe5ec, inset 0 0 0 1.5px var(--color-input); }
   .field::placeholder { color: var(--color-muted-foreground); }
   .field.field:focus-visible,
   .field.field:focus-within:not(:focus) {

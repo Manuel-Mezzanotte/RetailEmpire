@@ -30,6 +30,7 @@ export const saves = {
       missingAll: ({ copies }: { copies: number }) => `${count(copies)} copie non sono ancora sul sito.`,
       stays: 'La copia resta in questo browser e parte quando rientri.',
       stayAll: 'Le copie restano in questo browser e partono quando rientri.',
+      elsewhere: 'Adesso stai giocando in un’altra finestra o su un altro computer. Esci da lì e riprova: intanto la copia resta in questo browser.',
     },
     buttons: { toMenu: 'Vai al menu' },
   },

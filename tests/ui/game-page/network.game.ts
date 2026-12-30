@@ -118,6 +118,21 @@ test('SC-19, PA-120: se una non riesce ci sono «Riprova» e «Vai al menu»: re
   }, '/dev/entry', NO_NETWORK)
 })
 
+test('PA-106, PA-120: se la copia non parte perché si gioca su un altro computer si legge quello, e non che il sito non risponde', async () => {
+  await withNewGame(async (page) => {
+    const { back } = await playedOffline(page), refuse = (route: Route): Promise<void> => (route.request().method() === 'PUT'
+      ? route.fulfill({ status: 409, json: { error: { code: 'PLAYING_ELSEWHERE', savedAt: null } } }) : route.fallback())
+    await page.route(sends, refuse)
+    await back()
+    await page.reload()
+    await page.getByRole('alert').getByText('Adesso stai giocando in un’altra finestra o su un altro computer. Esci da lì e riprova: intanto la copia resta in questo browser.', { exact: true }).waitFor()
+    // di là si è usciti: «Riprova» la manda
+    await page.unroute(sends, refuse)
+    await button(page, 'Riprova').click()
+    await inMenu(page).waitFor()
+  }, '/dev/entry', NO_NETWORK)
+})
+
 test('PA-121: «Esci dall’account» con una copia ancora da mandare avverte prima; un altro account non la vede, e parte quando rientra lo stesso', async () => {
   await withNewGame(async (page, person) => {
     const { now, back } = await playedOffline(page)

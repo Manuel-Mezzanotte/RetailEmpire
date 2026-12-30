@@ -58,7 +58,7 @@ export const entry: typeof italian = {
       avatar: 'Avatar',
       female: 'Female',
       male: 'Male',
-      forGood: 'You can’t change the name, symbol or avatar later.',
+      forGood: 'You can’t change the symbol or avatar later.',
       sign: 'Your store sign',
       taken: ({ color }) => `${color}, already used in the other row`,
       symbols: {

@@ -25,6 +25,7 @@ export const saves: typeof italian = {
       missingAll: ({ copies }) => `${count(copies)} saves aren’t on the site yet.`,
       stays: 'The save stays in this browser and goes up when you sign back in.',
       stayAll: 'The saves stay in this browser and go up when you sign back in.',
+      elsewhere: 'You’re playing in another window or on another computer right now. Leave it there and try again: until then the save stays in this browser.',
     },
     buttons: { toMenu: 'Go to menu' },
   },

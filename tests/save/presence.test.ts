@@ -83,6 +83,19 @@ test('PA-105, PA-120: ciò che ha lasciato una finestra morta parte dal menu, an
   assert.ok((await next.saves.open(1, next.view.slots[0]?.save ?? '', null)).is === 'elsewhere')
 })
 
+test('PA-106, PA-120: dal menu una copia non parte perché si gioca su un altro computer: lo si sa, e non è il sito che non risponde', async (t) => {
+  const { bench, tab, play } = await playing(t), back = bench.server.trouble({ on: 'PUT', offline: true })
+  await tab.saves.copy(play, copyAt(2))
+  await bench.until('il tentativo', () => tab.state.word === 'unsynced')
+  tab.close()
+  bench.other.plays()
+  const next = bench.open()
+  await next.saves.look()
+  assert.deepEqual([await next.saves.send(), next.state.elsewhere], [false, false])
+  back()
+  assert.deepEqual([await next.saves.send(), next.state.elsewhere], [false, true])
+})
+
 test('PA-107: entro trenta secondi la prima finestra sa che la partita è altrove, e da lì nello slot 1 non parte più niente', async (t) => {
   const { bench, tab, play } = await playing(t)
   bench.other.plays()

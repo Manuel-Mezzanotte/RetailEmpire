@@ -35,9 +35,15 @@ export function SignPreview({ front, symbol, main, second, avatar, createStudio 
   }, [studio, front, symbol, main, second, avatar, language])
 
   return (
-    <div className="aspect-3/2 overflow-hidden rounded-2xl bg-muted shadow-xl">
-      {/* eslint-disable-next-line @next/next/no-img-element -- è un indirizzo di questa pagina, non un file da scaricare */}
-      <img src={picture ?? undefined} alt={words.sign} className={cn('size-full object-contain transition-opacity duration-300', !picture && 'opacity-0')} />
+    <div className="tile p-2.5 low:p-2">
+      <div className="picture size-full rounded-[14px]">
+        {/* eslint-disable-next-line @next/next/no-img-element -- è un indirizzo di questa pagina, non un file da scaricare */}
+        <img src={picture ?? undefined} alt={words.sign} className={cn('absolute inset-0 size-full object-cover transition-opacity duration-300', !picture && 'opacity-0')} />
+        {/* chi si è scelto sta davanti alla facciata, con la sua ombra */}
+        <span aria-hidden className="absolute right-[14.5%] bottom-[2.6%] h-[3.4%] w-[11%] rounded-[50%] bg-[rgb(60_50_40/28%)] blur-[3px]" />
+        {/* eslint-disable-next-line @next/next/no-img-element -- piccola, e già della misura giusta */}
+        <img src={`/photos/standing-${avatar}.webp`} alt="" className="absolute right-[15%] bottom-[4%] h-[45%] max-w-none" />
+      </div>
     </div>
   )
 }

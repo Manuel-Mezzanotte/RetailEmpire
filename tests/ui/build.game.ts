@@ -33,14 +33,14 @@ const EACH: Readonly<Record<string, readonly string[]>> = {
   Magazzino: ['Scaffale industriale piccolo', 'Scaffale refrigerato'],
 }
 
-test('SC-70, SC-71, AS-134, SC-E8: a sinistra il logo del gioco e le sezioni, in alto le categorie, il saldo, l’ora, la pausa e la ✕; le due barre restano dietro, sfocate, e non si usano', async () => {
+test('SC-70, SC-71, AS-134, SC-E8: a sinistra la busta del gioco e le sezioni, in alto le categorie, il saldo, l’ora, la pausa e la ✕; le due barre restano dietro, sfocate, e non si usano', async () => {
   await inTablet(async (page) => {
     const head = tablet(page).locator('header').first(), rail = tablet(page).getByRole('navigation').first()
     const across = await Promise.all([rail, categories(page), head.getByText('2.450 €'), head.getByText('Mercoledì 10:00'), head.getByRole('button', { name: 'Fai ripartire' }), head.getByRole('button', { name: 'Chiudi' })].map(where))
     across.slice(1).forEach(({ x }, at) => assert.ok(x >= across[at].x + across[at].width, `${at + 2}ª voce fuori posto: ${JSON.stringify(across)}`))
-    // il logo sta sopra le sezioni, che sono una sotto l'altra; ognuna ha un'icona e il nome
-    const logo = tablet(page).locator('[class*="/logo/logo.webp"]'), down = await Promise.all([logo, ...await rail.getByRole('button').all()].map(where))
-    assert.match(await logo.evaluate((node) => getComputedStyle(node).backgroundImage), /\/logo\/logo\.webp/)
+    // la busta sta sopra le sezioni, che sono una sotto l'altra; ognuna ha un'icona e il nome
+    const logo = tablet(page).locator('[class*="/logo/bag.webp"]'), down = await Promise.all([logo, ...await rail.getByRole('button').all()].map(where))
+    assert.match(await logo.evaluate((node) => getComputedStyle(node).backgroundImage), /\/logo\/bag\.webp/)
     down.slice(1).forEach(({ y }, at) => assert.ok(y >= down[at].y + down[at].height, JSON.stringify(down)))
     assert.deepEqual(await rail.getByRole('button').allInnerTexts(), ['Costruisci', 'Prodotti', 'Finanze'])
     assert.equal(await rail.locator('svg:visible').count(), 3)

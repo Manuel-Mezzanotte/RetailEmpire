@@ -66,7 +66,7 @@ export const entry = {
       female: 'Femminile',
       male: 'Maschile',
       // SC-189
-      forGood: 'Nome, simbolo e avatar poi non si cambiano.',
+      forGood: 'Simbolo e avatar poi non si cambiano.',
       // letti ad alta voce, o fermandoci sopra il mouse
       sign: 'L’insegna del tuo negozio',
       taken: ({ color }: { color: string }) => `${color}, già scelto nell’altra riga`,

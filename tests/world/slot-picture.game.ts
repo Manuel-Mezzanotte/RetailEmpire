@@ -23,19 +23,19 @@ async function take(page: Page): Promise<string> {
     img.closest('figure')?.style.setProperty('visibility', 'hidden')
     return { weight: Number(img.dataset.weight), size: [img.naturalWidth, img.naturalHeight] }
   })
-  assert.deepEqual(size, [480, 270])
+  assert.deepEqual(size, [640, 480])
   assert.ok(weight > 5_000 && weight <= HEAVIEST, `pesa ${weight} byte`)
   // la differenza media di un colore, da 0 a 255, con la fotografia della pagina ritagliata al centro
   await photo(page, 'l’immagine è diversa dalla vista', async (now) => (await image.evaluate(async (element, seen) => {
     const img = element as HTMLImageElement, shot = await createImageBitmap(new Blob([Uint8Array.from(atob(seen), (letter) => letter.charCodeAt(0))]))
-    const width = Math.min(shot.width, (shot.height * 16) / 9), height = (width * 9) / 16, colors: Uint8ClampedArray[] = []
-    for (const [from, x, y, w, h] of [[img, 0, 0, 480, 270], [shot, (shot.width - width) / 2, (shot.height - height) / 2, width, height]] as const) {
-      const pen = new OffscreenCanvas(96, 54).getContext('2d')
+    const width = Math.min(shot.width, (shot.height * 4) / 3), height = (width * 3) / 4, colors: Uint8ClampedArray[] = []
+    for (const [from, x, y, w, h] of [[img, 0, 0, 640, 480], [shot, (shot.width - width) / 2, (shot.height - height) / 2, width, height]] as const) {
+      const pen = new OffscreenCanvas(96, 72).getContext('2d')
       if (!pen) throw new Error('niente tela')
       // senza, di tanta merce piccola resterebbe un punto ogni tanto
       pen.imageSmoothingQuality = 'high'
-      pen.drawImage(from, x, y, w, h, 0, 0, 96, 54)
-      colors.push(pen.getImageData(0, 0, 96, 54).data)
+      pen.drawImage(from, x, y, w, h, 0, 0, 96, 72)
+      colors.push(pen.getImageData(0, 0, 96, 72).data)
     }
     let apart = 0
     for (let i = 0; i < colors[0].length; i++) apart += Math.abs(colors[0][i] - colors[1][i])
@@ -44,10 +44,10 @@ async function take(page: Page): Promise<string> {
   return kind
 }
 
-test('PA-87: con il negozio pieno l’immagine dello slot è la vista com’è, 480 × 270, un WebP che sta nei 40 kB', () =>
+test('PA-87: con il negozio pieno l’immagine dello slot è la vista com’è, 640 × 480, un WebP che sta nei 40 kB', () =>
   withPage(NEAR, async (page) => {
-    // più alta di 16:9, se ne perde un po' sopra e un po' sotto
-    await page.setViewportSize({ width: 1280, height: 960 })
+    // più larga di 4:3, se ne perde un po' a sinistra e un po' a destra
+    await page.setViewportSize({ width: 1440, height: 900 })
     assert.match(await take(page), /^WebP/)
   }))
 

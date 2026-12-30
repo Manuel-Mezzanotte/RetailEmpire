@@ -17,7 +17,7 @@ const WATCH = `(() => {
     // finito di svanire non è più largo niente
     if (whole > 0) window.__loading.push({
       at: performance.now(), words: words.textContent, seen: Number(getComputedStyle(words.parentElement).opacity),
-      done: Number(bar.getAttribute('aria-valuenow')), wide: bar.firstElementChild.getBoundingClientRect().width / whole,
+      done: Number(bar.getAttribute('aria-valuenow')), wide: bar.firstElementChild.firstElementChild.getBoundingClientRect().width / whole,
       open: getComputedStyle(words).pointerEvents === 'none',
     })
     requestAnimationFrame(look)

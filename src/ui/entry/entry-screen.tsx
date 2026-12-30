@@ -24,6 +24,7 @@ import { NewGamePage } from './new-game'
 import { Playing, type StandIns } from './playing'
 import { whoIsIn } from './requests'
 import { Sending } from './sending'
+import { MenuSettingsPage } from './settings-page'
 
 interface EntryScreenProps extends StandIns {
   /** Chi è già collegato quando si apre la pagina; `unreachable` se il sito non è riuscito a saperlo. */
@@ -33,7 +34,7 @@ interface EntryScreenProps extends StandIns {
 }
 
 /** Dove si è: appena entrati, nel menu, in una delle sue pagine, o in una partita; e allora anche da dove la si è aperta. */
-type Place = 'arriving' | 'menu' | 'newGame' | 'load' | { readonly opened: OpenedGame; readonly from: 'menu' | 'load' }
+type Place = 'arriving' | 'menu' | 'newGame' | 'load' | 'settings' | { readonly opened: OpenedGame; readonly from: 'menu' | 'load' }
 
 /** Il gioco, in un indirizzo solo: chi non è dentro si registra o entra, chi è dentro trova il menu, e da lì una partita. */
 export function EntryScreen({ player: arrived, openSaves, ...standIns }: EntryScreenProps) {
@@ -80,11 +81,11 @@ export function EntryScreen({ player: arrived, openSaves, ...standIns }: EntrySc
   function inFrame(): ReactNode {
     if (arrived === 'unreachable') return <Unreachable />
     if (!player) return <Account onEnter={change} />
-    if (saves?.view && place === 'arriving') return <Sending client={saves.client} view={saves.view} onMenu={() => setPlace('menu')} />
+    if (saves?.view && place === 'arriving') return <Sending client={saves.client} state={saves.state} view={saves.view} onMenu={() => setPlace('menu')} />
     return (
       <Menu
         player={player} saves={saves} shut={shut} onReady={play('menu')} onShut={cannotOpen}
-        onNewGame={() => setPlace('newGame')} onLoad={() => setPlace('load')} onLeave={() => change(null)}
+        onNewGame={() => setPlace('newGame')} onLoad={() => setPlace('load')} onSettings={() => setPlace('settings')} onLeave={() => change(null)}
       />
     )
   }
@@ -97,7 +98,9 @@ export function EntryScreen({ player: arrived, openSaves, ...standIns }: EntrySc
         ? <NewGamePage saves={saves} onReady={play('menu')} onLeave={toMenu} createStudio={standIns.createStudio} />
         : saves && place === 'load'
           ? <LoadGamePage saves={saves} shut={shut} onReady={play('load')} onShut={cannotOpen} onLeave={toMenu} />
-          : <Frame><InBrowser>{inFrame()}</InBrowser></Frame>}
+          : saves && player && place === 'settings'
+            ? <MenuSettingsPage player={player} saves={saves} onLeave={toMenu} onOut={() => change(null)} />
+            : <Frame><InBrowser>{inFrame()}</InBrowser></Frame>}
       {saves && asking && <Ask key={asking.copy.save} saves={saves} asking={asking} />}
       <InBrowser><CannotPlay /></InBrowser>
     </>

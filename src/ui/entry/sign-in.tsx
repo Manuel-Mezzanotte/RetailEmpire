@@ -37,8 +37,8 @@ export function SignIn({ startsWith, onEnter, onCreateAccount }: SignInProps) {
       onSubmit={submit}
       other={{ text: buttons.createAccount, onClick: onCreateAccount }}
     >
-      <TextField label={words.who} value={who} onChange={setWho} name="username" autoComplete="username" maxLength={SIGN_IN_LIMITS.who} autoFocus={!startsWith} />
-      <TextField label={words.password} value={password} onChange={setPassword} name="password" autoComplete="current-password" maxLength={SIGN_IN_LIMITS.password} secret autoFocus={!!startsWith} />
+      <TextField large label={words.who} value={who} onChange={setWho} name="username" autoComplete="username" maxLength={SIGN_IN_LIMITS.who} autoFocus={!startsWith} />
+      <TextField large label={words.password} value={password} onChange={setPassword} name="password" autoComplete="current-password" maxLength={SIGN_IN_LIMITS.password} secret autoFocus={!!startsWith} />
     </AccountForm>
   )
 }

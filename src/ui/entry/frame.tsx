@@ -3,30 +3,32 @@ import { GAME_NAME } from '@/shared/brand'
 import { Backdrop } from './backdrop'
 
 /**
- * La cornice di ciò che viene prima di giocare: il nome del gioco e le scelte a sinistra, su poco più di un terzo della finestra (SC-21), e a
- * destra lo sfondo. Il nome sta sempre nello stesso punto: passando da una schermata all'altra non si muove. Le misure crescono con la
- * finestra; nella più piccola (SC-169) la registrazione ci sta tutta.
+ * Quanto è larga l'insegna: 376, meno se la finestra è bassa, e ancora meno se c'è un messaggio: così il vassoio ci sta tutto. La registrazione è la pagina più alta, e si fa
+ * riconoscere da sé (`data-tall`): lì l'insegna è più piccola.
+ */
+const SIGN = [
+  '[--sign:clamp(236px,(100vh-509px)*1.3,376px)] low:[--sign:236px] low:has-[[role=alert]]:[--sign:196px]',
+  'has-data-tall:[--sign:clamp(190px,(100vh-754px)*1.3,376px)] short:has-data-tall:[--sign:clamp(150px,(100vh-505px)*1.3,376px)]',
+].join(' ')
+
+/**
+ * La cornice di ciò che viene prima di giocare (SC-21): a sinistra un vassoio con l'insegna, che è il logo (AS-130), e sotto ciò che c'è da
+ * fare; dietro, il negozio. L'insegna sporge dal vassoio e lì prende il posto della tenda.
  */
 export function Frame({ children }: { readonly children: ReactNode }) {
   return (
-    <main className="relative isolate h-full overflow-hidden">
+    <main className={`relative isolate h-full overflow-hidden ${SIGN}`}>
       <Backdrop />
-      <section className="flex h-full w-[max(37%,488px)] flex-col gap-[clamp(16px,2.6vh,32px)] pt-[clamp(16px,16px+(100vh-620px)*0.4,200px)] pr-2 pb-4 pl-[clamp(48px,4.2vw,96px)]">
-        <GameTitle />
-        <div className="flex min-h-0 max-w-[480px] flex-col">{children}</div>
-      </section>
+      {/* in alto c'è il posto di ciò che sporge, in basso quello dello spessore */}
+      <div className="absolute inset-y-0 left-[clamp(28px,3.05vw,72px)] flex w-[470px] flex-col justify-center pt-[calc(var(--sign)*.2+8px)] pb-6.5 low:left-7">
+        <section className="tray flex min-h-0 flex-col [--color-urgent:var(--color-loss-on-tray)]">
+          <h1 className="-mt-[calc(var(--sign)*.2)] shrink-0 self-center">
+            {/* eslint-disable-next-line @next/next/no-img-element -- piccola, e già della misura giusta */}
+            <img src="/logo/sign.webp" alt={GAME_NAME} width={1000} height={765} className="h-auto w-(--sign) drop-shadow-[0_10px_9px_rgb(24_44_80/28%)]" />
+          </h1>
+          <div className="scrolls flex min-h-0 flex-col px-6.5 pt-6 pb-7 low:px-5.5 low:pt-3 low:pb-5 short:has-data-tall:px-5.5 short:has-data-tall:pt-2.5 short:has-data-tall:pb-4">{children}</div>
+        </section>
+      </div>
     </main>
-  )
-}
-
-/** Il logo con il nome accanto, che è una scritta vera (AS-131, AS-134). Il logo è più alto della riga ma non la allarga: sotto non si sposta niente. */
-function GameTitle() {
-  const [first, second] = GAME_NAME.split(' ')
-  return (
-    <h1 className="font-condensed text-[clamp(40px,6.45vh,60px)] leading-none font-semibold tracking-tight whitespace-nowrap">
-      {/* eslint-disable-next-line @next/next/no-img-element -- è già della misura giusta, e il gioco non usa le immagini ridimensionate da Next */}
-      <img src="/logo/logo.webp" alt="" className="-my-[.3em] mr-[.2em] inline-block size-[1.35em] align-middle" />
-      {first} <span className="text-final">{second}</span>
-    </h1>
   )
 }

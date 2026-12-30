@@ -1,7 +1,7 @@
 'use client'
 
-import { cn } from 'cn'
-import { Check, Minus } from 'lucide-react'
+import { Check } from 'lucide-react'
+import type { CSSProperties } from 'react'
 import { COMPANY_TINTS, type CompanyTint, DARK_INK, TINTS } from '@/shared/tints'
 import { entry } from '@/text'
 import { useTexts } from '../language'
@@ -15,20 +15,21 @@ interface CompanyColorsProps {
   readonly taken: CompanyTint
   readonly onPick: (tint: CompanyTint) => void
 }
-/** I sei colori fra cui si sceglie per il negozio. Il nome di quello scelto lo scrive accanto chi li mostra. Quanto sono grandi lo dice `--grow`. */
+/** I sei colori fra cui si sceglie per il negozio, in una tessera: sopra si legge quale si sceglie, e il nome di quello scelto. `--grow` lo dà «Nuova partita». */
 export function CompanyColors({ label, chosen, taken, onPick }: CompanyColorsProps) {
   const { words } = useTexts(entry).newGame
   return (
-    <PickOne
-      label={label} chosen={chosen} onPick={onPick} className="flex gap-2" look="size-[calc(20px+16*var(--grow))]"
-      options={COMPANY_TINTS.map((tint) => ({ value: tint, off: tint === taken, name: tint === taken ? words.taken({ color: words.colors[tint] }) : words.colors[tint] }))}
-    >
-      {({ value, off }) => (
-        <span className={cn('grid size-full place-items-center rounded-lg', off && 'opacity-30')} style={{ background: TINTS[value].color, color: TINTS[value].ink === 'white' ? '#fff' : DARK_INK }}>
-          {value === chosen && <Icon of={Check} size={22} />}
-          {off && <Icon of={Minus} size={22} />}
-        </span>
-      )}
-    </PickOne>
+    <div className="tile grid gap-2 px-3.5 pt-2.5 pb-3.75 short:gap-1.25 short:px-2.75 short:pt-1.5 short:pb-2.5">
+      <p aria-hidden className="flex items-baseline justify-between leading-tight"><span className="text-muted-foreground">{label}</span><b className="strong text-lg leading-tight">{words.colors[chosen]}</b></p>
+      <PickOne
+        label={label} chosen={chosen} onPick={onPick} className="grid grid-cols-6 gap-2.75" look="swatch h-[calc(32px+var(--grow)*.118)] low:rounded-[10px]"
+        options={COMPANY_TINTS.map((tint) => ({
+          value: tint, off: tint === taken, name: tint === taken ? words.taken({ color: words.colors[tint] }) : words.colors[tint],
+          style: { '--tint': TINTS[tint].color, color: TINTS[tint].ink === 'white' ? '#fff' : DARK_INK } as CSSProperties,
+        }))}
+      >
+        {({ value }) => value === chosen && <Icon of={Check} size={22} bold />}
+      </PickOne>
+    </div>
   )
 }
