@@ -10,11 +10,13 @@ import { PageGuard } from '../parts/page-guard'
 import { ControlsPage } from '../settings/controls'
 import { GeneralPage } from '../settings/general'
 import { SettingsPageTabs, type SettingsPage } from '../settings/section'
+import { SoundsPage } from '../settings/sounds'
+import { sounds } from '../sounds'
 import { AccountPage } from './account-page'
 import { WidePage } from './wide-page'
 
-/** Senza una partita «Partita» non c'è (SC-150). «Suoni» si aggiunge qui, e fra le pagine più sotto, quando si apre anche senza un negozio. */
-const PAGES = ['general', 'controls', 'account'] as const satisfies readonly SettingsPage[]
+/** Senza una partita «Partita» non c'è (SC-150). */
+const PAGES = ['general', 'sounds', 'controls', 'account'] as const satisfies readonly SettingsPage[]
 
 interface MenuSettingsProps {
   readonly player: Player
@@ -36,7 +38,7 @@ export function MenuSettingsPage({ player, saves, onLeave, onOut }: MenuSettings
   return (
     <WidePage title={settings} onLeave={onLeave} pages={<SettingsPageTabs pages={PAGES} chosen={page} onChoose={(next) => setPage(PAGES.find((one) => one === next) ?? 'general')} />}>
       <div className="min-h-0">
-        <PageGuard key={page}>{{ general: <GeneralPage />, controls: <ControlsPage />, account: <AccountPage player={player} saves={saves} onOut={onOut} /> }[page]}</PageGuard>
+        <PageGuard key={page}>{{ general: <GeneralPage />, sounds: <SoundsPage sounds={sounds} />, controls: <ControlsPage />, account: <AccountPage player={player} saves={saves} onOut={onOut} /> }[page]}</PageGuard>
       </div>
     </WidePage>
   )
