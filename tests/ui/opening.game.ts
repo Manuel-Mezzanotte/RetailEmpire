@@ -405,7 +405,7 @@ test('SC-136: se il giorno dopo è chiuso si salta a quello dopo ancora, e il pu
   }, REAL)
 })
 
-test('SC-133, SC-170: nella finestra più bassa i sette giorni si vedono tutti, senza scorrere, anche con tre righe accanto alle ore del salto e nelle due lingue', async () => {
+test('SC-133, SC-170: nella finestra più bassa, anche con tre righe accanto alle ore, il salto sta fermo in fondo e i sette giorni gli scorrono sopra, nelle due lingue', async () => {
   const { state: shop } = furnishedShop(8, ['checkout-compact', 8, 9, 1, ['paper-bags', 200]])
   // un collo in viaggio e un arredo che arriva: nel salto si legge anche che cosa ci sarà da montare
   for (const command of [{ do: 'goods.order', lines: [{ product: 'rice', crates: 1 }], cost: 2_200 }, { do: 'furniture.buy', model: 'wall-shelf-small', place: { ...lot(4, 4), facing: 2 }, cost: 15_000 }] as const) assert.deepEqual(apply(shop, command).ok, true, command.do)
@@ -415,6 +415,7 @@ test('SC-133, SC-170: nella finestra più bassa i sette giorni si vedono tutti, 
       await page.getByRole('button', { name: language, exact: true }).evaluate((one: HTMLElement) => one.click())
       await state(page, name).click()
       const list = card(page).getByRole('list').first()
+      await list.getByRole('button').nth(6).scrollIntoViewIfNeeded()
       const last = await whereStill(list.getByRole('button').nth(6)), skip = await whereStill(card(page).getByRole('region').first())
       assert.equal(await list.getByRole('button').count(), 7)
       assert.equal(await card(page).getByRole('region').first().getByRole('listitem').count(), 3)
