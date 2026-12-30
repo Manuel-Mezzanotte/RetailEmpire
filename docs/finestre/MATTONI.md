@@ -4,7 +4,7 @@
 
 - **Vederli:** `npm run dev`, poi `/dev/ui`. Ci sono tutti, in ogni stato. Con `?window=card`, `sale`, `pick`, `order`, `build` ci sono cinque finestre intere montate solo con loro, da mettere accanto alla tavola; il loro codice, in `src/app/dev/ui/windows.tsx`, è l'esempio più completo.
 - **Dove stanno:** `src/ui/parts/`, `src/ui/tablet/grid.tsx`, `src/ui/game/miniature.tsx`. Colori, spessori e misure stanno solo in `src/ui/theme.css`.
-- **Le varianti dello spazio** sono due: `low:` se la finestra è alta meno di 700, `narrow:` se è larga meno di 1300. *Perché due:* a 1152 × 620 valgono insieme, ma una finestra larga e bassa deve stringere solo le altezze. Una terza, `middling:`, vale fra 700 e 760 di altezza, e serve solo alle tessere dei cataloghi: a 1280 × 720 l'ultima fila finiva giusto in fondo, e l'elenco sembrava finito (SC-72).
+- **Le varianti dello spazio** sono due: `low:` se la finestra è alta meno di 700, `narrow:` se è larga meno di 1300. *Perché due:* a 1152 × 620 valgono insieme, ma una finestra larga e bassa deve stringere solo le altezze. Una terza, `middling:`, vale fra 700 e 760 di altezza, e serve solo alle tessere dei cataloghi: a 1280 × 720 l'ultima fila finiva giusto in fondo, e l'elenco sembrava finito (SC-72). Una quarta, `short:`, vale sotto 890 di altezza e serve solo alle pagine d'ingresso, che sono le più alte.
 
 ## I contenitori
 

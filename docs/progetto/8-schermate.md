@@ -141,7 +141,7 @@ La posa di un arredo e ogni lavoro sull'edificio si confermano con il clic (CO-4
 
 ## Prima di giocare
 
-**SC-17 · Registrazione.** Chiede nell'ordine email, nome utente, password e conferma della password. Un occhio accanto alla password la fa vedere. Sopra «Registrati» si rilegge l'email per intero, con l'avviso di PA-05. Sotto ci sono «Ho già un account» e, dalla fase 5, l'informativa (PA-13). *Perché l'occhio: una password che non si recupera va scritta giusta.* `fase 1 · guida 3 e 13`
+**SC-17 · Registrazione.** Chiede nell'ordine email, nome utente, password e conferma della password. Un occhio accanto alla password la fa vedere. Sopra «Registrati» si rilegge l'email per intero, con l'avviso di PA-05. Sotto ci sono «Ho già un account» e, dalla fase 5, l'informativa (PA-13). *Perché l'occhio: una password che non si recupera va scritta giusta.* Se nella finestra più piccola ci sono tanti messaggi insieme, scorrono le caselle; i pulsanti restano fermi. `fase 1 · guida 3 e 13`
 
 **SC-18 · Accesso.** Ha due righe, «Nome utente o email» e «Password», il pulsante «Accedi» e «Crea un account». Chi non è mai entrato da quel browser vede prima la registrazione, gli altri l'accesso; chi è ancora collegato (PA-09) va diritto al menu. Dalla fase 5 c'è anche l'informativa, con l'indirizzo per chi non riesce più a entrare (PA-13). `fase 1 · guida 107`
 
@@ -153,7 +153,7 @@ La posa di un arredo e ogni lavoro sull'edificio si confermano con il clic (CO-4
 
 **SC-21 · Menu.** A sinistra, su poco più di un terzo della finestra, c'è un vassoio con l'insegna del gioco (AS-134) e le cinque voci di PA-14. In «Continua» si legge che cosa si riapre, negozio, giorno e ora, con la foto della partita (SC-24). In fondo c'è il nome utente. Dietro, a tutta finestra, c'è un negozio vero: fino alla fase 4 un'immagine ferma, fotografata dal gioco 💡, dalla fase 5 l'ipermercato di PA-17. L'aspetto di tutte le pagine d'ingresso è in [e-pagine](../finestre/e-pagine.webp), con l'insegna come in [e-logo](../finestre/e-logo.webp). `fase 1 · guida 3 e 107 · dec. 90 e 91`
 
-**SC-22 · Nuova partita.** A sinistra le scelte, a destra l'insegna come verrà sulla facciata, con l'avatar accanto. È già tutto scelto tranne il nome: «Crea partita» si accende quando il nome va bene (PA-19). In una finestra da 1152 le due colonne si stringono. L'aspetto è in [e-pagine](../finestre/e-pagine.webp). `fase 1 · guida 4 · dec. 90`
+**SC-22 · Nuova partita.** A sinistra le scelte, a destra l'insegna come verrà sulla facciata, con l'avatar scelto in piedi accanto alla porta. È già tutto scelto tranne il nome: «Crea partita» si accende quando il nome va bene (PA-19). In una finestra da 1152 le due colonne si stringono. L'aspetto è in [e-pagine](../finestre/e-pagine.webp). `fase 1 · guida 4 · dec. 90`
 
 **SC-189 · 💡 Ciò che poi non cambia.** Accanto a «Crea partita» si legge «Simbolo, avatar e difficoltà poi non si cambiano.» (PA-24, PA-26); nella fase 1 la frase è senza la difficoltà. Accanto a «Difficoltà» una ⓘ apre la tabella di PA-25. `fase 1 · guida 4 · dec. 42`
 
@@ -880,7 +880,7 @@ L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè
 
 **SC-155 · Suoni.** I volumi di AS-110, uno accanto all'altro come i cursori di un mixer ([e-altro](../finestre/e-altro.webp)), da 0 a 100, con un suono di prova quando li si lascia: si sente anche in pausa. Sono, nell'ordine: Generale, Casse, Porta, Avvisi, Lavori, Fuori, Gente e, dalla fase 4, Musica. Nella tavola ci sono ancora i nomi di prima: valgono questi (dec. 92). Due pulsanti: **«Tutto a zero»** e **«Volumi iniziali»**, senza chiedere conferma. *Perché:* si torna indietro con un clic. **Sotto ogni cursore un tasto spegne solo quel volume** 💡; premuto di nuovo rimette il numero di prima. *Perché:* chi non vuole il brusio lo toglie con un clic, senza perdere il volume che aveva scelto. Che cosa regola ogni cursore sta in una piccola ⓘ. I volumi restano in quel browser, come la lingua. 💡 Le immagini di cassa, porta e mensola sono foto fisse, senza i colori del negozio: questa pagina si apre anche dal menu, dove un negozio non c'è. `fase 1 · guida 3 · dec. 82, 85 e 92`
 
-**SC-156 · Account.** Nome utente ed email si leggono e basta (PA-10). Ci sono «Esci dall'account», che avverte se una copia non è ancora arrivata al sito (PA-121), e, staccato in fondo, «Elimina l'account», che elenca le partite che spariscono e chiede la password (PA-11, PA-12). `fase 1 · guida 13`
+**SC-156 · Account.** Nome utente ed email si leggono e basta (PA-10). A sinistra c'è il proprietario della partita; dal menu, dove non si sa quale dei due è, c'è l'insegna del gioco 💡. Ci sono «Esci dall'account», che avverte se una copia non è ancora arrivata al sito (PA-121), e, staccato in fondo, «Elimina l'account», che elenca le partite che spariscono e chiede la password (PA-11, PA-12). `fase 1 · guida 13`
 
 **SC-157 · Il manuale.** A sinistra, dall'alto: «Primi passi», le sezioni della guida (costruzione, merci, personale, regole, conti, sviluppo), «Clienti», «Partita e comandi», «Domande frequenti», ognuna con la sua icona. In alto la ricerca, in fondo le domande vicine ([e-altro](../finestre/e-altro.webp)). Si apre sulla voce della schermata che si aveva davanti; dal negozio si riapre dov'era (SC-14), la prima volta su «Primi passi». `fase 1 · guida 97`
 

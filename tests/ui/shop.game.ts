@@ -352,7 +352,7 @@ test('SC-03: un clic chiude il tablet solo se comincia e finisce fuori, con il t
   })
 })
 
-test('SC-165: ogni tasto fa la sua cosa, la stessa del suo pulsante', async () => {
+test('SC-165, SC-34: ogni tasto fa la sua cosa, la stessa del suo pulsante', async () => {
   await inShop(async (page) => {
     // con «riduci movimento» i voli sono salti (AS-107), e così 0 riporta subito la vista com'era all'inizio
     const whole = await picture(page)

@@ -14,5 +14,8 @@
   "AS-13": "è come sono scritti i programmi di Blender: persone e arredi hanno due tabelle separate in art/style.py",
   "AS-14": "che le misure non cambino dopo la scelta lo guarda il direttore a ogni unione: i numeri sono in art/style.py",
   "AS-15": "che le persone non ricordino le figure della guida lo dice solo chi le guarda insieme",
-  "AS-47": "se un simbolo ricorda un marchio vero lo dice solo chi li guarda insieme: li confronta il direttore"
+  "AS-47": "se un simbolo ricorda un marchio vero lo dice solo chi li guarda insieme: li confronta il direttore",
+  "AS-130": "che insegna e busta sembrino due oggetti veri, con la stessa luce, lo ha detto Manuel confermando le fotografie il 30 dicembre 2026",
+  "AS-131": "i colori delle due fotografie si guardano; il rosa della tenda del gioco è uno solo, --color-awning in src/ui/theme.css",
+  "AS-133": "l'insegna e la busta-corona le ha scelte Manuel fra quattro proposte, guardandole, il 30 dicembre 2026"
 }

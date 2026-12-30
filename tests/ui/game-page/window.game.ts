@@ -81,7 +81,7 @@ test('PA-107, PA-105: «Riprendila qui» riporta la partita nella prima scheda; 
   }, '/dev/entry', /40[09]/)
 })
 
-test('PA-122, PA-125: uscendo dall’account in un’altra scheda la partita si ferma e chiede l’accesso; con un altro account non si riapre, rientrando ciò che aspettava parte', async () => {
+test('PA-122, PA-125, SC-27: uscendo dall’account in un’altra scheda la partita si ferma e chiede l’accesso; con un altro account non si riapre, rientrando ciò che aspettava parte', async () => {
   await withNewGame(async (page, marta) => {
     const again = notice(page, 'Per salvare serve di nuovo l’accesso.')
     await createGame(page, 'Via Roma')
@@ -115,7 +115,7 @@ test('PA-122, PA-125: uscendo dall’account in un’altra scheda la partita si 
   }, '/dev/entry', /40[19]/)
 })
 
-test('PA-125: «Torna all’accesso» chiude la partita, e la copia parte quando rientra lo stesso account', async () => {
+test('PA-125, SC-192: «Torna all’accesso» chiude la partita, e la copia parte quando rientra lo stesso account', async () => {
   await withNewGame(async (page, marta) => {
     await createGame(page, 'Via Roma')
     await page.context().clearCookies()
@@ -125,6 +125,7 @@ test('PA-125: «Torna all’accesso» chiude la partita, e la copia parte quando
     await again.waitFor()
     await show(page, true)
     const now = await hour(page)
+    await again.getByText('La copia resta in questo browser e parte quando rientri.', { exact: true }).waitFor()
     await press(again, 'Torna all’accesso')
     await writeSignIn(page, marta.username, marta.password)
     await button(page, 'Accedi').click()

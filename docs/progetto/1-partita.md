@@ -317,7 +317,7 @@ Nel frigo 017 i ripiani da 1 a 5 si usano davanti all'anta sinistra, da 6 a 10 d
 
 **PA-86 · Tre slot.** Lo slot 1 è automatico, gli slot 2 e 3 sono manuali. Li vede solo il loro account. `fase 1 · guida 12 e 110`
 
-**PA-87 · Che cosa si vede su uno slot.** Nome della copia, negozio, giorno, ora, saldo e data vera del salvataggio. C'è anche un'immagine piccola del negozio com'era in quel momento, salvata insieme alla partita. `fase 1 · guida 12, 13 e 110`
+**PA-87 · Che cosa si vede su uno slot.** Nome della copia, negozio, giorno, ora, saldo e data vera del salvataggio. C'è anche un'immagine del negozio com'era in quel momento, salvata insieme alla partita: 640 × 480 punti 💡, al massimo 40 kB. `fase 1 · guida 12, 13 e 110`
 
 **PA-88 · Quando si salva da solo.** Nello slot 1, ogni 2 minuti veri di gioco attivo e quando si sceglie «Esci». Se qualcosa è cambiato, si fa una copia anche ogni volta che la pagina si nasconde o si chiude: cambiando scheda, riducendo la finestra, chiudendo il browser. Quella fatta chiudendo resta nel browser e parte la volta dopo (PA-120). `fase 1 · guida 12 e 112`
 
@@ -365,7 +365,7 @@ Nel frigo 017 i ripiani da 1 a 5 si usano davanti all'anta sinistra, da 6 a 10 d
 
 **PA-102 · Senza rete si continua.** La partita va avanti e le copie da mandare restano nel browser, ognuna per conto suo: una nuova prende il posto di un'altra solo se è la stessa partita andata avanti da lì, o se il giocatore l'ha appena vista e ha accettato di perderla. Si legge l'ora dell'ultimo salvataggio confermato. Quando la rete torna quelle di questa partita partono da sole; le altre aspettano il menu (PA-120). `fase 1 · guida 12 e 113`
 
-**PA-120 · Prima si guarda nel browser.** Prima di mostrare il menu, se in questo browser ci sono copie che il sito non ha ancora, il gioco lo dice e le manda subito, una alla volta, dalla più vecchia; quelle di una scheda ancora aperta le lascia a lei. Finché non sono arrivate, la più recente è il contenuto del suo slot: «Continua» riapre la più recente di tutte, e niente ne prende il posto senza la conferma di sempre (PA-29, PA-97, PA-93). `fase 1 · guida 12 e 113`
+**PA-120 · Prima si guarda nel browser.** Prima di mostrare il menu, se in questo browser ci sono copie che il sito non ha ancora, il gioco lo dice e le manda subito, una alla volta, dalla più vecchia; quelle di una scheda ancora aperta le lascia a lei. Finché non sono arrivate, la più recente è il contenuto del suo slot: «Continua» riapre la più recente di tutte, e niente ne prende il posto senza la conferma di sempre (PA-29, PA-97, PA-93). Se una copia non parte perché si sta giocando altrove, si legge «Adesso stai giocando in un'altra finestra o su un altro computer. Esci da lì e riprova: intanto la copia resta in questo browser.», e non che il sito non risponde. `fase 1 · guida 12 e 113`
 
 **PA-121 · 💡 Di chi è la copia nel browser.** Vale solo per il suo account e il suo slot, e si elimina con loro se lo si fa da questo browser (PA-98). Se l'account non rientra in questo browser per 90 giorni, si toglie la prima volta che ne entra un altro: di solito è un account eliminato da un altro computer. «Esci dall'account» con una copia ancora da mandare avverte prima: la copia resta lì e parte quando rientra lo stesso account. `fase 1 · guida 113`
 
