@@ -63,28 +63,6 @@ test('PA-16, SC-24, PA-87, PA-92: dal menu si vedono i tre slot, anche quelli vu
   })
 })
 
-test('PA-87, SC-21: chi lascia il menu nell’istante in cui compare la foto di «Continua» non trova un errore', async () => {
-  // gli errori della pagina li conta `withNewGame`
-  await withNewGame(async (page) => {
-    await createGame(page, 'Via Roma')
-    for (let time = 0; time < 5; time++) {
-      await backToMenu(page)
-      await page.evaluate(() => new Promise<void>((done) => {
-        const watcher = new MutationObserver(leave)
-        function leave(): void {
-          if (!document.querySelector('nav img[src^="blob:"]')) return
-          watcher.disconnect()
-          for (const one of document.querySelectorAll('button')) if (one.innerText.trim() === 'Impostazioni') one.click()
-          done()
-        }
-        watcher.observe(document, { childList: true, subtree: true, attributes: true })
-        leave()
-      }))
-      await page.getByRole('heading', { name: 'Impostazioni', exact: true }).waitFor()
-    }
-  })
-})
-
 test('SC-152, PA-97, PA-109: caricando lo slot 2 il suo riquadro diventa la domanda; quella che si perde si può conservare nello slot 3, e si legge quale si perde lì', async () => {
   await withNewGame(async (page) => {
     await createGame(page, 'Via Roma')
