@@ -63,7 +63,7 @@ export function AccountPage({ player, saves, settle, onOut }: AccountPageProps) 
   return (
     <div className="grid h-full grid-cols-[minmax(0,420px)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-4.5">
       <Tile className="rounded-[22px] p-2.5">
-        <Picture className="h-full rounded-[14px] bg-[linear-gradient(180deg,#dfeaf2_0_78%,#c9d8e3_78%)]">
+        <Picture className={cn('h-full rounded-[14px]', settle && 'bg-[linear-gradient(180deg,#dfeaf2_0_78%,#c9d8e3_78%)]')}>
           {/* dal menu non si sa quale dei due proprietari ha la partita: al suo posto c'è l'insegna del gioco */}
           <span aria-hidden className={cn('absolute bg-contain bg-no-repeat', settle ? 'inset-x-0 bottom-[6%] h-[74%] bg-bottom' : 'inset-[8%] bg-center')} style={{ backgroundImage: settle ? `url(/photos/standing-${avatar}.webp)` : 'url(/logo/sign.webp)' }} />
         </Picture>
