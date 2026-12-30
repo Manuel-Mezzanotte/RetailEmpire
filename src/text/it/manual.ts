@@ -147,7 +147,7 @@ export const manual: readonly ManualEntry[] = [
   {
     id: 'outside', section: 'Partita e comandi', question: 'Come vedo il negozio da fuori?', lines: [
       { text: 'Premi «Fuori», in basso a sinistra, o il tasto V. L’edificio si chiude, e vedi il tetto e la facciata.', goTo: { page: 'shop' } },
-      { text: 'Da lì clicca l’insegna: cambi il nome, il simbolo e i colori del negozio.', goTo: { page: 'sign' } },
+      { text: 'Da lì clicca l’insegna: cambi il nome e i due colori del negozio.', goTo: { page: 'sign' } },
       { text: 'Premi di nuovo «Fuori» e torni dentro. Se prendi in mano un arredo ci torni da solo.', goTo: { page: 'shop' } },
     ],
   },

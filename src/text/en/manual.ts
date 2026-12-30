@@ -146,7 +146,7 @@ export const manual: readonly ManualEntry[] = [
   {
     id: 'outside', section: 'Game and controls', question: 'How do I see the store from outside?', lines: [
       { text: 'Press “Outside”, at the bottom left, or the V key. The building closes, and you see the roof and the front.', goTo: { page: 'shop' } },
-      { text: 'From there, click the sign: you can change the store’s name, symbol and colors.', goTo: { page: 'sign' } },
+      { text: 'From there, click the sign: you can change the store’s name and its two colors.', goTo: { page: 'sign' } },
       { text: 'Press “Outside” again to go back in. Pick up a piece of furniture and you’re back in by yourself.', goTo: { page: 'shop' } },
     ],
   },
