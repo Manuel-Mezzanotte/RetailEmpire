@@ -72,6 +72,8 @@ export interface Now {
   readonly back: string | null
   readonly beside: Beside | null
   readonly wallsUp: boolean
+  /** Si guarda da fuori, con l'edificio chiuso (AS-56). */
+  readonly outside: boolean
   readonly grid: boolean
   /** `null` se non si sta saltando. Finché dura si vede solo la sua finestrella, e nient'altro si apre o si comanda (PA-84). */
   readonly skipping: Skipping | null
@@ -125,7 +127,10 @@ export interface Controls {
   /** Esc, la ✕, un clic sul negozio vuoto. Dice se c'era qualcosa da chiudere. */
   close(): boolean
   turn(): void
+  /** «Muri». Da fuori sono già tutti alti: allora riapre l'edificio, e li lascia su. */
   toggleWalls(): void
+  /** «Fuori»: chiude l'edificio e lo riapre. Si riapre da solo se si prende in mano qualcosa, o si va a vedere una cosa che sta dentro. */
+  toggleOutside(): void
   toggleGrid(): void
   flyTo(where: Parameters<World['flyTo']>[0]): void
   steer(how: Parameters<World['steer']>[0]): void
@@ -163,7 +168,7 @@ interface Step { readonly name: string; readonly open: Open; readonly kept: Reme
 
 /** `memory`: dov'è rimasto il tablet, sezione per sezione. `report`: a chi dire che qualcosa si è rotto. */
 export function createControls(rules: RulesClient, world: World, memory: Memory, sounds: Pick<Sounds, 'play'>, report: (error: unknown) => void): Controls {
-  let state: Now = { open: { is: 'nothing' }, back: null, beside: null, wallsUp: false, grid: false, skipping: null, readHere: {} }
+  let state: Now = { open: { is: 'nothing' }, back: null, beside: null, wallsUp: false, outside: false, grid: false, skipping: null, readHere: {} }
   // le pagine da cui si è saltati, una dietro l'altra. Chi apre qualcosa da sé comincia una strada nuova
   let way: readonly Step[] = []
   // gli avvisi che la finestrella ha fatto vedere, ognuno con la sua ora
@@ -228,6 +233,7 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
     if (state.skipping) return
     const before = state.open
     settle()
+    if (holdsSomething(open)) comeIn()
     if (holdsSomething(before)) {
       hand++
       quoted?.stop()
@@ -248,6 +254,17 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
     write()
   }
 
+  function comeIn(): void {
+    if (!state.outside) return
+    set({ outside: false })
+    look()
+  }
+  /** Va a vedere una cosa. Lo scarico, il camion e l'insegna si vedono anche da fuori; il resto no. */
+  function flyTo(where: Parameters<World['flyTo']>[0]): void {
+    if (where === 'owner' || (where !== 'all' && !('dock' in where || 'truck' in where || 'sign' in where))) comeIn()
+    world.flyTo(where)
+  }
+
   function openNotices(): void {
     memory.point('notices').top = 0
     show({ is: 'notices', week: false })
@@ -257,9 +274,10 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
     const along = from === null ? [] : [...way, { name: from, open: state.open, kept: memory.now() }]
     if (goal.to === 'card') {
       show({ is: 'card', of: goal.of, shelf: goal.shelf ?? null }, along)
-      world.flyTo(thingOf(goal.of))
+      flyTo(thingOf(goal.of))
     } else if (goal.to === 'shop') {
       show({ is: 'nothing' })
+      comeIn()
       world.flyTo('all')
     } else if (goal.to === 'opening') {
       show({ is: 'opening', show: 'now' }, along)
@@ -412,14 +430,18 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
       world.turn()
     },
     toggleWalls() {
-      set({ wallsUp: !state.wallsUp })
+      set({ wallsUp: state.outside || !state.wallsUp, outside: false })
+      look()
+    },
+    toggleOutside() {
+      set({ outside: !state.outside })
       look()
     },
     toggleGrid() {
       set({ grid: !state.grid })
       look()
     },
-    flyTo: (where) => world.flyTo(where),
+    flyTo,
     steer: (how) => world.steer(how),
     covered: cover,
     pause(on) {
@@ -501,7 +523,7 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
     },
   }
 
-  function look(): void { world.view({ floor: 0, walls: state.wallsUp ? 'high' : 'low', from: 'inside', grid: state.grid }) }
+  function look(): void { world.view({ floor: 0, walls: state.wallsUp ? 'high' : 'low', from: state.outside ? 'outside' : 'inside', grid: state.grid }) }
 }
 
 /** Ciò di cui è una scheda, come lo chiama il negozio 3D. */

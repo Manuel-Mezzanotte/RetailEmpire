@@ -25,6 +25,8 @@ export interface Recipe {
   readonly after?: string
   /** Ciò che il vertice passa al punto, dichiarato in tutti e due. */
   readonly passes?: string
+  /** Le funzioni che servono a `drawn`. */
+  readonly helpers?: string
   /** Nel punto, prima della luce, per chi ha un disegno suo e non un'etichetta: può cambiare `diffuseColor`. */
   readonly drawn?: string
   /** Nel punto, dopo la luce: può cambiare `outgoingLight` e `diffuseColor.a`. */
@@ -111,6 +113,7 @@ export class Wardrobe {
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>
           varying vec3 vPaint; varying vec4 vFinish; varying float vShade; ${passes}
+          ${recipe.helpers ?? ''}
           ${written ? 'varying vec3 vLabel; uniform mediump sampler2DArray uLabels;' : ''}`)
         .replace('#include <color_fragment>', `diffuseColor.rgb = vPaint;
           ${recipe.drawn ?? (written ? DRAWN : '')}`)

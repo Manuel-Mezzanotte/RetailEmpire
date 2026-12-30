@@ -140,7 +140,7 @@ export const manual: readonly ManualEntry[] = [
     id: 'keys', section: 'Partita e comandi', question: 'Quali tasti posso usare?', lines: [
       { text: 'Barra spaziatrice: ferma il tempo e lo fa ripartire. Esc: chiude ciò che è aperto.', goTo: { page: 'shop' } },
       { text: 'W, A, S, D o le frecce spostano la vista. Q ed E la girano, + e − la avvicinano e la allontanano.', goTo: { page: 'shop' } },
-      { text: '0 mostra tutto il negozio, P ti trova, M alza e abbassa i muri, G mostra la griglia.', goTo: { page: 'shop' } },
+      { text: '0 mostra tutto il negozio, P ti trova, M alza i muri, V guarda da fuori, G mostra la griglia.', goTo: { page: 'shop' } },
       { text: '1 apre Costruisci, 2 Prodotti, 5 Finanze. N apre gli avvisi, O l’apertura, H questo manuale.', goTo: { page: 'build' } },
     ],
   },

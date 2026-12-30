@@ -15,6 +15,8 @@ interface Spot { readonly x: number; readonly z: number }
 export const FIELD_OF_VIEW = 30
 /** Quanto ci si può avvicinare, in metri. Quanto ci si può allontanare dipende dal lotto. */
 export const NEAREST = 4
+/** E a edificio chiuso (AS-56): da qui l'occhio sta più di un metro sopra il tetto. Più da vicino ci entrerebbe, e si vedrebbe dentro. */
+export const NEAREST_OUTSIDE = 7
 /** La distanza normale (AS-51). */
 export const NORMAL_DISTANCE = 28
 /** Di quanto il punto guardato può uscire dal lotto, in metri (AS-53). */
@@ -78,6 +80,7 @@ export class Camera {
   private height = 1
   private hidden = { top: 0, right: 0, bottom: 0, left: 0 }
   private moving = false
+  private nearest = NEAREST
 
   /** `tilt`: quanto si inclina a una certa distanza. La mappa piatta guarda sempre dritto in giù. */
   constructor(private readonly tilt: (distance: number) => number = tiltAt) {}
@@ -109,9 +112,17 @@ export class Camera {
   // ------------------------------------------------------------ dove si può andare
   /** Il lotto: il punto guardato non ne esce di più di dieci metri, e ci si allontana finché si vede tutto. */
   setLot(lot: Area): void { this.lot = lot }
+  /** Con l'edificio chiuso la vista resta sopra il tetto: chi era più vicino si allontana quanto basta. */
+  keepAbove(on: boolean, calm: boolean): void {
+    this.nearest = on ? NEAREST_OUTSIDE : NEAREST
+    if (this.wanted.distance >= this.nearest) return
+    this.flight = null
+    this.wanted.distance = this.nearest
+    if (calm) this.jump()
+  }
 
   /** La distanza da cui si vede tutto il lotto. */
-  get farthest(): number { return Math.max(NEAREST, this.framing(this.lot, this.wanted.turn).distance) }
+  get farthest(): number { return Math.max(this.nearest, this.framing(this.lot, this.wanted.turn).distance) }
 
   /** Da dove guardare per avere un'area intera nella parte libera dello schermo, con ciò che ci sta sopra fino a `top` metri; mai più da vicino di `nearest`. */
   framing(area: Area, turn: number, top = 0, nearest = 0): Pose {
@@ -338,7 +349,7 @@ export class Camera {
 
   // ------------------------------------------------------------ di suo
   /** Chi è già più lontano, perché ha chiuso la scheda che lo faceva allontanare di più, ci resta: la vista non si avvicina da sola. */
-  private within(distance: number): number { return between(NEAREST, distance, Math.max(this.farthest, this.wanted.distance)) }
+  private within(distance: number): number { return between(this.nearest, distance, Math.max(this.farthest, this.wanted.distance)) }
   /** Sposta ciò che si guarda, al massimo dieci metri fuori dal lotto; chi è già più in là ci resta. */
   private move(x: number, z: number): void {
     const { wanted, lot: { minX, maxX, minZ, maxZ } } = this
@@ -356,7 +367,7 @@ export class Camera {
     const { wanted, lot: { minX, maxX, minZ, maxZ } } = this
     wanted.x = between(minX - OUTSIDE, wanted.x, maxX + OUTSIDE)
     wanted.z = between(minZ - OUTSIDE, wanted.z, maxZ + OUTSIDE)
-    wanted.distance = between(NEAREST, wanted.distance, this.farthest)
+    wanted.distance = between(this.nearest, wanted.distance, this.farthest)
   }
   /** Al posto di un movimento, per chi lo vuole ridotto (AS-107): si è già arrivati, e lo si dice al prossimo fotogramma. */
   private jump(): void {

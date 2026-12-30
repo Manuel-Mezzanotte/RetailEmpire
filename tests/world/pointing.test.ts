@@ -51,7 +51,7 @@ function shopOf(looks: readonly FurnitureLook[], more: Partial<Snapshot> = {}, {
   camera.setLot({ minX: 48, maxX: 72, minZ: 66, maxZ: 84 })
   const play = new Playback(snapshot({ structure, furniture: looks.map((now, slot) => ({ slot, now, icon: null })), ...more })), box = library.shape(PARCEL)
   const parcels: Around['parcels'] = { boxesOf: (slot) => (closed && looks[slot]?.state === 'parcel' ? { model: box, spots: boxSpots(looks[slot], (edge) => furniture.wallAt(edge)) } : null) }
-  const around: Around = { play, furniture, parcels, building: { highAt: (side) => heightsFrom(camera.view.turn, wallsUp)[side] }, truck: { now: truck, model: { near: truckForm, boards: [] } }, cast, front: { sign } }
+  const around: Around = { play, furniture, parcels, building: { highAt: (side) => heightsFrom(camera.view.turn, wallsUp)[side] }, truck: { now: truck, model: { near: truckForm, boards: [] } }, cast, roof: { under: () => null }, front: { sign } }
   const gaze = (x: number, y: number) => ({ eye: camera.eye(), ground: camera.ground(x, y) ?? assert.fail('lì si vede il cielo') })
   return {
     camera, furniture, play, structure, around,
@@ -130,7 +130,7 @@ test('SC-36: si prende l’arredo o il camion che si vede, non quello che sta su
     const hits = rays.intersectObject(all, true), first = hits.at(0), then = hits.find(({ object }) => names.get(object) !== names.get(first?.object ?? object))
     // due cose alla stessa distanza, come due arredi che si toccano: vanno bene tutte e due
     if (first && then && then.distance - first.distance < 0.002) { close++; continue }
-    const taken = thingUnder({ eye, ground }, 0, { play: shop.play, furniture: shop.furniture, parcels: { boxesOf: () => null }, building: { highAt: (side) => heights[side] }, truck: shop.around.truck, cast: null, front: shop.around.front })
+    const taken = thingUnder({ eye, ground }, 0, { play: shop.play, furniture: shop.furniture, parcels: { boxesOf: () => null }, building: { highAt: (side) => heights[side] }, truck: shop.around.truck, cast: null, roof: shop.around.roof, front: shop.around.front })
     const name = !taken || 'cell' in taken || 'dock' in taken ? undefined : 'truck' in taken ? 'camion' : 'furniture' in taken ? `arredo ${taken.furniture}` : 'wall' in taken ? edgeKey(taken.wall) : JSON.stringify(taken)
     // chi non incontra niente finisce per terra: se quella casella è di un arredo, è lui
     const below = looks.find(({ model, place }) => cellsOf(place, getFurniture(model)).some(({ col, row }) => col === Math.ceil(ground.x) && row === Math.ceil(ground.z)))

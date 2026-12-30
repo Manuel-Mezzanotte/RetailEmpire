@@ -139,7 +139,7 @@ export const manual: readonly ManualEntry[] = [
     id: 'keys', section: 'Game and controls', question: 'Which keys can I use?', lines: [
       { text: 'Space bar: stops the clock and starts it again. Esc: closes whatever is open.', goTo: { page: 'shop' } },
       { text: 'W, A, S, D or the arrows move the view. Q and E turn it, + and − bring it closer or farther.', goTo: { page: 'shop' } },
-      { text: '0 shows the whole store, P finds you, M raises and lowers the walls, G shows the grid.', goTo: { page: 'shop' } },
+      { text: '0 shows the whole store, P finds you, M raises the walls, V looks from outside, G shows the grid.', goTo: { page: 'shop' } },
       { text: '1 opens Build, 2 Products, 5 Finance. N opens your notices, O the opening hours, H this manual.', goTo: { page: 'build' } },
     ],
   },
