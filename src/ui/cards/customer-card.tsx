@@ -18,7 +18,7 @@ export function CustomerCard({ of }: { readonly of: Id }) {
 }
 
 /** Una fila di tessere è alta così anche se non ha preso niente: con il primo prodotto la scheda non salta. */
-const ROW = 'min-h-34 low:min-h-26'
+const ROW = 'min-h-35 low:min-h-27.5'
 /**
  * Chi è, quanto spende, e che cosa ha preso: non si vede da nessun'altra parte (decisione 64). Un prodotto in più va in fondo, quindi il nome
  * che si sta per cliccare resta dov'è.

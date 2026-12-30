@@ -14,5 +14,5 @@ const LONG = 12
  */
 export function FullName({ product, className }: { readonly product: CatalogId; readonly className?: string }) {
   const isLong = nameOf(product)[useLanguage()].length > LONG
-  return <span className="block"><ProductName product={product} className={cn('strong -my-1.75 min-h-0 py-1.75', isLong && 'font-condensed', className)} /></span>
+  return <span className="block"><ProductName product={product} className={cn('strong -my-1.75 min-h-0 py-1.75', isLong && 'font-condensed tracking-[-0.02em]', className)} /></span>
 }
