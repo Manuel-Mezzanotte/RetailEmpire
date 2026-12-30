@@ -56,7 +56,6 @@ export class Carried {
   /** Quanti pezzi si vedono nel collo quando è a terra, aperto. `null`: lo ha solo appoggiato, e resta chiuso. */
   inside: number | null = null
   /** L'istante che si è appena disegnato. */
-  private shown = 0
 
   constructor(private readonly goods: Pick<Goods, 'carry' | 'drop'>) {}
 
@@ -125,10 +124,9 @@ export class Carried {
     this.hold(holds, time)
   }
 
-  /** Mette ogni cosa al suo posto di adesso. `true`: il collo che si stava appoggiando a terra ci è arrivato, o quello a terra è di nuovo in braccio. */
-  update(time: number, hands: Hands): boolean {
-    const { crate } = this, arrives = crate ? crate.since + crate.lasts : 0, moved = !!crate && crate.lasts === SETS_DOWN && this.shown < arrives && time >= arrives
-    this.shown = time
+  /** Mette ogni cosa al suo posto di adesso. */
+  update(time: number, hands: Hands): void {
+    const { crate } = this, arrives = crate ? crate.since + crate.lasts : 0
     if (crate) {
       place(crate, time, hands)
       // si apre quando tocca terra, e si richiude quando le mani lo riprendono. Quello che compare lì per terra nasce aperto
@@ -144,7 +142,6 @@ export class Carried {
       this.pass(one, time, hands)
       return true
     })
-    return moved
   }
   /** Un pezzo adesso: verso la mano, nella mano, o dalla mano al suo posto. */
   private pass({ loose, from, to, turn, since, held, leaves, arrives }: Piece, time: number, hands: Hands): void {

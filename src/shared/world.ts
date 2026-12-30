@@ -5,7 +5,7 @@ import type { PageState } from './envelopes'
 import type { Frame, FurnitureLook } from './frame'
 import type { Reason, Reply } from './reasons'
 import type { Snapshot } from './snapshot'
-import type { SoundName } from './sounds'
+import type { Ears, SoundName, Spot } from './sounds'
 
 export interface World {
   // la partita
@@ -61,8 +61,8 @@ export type WorldEvent =
       | { is: 'broken'; message: string }                                  // SC-26
       // per le altre parti
       | { is: 'camera'; camera: PageState['camera'] }                      // ogni volta che la vista si ferma: va nel salvataggio
-      | { is: 'sound'; name: SoundName; near: PerMille; side: number }     // AS-111: quanto è vicino; da −1, a sinistra, a 1, a destra
-      | { is: 'ears'; distance: number; customers: number }                // quanto si sentono i passi e il resto (AS-111, AS-112): due volte al secondo
+      | { is: 'sound'; name: SoundName; at: Spot | null; from: number }    // AS-111: dove nasce, se in un punto; da che secondo del suono si comincia
+      | { is: 'ears'; ears: Ears }                                         // da dove si guarda, e quanta gente c'è lì (AS-111, AS-112): cinque volte al secondo
       | { is: 'spare'; segments: ArrayBuffer } | { is: 'resync' }          // da girare alle regole (sezione 9)
     >
   // il mouse: x e y sono punti dello schermo, dove la pagina scrive la riga, il prezzo o il motivo (SC-35, SC-39, SC-41)

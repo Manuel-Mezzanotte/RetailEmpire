@@ -25,7 +25,10 @@ export function Picture({ children, tone = 'plain', className }: PictureProps) {
   return <div data-picture className={cn('picture', TONES[tone], className)}>{children}</div>
 }
 
-/** Le foto del gioco, prese dal gioco: dove si parla di un posto o di una cosa che non è nel catalogo. Il fuoco è la parte che conta. */
+/**
+ * Le foto del gioco, prese dal gioco: dove si parla di un posto o di una cosa che non è nel catalogo. Il fuoco, `at`, è la parte che conta.
+ * `whole`: una cosa ritagliata, che si vede intera; serve dove una `Cutout` non può arrivare, cioè dal menu, senza un negozio aperto.
+ */
 const PHOTOS = {
   truck: { file: 'truck', at: '50% 50%' },
   crates: { file: 'crates', at: '20% 40%' },
@@ -34,6 +37,7 @@ const PHOTOS = {
   sign: { file: 'sign', at: '50% 14%' },
   floor: { file: 'floor', at: '50% 50%' },
   owner: { file: 'owner', at: '50% 34%' },
+  checkout: { file: 'checkout', whole: true }, door: { file: 'door', whole: true }, shelf: { file: 'shelf', whole: true },
 } as const
 export type PhotoName = keyof typeof PHOTOS
 
@@ -47,9 +51,9 @@ interface PhotoProps {
 export const Avatar = createContext<0 | 1>(0)
 
 /** Una foto riempie il suo `Picture`. Accanto c'è sempre scritto che cos'è, quindi chi legge ad alta voce qui non sente niente. */
-export function Photo({ of, at = PHOTOS[of].at }: PhotoProps) {
-  const avatar = use(Avatar), { file } = PHOTOS[of]
-  return <span aria-hidden className="absolute inset-0 bg-cover" style={{ backgroundImage: `url(/photos/${of === 'owner' ? `${file}-${avatar}` : file}.webp)`, backgroundPosition: at }} />
+export function Photo({ of, at }: PhotoProps) {
+  const avatar = use(Avatar), photo = PHOTOS[of], { file } = photo, whole = 'whole' in photo
+  return <span aria-hidden className={cn('absolute', whole ? 'inset-[6%] bg-contain bg-no-repeat' : 'inset-0 bg-cover')} style={{ backgroundImage: `url(/photos/${of === 'owner' ? `${file}-${avatar}` : file}.webp)`, backgroundPosition: at ?? (whole ? '50% 50%' : photo.at) }} />
 }
 
 /** La mensola sotto un prodotto: bianca e magenta, come nel negozio. `className` dice quanto è alta. */

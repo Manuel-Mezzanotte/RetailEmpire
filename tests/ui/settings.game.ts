@@ -9,13 +9,13 @@ import { chosen, tabTo, whereStill } from './looking'
 import { button, inShop, open, tablet } from './shop-page'
 
 const settings = (page: Page): Locator => tablet(page, 'Impostazioni')
-const NAMES = ['Generale', 'Avvisi', 'Casse', 'Porta', 'Passi', 'Scaffali e lavori', 'Fuori', 'Pulsanti'] as const
+const NAMES = ['Generale', 'Casse', 'Porta', 'Avvisi', 'Lavori', 'Fuori', 'Gente'] as const
 type Name = (typeof NAMES)[number]
 const slider = (page: Page, name: Name): Locator => settings(page).getByRole('slider', { name, exact: true })
 const values = async (page: Page): Promise<number[]> => (await Promise.all(NAMES.map((name) => slider(page, name).inputValue()))).map(Number)
 /** I numeri grandi scritti sotto i cursori: devono dire lo stesso. */
 const written = async (page: Page): Promise<number[]> => (await settings(page).getByRole('listitem').locator('> b').allInnerTexts()).map(Number)
-const FIRST = [60, 50, 40, 40, 40, 40, 40, 40], NONE = NAMES.map(() => 0)
+const FIRST = [60, 40, 40, 50, 40, 40, 40], NONE = NAMES.map(() => 0)
 async function openSounds(page: Page): Promise<void> {
   await button(page, 'Impostazioni').click()
   await settings(page).getByRole('navigation', { name: 'Pagine' }).getByRole('button', { name: 'Suoni' }).click()
@@ -25,20 +25,20 @@ const press = (page: Page, name: string): Promise<void> => settings(page).getByR
 /** Ciò che la pagina ha chiesto ai suoni dall'ultima volta: le prove dei cursori. */
 const samples = (page: Page): Promise<string[]> => page.evaluate("window.sounds.splice(0).filter((one) => one.startsWith('sample'))")
 
-test('SC-155, AS-110: otto cursori nel loro ordine, senza la musica che arriva dopo; uno si trascina, vale subito e, quando lo si lascia, si sente una prova', async () => {
+test('SC-155, AS-110: sette cursori nel loro ordine, senza la musica che arriva dopo; uno si trascina, vale subito e, quando lo si lascia, si sente una prova', async () => {
   await inShop(async (page) => {
     await openSounds(page)
     assert.deepEqual(await settings(page).getByRole('slider').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label'))), [...NAMES])
     assert.deepEqual([await values(page), await written(page)], [FIRST, FIRST])
-    // «Passi» in fondo: basta afferrarne la manopola e portarla giù
-    const { x, y, width, height } = await whereStill(slider(page, 'Passi'))
+    // «Lavori» in fondo: basta afferrarne la manopola e portarla giù
+    const { x, y, width, height } = await whereStill(slider(page, 'Lavori'))
     await samples(page)
     await page.mouse.move(x + width / 2, y + 0.6 * height)
     await page.mouse.down()
     await page.mouse.move(x + width / 2, y + height - 2, { steps: 8 })
     assert.deepEqual([(await written(page))[4], await samples(page)], [0, []], 'mentre lo si trascina il numero cambia, e non suona ancora niente')
     await page.mouse.up()
-    assert.deepEqual([await samples(page), (await values(page)).filter((_, i) => i !== 4)], [['sample steps'], FIRST.toSpliced(4, 1)])
+    assert.deepEqual([await samples(page), (await values(page)).filter((_, i) => i !== 4)], [['sample work'], FIRST.toSpliced(4, 1)])
     // il cursore non resta scelto: Spazio è la pausa, e le frecce non lo muovono
     await page.keyboard.press('ArrowUp')
     assert.deepEqual([(await values(page))[4], await chosen(page)], [0, 'niente'])
@@ -50,18 +50,18 @@ test('SC-155: il tasto sotto un cursore lo spegne e lo rimette dov’era; «Tutt
     await openSounds(page)
     await slider(page, 'Generale').fill('80')
     await slider(page, 'Casse').fill('25')
-    const mine = [80, 50, 25, 40, 40, 40, 40, 40]
+    const mine = [80, 25, 40, 50, 40, 40, 40]
     assert.deepEqual(await values(page), mine)
     await press(page, 'Spegni: Casse')
-    assert.deepEqual(await values(page), mine.with(2, 0))
+    assert.deepEqual(await values(page), mine.with(1, 0))
     await press(page, 'Riaccendi: Casse')
     assert.deepEqual(await values(page), mine)
     await press(page, 'Tutto a zero')
     assert.deepEqual([await values(page), await written(page)], [NONE, NONE])
-    assert.equal(await settings(page).getByRole('button', { name: /^Riaccendi: / }).count(), 8)
+    assert.equal(await settings(page).getByRole('button', { name: /^Riaccendi: / }).count(), 7)
     // se ne riaccende una sola: torna al suo volume, e «Generale» dove lo si teneva
     await press(page, 'Riaccendi: Casse')
-    assert.deepEqual(await values(page), [80, 0, 25, 0, 0, 0, 0, 0])
+    assert.deepEqual(await values(page), [80, 25, 0, 0, 0, 0, 0])
     await press(page, 'Volumi iniziali')
     assert.deepEqual(await values(page), FIRST)
   }, 'settings=yes&sounds=written')
@@ -76,59 +76,47 @@ test('SC-155, SC-167: con la sola tastiera: Tab porta ai cursori, le frecce li m
     await page.keyboard.press('ArrowUp')
     await page.keyboard.press('ArrowUp')
     await page.keyboard.press('ArrowDown')
-    assert.deepEqual([(await values(page))[1], await samples(page)], [51, ['sample notices', 'sample notices', 'sample notices']])
+    assert.deepEqual([(await values(page))[3], await samples(page)], [51, ['sample notices', 'sample notices', 'sample notices']])
     await page.keyboard.press('PageDown')
-    assert.equal((await values(page))[1], 41)
+    assert.equal((await values(page))[3], 41)
     await page.keyboard.press('Home')
-    assert.equal((await values(page))[1], 0)
+    assert.equal((await values(page))[3], 0)
     await page.keyboard.press('Tab')
     assert.match(await chosen(page), /Riaccendi: Avvisi/)
     await page.keyboard.press('Enter')
     // l'ultimo numero lasciato prima dello zero
-    assert.equal((await values(page))[1], 41)
+    assert.equal((await values(page))[3], 41)
     await page.keyboard.press('Escape')
     await settings(page).waitFor({ state: 'detached' })
   }, 'settings=yes&sounds=written')
 })
 
-const loudest = (page: Page): Promise<number> => page.evaluate<number>('window.loudest()')
-/** Apre e chiude il tablet finché qualcosa arriva alle casse, o per sei volte. Dice quanto forte. */
-async function listen(page: Page): Promise<number> {
+/** Sposta «Casse» con una freccia, che fa sentire la prova, finché qualcosa arriva alle casse o per otto volte. Dice quanto forte. */
+async function listen(page: Page, arrow: 'ArrowUp' | 'ArrowDown'): Promise<number> {
   let most = 0
-  for (let tries = 0; tries < 12 && most <= 0.001; tries++) {
-    await page.keyboard.press(tries % 2 ? 'Escape' : '2')
+  for (let tries = 0; tries < 8 && most <= 0.001; tries++) {
+    await slider(page, 'Casse').press(arrow)
     await page.waitForTimeout(250)
-    most = Math.max(most, await loudest(page))
+    most = Math.max(most, await page.evaluate<number>('window.loudest()'))
   }
   return most
 }
 
-test('SC-155, AS-117: «Tutto a zero» è muto davvero, anche dopo aver ricaricato la pagina e dal primo suono; riacceso un volume solo, si sente', async () => {
+test('SC-155, AS-117: «Tutto a zero» è muto davvero, anche dopo aver ricaricato la pagina; riacceso un volume solo, si sente', async () => {
   await withPage('/dev/ui/shop?settings=yes', async (page) => {
-    const reload = async (): Promise<void> => { await page.reload(); await open(page) }
+    const reload = async (): Promise<void> => { await page.reload(); await open(page); await openSounds(page) }
     await page.addInitScript({ content: EAR })
     await reload()
-    assert.ok(await listen(page) > 0.001, 'all’inizio non si sente niente')
-    await page.keyboard.press('Escape')
-    await openSounds(page)
+    assert.ok(await listen(page, 'ArrowUp') > 0.001, 'all’inizio non si sente niente')
     await press(page, 'Tutto a zero')
-    await page.keyboard.press('Escape')
-    // ciò che suonava prima finisce
-    await page.waitForTimeout(1_200)
-    assert.equal(await listen(page), 0)
     await reload()
-    assert.equal(await listen(page), 0, 'dopo la ricarica')
-    assert.equal(await page.evaluate('window.ears.length'), 1, 'il motore dei suoni non è partito')
-    await page.keyboard.press('Escape')
-    await openSounds(page)
-    assert.deepEqual(await values(page), NONE)
-    await press(page, 'Riaccendi: Pulsanti')
-    assert.deepEqual(await values(page), [60, 0, 0, 0, 0, 0, 0, 40])
-    await page.keyboard.press('Escape')
-    assert.ok(await listen(page) > 0.001, 'riacceso non si sente')
+    assert.deepEqual([await values(page), await listen(page, 'ArrowDown')], [NONE, 0])
+    await press(page, 'Riaccendi: Casse')
+    assert.ok(await listen(page, 'ArrowUp') > 0.001, 'riacceso non si sente')
+    const mine = await values(page)
+    assert.deepEqual(mine.filter(Boolean), [60, mine[1]])
     await reload()
-    await openSounds(page)
-    assert.deepEqual(await values(page), [60, 0, 0, 0, 0, 0, 0, 40])
+    assert.deepEqual(await values(page), mine)
   })
 })
 

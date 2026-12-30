@@ -111,14 +111,27 @@ const SECOND = 1000
 const seconds = (way: readonly Drive[]): number => way.reduce((sum, { lasts }) => sum + lasts, 0) / SECOND
 const close = (a: number, b: number): boolean => Math.abs(a - b) < 0.01
 
-/** Il camion all'istante `time`: `row` è la sua riga nel movimento. I viaggi sono quelli del catalogo: il tratto dice quale, e da quando. */
-export function drivingOf(motion: Motion, row: number, time: number): Driving {
+/** Un viaggio del camion, e da quanti secondi è cominciato. */
+export interface Journey { readonly way: keyof typeof TRUCK_WAY; readonly since: number }
+/** Dopo quanti secondi di viaggio è fermo allo scarico: poi apre solo le porte. */
+export const STOPS_AFTER = seconds(TRUCK_WAY.comes) * (1 - DOORS / lasting(COMES))
+
+/** Che viaggio sta facendo all'istante `time`: `row` è la sua riga nel movimento. I viaggi sono quelli del catalogo: il tratto dice quale, e da quando. */
+export function journeyOf(motion: Motion, row: number, time: number): Journey | null {
+  if (motion.action(row) !== ACTION.drive) return null
   const x = motion.restX(row), z = motion.restZ(row), turn = motion.restYaw(row)
-  if (motion.action(row) !== ACTION.drive) return { x, z, turn, rolled: INTO, steer: 0, open: 1 }
   for (const way of ['comes', 'goes'] as const) {
     const legs = TRUCK_WAY[way], leg = legs.findIndex(({ from, to }) => close(to.x, x) && close(to.z, z) && close(Math.atan2(to.x - from.x, to.z - from.z), turn))
-    if (leg >= 0) return drivingAfter(way, (time - motion.start(row) + seconds(legs.slice(0, leg))) / seconds(legs))
+    if (leg >= 0) return { way, since: time - motion.start(row) + seconds(legs.slice(0, leg)) }
   }
+  return null
+}
+
+/** Il camion all'istante `time`. */
+export function drivingOf(motion: Motion, row: number, time: number): Driving {
+  if (motion.action(row) !== ACTION.drive) return { x: motion.restX(row), z: motion.restZ(row), turn: motion.restYaw(row), rolled: INTO, steer: 0, open: 1 }
+  const journey = journeyOf(motion, row, time)
+  if (journey) return drivingAfter(journey.way, journey.since / seconds(TRUCK_WAY[journey.way]))
   // una via che non è nel catalogo: la segue com'è
   return { x: motion.x[row], z: motion.z[row], turn: motion.yaw[row], rolled: 0, steer: 0, open: 0 }
 }

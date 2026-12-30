@@ -704,25 +704,22 @@ Con il meno, i due corpi sono uno dentro l'altro. Con 400 persone che non si evi
 
 ### 7.8 Che cosa si potrebbe sentire
 
-La vista avvisa a ogni passo, contatto, anta e scontrino (`sound`), e dice quanto è vicino al centro di ciò che si guarda, da 0 a 1000, e da che parte (AS-111). Se si sente, e con che volume, lo decide chi li riproduce ([TECNICA.md](../TECNICA.md), 6). Costruito in `noises.ts`. ✅
+La vista avvisa a ogni bip, colpo e scontrino (`sound`), e dice in che punto del negozio nasce. Cinque volte al secondo dice anche da dove si guarda e quanti clienti ci sono entro 10 metri da lì (`ears`), pure in pausa. Se si sente, e quanto forte, lo decide chi li riproduce ([TECNICA.md](../TECNICA.md), 6). Costruito in `noises.ts`. ✅
 
 | Suono (AS-119) | La vista lo manda |
 |---|---|
-| `steps` | Quando un piede tocca terra: a 0,08 e 0,58 del passo. Solo per le due persone più vicine al centro, scelte due volte al secondo fra chi cammina, e solo da più vicino di 16 metri (AS-112) |
-| `shelf` | A ogni pezzo che un cliente toglie; a ogni presa di chi rifornisce |
-| `crate` | Quando le mani toccano un collo, e quando lo si appoggia a terra o lo si riprende |
-| `coolerDoor` | Quando un'anta chiusa comincia ad aprirsi |
 | `scanner` | A ogni tocco della mano sul lettore, ogni 1,2 secondi, quanti che siano i pezzi (CL-86) |
-| `build` | Quando la chiave arriva in fondo: a 0,23 e 0,73 del movimento |
+| `build` | A ogni gesto di chi monta: a 0,23 e 0,73 del movimento, cioè ogni 0,8 secondi |
 | `sale`, `ready` | Quando compare «+13,00 €»; quando il pacco diventa un arredo |
-| `entranceDoor` | Quando un cliente mette piede dentro, e non più di una volta ogni venti secondi veri: con il primo negozio entra qualcuno ogni otto o dieci, più avanti uno al secondo 💡 |
-| `truck` | Quando si ferma allo scarico e apre le porte, e quando riparte |
-| `place`, `denied` | Quando le regole accettano un arredo; con un clic su una sagoma rossa, o quando le regole rispondono di no |
-| `construction` | Quando cambia un pezzo di muro. Dipingere non fa rumore |
-| `shopOpen`, `shopClose` | Quando il negozio apre, e quando è uscito l'ultimo cliente: si sentono in mezzo, da ovunque si guardi |
+| `entranceDoor` | Quando un cliente mette piede dentro, non più di una volta ogni venti secondi veri 💡, e mai nei tre secondi dopo l'apertura, che ha già la sua porta. Se si guarda da lontano non conta: avvicinandosi suona al primo che entra |
+| `truckArrive` | Circa cinque secondi dopo che il viaggio è cominciato: così la frenata cade quando si ferma |
+| `truckLeave` | Quando chiude le porte |
+| `place`, `denied` | Quando le regole accettano un arredo; con un clic su una sagoma rossa, o quando le regole rispondono di no. Un pezzo di muro messo resta muto |
+| `shopOpen`, `shopClose` | Quando il negozio apre, e quando è uscito l'ultimo cliente: non nascono in nessun punto |
 
-- **`button`, `tablet`, `warning`, `urgent` e `levelUp` li manda la pagina**, che è l'unica a conoscerli. Quanto si abbassano i passi e il resto chi li riproduce lo sa da `ears`, che dice due volte al secondo a che distanza è la telecamera e quanti clienti si vedono sullo schermo, anche in pausa.
-- **I sei suoni da vicino** (`steps`, `shelf`, `crate`, `coolerDoor`, `scanner`, `build`) non partono nemmeno se ciò che li fa è fuori dallo schermo, su un altro piano, o se si guarda dalla distanza normale in su. *Perché:* non si sentirebbero (AS-111), e con quattrocento persone sarebbero più di mille avvisi al secondo. Gli altri partono sempre; fuori dallo schermo la loro vicinanza è 0. 💡
+- **`warning`, `urgent` e `levelUp` li manda la pagina**, che è l'unica a conoscerli.
+- **Ciò che non si sentirebbe non parte nemmeno:** se è su un altro piano, a più di 10 metri dal punto che si guarda, o se si guarda dalla distanza normale in su (AS-111). Partono sempre solo `place`, `denied` e il camion, che dura dieci secondi: intanto la telecamera può arrivare lì.
+- **Il suono del camion segue il suo viaggio** (`journeyOf` in `driving.ts`). Dopo una pausa, o aprendo la partita a metà strada, comincia dal secondo a cui è arrivato lui: lo dice `from`.
 - **In pausa nessuno fa rumore**, perché nessuno si muove. Dopo un salto del browser, o quando arriva uno stato completo, ciò che è successo intanto non si sente: vale solo ciò che ha meno di un secondo.
 
 ---

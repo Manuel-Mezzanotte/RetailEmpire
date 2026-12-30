@@ -23,7 +23,7 @@ const QUOTE: Quote = {
 
 function start(t: TestContext) {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const drawn: string[] = [], sounds: string[] = [], sent: Command[] = [], broken: unknown[] = [], at: [number, number][] = []
+  const drawn: string[] = [], sent: Command[] = [], broken: unknown[] = [], at: [number, number][] = []
   const waiting: { answer(reply: Reply): void; fail(error: Error): void }[] = [], pages = new Map<PageRequest, (page: PageBase | null) => void>()
   const rules = {
     send(command: Command) {
@@ -37,7 +37,7 @@ function start(t: TestContext) {
   } as unknown as RulesClient
   // ciò che si chiede al negozio, scritto: `hold {"model":"…"}`
   const world = new Proxy({}, { get: (_, what: string) => (...given: unknown[]) => void drawn.push([what, ...given.map((one) => JSON.stringify(one))].join(' ')) }) as World
-  const memory = createMemory(), controls = createControls(rules, world, memory, { play: (name) => sounds.push(name) }, (error) => broken.push(error)), atOnce = drawn.splice(0)
+  const memory = createMemory(), controls = createControls(rules, world, memory, (error) => broken.push(error)), atOnce = drawn.splice(0)
   controls.follow((x, y) => at.push([x, y]))
   const beside = (): Beside | null => controls.now().beside
   return {
@@ -49,8 +49,6 @@ function start(t: TestContext) {
     why: () => { const now = beside(); return now && 'why' in now ? now.why?.code ?? 'va bene' : null },
     /** Ciò che si è chiesto al negozio dall'ultima volta. */
     drawn: () => drawn.splice(0),
-    /** Ciò che la pagina ha fatto sentire dall'ultima volta. */
-    sounds: () => sounds.splice(0),
     quote: (quote: Quote) => { for (const show of pages.values()) show({ page: 'build', at: 0, items: [], quote } as PageBase) },
     async reply(answer: Reply | Error) {
       const next = waiting.shift() ?? assert.fail('nessuno aspetta una risposta')
@@ -479,29 +477,6 @@ test('chi preme un pulsante sa quando le regole hanno risposto, e se hanno detto
     await reply(answer)
   }
   assert.deepEqual([sent, heard], [[order, order], [true, false]])
-})
-
-test('AS-119: il tablet si sente quando si apre e quando si chiude, non da una sezione all’altra; un pulsante quando cambia il negozio, non la pausa', (t) => {
-  const { controls, sounds } = start(t)
-  controls.openTablet('build')
-  assert.deepEqual(sounds(), ['tablet'])
-  controls.openTablet('products')
-  assert.deepEqual(sounds(), [])
-  // «Compra» lo chiude, perché l'arredo si mette nel negozio
-  controls.take('checkout-compact', 60_000)
-  assert.deepEqual(sounds(), ['tablet'])
-  controls.toggleOpening()
-  controls.close()
-  controls.pause(true)
-  assert.deepEqual(sounds(), [])
-  controls.give({ do: 'shop.open' }, { x: 1, y: 1 })
-  assert.deepEqual(sounds(), ['button'])
-  controls.paint([], 24, null)
-  controls.applyPaint({ x: 1, y: 1 })
-  assert.deepEqual(sounds(), [], 'non c’è niente da applicare')
-  controls.paint([{ floor: { col: 1, row: 1, floor: 0 } }] as unknown as Parameters<typeof controls.paint>[0], 24, null)
-  controls.applyPaint({ x: 1, y: 1 })
-  assert.deepEqual(sounds(), ['button'])
 })
 
 test('SC-39: se si fa altro il rifiuto se ne va subito; se si muove il mouse e basta, resta', async (t) => {

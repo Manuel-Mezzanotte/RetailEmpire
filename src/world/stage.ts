@@ -275,7 +275,7 @@ class Stage implements Staged, Gestures {
       this.keeping = LONGEST_WAIT
     }
     this.hand.answer(reply)
-    // i muri si sentono quando cambiano: chi li toglie lo fa dalla loro scheda
+    // un muro che cambia non fa rumore; uno che non si può mettere sì
     if (scene && asked && (!reply.ok || 'model' in asked.what)) scene.noises.hear(reply.ok ? 'place' : 'denied', middleOf(asked.what, asked.at))
     this.pointerMoved = true
     this.dirty = true
