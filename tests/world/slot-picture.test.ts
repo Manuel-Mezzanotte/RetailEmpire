@@ -25,21 +25,21 @@ function page(context: TestContext, weigh: (kind: string, quality: number) => nu
   return { copies, asked, view: (width: number, height: number) => canvas(width, height) as unknown as HTMLCanvasElement }
 }
 
-test('PA-87: l’immagine è larga 480 punti e alta 270, ed è la parte di mezzo della vista', async (context) => {
+test('PA-87: l’immagine è larga 640 punti e alta 480, ed è la parte di mezzo della vista', async (context) => {
   const { copies, view } = page(context, () => 20_000)
-  assert.equal((await slotPicture(view(1600, 1200)))?.length, 20_000)
-  // di una vista 4:3 si perdono 150 punti sopra e 150 sotto
-  assert.deepEqual(copies[0].area, [0, 150, 1600, 900])
-  assert.deepEqual(copies.at(-1)?.to, [480, 270])
+  assert.equal((await slotPicture(view(1600, 900)))?.length, 20_000)
+  // di una vista 16:9 si perdono 200 punti a sinistra e 200 a destra
+  assert.deepEqual(copies[0].area, [200, 0, 1200, 900])
+  assert.deepEqual(copies.at(-1)?.to, [640, 480])
   copies.length = 0
-  await slotPicture(view(3840, 1080))
-  assert.deepEqual(copies[0].area, [960, 0, 1920, 1080])
+  await slotPicture(view(1200, 1200))
+  assert.deepEqual(copies[0].area, [0, 150, 1200, 900])
 })
 
 test('PA-87: si rimpicciolisce a metà alla volta, perché la merce non diventi un puntinato', async (context) => {
   const { copies, view } = page(context, () => 20_000)
   await slotPicture(view(3840, 2160))
-  assert.deepEqual(copies.map(({ from, to }) => [from, to[0]]), [[3840, 3840], [3840, 1920], [1920, 960], [960, 480]])
+  assert.deepEqual(copies.map(({ from, to }) => [from, to[0]]), [[3840, 2560], [2560, 1280], [1280, 640]])
 })
 
 test('PA-87: pesa al massimo 40 kB: se è troppo pesante si riprova con una qualità più bassa', async (context) => {

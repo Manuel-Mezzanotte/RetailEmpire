@@ -81,7 +81,7 @@ I pesi sono quelli della partita più grande che riusciamo a immaginare, già co
 
 **La busta** che si spedisce è una sola: le quattro lettere `RES1`, la lunghezza della testata (4 byte, il più basso per primo), la testata in JSON, l'immagine, la partita. Nella testata, che pesa al massimo 16 kB, ci sono i codici della sezione 4, il nome della copia, il riassunto dello slot ([formati.md](formati.md), 10) e i due pesi. *Perché una busta e non tre richieste:* riassunto, immagine e partita arrivano insieme o non arrivano.
 
-**L'immagine** (PA-87) è la vista del negozio in quel momento: 480 × 270, WebP o JPEG, al massimo 40 kB. La prepara il Negozio 3D ([negozio-3d.md](negozio-3d.md), 4.6); il sito riconosce il tipo dalle prime lettere e rifiuta gli altri. Se non può, la busta parte senza: un'immagine non ferma mai un salvataggio.
+**L'immagine** (PA-87) è la vista del negozio in quel momento: 640 × 480, WebP o JPEG, al massimo 40 kB. La prepara il Negozio 3D ([negozio-3d.md](negozio-3d.md), 4.6); il sito riconosce il tipo dalle prime lettere e rifiuta gli altri. Se non può, la busta parte senza: un'immagine non ferma mai un salvataggio.
 
 ---
 
