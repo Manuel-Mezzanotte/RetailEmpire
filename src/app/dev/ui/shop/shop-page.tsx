@@ -77,7 +77,7 @@ function Shop({ realRules, world, which, show, settings, failing, beginning, ref
               setStatus(null)
             }
             if (world !== 'high') return go()
-            highWorld().then((real) => { setDrawn(real); go() }).catch((error: unknown) => console.error(error))
+            highWorld().then((real) => { setDrawn(real); go() }).catch(report)
           }}
         >
           {on ? 'Chiudi il negozio' : 'Apri il negozio'}
@@ -89,3 +89,5 @@ function Shop({ realRules, world, which, show, settings, failing, beginning, ref
     </main>
   )
 }
+
+function report(error: unknown): void { console.error(error) }

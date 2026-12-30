@@ -3,30 +3,15 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { chromium, type Page } from 'playwright-core'
-import { READY, replay } from '../../src/ready'
-import { advance, apply, createGame, pack } from '../../src/rules'
-import { ROOT, main } from './commands'
+import { ROOT, main, quietly } from './commands'
 import { withSite } from './site'
 
-/** Il negozio è a destra e a sinistra c'è solo prato: lì stanno il nome del gioco e i pulsanti. */
-const CAMERA = { x: 49.545, z: 72.078, floor: 0, distance: 24.736, turn: 0.29155 }
-const MINUTE = 1000
-/** Da quanto è aperto quando lo si fotografa: dentro c'è già gente. */
-const OPEN_FOR = 22 * MINUTE
 const WIDE = 1440, HIGH = 900
 /** La foto, e la stessa molto piccola e sfocata, per le pagine che la coprono quasi tutta: sfocarla nel browser costerebbe a ogni disegno. */
 const FILES = [{ name: 'shop', wide: WIDE * 2, blur: 0, quality: 0.76 }, { name: 'shop-soft', wide: 480, blur: 2.4, quality: 0.8 }] as const
 
-const full = READY.find(({ name }) => name === 'full-plan')
-if (!full) throw new Error('partite pronte: «full-plan» non c\'è')
-const game = createGame({ ...full.start, main: 24, second: 25, avatar: 0 })
-replay(game, full.moves)
-if (!apply(game, { do: 'shop.open' }).ok) throw new Error('il negozio di prova non si apre')
-advance(game, game.now + OPEN_FOR)
-const saved = JSON.stringify({ ...pack(game), page: { camera: CAMERA } })
-
 /** La tela sola, senza niente dell'interfaccia sopra. */
-async function photograph(page: Page): Promise<string> {
+async function photograph(page: Page, saved: string): Promise<string> {
   await page.evaluate((text) => {
     const send = Worker.prototype.postMessage as (this: Worker, message: unknown, give?: unknown) => void
     // la partita arriva al processo delle regole come il salvataggio di uno slot
@@ -59,11 +44,12 @@ const shrink = (page: Page, photo: string, { wide, blur, quality }: (typeof FILE
   }, { photo, wide, blur, quality })
 
 async function run(url: string): Promise<void> {
+  const saved = await quietly('il negozio da fotografare', process.execPath, ['--import', 'tsx', 'scripts/rules/entry-shop.ts'])
   const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'], handleSIGINT: false, handleSIGTERM: false })
   try {
     const page = await (await browser.newContext({ baseURL: url, viewport: { width: WIDE, height: HIGH }, deviceScaleFactor: 2, locale: 'it-IT' })).newPage()
     await page.goto('/dev/ui/shop?rules=real&world=high')
-    const photo = await photograph(page), folder = path.join(ROOT, 'public/entry')
+    const photo = await photograph(page, saved), folder = path.join(ROOT, 'public/entry')
     mkdirSync(folder, { recursive: true })
     // le pagine del gioco non leggono immagini scritte dentro un indirizzo: qui si passa da una vuota
     await page.goto('about:blank')

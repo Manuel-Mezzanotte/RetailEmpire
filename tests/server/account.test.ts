@@ -20,7 +20,7 @@ test('PA-01, PA-07, PA-09: chi si registra è già dentro, e rientra con il nome
     const signedUp = await home.signUp(written)
     const { id } = await db.user.findUniqueOrThrow({ where: { username: marta.username } })
     // il nome si vede com'è stato scritto; il codice della sessione nella risposta non c'è
-    const player = { id, username: written.username }
+    const player = { id, username: written.username, email: marta.email }
     assert.deepEqual(seen(signedUp), { status: 200, body: { player } })
     assert.deepEqual(seen(await home.send('GET /api/session')), { status: 200, body: { player } })
 
