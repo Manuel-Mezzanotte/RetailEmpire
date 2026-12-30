@@ -19,6 +19,7 @@ import type { Saves } from '../game-page/saves'
 import { TwoCopies, useChoosing } from '../game-page/two-copies'
 import { useTexts } from '../language'
 import { Button } from '../parts/button'
+import { FillBar } from '../parts/fill-bar'
 import { FullScreenNotice } from '../parts/full-screen-notice'
 import { Problem } from '../parts/problem'
 import { report } from '../report'
@@ -187,10 +188,10 @@ function Progress({ doing, done, over }: Loading & { readonly over: boolean }) {
   const { words } = useTexts(entry).loading
   return (
     <div className={cn('flex flex-col gap-3 transition-opacity duration-200', over ? 'opacity-0' : 'delay-300 starting:opacity-0')}>
-      <p role="status" className="text-lg">{words[doing]}</p>
-      <div role="progressbar" aria-label={words[doing]} aria-valuemin={0} aria-valuemax={1_000} aria-valuenow={done} className="h-4 overflow-hidden rounded-full border-3 border-card bg-[#c9d8e3] shadow-[0_3px_0_#a9c2d6]">
+      <p role="status" className="strong text-xl">{words[doing]}</p>
+      <div role="progressbar" aria-label={words[doing]} aria-valuemin={0} aria-valuemax={1_000} aria-valuenow={done}>
         {/* passando a «Preparo il negozio» la barra ricomincia, e non torna indietro sotto gli occhi */}
-        <div key={doing} className="h-full rounded-full bg-primary transition-[width] duration-200" style={{ width: `${done / 10}%` }} />
+        <FillBar key={doing} value={done} of={1_000} className="*:transition-[width] *:duration-200" />
       </div>
     </div>
   )
