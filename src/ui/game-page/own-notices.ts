@@ -1,7 +1,7 @@
 // Gli avvisi che non vengono dalle regole ma da chi salva: «La partita non si salva» (PA-104) e «Il gioco è stato aggiornato» (SC-128). Li
 // aggiunge la pagina, finché durano (SC-129).
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { SavesState } from '@/save/messages'
+import type { SavesState } from '@/save/client'
 import type { Time } from '@/shared/basics'
 import type { Notice } from '@/shared/notices'
 import type { BarPage } from '@/shared/pages/bar'
