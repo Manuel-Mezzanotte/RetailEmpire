@@ -7,8 +7,8 @@ import { withPage } from '../setup/browser'
 import { EAR } from './ear'
 import { button, inShop, open, tablet } from './shop-page'
 
-/** Ciò che la pagina ha chiesto dall'ultima volta. Restano fuori quanta gente si vede e ciò che succede nel negozio, che hanno dei numeri: li dice lui. */
-const said = (page: Page): Promise<string[]> => page.evaluate("(window.sounds ?? []).splice(0).filter((one) => !/ -?\\d/.test(one) && one !== 'wake')")
+/** Ciò che la pagina ha chiesto dall'ultima volta. Restano fuori da dove si guarda e ciò che succede nel negozio, che finisce con un numero: li dice lui. */
+const said = (page: Page): Promise<string[]> => page.evaluate("(window.sounds ?? []).splice(0).filter((one) => !/ -?\\d/.test(one) && one !== 'wake' && !one.startsWith('ears'))")
 /** Aspetta che chieda proprio quello, e dice che cos'altro ha chiesto prima. */
 async function until(page: Page, wanted: string): Promise<string[]> {
   await page.waitForFunction((one) => (window as unknown as { sounds?: string[] }).sounds?.includes(one), wanted, { timeout: 5_000 })
@@ -22,7 +22,7 @@ test('AS-116: in pausa il negozio tace, con il tablet o il manuale aperti è a m
     await page.keyboard.press('Space')
     await until(page, 'hush none')
     await button(page, 'Prodotti').click()
-    assert.deepEqual(await until(page, 'hush half'), ['play tablet', 'hush half'])
+    assert.deepEqual(await until(page, 'hush half'), ['hush half'])
     await tablet(page, 'Prodotti').getByRole('button', { name: 'Chiudi' }).click()
     await until(page, 'hush none')
     await button(page, 'Manuale').click()
@@ -48,26 +48,22 @@ test('AS-116: durante il salto niente, e arrivati si sente l’apertura', async 
     await said(page)
     await button(page, 'Salta a domani, 08:00').click()
     await page.getByRole('region', { name: 'Martedì 08:00', exact: true }).waitFor()
-    assert.deepEqual([...new Set(await said(page))], ['play button', 'hush all', 'hush shop', 'play shopOpen'])
+    assert.deepEqual([...new Set(await said(page))], ['hush all', 'hush shop', 'play shopOpen'])
   }, 'sounds=written&rules=real&game=first-delivery')
 })
 
-test('AS-117: nel negozio il motore dei suoni nasce al primo clic, uno solo, e il tablet che si apre si sente davvero', async () => {
-  await withPage('/dev/ui/shop', async (page) => {
+test('AS-117: nel negozio il motore dei suoni nasce al primo clic, uno solo, e il negozio che apre si sente davvero', async () => {
+  await withPage('/dev/ui/shop?rules=real&game=first-delivery', async (page) => {
     await page.addInitScript({ content: EAR })
     await page.reload()
     await open(page)
     assert.equal(await page.evaluate('window.ears.length'), 0, 'il motore c’è già prima del primo clic nel negozio')
-    await button(page, 'Prodotti').click()
-    await tablet(page, 'Prodotti').waitFor()
-    // i suoni si preparano adesso: il tablet si apre e si chiude finché non sono pronti
-    for (let tries = 0; tries < 20 && !(await page.evaluate<number>('window.loudest()') > 0.001); tries++) {
-      await page.keyboard.press('2')
-      await page.waitForTimeout(150)
-      await page.keyboard.press('Escape')
-      await page.waitForTimeout(150)
-    }
-    assert.ok(await page.evaluate<number>('window.loudest()') > 0.001, 'non arriva niente alle casse')
+    await page.locator('header').first().getByRole('button', { name: 'Chiuso', exact: true }).click()
+    await button(page, 'Apri ora').waitFor()
+    // i file si scaricano adesso
+    await page.waitForLoadState('networkidle')
+    await button(page, 'Apri ora').click()
+    await page.waitForFunction(() => (window as unknown as { loudest(): number }).loudest() > 0.01, undefined, { timeout: 5_000 })
     assert.equal(await page.evaluate('window.ears.length'), 1)
   })
 })

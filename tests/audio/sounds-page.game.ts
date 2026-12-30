@@ -1,127 +1,72 @@
-// La pagina per ascoltare i suoni, nel browser vero: qui si misura ciò che arriva davvero alle casse.
+// La pagina per ascoltare i suoni, nel browser vero: qui si misura ciò che arriva davvero alle casse. Se sono belli lo dice Manuel.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Page } from 'playwright-core'
 import { withPage } from '../setup/browser'
+import { EAR } from '../ui/ear'
 
-/**
- * Un orecchio sulle casse: tutto ciò che va all'uscita passa anche di lì. È scritto come testo perché una funzione, tradotta da tsx, nel browser non parte.
- * `loudest` è il punto più alto degli ultimi sette decimi di secondo; −1 se il motore dei suoni non c'è.
- */
-const EAR = `{
-  const connect = AudioNode.prototype.connect, ears = []
-  AudioNode.prototype.connect = function (to, ...rest) {
-    if (to instanceof AudioDestinationNode) {
-      const ear = new AnalyserNode(this.context, { fftSize: 32768 })
-      connect.call(this, ear)
-      ears.push(ear)
-    }
-    return connect.call(this, to, ...rest)
-  }
-  window.loudest = () => {
-    const last = ears.at(-1), now = new Float32Array(32768)
-    if (last) last.getFloatTimeDomainData(now)
-    return last ? now.reduce((most, x) => Math.max(most, Math.abs(x)), 0) : -1
-  }
-}`
-async function withEar(page: Page): Promise<void> {
-  await page.addInitScript({ content: EAR })
-  await page.reload()
+/** Il punto più alto degli ultimi sette decimi di secondo. */
+const loudest = (page: Page): Promise<number> => page.evaluate('window.loudest()')
+const slider = (page: Page, name: string) => page.getByRole('slider', { name, exact: true })
+const press = (page: Page, name: string): Promise<void> => page.getByRole('button', { name, exact: true }).click()
+/** Apre la pagina, e aspetta che i suoni siano pronti. */
+async function listening(body: (page: Page) => Promise<void>): Promise<void> {
+  await withPage('/dev/sounds', async (page) => {
+    await page.addInitScript({ content: EAR })
+    await page.addInitScript({ content: `(() => {
+      window.lasts = []
+      const decode = BaseAudioContext.prototype.decodeAudioData
+      BaseAudioContext.prototype.decodeAudioData = async function (...how) { const buffer = await decode.apply(this, how); window.lasts.push(buffer.duration); return buffer }
+    })()` })
+    await page.reload()
+    await page.waitForFunction(() => (window as unknown as { lasts: number[] }).lasts.length === 32)
+    await body(page)
+  })
 }
-const loudest = (page: Page): Promise<number> => page.evaluate(() => (window as unknown as { loudest(): number }).loudest())
-const heard = (page: Page): Promise<string | null> => page.getByTestId('heard').textContent()
-/** Un clic solo, e il suono parte: anche il primo, che accende il motore, appena è pronto. */
+/** Un clic, e il suono parte. */
 async function listen(page: Page, button: string, name: string): Promise<void> {
-  await page.getByRole('button', { name: button, exact: true }).click()
-  for (let tries = 0; tries < 60 && !(await heard(page))?.endsWith(name); tries++) await page.waitForTimeout(50)
-  assert.match(await heard(page) ?? '', new RegExp(`${name}$`), `${button} non è partito`)
+  await press(page, button)
+  await page.waitForFunction((wanted) => document.querySelector('[data-testid=heard]')?.textContent?.endsWith(wanted), name, { timeout: 5_000 })
 }
 
-test('AS-117: prima del primo clic il motore dei suoni non c’è nemmeno, dopo si sentono', async () => {
-  await withPage('/dev/sounds?test', async (page) => {
-    await withEar(page)
-    await page.getByRole('button', { name: 'Incasso', exact: true }).waitFor()
-    assert.equal(await loudest(page), -1)
-    await listen(page, 'Incasso', 'sale')
-    await page.waitForTimeout(300)
-    const loud = await loudest(page)
-    assert.ok(loud > 0.02 && loud < 0.5, `alle casse arriva ${loud}`)
-  })
-})
-
-test('AS-110: con «Generale» a zero alle casse non arriva niente', async () => {
-  await withPage('/dev/sounds?test', async (page) => {
-    await withEar(page)
-    await listen(page, 'Porta', 'entranceDoor')
-    await page.getByRole('slider', { name: 'Generale' }).fill('0')
-    await page.waitForTimeout(1_200)
-    await page.getByRole('button', { name: 'Porta', exact: true }).click()
-    await page.waitForTimeout(400)
-    assert.ok(await loudest(page) < 0.0005, `alle casse arriva ${await loudest(page)}`)
-  })
-})
-
-/** Il punto più alto che arriva alle casse nel prossimo secondo. */
-async function next(page: Page): Promise<number> {
-  await page.waitForTimeout(1_000)
-  return loudest(page)
-}
-test('AS-110: con «Tutto a zero» non si sente niente; alzata la sola barra delle casse si sente il lettore e non la porta; con «Volumi iniziali» torna tutto', async () => {
-  await withPage('/dev/sounds?test', async (page) => {
-    await withEar(page)
-    const slider = (name: string) => page.getByRole('slider', { name, exact: true }), press = (name: string): Promise<void> => page.getByRole('button', { name, exact: true }).click()
-    await listen(page, 'Porta', 'entranceDoor')
-    await listen(page, 'Lettore di codici', 'scanner')
-    await press('Tutto a zero')
-    // ciò che suonava si spegne; l'orecchio ricorda gli ultimi sette decimi
-    await page.waitForTimeout(1_200)
-    await press('Lettore di codici')
-    assert.ok(await next(page) < 0.0005, 'a zero si sente ancora qualcosa')
-    await slider('Casse').fill('100')
-    assert.equal(await slider('Generale').inputValue(), '60')
-    await press('Porta')
-    assert.ok(await next(page) < 0.0005, 'la porta è a zero e si sente')
-    await press('Lettore di codici')
-    await page.waitForTimeout(300)
-    assert.ok(await loudest(page) > 0.01, 'il lettore non si sente')
-    await press('Volumi iniziali')
-    assert.equal(await slider('Porta').inputValue(), '40')
-    await page.waitForTimeout(1_000)
-    await press('Porta')
-    await page.waitForTimeout(400)
-    assert.ok(await loudest(page) > 0.01, 'la porta non è tornata')
-  })
-})
 /** Ogni pulsante e il suo suono. «Urgente» e «Livello nuovo» restano fuori: dopo «Attenzione» aspettano quattro secondi (AS-115). */
 const BUTTONS = {
-  Porta: 'entranceDoor', Incasso: 'sale', Passi: 'steps', Ripiano: 'shelf', Anta: 'coolerDoor', 'Lettore di codici': 'scanner', Collo: 'crate', Camion: 'truck', Pulsante: 'button', Tablet: 'tablet',
-  Posa: 'place', 'Non si può': 'denied', Cantiere: 'construction', Montaggio: 'build', Pronto: 'ready', Apertura: 'shopOpen', Chiusura: 'shopClose', Attenzione: 'warning',
+  Porta: 'entranceDoor', Incasso: 'sale', 'Lettore di codici': 'scanner', 'Camion che arriva': 'truckArrive', 'Camion che riparte': 'truckLeave', 'Arredo posato': 'place', 'Non si può': 'denied',
+  Montaggio: 'build', 'Arredo pronto': 'ready', Apertura: 'shopOpen', Chiusura: 'shopClose', Attenzione: 'warning',
 }
-test('ogni pulsante della pagina fa partire il suo suono', async () => {
-  await withPage('/dev/sounds?test', async (page) => {
+test('AS-117, AS-119: prima del primo clic non si sente niente; dopo, ogni pulsante fa partire il suo suono', () =>
+  listening(async (page) => {
+    assert.equal(await loudest(page), 0)
     for (const [button, name] of Object.entries(BUTTONS)) await listen(page, button, name)
-  })
-})
+    const loud = await loudest(page)
+    assert.ok(loud > 0.02 && loud < 0.9, `alle casse arriva ${loud}`)
+  }))
 
-test('AS-112: a negozio pieno, con 400 persone, si sentono casse e ripiani ma nemmeno un passo; la porta al massimo tre volte in un minuto', async () => {
-  await withPage('/dev/sounds?test', async (page) => {
-    await listen(page, 'Passi', 'steps')
-    const all: string[] = []
-    await page.exposeFunction('tell', (what: string) => { all.push(what.split(' ').at(-1) ?? '') })
-    await page.evaluate("new MutationObserver(() => window.tell(document.querySelector('[data-testid=heard]').textContent)).observe(document.querySelector('[data-testid=heard]'), { childList: true, characterData: true, subtree: true })")
-    await page.getByRole('button', { name: 'Con 400 persone', exact: true }).click()
-    await page.getByRole('button', { name: 'Ferma', exact: true }).waitFor()
-    await page.getByRole('button', { name: 'Ascolta', exact: true }).waitFor({ timeout: 10_000 })
-    assert.ok(all.includes('scanner') && all.includes('shelf'), all.join(' '))
-    assert.ok(!all.includes('steps'), all.join(' '))
-    assert.ok(all.filter((name) => name === 'entranceDoor').length <= 3, all.join(' '))
-  })
-})
+test('AS-110, AS-111: più ci si allontana meno si sente; da ventotto metri l’incasso non parte, e con «Tutto a zero» nemmeno da vicino', () =>
+  listening(async (page) => {
+    const from = async (metres: string): Promise<number> => {
+      await slider(page, 'Distanza').fill(metres)
+      await page.waitForTimeout(900)
+      await press(page, 'Incasso')
+      await page.waitForTimeout(350)
+      return loudest(page)
+    }
+    const [near, far, normal] = [await from('4'), await from('18'), await from('28')]
+    assert.ok(near > 2 * far && far > 0.001, `${near} e ${far}`)
+    assert.equal(normal, 0)
+    await press(page, 'Tutto a zero')
+    assert.equal(await from('4'), 0)
+  }))
 
-test('il minuto di negozio si ascolta fino in fondo', async () => {
-  await withPage('/dev/sounds?test', async (page) => {
-    await page.getByRole('button', { name: 'Ascolta', exact: true }).click()
-    await page.getByRole('button', { name: 'Ferma', exact: true }).waitFor()
-    await page.getByRole('button', { name: 'Ascolta', exact: true }).waitFor({ timeout: 10_000 })
-  })
-})
+test('AS-112: il brusio si scarica solo quando c’è gente, comincia da dieci persone, cresce con loro e quando se ne vanno smette', () =>
+  listening(async (page) => {
+    const among = async (people: string): Promise<number> => { await slider(page, 'Gente vicina').fill(people); await page.waitForTimeout(3_000); return loudest(page) }
+    await slider(page, 'Distanza').fill('4')
+    await page.locator('h1').click()
+    assert.deepEqual([await among('9'), await page.evaluate('window.lasts.length')], [0, 32])
+    const few = await among('12'), many = await among('40')
+    // i due cicli durano quarantotto secondi, con un quarto di secondo in più prima e dopo: girano lì in mezzo
+    assert.deepEqual((await page.evaluate<number[]>('window.lasts.slice(32)')).map((lasts) => Math.round(lasts * 1000)), [48_500, 48_500])
+    assert.ok(few > 0.0005 && many > 2 * few, `con dodici ${few}, con quaranta ${many}`)
+    assert.equal(await among('0') < 0.0005, true)
+  }))
