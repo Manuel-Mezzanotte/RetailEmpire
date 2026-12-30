@@ -4,10 +4,10 @@ import { TRUCK_STOP } from '../catalog'
 import { cellNumber, type Id } from '../shared/basics'
 import type { Change } from '../shared/frame'
 import { TRUCK } from '../shared/frame'
-import { nearness, REACH, TRUCK_BRAKES, type SoundName } from '../shared/sounds'
+import { nearness, REACH, TRUCK_BRAKES, TRUCK_FADES, type SoundName } from '../shared/sounds'
 import type { WorldEvent } from '../shared/world'
 import type { Camera } from './camera'
-import { journeyOf, STOPS_AFTER, type Journey } from './driving'
+import { journeyOf, LEAVES_AFTER, STOPS_AFTER, type Journey } from './driving'
 import { cellAt, onGrid } from './grid'
 import type { Playback } from './playback'
 import { whereIs } from './things'
@@ -103,15 +103,16 @@ export class Noises {
   }
 
   /**
-   * Il camion si sente mentre viaggia: quando arriva, in modo che la frenata cada quando si ferma; quando se ne va, da quando chiude le porte. Il suono
-   * segue il suo viaggio: dopo una pausa, o aprendo la partita a metà strada, comincia dal punto a cui è arrivato lui.
+   * Il camion si sente mentre viaggia: quando arriva, in modo che la frenata cada quando si ferma; quando se ne va, mentre si chiudono le porte, in modo
+   * che si spenga alla fine della retromarcia. Il suono segue il suo viaggio: dopo una pausa, o aprendo la partita a metà strada, comincia dal punto a
+   * cui è arrivato lui.
    */
   private listenToTruck(): void {
     const { rows, motion, clock } = this.play, row = rows.get(TRUCK), journey = row === undefined ? null : journeyOf(motion, row, clock.time), moves = clock.time > this.before
     this.before = clock.time
     if (!journey || clock.still) { this.engine = null; return }
     if (!moves || journey.way === this.engine) return
-    const comes = journey.way === 'comes', from = comes ? TRUCK_BRAKES - STOPS_AFTER + journey.since : journey.since
+    const comes = journey.way === 'comes', from = journey.since + (comes ? TRUCK_BRAKES - STOPS_AFTER : TRUCK_FADES - LEAVES_AFTER)
     if (from < 0) return
     this.engine = journey.way
     this.hear(comes ? 'truckArrive' : 'truckLeave', { ...TRUCK_STOP, floor: 0 }, from)

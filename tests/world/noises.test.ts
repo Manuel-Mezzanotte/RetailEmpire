@@ -183,14 +183,14 @@ function trip(way: keyof typeof TRUCK_WAY, start: number): Segment[] {
   return TRUCK_WAY[way].map(({ from, to, lasts }) => segment(TRUCK, { action: ACTION.drive, fromX: from.x, fromZ: from.z, toX: to.x, toZ: to.z, start, end: start += lasts / 1000 }))
 }
 const STOP = { x: 70, z: 75.5 }
-test('AS-119: il camion si sente arrivare quando manca il tempo giusto perché la frenata cada mentre si ferma, e ripartire da quando chiude le porte', async () => {
+test('AS-119: il camion si sente arrivare quando manca il tempo giusto perché la frenata cada mentre si ferma, e ripartire mentre si chiudono le porte, in modo che il motore si spenga alla fine della retromarcia', async () => {
   const { run, heard } = await shop({ ...blockOf([...trip('comes', 0), ...trip('goes', 20)]) }, { ...STOP, distance: 60, turn: 0 })
   heard()
   const when: (readonly [SoundName, number])[] = []
   for (let i = 1; i <= 300; i++) { run(0.1); for (const { name, at, from } of heard()) { when.push([name, i / 10]); assert.deepEqual(at, STOP); assert.ok(from < 0.2) } }
   assert.deepEqual(when.map(([name]) => name), ['truckArrive', 'truckLeave'])
-  // si ferma dodici secondi dopo che è partito, e nel suono la frenata finisce dopo 7,2
-  assert.ok(Math.abs(when[0][1] - 4.8) < 0.4 && Math.abs(when[1][1] - 20) < 0.4, when.join(' '))
+  // si ferma dodici secondi dopo che è partito, e nel suono la frenata finisce dopo 7,2; uscendo, la retromarcia finisce dopo 8,3 e il suono dura 7,5
+  assert.ok(Math.abs(when[0][1] - 4.8) < 0.4 && Math.abs(when[1][1] - 20.8) < 0.4, when.join(' '))
 })
 test('AS-116: il camion in pausa tace, e dopo riprende da dove è arrivato lui', async () => {
   const { page, run, heard, now } = await shop({ ...blockOf(trip('comes', 0)) }, { ...STOP, distance: 10, turn: 0 })

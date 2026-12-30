@@ -115,6 +115,8 @@ const close = (a: number, b: number): boolean => Math.abs(a - b) < 0.01
 export interface Journey { readonly way: keyof typeof TRUCK_WAY; readonly since: number }
 /** Dopo quanti secondi di viaggio è fermo allo scarico: poi apre solo le porte. */
 export const STOPS_AFTER = seconds(TRUCK_WAY.comes) * (1 - DOORS / lasting(COMES))
+/** Dopo quanti secondi di viaggio ha finito la retromarcia: poi se ne va lungo la strada. */
+export const LEAVES_AFTER = seconds(TRUCK_WAY.goes) * (lasting(GOES.slice(0, 4)) / lasting(GOES))
 
 /** Che viaggio sta facendo all'istante `time`: `row` è la sua riga nel movimento. I viaggi sono quelli del catalogo: il tratto dice quale, e da quando. */
 export function journeyOf(motion: Motion, row: number, time: number): Journey | null {
