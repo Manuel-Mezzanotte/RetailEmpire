@@ -1,10 +1,10 @@
 # A che punto siamo
 
-**Ripresi il 28 dicembre 2026 alle 14:40**, con il via di Manuel, dopo la pausa della sera prima. Questa pagina la aggiorna chi unisce, a ogni unione.
+**Ripresi il 30 dicembre 2026 alle 22:10**, con il via di Manuel, dopo che ha scelto i suoni, il logo e gli ultimi disegni. Questa pagina la aggiorna chi unisce, a ogni unione.
 
-- **La vetrina** è la venticinquesima unione, `1e1b4956`, su http://localhost:3060: in più ha le rifiniture delle finestre, l'ombra morbida sotto gli arredi in qualità Bassa e le prove che mancavano a molte regole. Passano `verify`, le 44 partite a caso e le 82 prove nel browser dei file toccati, con il percorso intero e la posa; il giro intero nel browser è quello della ventiquattresima. Le tre partite di Manuel, dei formati 2, 3 e 4, si aprono, vanno avanti di un'ora e si salvano, provate su una copia del database.
+- **La vetrina** è la ventiseiesima unione, `73988e7d`, su http://localhost:3060. In più ha i suoni scelti da Manuel, il logo nuovo, le pagine d'ingresso e le ultime finestre sui loro disegni, «Fuori» e la partita protetta quando si gioca da due finestre. Passano `verify` e le partite a caso (45 prima degli ultimi rami, e le 8 dei salvataggi dopo). Il giro intero nel browser, una volta sola: 449 prove su 456; delle 7 cadute, tre erano prove da aggiornare, una un difetto piccolo, corretto, e tre non sono ricadute da sole. Rilanciati da soli, i loro sei file passano tutti: 72 su 72. Le partite di Manuel, dei formati 2, 3 e 4, si aprono, vanno avanti di un'ora, si salvano e si riaprono, provate su una copia del database.
 - **Il ramo `first-store`** in più ha solo questa pagina.
-- **L'immagine Docker:** `verify:image` passava tutto con la ventiquattresima, provata su questo Mac. Con la venticinquesima non è stata rifatta.
+- **L'immagine Docker:** `verify:image` passa tutto con questa unione, provata su questo Mac.
 
 **Fase 1, «Il primo negozio»**, cominciata il 25 dicembre 2026 con l'ok di Manuel.
 
@@ -15,12 +15,13 @@
 | Giro 1, il negozio vuoto | fatto |
 | Giro 2, la merce | si gioca dall'inizio alla fine |
 | **Giro 3, il primo scontrino** | si gioca: i clienti entrano, fanno la fila e pagano; restano le cose piccole scritte sotto |
-| Giro 4, si riprende e si abbellisce | cominciato: muri, pennello, insegna, manuale, suoni e le finestre nuove |
-| Prova della fase, poi Manuel gioca | da fare; il logo l'ha già scelto (decisione 78) |
+| Giro 4, si riprende e si abbellisce | quasi finito: muri, pennello, insegna, manuale, suoni, «Fuori», impostazioni, account, tutte le finestre; restano le cose scritte sotto |
+| Prova della fase, poi Manuel gioca | da fare; il logo l'ha già scelto (decisione 91) |
 
 ## Che cosa si può già fare
 
-- **Entrare.** Registrarsi, accedere, creare una partita con nome, simbolo, colori e proprietario.
+- **Entrare.** Registrarsi, accedere, creare una partita con nome, simbolo, colori e proprietario. Dal menu si continua, si carica una partita, si elimina, e si aprono le stesse impostazioni del tablet. Chi vuole andarsene elimina l'account, con la password.
+- **Guardare da fuori.** «Fuori», o il tasto V: l'edificio si chiude e si vedono tetto, facciata e insegna. Si riapre da solo quando serve vedere dentro.
 - **Arredare.** Comprare un arredo, vederlo arrivare, montarlo, spostarlo, venderlo. Con un arredo in mano si vedono le caselle da tenere libere, e in rosso quelle che non lo sono.
 - **Rifare la facciata e dipingere.** In «Costruisci», sotto «Strutture»: muro con finestra, vetrata, finestra grande e ingresso si scelgono dalla barra in basso e si mettono un pezzo per clic. Togliendoli torna l'80%. «Dipingi» colora muri e pavimenti, con l'anteprima prima di «Applica». Cliccando un muro o l'insegna si apre la loro scheda.
 - **La lista dei lavori.** Più lavori si cliccano uno dietro l'altro, fino a dieci in attesa: il proprietario li fa in ordine. Le figurine sopra la barra in basso si trascinano, si tolgono con la ✕, e un clic lo fa subito.
@@ -29,17 +30,18 @@
 - **Capire che cosa succede.** Gli avvisi con la campana; un'icona sopra gli arredi che hanno bisogno di qualcosa; una targa accesa accanto alla porta, che dice se il negozio è aperto, in chiusura o chiuso; una scheda per ogni arredo, cassa, per lo scarico, per il camion e per il proprietario; quella di un cliente, con il suo inventario e quanto ha speso finora; una pagina per ogni prodotto; i cartellini del prezzo.
 - **I conti e i prezzi.** «Finanze», nella barra in basso: il conto di ogni giorno, con quanto valevano le vendite perse e com'era il negozio in quel momento, e il registro di ogni movimento. In «Prodotti», la pagina «Prezzi»: si cambia il prezzo di ogni prodotto, e il cartellino sullo scaffale lo segue.
 - **Gli orari e la notte.** Da «Aperto», nella barra in alto: gli orari giorno per giorno, e il salto alla prossima apertura con il riassunto di ciò che è successo.
-- **Sentire il negozio.** Pulsanti, tablet, avvisi, porta, passi vicini, scaffali, lavori, camion, lettore della cassa e incasso. In pausa e durante il salto della notte il negozio tace. Si sentono dal primo clic sulla pagina, già dall'accesso.
-- **Non perdere niente.** La partita si salva da sola. Dalle impostazioni, in «Partita», si salva a mano negli slot 2 e 3, si ricarica e si esce.
+- **Sentire il negozio.** I sedici suoni scelti da Manuel (decisione 92): apertura, chiusura, porta, lettore della cassa, incasso, avvisi, livello nuovo, camion, montaggio, arredo appoggiato, «Non si può», e un brusio dove c'è gente. Si sentono solo da vicino, tranne quelli che riguardano tutto il negozio. Sette volumi, in Impostazioni › Suoni. Si comincia dal primo clic sulla pagina.
+- **Non perdere niente.** La partita si salva da sola. Dalle impostazioni, in «Partita», si salva a mano negli slot 2 e 3, si ricarica, si elimina e si esce. Se la stessa partita si apre in un'altra finestra o su un altro computer il gioco lo chiede prima, e chi resta indietro sceglie che cosa tenere. Se l'accesso scade si rientra senza chiudere il gioco.
 - **Il manuale.** Si apre con H o con il punto di domanda, e si cerca dentro.
 
 ## Che cosa manca
 
-- **Le finestre senza tavola approvata:** cassa, camion, «Tu», cliente, ordini inviati, Impostazioni, menu, accesso e nuova partita usano già i mattoni nuovi e funzionano, ma i loro disegni li deve ancora confermare Manuel.
-- **I suoni:** nel gioco si sentono quelli calcolati. I sette già fatti da altri (decisioni 84 e 88) li scarica Manuel a mano, dalle pagine scritte in AS-109: finché i file non arrivano restano i nostri. I volumi si regolano uno per uno in Impostazioni › Suoni (SC-155).
-- **Giro 4:** il resto delle impostazioni, le prove con 400 persone nel gioco vero (la scena di carico c'è), i conflitti fra due computer, le voci del manuale che mancano.
+- **Nessuno ha ascoltato i suoni nel gioco:** sono solo misurati. Lo fa Manuel, giocando e da `/dev/sounds`.
+- **«Il computer fa fatica» (SC-154):** l'avviso è scritto, ma nessuno lo manda ancora. Si fa insieme alle prove con 400 persone nel gioco vero; la scena di carico c'è.
+- **Il manuale** non parla ancora di «Fuori», dei suoni e di chi gioca su due computer. Il tasto V è in Impostazioni › Comandi.
+- **La prova della fase:** le 25 regole che si giudicano a occhio (`by-eye.json`, le elenca `npm run rules:missing -- --phase 1`), poi Manuel gioca.
 
-**Le regole senza prova.** Su 578, `npm run rules:missing -- --phase 1` ne elenca 25, giro per giro e con chi le fa. Il numero è un po' più alto del vero: lo script guarda solo i codici in testa al nome della prova, e alcune di queste hanno il codice in un altro punto, quasi sempre in fondo fra parentesi. Dove la prova copre davvero la regola, il codice va spostato in testa. Mancano anche 107 esempi dei capitoli.
+**Le regole.** Tutte le 578 della fase hanno la loro prova, o stanno fra quelle che si guardano a occhio. Gli esempi dei capitoli hanno tutti la loro prova, o la fase in cui arrivano.
 
 ## Come si guarda
 
@@ -54,7 +56,8 @@
 - **Le partite salvate prima della sedicesima unione non si aprono:** nello stato manca la fila alle casse (`lines`). Il gioco lo dice («La versione nuova non apre questa partita. È al sicuro: riprova più avanti.») e la copia non si perde.
   - **Quelle fatte dopo si devono aprire sempre:** dal 27 dicembre ogni cambiamento dello stato porta la sua conversione ([salvataggi.md](tecnica/salvataggi.md), 3). Il formato adesso è il 4. Le partite dei formati 1, 2, 3 e 4 sono in `tests/saves/`, e `tests/rules/old-saves.test.ts` le riapre tutte a ogni `verify`. La stessa prova si ferma se cambiano le misure di un arredo, o i pezzi per collo e l'ingombro di un prodotto.
 - **Una prova nel browser da rifare:** SC-54, in `tests/ui/cards.game.ts`, misura le distanze mentre la scheda si sta ancora disponendo. Con il Mac carico può cadere, da sola passa. Nei giri interi della ventitreesima e della ventiquattresima è passata sempre.
-- **Con il Mac molto carico** qualche prova nel browser può scadere: prima di crederle si rifà da sola. Le ultime: in `tests/ui/walls.game.ts` SC-E11, in `tests/ui/game-screen.game.ts` quella della scheda grafica che torna libera.
+- **Con il Mac molto carico** qualche prova nel browser può scadere: prima di crederle si rifà da sola. Le ultime: in `tests/ui/walls.game.ts` SC-E11; in `tests/ui/game-screen.game.ts` e in `tests/world/graphics-card.game.ts` quelle della scheda grafica che torna libera; in `tests/ui/shop.game.ts` quella di ciò che si legge accanto al puntatore.
+- **Il suono del camion che riparte** finisce verso i 7,5 secondi, quando il camion è ancora in retromarcia: lui se ne va a 8,3.
 - **Mai provati:** l'immagine Docker sul mini PC, e Firefox, Safari e Windows, che guarda Manuel alla fine (decisione 60).
 
 ## Per riprendere
@@ -62,9 +65,9 @@
 **Le finestre nuove sono nel gioco.** Il modello resta [finestre/STILE-E.md](finestre/STILE-E.md), i pezzi pronti sono in [finestre/MATTONI.md](finestre/MATTONI.md).
 
 1. Si leggono questa pagina, [DECISIONI.md](DECISIONI.md) e [COME-SI-LAVORA.md](COME-SI-LAVORA.md). Il percorso intero di prova, dalla registrazione al primo scontrino, è `tests/journey.game.ts`.
-2. Dentro `first-store` c'è tutto fino alla venticinquesima unione: i mattoni, le schede, il tablet, le finestrelle, le Finanze e le prove riscritte da Prova A, B, C e D.
-   - **Rami che non servono più,** perché sono già dentro: `first-store-ui-bricks`, `first-store-ui-cards`, `first-store-ui-tablet`, `first-store-ui-pages`, `first-store-ui-test-a`, `first-store-ui-test-b`, `first-store-ui-test-c`, `first-store-ui-test-d`, `first-store-finish`, `first-store-missing-rules`, `first-store-hard-cases`, e quelli della ventitreesima.
-   - **A metà, da non unire** finché chi li ha non dice che sono verdi: `first-store-account-games`, `first-store-account-net` e `first-store-world-pending`.
+2. Dentro `first-store` c'è tutto fino alla ventiseiesima unione, con tutte le finestre della fase 1 sui disegni approvati.
+   - **Rami che non servono più,** perché sono già dentro: `first-store-ui-bricks`, `first-store-ui-cards`, `first-store-ui-tablet`, `first-store-ui-pages`, `first-store-ui-test-a`, `first-store-ui-test-b`, `first-store-ui-test-c`, `first-store-ui-test-d`, `first-store-finish`, `first-store-missing-rules`, `first-store-hard-cases`, quelli della ventitreesima, e gli otto della ventiseiesima: `first-store-new-choices`, `first-store-account-check` (con dentro `first-store-account-games` e `first-store-account-net`), `first-store-last-tablet`, `first-store-new-sounds`, `first-store-new-entry`, `first-store-last-cards`, `first-store-outside-view`, `first-store-examples`.
+   - **A metà, da non unire** finché chi lo ha non dice che è verde: `first-store-world-pending`.
 3. **Che cosa resta delle decisioni 70-81:**
    - **I due pezzi interni della decisione 80**, divisorio con finestra e ingresso interno a due ante, sono nel catalogo ma sono della fase 2.
    - **Niente da costruire per la decisione 73:** si controlla solo che «Ordina» non dica a quanto si vende, e che nessuna pagina dica quanti accettano un prezzo.
