@@ -156,8 +156,8 @@ function Attempt({ opened, saves, player, shut, onShut, onLeave, onOut, onBack, 
               <div className="flex flex-col items-start gap-4">
                 <Problem>{loading.doing === 'download' ? words.noDownload : words.noPrepare}</Problem>
                 <div className="flex gap-3">
-                  <Button tone="main" onClick={retryIt}>{retry}</Button>
-                  <Button tone="quiet" onClick={leave}>{buttons.toMenu}</Button>
+                  <Button tone="main" size="large" onClick={retryIt}>{retry}</Button>
+                  <Button tone="quiet" size="large" onClick={leave}>{buttons.toMenu}</Button>
                 </div>
               </div>
             )

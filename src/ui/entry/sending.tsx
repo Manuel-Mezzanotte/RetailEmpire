@@ -47,8 +47,8 @@ export function Sending({ client, state, view: { waiting, asking }, onMenu }: Se
         <>
           <Problem>{state.elsewhere ? words.elsewhere : page.words.stays}</Problem>
           <div className="flex gap-3">
-            <Button tone="main" onClick={() => setTries(tries + 1)}>{retry}</Button>
-            <Button tone="quiet" onClick={onMenu}>{buttons.toMenu}</Button>
+            <Button tone="main" size="large" onClick={() => setTries(tries + 1)}>{retry}</Button>
+            <Button tone="quiet" size="large" onClick={onMenu}>{buttons.toMenu}</Button>
           </div>
         </>
       )}

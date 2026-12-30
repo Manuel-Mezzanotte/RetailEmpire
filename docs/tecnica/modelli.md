@@ -74,6 +74,8 @@ tests/models/             il controllo, in Node: non gli serve Blender
 
 **Il logo** non si rifà con `npm run models`: cambia quasi mai, e ci mette mezzo minuto. Il comando è in testa a `art/logo.py`: Blender fotografa i modelli, poi `logo_files.py` scrive i file. L'icona da 16 punti è un modello suo, la coroncina: la busta, così piccola, non si leggerebbe.
 
+**Lo sfondo delle pagine d'ingresso** è una fotografia del gioco, non un modello: la rifà `npm run entry:photo` (`scripts/app/entry-photo.ts`), nelle due versioni di `public/entry/`, nitida e sfocata. Si rilancia quando cambia molto l'aspetto del negozio.
+
 **Quanto lavoro c'è.** 170 modelli da disegnare: 78 kit, da cui escono 266 arredi, e 92 forme, da cui escono 289 prodotti e le buste di carta. In più i pezzi dell'edificio e 178 fogli, uno per ogni confezione (sezione 7). Nella fase 1 bastano dieci arredi, che escono da cinque kit, diciannove forme con venti fogli, e la prima riga della tabella qui sotto. Quanti ne servono dopo, e che cosa si modella oltre agli arredi, è in [CATALOGO.md](../CATALOGO.md), da «Quanto c'è da costruire» in poi.
 
 **I pezzi dell'edificio** (`struttura.csv`):
