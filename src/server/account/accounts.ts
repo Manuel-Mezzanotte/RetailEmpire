@@ -45,12 +45,12 @@ export function createAccounts({ database, settings, passwords = createPasswords
   async function enter(request: Request, name: string, password: string): Promise<Response | null> {
     const { headers, response } = await openSession(request.headers, name, password)
     if (!response) return null
-    const { id, name: username } = response.user
+    const { id, name: username, email } = response.user
     await database.user.update({ where: { id }, data: { lastLoginAt: new Date(now()) } })
     const extra = await database.session.findMany({ where: { userId: id }, orderBy: { updatedAt: 'desc' }, skip: SESSIONS, select: { id: true } })
     await database.session.deleteMany({ where: { id: { in: extra.map((session) => session.id) } } })
     // il codice della sessione sta nel cookie, che la pagina non può leggere: nella risposta non c'è
-    return json({ player: { id, username } satisfies Player }, [...headers.getSetCookie(), knownBrowsers.remember(id)])
+    return json({ player: { id, username, email } satisfies Player }, [...headers.getSetCookie(), knownBrowsers.remember(id)])
   }
   async function openSession(headers: Headers, name: string, password: string) {
     try {
@@ -167,7 +167,7 @@ export function createAccounts({ database, settings, passwords = createPasswords
       const { headers, response: found } = await auth.api.getSession({ headers: request.headers, returnHeaders: true })
       if (!found) throw new Refused({ code: 'AUTH_REQUIRED' })
       if (!nameless || request.headers.has(PLAYER_HEADER)) assertPlayer(request, found.user.id)
-      const response = await run({ id: found.user.id, username: found.user.name })
+      const response = await run({ id: found.user.id, username: found.user.name, email: found.user.email })
       for (const cookie of headers.getSetCookie()) response.headers.append('set-cookie', cookie)
       return response
     }),
@@ -176,7 +176,7 @@ export function createAccounts({ database, settings, passwords = createPasswords
     async playerIn(headers: Headers): Promise<Player | null | 'unreachable'> {
       try {
         const found = await auth.api.getSession({ headers, query: { disableRefresh: true } })
-        return found && { id: found.user.id, username: found.user.name }
+        return found && { id: found.user.id, username: found.user.name, email: found.user.email }
       } catch (error) {
         report(error, { request: 'GET /' })
         return 'unreachable'

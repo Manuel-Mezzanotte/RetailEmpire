@@ -1,20 +1,19 @@
 'use client'
 
 import { useState } from 'react'
-import type { ShownCopy } from '@/save/client'
 import type { Player } from '@/shared/account'
 import type { Uuid } from '@/shared/saves'
 import { entry, parts, saves as texts } from '@/text'
 import { copyIn } from '../game-page/copies'
 import { PlayingElsewhere } from '../game-page/another-window'
 import { useOpening, type OpenedGame, type WhyShut } from '../game-page/opening'
-import { Question } from '../game-page/question'
 import { BeforeOpening, OpeningProblem } from '../game-page/questions'
 import type { Saves } from '../game-page/saves'
 import { useTexts } from '../language'
 import { Button } from '../parts/button'
 import { Problem } from '../parts/problem'
 import { useSite } from '../site'
+import { BeforeSigningOut } from './before-signing-out'
 import { signOut } from './requests'
 
 interface MenuProps {
@@ -76,27 +75,6 @@ function Entries({ player, saves, shut, onReady, onShut, onNewGame, onLoad, onLe
       <Button tone="quiet" doing={leaving.waiting ? signingOut : null} onClick={waiting.length ? () => setAsksOut(true) : leave} className="w-full">{out}</Button>
       {elsewhere}
     </nav>
-  )
-}
-
-interface BeforeSigningOutProps {
-  /** Le copie che il sito non ha ancora: almeno una. */
-  readonly waiting: readonly ShownCopy[]
-  readonly doing: string | null
-  readonly silent: boolean
-  readonly onOut: () => void
-  readonly onCancel: () => void
-}
-/** Uscendo dall'account con una copia ancora da mandare: resta qui, e parte quando rientra lo stesso account (PA-121). */
-function BeforeSigningOut({ waiting, doing, silent, onOut, onCancel }: BeforeSigningOutProps) {
-  const { late: { words }, page } = useTexts(texts), { noAnswer } = useTexts(parts).words, [one, ...others] = waiting
-  return (
-    <Question
-      title={others.length ? words.missingAll({ copies: waiting.length }) : words.missing(one.summary)} about={others.length ? words.stayAll : words.stays}
-      answers={[{ text: page.buttons.leaveAnyway, main: true, doing, onClick: onOut }]} onCancel={onCancel}
-    >
-      {silent && <Problem>{noAnswer}</Problem>}
-    </Question>
   )
 }
 

@@ -42,7 +42,7 @@ export interface Remembered {
     readonly show: string | null
   }
   /** Le impostazioni. Chiudendole si torna a «Partita» (SC-150). */
-  readonly settings: { readonly page: 'game' | 'sounds' }
+  readonly settings: { readonly page: 'game' | 'general' | 'sounds' | 'controls' | 'account' }
   readonly manual: {
     /** La voce che si legge. La prima volta è «Primi passi» (SC-157). */
     readonly entry: string
