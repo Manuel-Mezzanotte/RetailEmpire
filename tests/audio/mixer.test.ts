@@ -1,103 +1,105 @@
 // Chi si sente, quanto e quando (AS-110…117). I numeri delle regole sono riscritti a mano.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { levels, Mixer, NORMAL, stepsAmong, STEPS_WITHIN, volumeOf, type Turn } from '../../src/audio/mixer'
-import { lucky } from '../../src/audio/synth'
+import { levels, Mixer, type Turn } from '../../src/audio/mixer'
+import { feltAfter, murmurOf } from '../../src/audio/murmur'
 import { FIRST_VOLUMES } from '../../src/audio/volumes'
 import type { SoundName } from '../../src/shared/sounds'
 import { NORMAL_DISTANCE } from '../../src/world/camera'
-import { STEPS_WITHIN as SEEN_WITHIN } from '../../src/world/noises'
 
+/** Un caso che si ripete uguale. */
+const lucky = (seed: number) => (): number => { seed = (seed * 16_807) % 2_147_483_647; return seed / 2_147_483_647 }
+/** Ciò che si ascolta nasce qui; si guarda da `distance` metri, `aside` più a ovest. */
+const HERE = { x: 50, z: 70 }
+const from = (distance: number, aside = 0, turn = 0) => ({ x: HERE.x - aside, z: HERE.z, distance, turn, people: 0 })
 /** Un negozio che si ascolta da vicino, con suoni che durano tutti `seconds`. */
-function near(seconds = 1, distance = 4): Mixer {
+function near(seconds = 1, distance = 4, aside = 0): Mixer {
   const mixer = new Mixer(lucky(7), () => seconds)
-  mixer.ears(distance, 0)
+  mixer.ears(from(distance, aside), 0)
   return mixer
 }
-const started = (turns: readonly (Turn | null)[]): number => turns.filter(Boolean).length
+const loud = (name: SoundName, distance: number, aside = 0): number => near(1, distance, aside).play(name, HERE, 0)?.start.loud ?? 0
 /** I suoni ancora accesi dopo una fila di risposte: partiti, meno quelli fermati. */
 const left = (turns: readonly (Turn | null)[]): Set<number> => {
   const on = new Set<number>()
   for (const turn of turns) if (turn) { on.add(turn.start.id); if (turn.stop) on.delete(turn.stop.id) }
   return on
 }
-const MANY: readonly SoundName[] = ['steps', 'shelf', 'crate', 'scanner', 'build', 'coolerDoor', 'sale', 'entranceDoor']
+/** Nascono in un punto e durano poco. */
+const SPOTS = ['entranceDoor', 'scanner', 'sale', 'build', 'ready'] as const
 
 test('AS-110: «Generale» abbassa tutto; un suono a zero non parte, e non prende il posto di nessuno', () => {
   assert.deepEqual(levels(FIRST_VOLUMES, 'none'), { all: 0.6, shop: 1 })
   const mixer = near()
-  mixer.turn({ ...FIRST_VOLUMES, steps: 0 })
-  assert.deepEqual((['steps', 'scanner', 'sale', 'entranceDoor', 'shelf', 'truck', 'button'] as const).filter((name) => !mixer.play(name, 1000, 0, 0)), ['steps'])
-  const silent = near()
-  silent.turn({ ...FIRST_VOLUMES, all: 0 })
-  assert.equal(silent.play('sale', 1000, 0, 0), null)
+  mixer.turn({ ...FIRST_VOLUMES, door: 0 })
+  assert.deepEqual(SPOTS.filter((name) => !mixer.play(name, HERE, 0)), ['entranceDoor'])
+  mixer.turn({ ...FIRST_VOLUMES, all: 0 })
+  assert.equal(mixer.play('sale', HERE, 0), null)
 })
 
-test('AS-111: un bip si sente solo vicino al centro, e più la telecamera sale più si abbassa', () => {
-  assert.equal(NORMAL, NORMAL_DISTANCE)
-  assert.equal(volumeOf('close', 1000, 4), 1)
-  assert.equal(volumeOf('close', 0, 4), 0)
-  assert.ok(volumeOf('close', 500, 4) < volumeOf('close', 900, 4))
-  const climbing = [4, 10, 16, 22, 27, 28, 60].map((distance) => volumeOf('close', 1000, distance))
-  assert.deepEqual(climbing, climbing.toSorted((a, b) => b - a))
-  assert.deepEqual(climbing.slice(-2), [0, 0])
-})
-test('AS-111: un passo si sente solo da più vicino di 16 metri, e lì è sempre più piano di quanto sarebbe un bip', () => {
-  assert.equal(STEPS_WITHIN, 16)
-  assert.equal(SEEN_WITHIN, 16)
-  assert.deepEqual([4, 10, 16, 27].map((distance) => volumeOf('feet', 1000, distance)), [1, 0.5, 0, 0])
-  assert.ok(volumeOf('feet', 1000, 10) < volumeOf('close', 1000, 10))
-  assert.equal(volumeOf('feet', 0, 4), 0)
-})
-test('AS-112: con quattro clienti in vista i passi si sentono interi, poi si abbassano, e da dodici in su non si sentono', () => {
-  assert.deepEqual([0, 4, 6, 8, 10, 12, 400].map(stepsAmong), [1, 1, 0.75, 0.5, 0.25, 0, 0])
-  const mixer = near()
-  mixer.ears(4, 12)
-  assert.equal(mixer.play('steps', 1000, 0, 0), null)
-  // gli altri suoni non cambiano
-  assert.ok(mixer.play('shelf', 1000, 0, 0))
-})
-test('AS-111: dalla distanza normale in su restano, piano, l’incasso, la porta e l’arredo pronto; passi, ante e bip no', () => {
-  for (const distance of [28, 60, 90]) {
-    const heard = (['steps', 'coolerDoor', 'scanner', 'shelf', 'crate', 'build', 'sale', 'entranceDoor', 'ready'] as const).filter((name) => near(1, distance).play(name, 1000, 0, 0))
-    assert.deepEqual(heard, ['sale', 'entranceDoor', 'ready'], `a ${distance} metri`)
+test('AS-111: ciò che nasce in un punto si sente solo da vicino: sempre meno salendo e spostandosi, e dalla distanza normale in su niente', () => {
+  assert.equal(NORMAL_DISTANCE, 28)
+  for (const name of SPOTS) {
+    const up = [4, 10, 16, 22, 28, 60].map((distance) => loud(name, distance)), aside = [0, 3, 6, 9, 10, 30].map((metres) => loud(name, 4, metres))
+    for (const heard of [up, aside]) {
+      assert.deepEqual(heard, heard.toSorted((a, b) => b - a), name)
+      assert.ok(heard[0] === 1 && heard[3] > 0 && heard[3] < heard[2], `${name}: ${heard}`)
+      assert.deepEqual(heard.slice(-2), [0, 0], name)
+    }
   }
-  assert.ok(volumeOf('kept', 1000, 28) < 0.5 && volumeOf('kept', 1000, 90) < volumeOf('kept', 1000, 28))
-  // fuori dallo schermo un incasso si sente ancora, un passo no
-  assert.ok(near().play('sale', 0, 0, 0))
-  assert.equal(near().play('steps', 0, 0, 0), null)
+})
+test('AS-111: livello nuovo, apertura e chiusura si sentono uguali da ovunque; la posa e «Non si può» anche dall’alto, piano', () => {
+  for (const name of ['levelUp', 'shopOpen', 'shopClose'] as const) assert.equal(near(1, 90, 60).play(name, null, 0)?.start.loud, 1, name)
+  for (const name of ['place', 'denied'] as const) assert.ok(loud(name, 4) > loud(name, 28) && loud(name, 28) > loud(name, 90) && loud(name, 90) > 0.2, name)
+})
+test('AS-111: un suono viene dalla parte da cui lo si vede, e girando la vista passa dall’altra', () => {
+  const side = (turn: number): number => { const mixer = new Mixer(lucky(7), () => 1); mixer.ears(from(4, 5, turn), 0); return mixer.play('sale', HERE, 0)?.start.side ?? 0 }
+  assert.deepEqual([side(0), side(Math.PI)].map((one) => Math.round(one * 10) / 10), [0.5, -0.5])
+})
+test('AS-111: il camion dura dieci secondi, e intanto segue la telecamera: parte anche se è lontana, e avvicinandosi si sente', () => {
+  const mixer = near(9.8, 60), id = mixer.play('truckArrive', HERE, 0)?.start.id
+  assert.ok(id)
+  const [far] = mixer.ears(from(28), 2), [close] = mixer.ears(from(4), 3)
+  assert.deepEqual([far.id, far.loud, close.id], [id, 0, id])
+  // è il file più forte di tutti, 4 decibel sopra l'incasso: nel gioco sta sotto
+  assert.ok(close.loud > 0.3 && close.loud < 0.4)
+  assert.deepEqual(mixer.ears(from(4), 10), [])
 })
 
-test('AS-112: insieme al massimo dodici suoni, e mai più di tre uguali', () => {
-  const mixer = near(), turns = Array.from({ length: 40 }, (_, i) => mixer.play(MANY[i % MANY.length], 100 + i * 20, 0, i / 1000))
+test('AS-112: insieme al massimo dodici suoni, e mai più di tre uguali; se sono di più restano i più vicini', () => {
+  const mixer = near(), turns = Array.from({ length: 40 }, (_, i) => mixer.play(SPOTS[i % SPOTS.length], { ...HERE, x: HERE.x + 9 - i / 5 }, i / 1000))
   assert.equal(left(turns).size, 12)
-  const steps = near(), same = Array.from({ length: 20 }, (_, i) => steps.play('steps', 100 + i, 0, i / 1000))
-  assert.equal(left(same).size, 3)
-})
-test('AS-112: se sono di più restano i più vicini, e uno più lontano non parte', () => {
-  const mixer = near(), nears = [300, 900, 500, 700, 200, 800], turns = nears.map((at) => mixer.play('steps', at, 0, 0)), on = left(turns)
-  assert.deepEqual(turns.flatMap((turn, i) => (turn && on.has(turn.start.id) ? [nears[i]] : [])).sort(), [700, 800, 900])
-  assert.equal(turns[4], null)
-  // finiti quelli, si ricomincia
-  assert.ok(mixer.play('steps', 200, 0, 1.2))
-})
-test('un suono della pagina passa davanti a dodici suoni vicini', () => {
-  const mixer = near()
-  for (let i = 0; i < 40; i++) mixer.play(MANY[i % MANY.length], 1000, 0, 0)
-  assert.ok(mixer.play('levelUp', undefined, 0, 0)?.stop)
+  const metres = [7, 1, 5, 3, 8, 2], tills = near(), same = metres.map((aside) => tills.play('sale', { ...HERE, x: HERE.x + aside }, 0)), on = left(same)
+  assert.deepEqual(same.flatMap((turn, i) => (turn && on.has(turn.start.id) ? [metres[i]] : [])).sort(), [1, 2, 3])
+  // ciò che riguarda chi gioca passa davanti a tutti
+  assert.ok(mixer.play('levelUp', null, 0.05)?.stop)
 })
 
-test('AS-114: cento bip di fila non sono mai due volte uguali, in altezza e in forza', () => {
-  const mixer = near(0.1), voices = Array.from({ length: 100 }, (_, i) => mixer.play('scanner', 1000, 0, i)?.start)
-  for (let i = 1; i < voices.length; i++) {
-    const [before, now] = [voices[i - 1], voices[i]]
-    assert.ok(before && now)
-    assert.notEqual(now.take, before.take)
-    assert.ok(Math.abs(now.speed - before.speed) > 0.001, `bip ${i}: ${before.speed} e ${now.speed}`)
-    assert.ok(Math.abs(now.loud - before.loud) > 0.01, `bip ${i}: ${before.loud} e ${now.loud}`)
-    // un poco, non tanto: resta un bip
-    assert.ok(Math.abs(now.speed - 1) < 0.03 && now.loud > 0.7 && now.loud <= 1.0001, `bip ${i}: ${now.speed}, ${now.loud}`)
-  }
+test('AS-112: fino a nove persone vicine non c’è brusio, da dieci si sente appena, a quaranta è pieno; salendo si abbassa', () => {
+  const all = (people: number, distance = 4): number => { const { crowdFew, crowdMany } = murmurOf(people, distance); return Math.hypot(crowdFew, crowdMany) }
+  assert.deepEqual([0, 5, 9].map((people) => all(people)), [0, 0, 0])
+  const rising = [10, 15, 20, 30, 40].map((people) => all(people))
+  assert.ok(rising[0] > 0.1 && rising[0] < 0.35, `con dieci ${rising[0]}`)
+  assert.deepEqual(rising, rising.toSorted((a, b) => a - b))
+  assert.deepEqual([all(40), all(400)], [1, 1])
+  // con poca gente si sente il primo ciclo, con tanta il secondo
+  assert.ok(murmurOf(12, 4).crowdFew > murmurOf(12, 4).crowdMany && murmurOf(35, 4).crowdMany > murmurOf(35, 4).crowdFew)
+  assert.ok(all(40, 16) < all(40, 8) && all(40, 28) === 0)
+})
+test('AS-112: il brusio cambia in un paio di secondi, mai di colpo, e non trema se le persone sono ora nove e ora dieci', () => {
+  let felt = 0
+  const rising = Array.from({ length: 15 }, () => (felt = feltAfter(felt, 40, 0.2)))
+  assert.ok(rising[0] < 10 && rising[9] > 35 && rising[14] > 38, rising.join(' '))
+  const look = (people: number): number => { felt = feltAfter(felt, people, 0.2); return murmurOf(felt, 4).crowdFew + murmurOf(felt, 4).crowdMany }
+  for (let i = 0; i < 40; i++) look(9 + (i % 2))
+  const trembling = Array.from({ length: 20 }, (_, i) => look(9 + (i % 2)))
+  assert.ok(Math.max(...trembling) - Math.min(...trembling) < 0.04, trembling.join(' '))
+})
+
+test('AS-114: di cento bip di fila mai due con la stessa variante, e si sentono tutte e tre; altezza e forza restano quelle scelte', () => {
+  const mixer = near(0.1), bips = Array.from({ length: 100 }, (_, i) => mixer.play('scanner', HERE, i)?.start ?? assert.fail(`bip ${i}`))
+  assert.deepEqual(bips.filter(({ take }, i) => i > 0 && take === bips[i - 1].take), [])
+  assert.deepEqual([new Set(bips.map(({ take }) => take)).size, new Set(bips.map(({ loud }) => loud)).size], [3, 1])
 })
 
 /** Gli avvisi arrivano a queste ore; che cosa suona, e quando. */
@@ -105,7 +107,7 @@ function notices(arrive: readonly (readonly [number, 'warning' | 'urgent'])[]): 
   const mixer = near(0.5), told: (readonly [string, number])[] = []
   for (let tick = 0; tick <= 2_000; tick++) {
     const now = tick / 100
-    for (const [at, name] of arrive) if (Math.round(at * 100) === tick) assert.equal(mixer.play(name, undefined, 0, now), null, 'un avviso aspetta sempre un attimo')
+    for (const [at, name] of arrive) if (Math.round(at * 100) === tick) assert.equal(mixer.play(name, null, now), null, 'un avviso aspetta sempre un attimo')
     const turn = mixer.notice(now)
     if (turn) told.push([turn.start.name, now])
   }
@@ -129,48 +131,47 @@ test('AS-E10: dieci avvisi in un secondo, e suona solo l’urgente', () => {
   assert.ok(later[1][1] - later[0][1] >= 4)
 })
 
-test('AS-116: in pausa il negozio tace e restano i pulsanti; un arredo si posa anche in pausa, e si sente', () => {
+test('AS-116: in pausa il negozio tace; restano l’arredo posato e «Non si può», che rispondono a chi gioca', () => {
   const mixer = near()
-  mixer.play('sale', 900, 0, 0)
-  mixer.play('button', undefined, 0, 0)
+  mixer.play('sale', HERE, 0)
+  mixer.play('place', HERE, 0)
   assert.deepEqual(mixer.hush('shop', 0.1).map(({ name }) => name), ['sale'])
-  assert.deepEqual((['steps', 'sale', 'entranceDoor', 'truck', 'shopOpen'] as const).filter((name) => mixer.play(name, 1000, 0, 0.2)), [])
-  assert.equal(started([mixer.play('button', undefined, 0, 0.2), mixer.play('tablet', undefined, 0, 0.2), mixer.play('place', 900, 0, 0.2)]), 3)
-  mixer.play('urgent', undefined, 0, 0.3)
+  assert.deepEqual((['sale', 'entranceDoor', 'truckArrive', 'build', 'ready', 'levelUp', 'place', 'denied'] as const).filter((name) => mixer.play(name, HERE, 0.2)), ['place', 'denied'])
+  mixer.play('urgent', null, 0.3)
   assert.equal(mixer.due, null)
   assert.equal(levels(FIRST_VOLUMES, 'shop').shop, 0)
 })
-test('AS-116: con il tablet o il manuale aperti il negozio suona a metà volume, pulsanti e avvisi no', () => {
+test('AS-116: con il tablet o il manuale aperti il negozio suona a metà volume', () => {
   assert.deepEqual(levels(FIRST_VOLUMES, 'half'), { all: 0.6, shop: 0.5 })
   const mixer = near()
-  mixer.play('sale', 900, 0, 0)
+  mixer.play('sale', HERE, 0)
   assert.deepEqual(mixer.hush('half', 0.1), [])
-  assert.ok(mixer.play('steps', 900, 0, 0.2))
+  assert.ok(mixer.play('scanner', HERE, 0.2))
 })
-test('AS-116: a pagina nascosta, e durante un salto, niente; poi si sente l’apertura', () => {
+test('AS-116: a pagina nascosta, e durante un salto, niente; poi si sente l’apertura, anche se il gioco è in pausa', () => {
   const mixer = near()
-  mixer.play('button', undefined, 0, 0)
-  mixer.play('sale', 900, 0, 0)
-  mixer.play('urgent', undefined, 0, 0)
+  mixer.play('place', HERE, 0)
+  mixer.play('sale', HERE, 0)
+  mixer.play('urgent', null, 0)
   assert.equal(mixer.hush('all', 0.01).length, 2)
   assert.equal(mixer.due, null)
-  assert.equal(started([mixer.play('button', undefined, 0, 1), mixer.play('sale', 900, 0, 1), mixer.play('shopOpen', 1000, 0, 1)]), 0)
+  assert.deepEqual((['place', 'sale', 'shopOpen'] as const).filter((name) => mixer.play(name, HERE, 1)), [])
   assert.equal(levels(FIRST_VOLUMES, 'all').all, 0)
-  mixer.hush('none', 2)
-  assert.ok(mixer.play('shopOpen', 1000, 0, 2))
+  mixer.hush('shop', 2)
+  assert.ok(mixer.play('shopOpen', null, 2))
 })
-test('lasciata la barra di un volume lo si sente subito, anche in pausa: gli avvisi come gli altri; a pagina nascosta no', () => {
-  const mixer = near()
+test('lasciata la barra di un volume lo si sente subito, anche in pausa e da lontano: gli avvisi come gli altri; a pagina nascosta no', () => {
+  const mixer = near(9, 90)
   mixer.hush('shop', 0)
-  for (const name of ['sale', 'warning', 'steps', 'truck'] as const) assert.equal(mixer.sample(name, 0)?.start.stays, true, name)
+  for (const name of ['sale', 'warning', 'build', 'truckArrive'] as const) assert.equal(mixer.sample(name, 0)?.start.stays, true, name)
   mixer.hush('all', 1)
   assert.equal(mixer.sample('sale', 1), null)
 })
 test('AS-117: ciò che non è ancora pronto si salta, non si mette in coda', () => {
   let ready = false
   const mixer = new Mixer(lucky(1), () => (ready ? 1 : null))
-  mixer.ears(4, 0)
-  assert.equal(mixer.play('sale', 900, 0, 0), null)
+  mixer.ears(from(4), 0)
+  assert.equal(mixer.play('sale', HERE, 0), null)
   ready = true
-  assert.equal(mixer.play('sale', 900, 0, 0.1)?.stop, null)
+  assert.equal(mixer.play('sale', HERE, 0.1)?.stop, null)
 })

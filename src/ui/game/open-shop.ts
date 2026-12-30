@@ -122,8 +122,8 @@ export function openShop(game: GameToOpen, { place, settings, sounds, tell, open
         case 'loading': return say(event)
         case 'spare': return rules.spare(event.segments)
         case 'resync': return rules.resync()
-        case 'sound': return sounds.play(event.name, event.near, event.side)
-        case 'ears': return sounds.ears(event.distance, event.customers)
+        case 'sound': return sounds.play(event.name, event.at, event.from)
+        case 'ears': return sounds.ears(event.ears)
         // il negozio 3D l'ha già segnalato lui
         case 'broken': return halt(event.message)
         case 'lost':
@@ -137,7 +137,7 @@ export function openShop(game: GameToOpen, { place, settings, sounds, tell, open
         default: return controls.hear(event)
       }
     })
-    const memory = createMemory(), controls = createControls(rules, world, memory, sounds, stop), studio = make.createStudio(), free = pauseWhenSmall(rules)
+    const memory = createMemory(), controls = createControls(rules, world, memory, stop), studio = make.createStudio(), free = pauseWhenSmall(rules)
     turnOff = () => {
       // nel menu il negozio non si sente più
       sounds.hush('shop')

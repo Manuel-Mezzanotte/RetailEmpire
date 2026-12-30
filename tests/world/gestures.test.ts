@@ -220,7 +220,7 @@ test('AS-96: in tre minuti di negozio nessuna mano fa uno scatto, e nessuno camm
 })
 
 test('negozio-3d, 7.5: un’anta usata da due vale l’apertura più grande, e da sola si chiude piano', () => {
-  const doors = new Doors(), now = new Map<string, number>(), opened: number[] = [], tick = (): void => doors.update(FRAME, (slot, part, much) => now.set(`${slot}:${part}`, much), (slot) => opened.push(slot))
+  const doors = new Doors(), now = new Map<string, number>(), tick = (): void => doors.update(FRAME, (slot, part, much) => now.set(`${slot}:${part}`, much))
   doors.want(7, 1, 0.4)
   doors.want(7, 1, 0.9)
   doors.want(7, 2, 0.2)
@@ -236,11 +236,6 @@ test('negozio-3d, 7.5: un’anta usata da due vale l’apertura più grande, e d
   now.clear()
   tick()
   assert.equal(now.size, 0, 'un’anta chiusa non si riscrive più')
-  // la guarnizione si stacca una volta sola per anta, quando era chiusa
-  assert.deepEqual(opened, [7, 7])
-  doors.want(7, 2, 0.1)
-  tick()
-  assert.deepEqual(opened, [7, 7, 7])
 })
 
 test('ME-04: sul ripiano si vede il numero delle regole, più o meno ciò che le mani hanno già mosso', () => {

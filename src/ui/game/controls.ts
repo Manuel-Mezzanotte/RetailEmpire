@@ -6,7 +6,6 @@ import type { Command, PaintSpot } from '@/shared/commands'
 import type { Notice } from '@/shared/notices'
 import type { BuildPage, Quote, WallQuote } from '@/shared/pages/build'
 import type { Reason } from '@/shared/reasons'
-import type { Sounds } from '@/shared/sounds'
 import type { Thing, World, WorldEvent } from '@/shared/world'
 import type { Memory, Remembered } from '../memory'
 import { entryFor } from '../manual/where'
@@ -162,7 +161,7 @@ export interface Point { readonly x: number; readonly y: number }
 interface Step { readonly name: string; readonly open: Open; readonly kept: Remembered }
 
 /** `memory`: dov'è rimasto il tablet, sezione per sezione. `report`: a chi dire che qualcosa si è rotto. */
-export function createControls(rules: RulesClient, world: World, memory: Memory, sounds: Pick<Sounds, 'play'>, report: (error: unknown) => void): Controls {
+export function createControls(rules: RulesClient, world: World, memory: Memory, report: (error: unknown) => void): Controls {
   let state: Now = { open: { is: 'nothing' }, back: null, beside: null, wallsUp: false, grid: false, skipping: null, readHere: {} }
   // le pagine da cui si è saltati, una dietro l'altra. Chi apre qualcosa da sé comincia una strada nuova
   let way: readonly Step[] = []
@@ -236,7 +235,6 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
       ghost = null
     }
     if (before.is === 'painting') world.preview(null)
-    if ((before.is === 'tablet') !== (open.is === 'tablet')) sounds.play('tablet')
     if (open.is === 'card') world.select(thingOf(open.of))
     else if (before.is === 'card') world.select(null)
     // quelli che aggiunge la pagina hanno un numero sotto lo zero
@@ -392,7 +390,6 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
       const { open } = state
       if (open.is !== 'painting' || open.spots.length === 0) return
       const { spots, tint } = open
-      sounds.play('button')
       rules.send({ do: 'paint', spots, tint }).then((reply) => {
         world.answer(reply)
         if (!reply.ok) return refuse(reply.why, button, true)
@@ -429,7 +426,6 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
     },
     give(command, button, heard) {
       settle()
-      sounds.play('button')
       rules.send(command).then((reply) => {
         if (!reply.ok) refuse(reply.why, button, true)
         heard?.(reply.ok)

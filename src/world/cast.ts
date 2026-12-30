@@ -360,7 +360,6 @@ export class Cast {
         const from = this.goods.spotOf(slot, shelf, here())
         // chi apre la pagina a metà del gesto non deve veder partire un pezzo preso da un po'
         if (from) carried.take(product, from, start + since, gesture.end)
-        this.sound('shelf', one, start + since)
         this.stock.move(one.who, slot, shelf, product, -++gesture.gone)
       }
       return
@@ -384,7 +383,6 @@ export class Cast {
     for (const touches = touchesBy(passed, motion, times); gesture.gone < touches;) {
       const since = start + touchAt(gesture.gone, motion, times), from = puts ? null : this.goods.spotOf(slot, shelf, here())
       if (from) { if (crates) carried.lift(product, from, since, hands); else carried.take(product, from, since, gesture.end, flies) }
-      this.sound(crates ? 'crate' : 'shelf', one, since)
       this.stock.move(one.who, slot, shelf, product, (puts ? 1 : -1) * share(units, times, ++gesture.gone))
     }
   }
@@ -397,10 +395,10 @@ export class Cast {
     }
     if (seconds > 0) this.meet(seconds)
     for (const one of this.all.values()) this.act(one, seconds, near)
-    this.doors.update(seconds, (slot, part, much) => this.furniture.open(slot, part, much), (slot) => { const at = this.furniture.get(slot); if (at) this.hear('coolerDoor', { ...at.at, floor: at.look.place.floor }) })
+    this.doors.update(seconds, (slot, part, much) => this.furniture.open(slot, part, much))
     this.people.update(this.play.motion, this.acting, this.feet)
     this.people.show(near)
-    for (const one of this.all.values()) if (one.carried.update(time, one.hands)) this.sound('crate', one, time)
+    for (const one of this.all.values()) one.carried.update(time, one.hands)
   }
 
   private act(one: Person, seconds: number, near: boolean): void {
