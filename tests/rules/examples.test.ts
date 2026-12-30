@@ -94,6 +94,7 @@ test('PA-E7: una bottiglia di latte pagata e salvata: 23 bottiglie, 36.480,00 â‚
   when(state, () => sales(state).length === 1)
   const again = unpack(JSON.parse(JSON.stringify(pack(state))))
   assert.deepEqual([bottles(again), again.money.balance, again.growth.xp, again.growth.level], [23, 36_480_00, 1_450, 12])
+  // che la stessa copia mandata due volte non cambi niente lo prova tests/save/saving.test.ts
   assert.equal(fingerprint(again), fingerprint(state))
 })
 
