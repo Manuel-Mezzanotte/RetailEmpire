@@ -1,0 +1,8 @@
+{
+  "AS-E5": { "from": 2, "why": "i clienti che tornano uguali arrivano con AS-82, nella fase 2; la giacca nella 4" },
+  "AS-E6": { "from": 3, "why": "le divise arrivano con la squadra, nella fase 3" },
+  "AS-E11": { "from": 4, "why": "le stagioni, la pioggia e la neve arrivano con AS-71 e AS-72, nella fase 4" },
+  "AS-E13": { "from": 4, "why": "gli arredi si dipingono dalla fase 4" },
+  "AS-E15": { "from": 3, "why": "i ladri arrivano nella fase 3" },
+  "AS-E16": { "from": 4, "why": "gli ingombranti arrivano nella fase 4" }
+}

@@ -22,7 +22,7 @@ test('SV-06: 5 punti a un livello multiplo di 25, 3 se lo è di 10, 2 se lo è d
   assert.deepEqual([2, 3, 5, 10, 12, 15, 20, 25, 30, 50, 75, 100, 299, 300].map(pointsFor), [1, 1, 2, 3, 1, 2, 3, 5, 3, 5, 5, 5, 1, 5])
 })
 
-test('SV-07: si parte dal livello 1 con zero punti, il 300 è l’ultimo, e fin lì se ne ricevono 419: la tabella del capitolo', () => {
+test('SV-07, SV-E3: si parte dal livello 1 con zero punti, il 300 è l’ultimo, e fin lì se ne ricevono 419: la tabella del capitolo', () => {
   const state = newShop(), received = new Map([[1, 0]])
   assert.deepEqual(growth(state), [1, 0, 0])
   // due XP alla volta fino in fondo sono mezzo milione di scontrini: si riparte ogni volta da uno prima
@@ -34,6 +34,8 @@ test('SV-07: si parte dal livello 1 con zero punti, il 300 è l’ultimo, e fin 
   }
   assert.deepEqual([1, 2, 5, 10, 12, 25, 50, 100, 200, 300].map((level) => received.get(level)), [0, 1, 5, 12, 14, 34, 69, 139, 279, 419])
   assert.equal(received.size, 300)
+  // quanti livelli danno 1, 2, 3 e 5 punti: 239 + 48 + 72 + 60
+  assert.deepEqual([1, 2, 3, 5].map((points) => LEVELS.filter((level) => level > 1 && pointsFor(level) === points).length), [239, 24, 24, 12])
   // al 300 non c'è un livello dopo
   receipts(state, 5_000)
   assert.deepEqual([state.growth.level, state.growth.points], [300, 419])

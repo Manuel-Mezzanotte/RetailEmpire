@@ -27,7 +27,7 @@ test('AS-135: da Bassa a Media ad Alta crescono insieme le ombre, la distanza de
   assert.deepEqual(ALL.map(({ reflections, shiny, label }) => [reflections, shiny, label]), [[true, true, 256], [false, true, 128], [false, false, 128]])
 })
 
-test('AS-136: nelle tre qualità ci sono le stesse persone, negli stessi posti e con gli stessi gesti, la stessa merce e gli stessi arredi', async () => {
+test('AS-136, AS-E12: nelle tre qualità ci sono le stesse persone, negli stessi posti e con gli stessi gesti, la stessa merce e gli stessi arredi', async () => {
   /** Di ogni pezzo disegnato, quante copie se ne vedono. */
   const copies = (group: Object3D): number[] => group.children.map((mesh) => (mesh.visible ? ((mesh as Mesh).geometry as InstancedBufferGeometry).instanceCount : 0))
   const [rich, ...others] = await Promise.all(ALL.map(async (level) => {

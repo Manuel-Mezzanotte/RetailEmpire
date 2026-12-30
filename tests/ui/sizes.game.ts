@@ -10,7 +10,7 @@ import { card, inEveryState, notice, openFridge, SMALLEST, USUAL } from './state
 const LARGEST = { width: 1920, height: 1080 }
 const top = (page: Page): Locator => page.locator('header').first()
 
-test('SC-169: sotto 1152 × 620 la partita si ferma e compare l’avviso; allargando si ritrova tutto com’era, e riparte solo se andava', async () => {
+test('SC-169, SC-E6: sotto 1152 × 620 la partita si ferma e compare l’avviso; allargando si ritrova tutto com’era, e riparte solo se andava', async () => {
   for (const how of ['', 'rules=real&game=full-plan']) {
     await inShop(async (page) => {
       const time = async (): Promise<string> => (await lines(top(page))).find((line) => /\d\d:\d\d/.test(line)) ?? assert.fail('non si legge l’ora')

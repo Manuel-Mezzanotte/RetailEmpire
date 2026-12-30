@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import { ROOT, table, type Row } from '../../scripts/models/catalog'
-import { inkOn } from '../../src/world/labels'
+import { contrast, inkOn } from '../../src/world/labels'
 import { colorsOf } from '../../src/world/product-colors'
 
 const products = table('prodotti'), goods = [...products, ...table('materiali')], shapes = table('forme'), furniture = table('arredi'), departments = table('reparti')
@@ -30,11 +30,14 @@ function twins(all: readonly Row[]): string[] {
   return all.flatMap((a, i) => all.slice(i + 1).filter((b) => a.forma === b.forma && a.colore === b.colore && near(a.reparto, b.reparto)).map((b) => `${a.id} e ${b.id}`))
 }
 
-test('AS-24: ogni prodotto ha uno dei venti colori, e nel gioco è quello; la scritta è bianca sugli otto più scuri', () => {
+test('AS-24, AS-E3: ogni prodotto ha uno dei venti colori, e nel gioco è quello; la scritta è bianca sugli otto più scuri, e il contrasto è sempre almeno 4,5', () => {
   assert.equal(Object.keys(COLORS).length, 20)
   assert.deepEqual(goods.filter(({ colore }) => !(colore in COLORS)).map(({ id }) => id), [])
   for (const { id, colore } of goods) assert.equal(colorsOf(id).main, COLORS[colore][0], id)
-  for (const [name, [color, white]] of Object.entries(COLORS)) assert.equal(inkOn(color) === '#ffffff', white, name)
+  for (const [name, [color, white]] of Object.entries(COLORS)) {
+    assert.equal(inkOn(color) === '#ffffff', white, name)
+    assert.ok(contrast(color, inkOn(color)) >= 4.5, `${name}: ${contrast(color, inkOn(color)).toFixed(2)}`)
+  }
 })
 
 test('AS-35: due latti hanno la stessa bottiglia e un altro colore; nello stesso reparto due prodotti non sono mai uguali', () => {

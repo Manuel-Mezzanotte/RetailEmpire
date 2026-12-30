@@ -31,7 +31,7 @@ test('formati, le tinte: le ventiquattro da dipingere sono quelle della tabella 
   assert.deepEqual([0, 1, 2].flatMap((column) => rows.map((row) => row[column])), TINTS.slice(0, 24).map(({ color }) => color))
 })
 
-test('formati, le tinte: la scritta sopra ognuna è quella che si legge meglio, con un contrasto di almeno 4,5', () => {
+test('AS-E3: sopra ogni tinta la scritta è quella che si legge meglio, con un contrasto di almeno 4,5', () => {
   assert.equal(contrast('#000000', '#ffffff').toFixed(2), '21.00')
   TINTS.forEach(({ color, ink }, tint) => {
     const white = contrast(color, '#ffffff')
@@ -39,4 +39,10 @@ test('formati, le tinte: la scritta sopra ognuna è quella che si legge meglio, 
     assert.equal(ink, white > dark ? 'white' : 'dark', `tinta ${tint}, ${color}`)
     assert.ok(Math.max(white, dark) >= 4.5, `tinta ${tint}, ${color}: il contrasto è ${Math.max(white, dark).toFixed(2)}`)
   })
+})
+
+test('AS-E2: il contrasto della scritta sui sei colori aziendali; sull’arancio il bianco è bocciato', () => {
+  const company = TINTS.slice(24).map(({ color, ink }) => contrast(color, ink === 'white' ? '#ffffff' : DARK_INK).toFixed(1))
+  assert.deepEqual(company, ['4.5', '6.0', '7.6', '6.0', '6.0', '13.3'])
+  assert.equal(contrast('#ff9433', '#ffffff').toFixed(1), '2.2')
 })

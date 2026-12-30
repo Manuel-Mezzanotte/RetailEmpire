@@ -50,6 +50,8 @@ test('TECNICA 9: una regola ha la sua prova se il suo codice sta all’inizio de
 test('TECNICA 9: ciò che si giudica a occhio ha un perché; un esempio può aspettare la fase in cui vale', () => {
   assert.deepEqual(codes({ byEye: '{ "PA-01": "si guarda" }', later: '{ "PA-E1": { "from": 2, "why": "manca il frigo" } }' }), ['PA-02', 'PA-E2'])
   assert.match(answer(countMissing(sources({ byEye: '{ "PA-01": "si guarda" }' })), 1, false).text, /Da guardare a occhio \(1\)\n {2}PA-01: si guarda$/)
+  // anche un esempio si può giudicare a occhio
+  assert.deepEqual(codes({ byEye: '{ "PA-E1": "si guarda" }' }), ['PA-01', 'PA-02', 'PA-E2'])
   // arrivata quella fase l'esempio si chiede di nuovo
   assert.deepEqual(codes({ later: '{ "PA-E1": { "from": 1, "why": "manca il frigo" } }' }), ['PA-01', 'PA-02', 'PA-E1', 'PA-E2'])
 })
@@ -78,7 +80,7 @@ test('TECNICA 9: se i documenti e le prove non vanno d’accordo ci si ferma sem
     [{ tests: written('PA-77: non esiste') }, /a\.test\.ts: «PA-77: non esiste»: nei capitoli PA-77 non c'è/],
     [{ tests: written('PA-01 senza i due punti') }, /prima dei due punti vanno solo i codici/],
     [{ byEye: '{ "PA-01": "" }' }, /by-eye\.json: di PA-01 manca il perché/],
-    [{ byEye: '{ "PA-E1": "si guarda" }' }, /by-eye\.json: PA-E1 non è una regola dei capitoli/],
+    [{ byEye: '{ "PA-E9": "si guarda" }' }, /by-eye\.json: nei capitoli PA-E9 non c'è/],
     [{ byEye: '{ "PA-01" }' }, /by-eye\.json: non si legge/],
     [{ later: '{ "PA-01": { "from": 2, "why": "dopo" } }' }, /later\.json: PA-01 non è un esempio dei capitoli/],
     [{ later: '{ "PA-E1": 2 }' }, /later\.json: di PA-E1 servono «from», la fase da cui vale, e «why»/],
