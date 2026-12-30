@@ -109,7 +109,7 @@ test('SC-126, SC-129, SC-130: ciò che è solo da sapere fa salire il numero e b
     await addButton(page).first().click()
     await button(page, 'Guarda e paga').click()
     await button(page, /^Paga /).click()
-    await tablet(page, 'Prodotti').getByRole('table').waitFor()
+    await tablet(page, 'Prodotti').getByRole('list', { name: 'Ordini inviati' }).waitFor()
     await page.keyboard.press('Space')
     await page.clock.runFor(34_000)
     // un collo che arriva è solo da sapere: fa salire il numero, e sotto la campana non passa niente (SC-129)
@@ -208,14 +208,17 @@ test('SC-129: cliccando la riga si va dove porta l’avviso, e il primo mezzo se
   })
 })
 
-test('SC-129: la riga sta sotto la finestrella aperta, e con il tablet in alto a destra sotto la ✕', async () => {
+test('SC-129: la riga sta sotto la finestrella aperta, e con il tablet sulla sua tenda, dove non copre nessun pulsante', async () => {
   await withShopPage('/dev/ui/shop?show=full', async (page) => {
     await page.clock.install()
     await open(page)
     await page.mouse.move(700, 400)
     await page.keyboard.press('1')
-    const screen = await whereStill(tablet(page)), close = await where(tablet(page).getByRole('button', { name: 'Chiudi' })), said = await where(line(page))
-    assert.ok(said.y >= close.y + close.height && said.y < close.y + close.height + 20 && said.x + said.width <= screen.x + screen.width && said.x + said.width > close.x, JSON.stringify({ screen, close, said }))
+    for (const size of [SMALLEST, { width: 1440, height: 900 }]) {
+      await resize(page, size)
+      const screen = await whereStill(tablet(page)), close = await where(tablet(page).getByRole('button', { name: 'Chiudi' })), said = await where(line(page))
+      assert.ok(said.y >= 0 && said.y + said.height < close.y && said.x > screen.x && said.x + said.width <= screen.x + screen.width, JSON.stringify({ screen, close, said }))
+    }
     await page.keyboard.press('n')
     const above = await whereStill(drop(page)), below = await where(line(page))
     assert.deepEqual([below.x, below.y], [above.x, above.y + above.height + 8])

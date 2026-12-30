@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
 import { resize, where, whereStill } from './looking'
 import { add, departments, inOrder, pages, tablet, tiles } from './products-page'
-import { balance, button, lines, open, tablet as anySection, withShopPage } from './shop-page'
+import { balance, button, lines, tablet as anySection } from './shop-page'
 
 const goTo = (page: Page, name: 'Ordina' | 'Magazzino'): Promise<void> => pages(page).getByRole('button', { name }).click()
 const sent = (page: Page): Locator => departments(page).getByRole('button', { name: /^Ordini inviati/ })
@@ -13,12 +13,13 @@ async function order(page: Page, products: readonly string[]): Promise<void> {
   for (const name of products) await add(page, name)
   await button(page, 'Guarda e paga').click()
   await tablet(page).getByRole('button', { name: /^Paga/ }).click()
-  await tablet(page).getByRole('table', { name: 'Ordini inviati' }).waitFor()
+  await tablet(page).getByRole('list', { name: 'Ordini inviati' }).waitFor()
 }
-/** Le righe della tabella, senza i titoli: ogni casella con le sue scritte in fila. La prima volta si aspetta che le regole rispondano. */
-async function rows(page: Page): Promise<string[][]> {
-  await tablet(page).getByRole('cell').first().waitFor()
-  return Promise.all((await tablet(page).locator('tbody tr').all()).map(async (row) => Promise.all((await row.getByRole('cell').all()).map(async (cell) => (await lines(cell)).join(', ')))))
+/** Le consegne, una per camion, con le loro scritte in fila. La prima volta si aspetta che le regole rispondano. */
+async function trucks(page: Page): Promise<string[][]> {
+  const all = tablet(page).getByRole('list', { name: 'Ordini inviati' }).locator('> li')
+  await all.first().waitFor()
+  return Promise.all((await all.all()).map(lines))
 }
 /** Le tessere del magazzino, una per prodotto: il nome, e i pezzi in magazzino, allo scarico e in viaggio. */
 async function goods(page: Page): Promise<string[][]> {
@@ -45,28 +46,20 @@ test('SC-70: in alto ci sono le pagine della sezione aperta, e si vede quale si 
   })
 })
 
-test('SC-79: una riga per consegna, dalla prima che arriva, con i prodotti e i loro colli, l’ora e quanto manca', async () => {
+test('SC-79: un camion per consegna, dal primo che arriva, con l’ora, quanto manca, i colli e i prodotti; più è vicino e più è avanti sulla strada', async () => {
   await inOrder(async (page) => {
     await sent(page).click()
-    await tablet(page).getByRole('cell').first().waitFor()
-    assert.deepEqual(await tablet(page).getByRole('columnheader').allInnerTexts(), ['Che cosa arriva', 'Arriva', 'Quanto manca'])
-    assert.deepEqual(await rows(page), [['Riso · 1 collo', '09:50', '1 ora e 10 minuti'], ['Spaghetti · 1 collo, Penne · 1 collo', '10:40', '2 ore']])
-    // cliccando il titolo di una colonna le righe si ordinano, la seconda volta al contrario, la terza tornano com'erano; le colonne non si spostano (SC-72)
-    const title = tablet(page).getByRole('columnheader', { name: 'Quanto manca' }), columns = async () => Promise.all((await tablet(page).getByRole('columnheader').all()).map(where)), before = await columns()
-    for (const [sort, first] of [['descending', 'Spaghetti'], ['ascending', 'Riso'], [null, 'Riso']] as const) {
-      await title.getByRole('button').click()
-      const [[top]] = await rows(page)
-      assert.deepEqual([await title.getAttribute('aria-sort'), top.startsWith(first), await columns()], [sort, true, before], `${sort}: ${top}`)
-    }
+    assert.deepEqual(await trucks(page), [['09:50', 'tra 1 ora e 10 minuti', '1 collo', 'Riso', '10 pezzi'], ['10:40', 'tra 2 ore', '2 colli', 'Spaghetti', '20 pezzi', 'Penne', '24 pezzi']])
+    const [near, far] = await Promise.all((await tablet(page).locator('[style*="truck-side"]').all()).map(where))
+    assert.ok(near.x > far.x + 100, `${near.x} e ${far.x}`)
   }, 'show=full')
   // e con le regole vere: pagato, si vede subito
   await inOrder(async (page) => {
     await order(page, ['Spaghetti', 'Spaghetti', 'Sale', 'Buste di carta'])
     assert.deepEqual([await sent(page).innerText(), await sent(page).getAttribute('aria-current')], ['Ordini inviati 1', 'page'])
-    assert.deepEqual(await rows(page), [['Spaghetti · 2 colli, Sale · 1 collo, Buste di carta · 1 collo', '09:00', '2 ore']])
-    // il tempo che manca scende mentre lo si legge
+    assert.deepEqual(await trucks(page), [['09:00', 'tra 2 ore', '4 colli', 'Spaghetti', '40 pezzi', 'Sale', '20 pezzi', 'Buste di carta', '100 pezzi']])
     await page.keyboard.press('Space')
-    await tablet(page).getByRole('cell', { name: '1 ora e 59 minuti' }).waitFor()
+    await tablet(page).getByText('tra 1 ora e 59 minuti', { exact: true }).waitFor()
   }, 'rules=real&game=full-plan')
 })
 
@@ -149,28 +142,5 @@ test('SC-72, SC-14: il magazzino scorre sotto la sua testata ferma, con l’ulti
     await whereStill(tablet(page))
     await stillThere('chiuso e riaperto')
     await balance(page, '2.259,20 €')
-  })
-})
-
-test('SC-129, SC-80: l’avviso che passa non copre quanto posto resta nel magazzino, né la sua ⓘ, né le due viste', async () => {
-  await withShopPage('/dev/ui/shop?show=full', async (page) => {
-    // il tempo della pagina sta fermo: la riga non se ne va mentre la si guarda
-    await page.clock.install()
-    await open(page)
-    await page.mouse.move(700, 500)
-    await page.keyboard.press('2')
-    await whereStill(tablet(page))
-    await goTo(page, 'Magazzino')
-    const line = page.locator('[role=status] > div'), room = tablet(page).getByText(/^Libero /)
-    await Promise.all([line.waitFor(), room.waitFor()])
-    for (const name of ['Prodotti', 'Scaffali']) {
-      const views = tablet(page).getByRole('group', { name: 'Che cosa si vede' }).getByRole('button', { name })
-      await views.click()
-      for (const size of [{ width: 1152, height: 620 }, { width: 1280, height: 720 }, { width: 1440, height: 900 }]) {
-        await resize(page, size)
-        const said = await whereStill(line), all = await Promise.all([views, room, room.locator('xpath=following::button[1]')].map(where)), [view, left, info] = all
-        assert.ok(view.x + view.width <= said.x && said.x + said.width <= left.x && left.x < info.x, `${name}, a ${size.width} × ${size.height}: ${JSON.stringify({ said, all })}`)
-      }
-    }
   })
 })

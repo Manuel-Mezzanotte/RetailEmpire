@@ -20,12 +20,12 @@ import { Photo } from '../../parts/picture'
 import { SearchField } from '../../parts/search-field'
 import { Quantity } from '../../parts/stepper'
 import { Tabs } from '../../parts/tabs'
-import { Tile } from '../../parts/tile'
 import { Catalog, CatalogTitle } from '../grid'
 import { isSearch, sounds } from '../search'
 import { groupName } from './groups'
 import { ShownName } from './shown-name'
 import { SentOrders } from './sent-orders'
+import { CART, ToCart } from './to-cart'
 import { useCart } from './use-cart'
 import { useDepartments } from './use-departments'
 
@@ -137,6 +137,8 @@ function ProductTile({ item: { product, crate, cost, have, coming }, group, crat
           ? <Quantity size="large" value={crates} less={{ label: words.less({ product }), onClick: () => change(-1) }} more={{ label: words.more({ product }), onClick: () => change(1) }} className="px-0.5" />
           : <Button wide icon={Plus} label={words.first({ product })} onClick={() => change(1)} className="mx-0.5 h-10.5 w-auto">{buttons.add}</Button>}
       </div>
+      {/* il Tab dopo «+»: chi ha finito di scegliere va a pagare */}
+      {inCart && <ToCart className="inset-x-2 top-14 low:top-10" />}
     </li>
   )
 }
@@ -148,7 +150,7 @@ const SHOWN = 5
 function CartBar({ cart: { lines, bill } }: { readonly cart: ReturnType<typeof useCart> }) {
   const { controls } = useShop(), from = usePageName(), { fullMoney } = format[useLanguage()], { buttons, words } = useTexts(tablet).products, others = lines.length - SHOWN
   return (
-    <Tile className="mb-1 flex h-19 shrink-0 items-center gap-4 pr-2.25 pl-3.5 low:h-14">
+    <div id={CART} className="tile mb-1 flex h-19 shrink-0 items-center gap-4 pr-2.25 pl-3.5 low:h-14">
       {lines.length === 0 ? <p className="text-lg text-muted-foreground">{words.emptyCart}</p> : (
         <>
           {lines.slice(0, SHOWN).map(({ product }) => <Miniature key={product} model={product} className="size-14.5 shrink-0 low:size-11" />)}
@@ -158,6 +160,6 @@ function CartBar({ cart: { lines, bill } }: { readonly cart: ReturnType<typeof u
           <Button tone="main" icon={ShoppingCart} onClick={() => controls.go({ to: 'products', at: { page: 'cart' } }, from)} className="mb-1.5 whitespace-nowrap low:min-h-10.5 low:py-0.5">{buttons.review}</Button>
         </>
       )}
-    </Tile>
+    </div>
   )
 }

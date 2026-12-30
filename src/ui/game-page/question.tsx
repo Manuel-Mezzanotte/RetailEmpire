@@ -19,7 +19,7 @@ interface QuestionProps {
   readonly about?: string | null
   readonly answers: readonly Answer[]
   readonly onCancel: () => void
-  /** Ciò che c'è sopra le risposte: una casella, o un messaggio. */
+  /** Ciò che c'è sopra le risposte: una casella, un messaggio, le copie che si perdono. */
   readonly children?: ReactNode
 }
 
@@ -35,26 +35,27 @@ export function Question({ title, about, answers, onCancel, children }: Question
   })
   return (
     <div
-      ref={box} role="group" aria-labelledby={name} aria-describedby={about ? `${name}-about` : undefined} tabIndex={-1} className="flex flex-col gap-5 wrap-anywhere outline-none"
+      ref={box} role="group" aria-labelledby={name} aria-describedby={about ? `${name}-about` : undefined} tabIndex={-1} className="flex flex-col gap-4 wrap-anywhere outline-none low:gap-3"
       // il secondo clic di un doppio clic cade dove prima c'era un altro pulsante: non risponde a una domanda mai letta
       onClickCapture={(event) => { if (event.detail > 1) event.stopPropagation() }}
     >
-      <div className="flex flex-col gap-1">
-        <h2 id={name} className="text-xl font-semibold text-balance">{title}</h2>
-        {about && <p id={`${name}-about`}>{about}</p>}
+      <div className="flex flex-col gap-1.5">
+        <h2 id={name} className="strong text-[23px] leading-[1.15] tracking-[-0.01em] text-balance low:text-xl low:leading-[1.15]">{title}</h2>
+        {about && <p id={`${name}-about`} className="text-lg leading-snug low:text-base low:leading-snug">{about}</p>}
       </div>
       {children}
-      <div className="flex flex-col gap-2">
+      {/* fra un pulsante e l'altro c'è anche lo spessore di quello sopra */}
+      <div className="flex flex-col gap-3.5 pb-1.5 low:gap-2.75">
         {answers.map(({ text, onClick, doing, lost, main }) => (
-          <BareButton key={text} size="large" tone={main ? 'main' : 'quiet'} off={waiting && !doing} doing={doing} onClick={onClick} className="w-full">
+          <BareButton key={text} size="large" tone={main ? 'main' : 'quiet'} off={waiting && !doing} doing={doing} onClick={onClick} className="w-full low:min-h-11">
             {/* chi preme ha già letto che cosa si perde: sta dentro il pulsante, sotto l'azione */}
             <span className="flex flex-col">
               {text}
-              {lost && <span className="text-sm font-normal text-balance text-muted-foreground">{lost}</span>}
+              {lost && <span className="text-base leading-tight font-normal text-balance text-muted-foreground">{lost}</span>}
             </span>
           </BareButton>
         ))}
-        <BareButton size="large" tone="quiet" off={waiting} onClick={onCancel} className="w-full">{cancel}</BareButton>
+        <BareButton size="large" tone="quiet" off={waiting} onClick={onCancel} className="w-full low:min-h-11">{cancel}</BareButton>
       </div>
     </div>
   )

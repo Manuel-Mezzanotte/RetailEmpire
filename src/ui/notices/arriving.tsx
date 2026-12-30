@@ -19,16 +19,18 @@ interface ArrivingProps {
   readonly fresh: readonly Notice[]
   /** Ciò che è aperto intanto, il tablet o la finestrella: cliccandola si parte da lì, e poi ci si può tornare (SC-04). `null`: niente, e sta sotto la campana. */
   readonly from: string | null
+  /** Su una riga sola: sta sulla tenda del tablet, che è alta poco. */
+  readonly thin?: boolean
 }
 
 /**
  * La riga di ciò che è appena successo (SC-129). Questo pezzo resta sempre nella pagina, anche quando non dice niente: ricorda che cosa ha
  * già detto.
  */
-export function Arriving({ own, fresh, from }: ArrivingProps) {
+export function Arriving({ own, fresh, from, thin = false }: ArrivingProps) {
   const { controls, sounds } = useShop(), language = useLanguage(), { words } = useTexts(bell), pointer = usePointer(), box = useRef<HTMLDivElement>(null)
   const [arrivals] = useState(() => createArrivals(sounds)), line = useSyncExternalStore(arrivals.watch, arrivals.now, arrivals.now), isWaiting = line?.is === 'waiting'
-  useEffect(() => arrivals.hear([...own, ...fresh]), [arrivals, own, fresh])
+  useEffect(() => arrivals.hear([...own.filter(({ level }) => level !== 'info'), ...fresh]), [arrivals, own, fresh])
   // chi sta per cliccare lì non deve trovarsi un'altra cosa sotto il puntatore: finché non se ne va, la riga aspetta
   useEffect(() => {
     if (!isWaiting) return
@@ -49,12 +51,12 @@ export function Arriving({ own, fresh, from }: ArrivingProps) {
       {line && notice && (
         <div
           ref={box}
-          className={cn('on-bar relative flex w-notices items-center gap-3 rounded-[18px] py-2.5 pr-3.5 pl-3 transition-opacity duration-200', isWaiting && 'invisible opacity-0', line.is === 'ready' && 'pointer-events-auto')}
+          className={cn('on-bar relative flex items-center gap-3 pr-3.5 pl-3 transition-opacity duration-200', thin ? 'h-10 max-w-[calc(100vw-100px)] rounded-[13px] whitespace-nowrap' : 'w-notices rounded-[18px] py-2.5', isWaiting && 'invisible opacity-0', line.is === 'ready' && 'pointer-events-auto')}
         >
           <NoticeMark level={notice.level} />
-          <div className="flex min-w-0 grow flex-col leading-snug">
+          <div className={cn('flex min-w-0 grow leading-snug', thin ? 'items-baseline gap-2.5' : 'flex-col')}>
             <What notice={notice} onClick={() => leave(() => controls.goToNotice(notice, from))} className="strong text-lg leading-tight" />
-            <span className="text-muted-foreground">{sayNotice(notice, language).second}</span>
+            <span className={cn('text-muted-foreground', thin && 'truncate')}>{sayNotice(notice, language).second}</span>
           </div>
           {others.length > 0 && (
             <button

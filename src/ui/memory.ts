@@ -5,7 +5,6 @@ import { useSyncExternalStore } from 'react'
 import type { CatalogId, Id } from '@/shared/basics'
 import type { OrderLine } from '@/shared/commands'
 import type { Point } from './parts/scroller'
-import type { Sorting } from './parts/table'
 
 /** Una categoria di Costruisci (SC-73), con il nome che ha nel catalogo; `all` è «Tutto», cioè tutti gli arredi, e `structures` i pezzi di muro. */
 export type BuildCategory = 'all' | (typeof BUILD_CATEGORIES)[number]
@@ -42,7 +41,7 @@ export interface Remembered {
     readonly show: string | null
   }
   /** Le impostazioni. Chiudendole si torna a «Partita» (SC-150). */
-  readonly settings: { readonly page: 'game' | 'sounds' }
+  readonly settings: { readonly page: 'game' | 'general' | 'sounds' | 'controls' | 'account' }
   readonly manual: {
     /** La voce che si legge. La prima volta è «Primi passi» (SC-157). */
     readonly entry: string
@@ -52,8 +51,6 @@ export interface Remembered {
   }
   /** Ciò che si sta per ordinare: un prodotto per riga, nell'ordine in cui è entrato (ME-32). Resta anche a tablet chiuso, finché non si paga. */
   readonly cart: { readonly lines: readonly OrderLine[] }
-  /** La colonna scelta in ogni tabella (SC-72). */
-  readonly tables: Readonly<Record<'sent' | 'stockroom', Sorting | null>>
 }
 
 export interface Memory {
@@ -72,7 +69,6 @@ export function createMemory(): Memory {
     settings: { page: 'game' },
     manual: { entry: 'first-steps', search: '', of: null },
     cart: { lines: [] },
-    tables: { sent: null, stockroom: null },
   }
   const watchers = new Set<() => void>(), points = new Map<string, Point>()
   return {

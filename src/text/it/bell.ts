@@ -17,6 +17,8 @@ export const bell = {
     toFix: 'Da sistemare',
     // gli ultimi sette giorni (SC-124)
     week: 'Tutti',
+    // una versione nuova del gioco (SC-128)
+    reload: 'Ricarica',
   },
   words: {
     notices: 'Avvisi',
