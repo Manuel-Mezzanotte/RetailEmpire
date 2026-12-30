@@ -131,14 +131,11 @@ export const tablet = {
       shortBags: ({ after }: { after: Cents }) => `Dopo restano ${money(after)}: non bastano per le buste`,
       // gli ordini inviati (SC-79)
       noOrders: 'Nessun ordine in viaggio.',
-      goodsComing: 'Che cosa arriva',
-      arrival: 'Arriva',
-      left: 'Quanto manca',
       arrivesAt: ({ at, now }: { at: Time; now: Time }) => {
         const day = otherDay(at, now)
         return day ? `${capital(day)} ${hour(at)}` : hour(at)
       },
-      timeLeft: ({ left }: { left: Time }) => (left === 0 ? 'Aspetta posto sul camion' : duration(left)),
+      arrivesIn: ({ left }: { left: Time }) => `tra ${duration(left)}`,
       // il magazzino (SC-80)
       noGoods: 'Qui vedrai la merce che non è in sala.',
       room: 'Posto libero',

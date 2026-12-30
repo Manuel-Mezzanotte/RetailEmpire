@@ -13,12 +13,13 @@ async function order(page: Page, products: readonly string[]): Promise<void> {
   for (const name of products) await add(page, name)
   await button(page, 'Guarda e paga').click()
   await tablet(page).getByRole('button', { name: /^Paga/ }).click()
-  await tablet(page).getByRole('table', { name: 'Ordini inviati' }).waitFor()
+  await tablet(page).getByRole('list', { name: 'Ordini inviati' }).waitFor()
 }
-/** Le righe della tabella, senza i titoli: ogni casella con le sue scritte in fila. La prima volta si aspetta che le regole rispondano. */
-async function rows(page: Page): Promise<string[][]> {
-  await tablet(page).getByRole('cell').first().waitFor()
-  return Promise.all((await tablet(page).locator('tbody tr').all()).map(async (row) => Promise.all((await row.getByRole('cell').all()).map(async (cell) => (await lines(cell)).join(', ')))))
+/** Le consegne, una per camion, con le loro scritte in fila. La prima volta si aspetta che le regole rispondano. */
+async function trucks(page: Page): Promise<string[][]> {
+  const all = tablet(page).getByRole('list', { name: 'Ordini inviati' }).locator('> li')
+  await all.first().waitFor()
+  return Promise.all((await all.all()).map(lines))
 }
 /** Le tessere del magazzino, una per prodotto: il nome, e i pezzi in magazzino, allo scarico e in viaggio. */
 async function goods(page: Page): Promise<string[][]> {
@@ -45,28 +46,20 @@ test('SC-70: in alto ci sono le pagine della sezione aperta, e si vede quale si 
   })
 })
 
-test('SC-79: una riga per consegna, dalla prima che arriva, con i prodotti e i loro colli, l’ora e quanto manca', async () => {
+test('SC-79: un camion per consegna, dal primo che arriva, con l’ora, quanto manca, i colli e i prodotti; più è vicino e più è avanti sulla strada', async () => {
   await inOrder(async (page) => {
     await sent(page).click()
-    await tablet(page).getByRole('cell').first().waitFor()
-    assert.deepEqual(await tablet(page).getByRole('columnheader').allInnerTexts(), ['Che cosa arriva', 'Arriva', 'Quanto manca'])
-    assert.deepEqual(await rows(page), [['Riso · 1 collo', '09:50', '1 ora e 10 minuti'], ['Spaghetti · 1 collo, Penne · 1 collo', '10:40', '2 ore']])
-    // cliccando il titolo di una colonna le righe si ordinano, la seconda volta al contrario, la terza tornano com'erano; le colonne non si spostano (SC-72)
-    const title = tablet(page).getByRole('columnheader', { name: 'Quanto manca' }), columns = async () => Promise.all((await tablet(page).getByRole('columnheader').all()).map(where)), before = await columns()
-    for (const [sort, first] of [['descending', 'Spaghetti'], ['ascending', 'Riso'], [null, 'Riso']] as const) {
-      await title.getByRole('button').click()
-      const [[top]] = await rows(page)
-      assert.deepEqual([await title.getAttribute('aria-sort'), top.startsWith(first), await columns()], [sort, true, before], `${sort}: ${top}`)
-    }
+    assert.deepEqual(await trucks(page), [['09:50', 'tra 1 ora e 10 minuti', '1 collo', 'Riso', '10 pezzi'], ['10:40', 'tra 2 ore', '2 colli', 'Spaghetti', '20 pezzi', 'Penne', '24 pezzi']])
+    const [near, far] = await Promise.all((await tablet(page).locator('[style*="truck-side"]').all()).map(where))
+    assert.ok(near.x > far.x + 100, `${near.x} e ${far.x}`)
   }, 'show=full')
   // e con le regole vere: pagato, si vede subito
   await inOrder(async (page) => {
     await order(page, ['Spaghetti', 'Spaghetti', 'Sale', 'Buste di carta'])
     assert.deepEqual([await sent(page).innerText(), await sent(page).getAttribute('aria-current')], ['Ordini inviati 1', 'page'])
-    assert.deepEqual(await rows(page), [['Spaghetti · 2 colli, Sale · 1 collo, Buste di carta · 1 collo', '09:00', '2 ore']])
-    // il tempo che manca scende mentre lo si legge
+    assert.deepEqual(await trucks(page), [['09:00', 'tra 2 ore', '4 colli', 'Spaghetti', '40 pezzi', 'Sale', '20 pezzi', 'Buste di carta', '100 pezzi']])
     await page.keyboard.press('Space')
-    await tablet(page).getByRole('cell', { name: '1 ora e 59 minuti' }).waitFor()
+    await tablet(page).getByText('tra 1 ora e 59 minuti', { exact: true }).waitFor()
   }, 'rules=real&game=full-plan')
 })
 

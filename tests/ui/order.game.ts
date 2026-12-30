@@ -180,7 +180,7 @@ test('SC-78, ME-28: «Guarda e paga» mette i colli al posto del catalogo, che s
     await pay(page, '83,50 €').dblclick()
     await balance(page, '2.366,50 €')
     // al posto del carrello c'è ciò che si è appena ordinato; e tornando al catalogo il carrello è vuoto
-    await tablet(page).getByRole('table', { name: 'Ordini inviati' }).getByText('Spaghetti · 4 colli').waitFor()
+    await tablet(page).getByRole('list', { name: 'Ordini inviati' }).getByText('80 pezzi').waitFor()
     await choose(page, 'Dispensa')
     await tablet(page).getByText('Il carrello è vuoto.').waitFor()
     assert.deepEqual(await lines(tile(page, 'Spaghetti')), ['Spaghetti', '20,00 €', '20 pezzi, ne hai 152', 'in viaggio', '80', 'Aggiungi'])
@@ -325,7 +325,7 @@ test('SC-78: pagato, si passa agli ordini inviati solo se il carrello è ancora 
     await payAnd('Magazzino')
     await balance(page, '2.422 €')
     await page.waitForTimeout(400)
-    assert.deepEqual([await tablet(page).getByRole('table', { name: 'Ordini inviati' }).count(), await button(page, 'Magazzino').getAttribute('aria-current')], [0, 'page'])
+    assert.deepEqual([await tablet(page).getByRole('list', { name: 'Ordini inviati' }).count(), await button(page, 'Magazzino').getAttribute('aria-current')], [0, 'page'])
   })
 })
 
@@ -401,7 +401,7 @@ test('SC-39, SC-78: se all’ultimo istante le regole dicono di no, il motivo si
     await button(page, 'Accetta').click()
     await now.click()
     await balance(page, '2.436 €')
-    await tablet(page).getByRole('table', { name: 'Ordini inviati' }).getByText('Penne · 1 collo').waitFor()
+    await tablet(page).getByRole('list', { name: 'Ordini inviati' }).getByText('24 pezzi').waitFor()
   }, 'refuse=yes')
 })
 

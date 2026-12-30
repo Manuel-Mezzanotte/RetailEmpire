@@ -49,6 +49,7 @@ test('SC-156, PA-121: «Esci dall’account» salva la partita e poi esce; se il
     await writeSignIn(page, person.username, person.password)
     await button(page, 'Accedi').click()
     await inMenu(page).waitFor()
-    assert.notEqual((await slotsOf(page))[0]?.summary.now, 25_200_000)
+    // le 07:00 sono il minuto 420: ciò che si è giocato dopo la prima copia non si è perso
+    assert.ok(((await slotsOf(page))[0]?.summary.now ?? 0) > 420_000)
   }, '/dev/entry', /ERR_FAILED|uscendo|Failed to fetch/)
 })

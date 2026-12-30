@@ -40,7 +40,7 @@ export const tablet: Examples<typeof texts.it> = {
       shortBags: [{ after: 600 }],
       line: [{ product: 'rice', crates: 2 }, { product: 'flour', crates: 1 }],
       arrivesAt: [{ at: 640_000, now: 520_000 }, { at: 1_520_000, now: 1_400_000 }],
-      timeLeft: [{ left: 100_000 }, { left: 0 }],
+      arrivesIn: [{ left: 100_000 }, { left: 1_000 }],
       // lo stesso giorno, il giorno dopo, e già sul camion senza che ci sia posto
       arriving: [{ units: 24, arrives: 640_000, now: 520_000 }, { units: 1, arrives: 1_520_000, now: 1_400_000 }, { units: 12, arrives: 520_000, now: 520_000 }, { units: 1, arrives: 500_000, now: 520_000 }],
       // «il 25%», «lo 0%», «l’8%», «l’81%»
