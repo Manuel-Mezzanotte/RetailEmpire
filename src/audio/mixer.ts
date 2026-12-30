@@ -1,36 +1,39 @@
 // Chi decide se un suono si sente, e quanto (AS-110…117): conti puri, senza browser. Chi suona davvero è `speaker.ts`, che gli dice l'ora.
-import type { PerMille } from '../shared/basics'
-import type { SoundName, Sounds, Volumes } from '../shared/sounds'
-import type { Luck } from './synth'
+import { nearness, type Ears, type SoundName, type Sounds, type Spot, type Volumes } from '../shared/sounds'
 import { FIRST_VOLUMES, VOLUME_OF } from './volumes'
 
 export type Hush = Parameters<Sounds['hush']>[0]
+/** Un numero a caso, da 0 a 1. */
+type Luck = () => number
 
 /**
  * Da dove viene un suono, e quindi quando si abbassa.
- * `feet`: i passi. Solo da molto vicino, e solo finché in vista c'è poca gente (AS-112). `close`: un pezzo, un bip. Solo vicino al centro della vista, e dalla distanza normale in su niente (AS-111).
- * `kept`: incasso, porta, arredo pronto. Dalla distanza normale in su restano, piano. `outside`: il camion, uno dei suoni di fuori.
- * `shop`: il negozio intero, che apre e chiude. `gesture`: la risposta a un clic del giocatore sul negozio; resta anche in pausa, dove si costruisce lo stesso.
- * `page`: pulsanti e tablet. `notice`: gli avvisi.
+ * `spot`: nasce in un punto del negozio. Si sente solo da vicino, e dalla distanza normale in su niente (AS-111).
+ * `gesture`: la risposta a un clic del giocatore sul negozio. Si sente anche dall'alto, piano, e anche in pausa, dove si costruisce lo stesso.
+ * `shop`: il negozio intero, che apre e chiude: sempre. `notice`: gli avvisi, da ovunque si guardi; in pausa no.
  */
-type Kind = 'feet' | 'close' | 'kept' | 'outside' | 'shop' | 'gesture' | 'page' | 'notice'
+type Kind = 'spot' | 'gesture' | 'shop' | 'notice'
 interface Way {
   readonly kind: Kind
-  /** Quante varianti si preparano. */
+  /** Quante varianti ci sono. */
   readonly takes: number
-  /** Quanto cambia l'altezza da una volta all'altra: 0,01 è un centesimo in su o in giù. Un passo può cambiare molto, una nota no: stonerebbe. */
-  readonly shake: number
+  /** Quanto si abbassa rispetto al file. */
+  readonly trim?: number
+  /** Dura tanto: mentre suona segue la telecamera, e parte anche se in quel momento è lontana. */
+  readonly follows?: true
 }
-/** Come si sente ogni suono di AS-119. */
+/**
+ * Come si sente ogni suono di AS-119. I file si sentono come Manuel li ha scelti: altezza e forza non cambiano mai. Solo il furgone si abbassa: era il più forte di tutti, 4
+ * decibel sopra l'incasso, e qui sta circa 5 sotto.
+ */
+const VAN = { kind: 'spot', takes: 1, trim: 0.35, follows: true } as const
 export const WAYS: Readonly<Record<SoundName, Way>> = {
-  button: { kind: 'page', takes: 3, shake: 0.03 }, tablet: { kind: 'page', takes: 2, shake: 0.03 },
-  place: { kind: 'gesture', takes: 3, shake: 0.03 }, denied: { kind: 'gesture', takes: 2, shake: 0.02 }, construction: { kind: 'gesture', takes: 4, shake: 0.05 },
-  truck: { kind: 'outside', takes: 1, shake: 0.03 },
-  crate: { kind: 'close', takes: 4, shake: 0.06 }, build: { kind: 'close', takes: 4, shake: 0.05 }, shelf: { kind: 'close', takes: 6, shake: 0.06 },
-  coolerDoor: { kind: 'close', takes: 3, shake: 0.05 }, steps: { kind: 'feet', takes: 8, shake: 0.07 }, scanner: { kind: 'close', takes: 3, shake: 0.012 },
-  ready: { kind: 'kept', takes: 3, shake: 0.02 }, entranceDoor: { kind: 'kept', takes: 4, shake: 0.004 }, sale: { kind: 'kept', takes: 5, shake: 0.008 },
-  shopOpen: { kind: 'shop', takes: 1, shake: 0.004 }, shopClose: { kind: 'shop', takes: 1, shake: 0.004 },
-  warning: { kind: 'notice', takes: 1, shake: 0.004 }, urgent: { kind: 'notice', takes: 1, shake: 0.004 }, levelUp: { kind: 'notice', takes: 1, shake: 0.004 },
+  shopOpen: { kind: 'shop', takes: 1 }, shopClose: { kind: 'shop', takes: 1 },
+  entranceDoor: { kind: 'spot', takes: 3 }, scanner: { kind: 'spot', takes: 3 }, sale: { kind: 'spot', takes: 5 },
+  warning: { kind: 'notice', takes: 1 }, urgent: { kind: 'notice', takes: 1 }, levelUp: { kind: 'notice', takes: 1 },
+  truckArrive: VAN, truckLeave: VAN,
+  place: { kind: 'gesture', takes: 3 }, denied: { kind: 'gesture', takes: 2 },
+  build: { kind: 'spot', takes: 6 }, ready: { kind: 'spot', takes: 3 },
 }
 
 /** Quanti suoni insieme, e quanti uguali (AS-112). */
@@ -40,21 +43,14 @@ export const SAME = 3
 export const APART = 4
 /** Gli avvisi che arrivano insieme si aspettano un attimo, per suonare solo il più grave. */
 export const GATHER = 0.08
-/** I metri dalla telecamera a ciò che si guarda: da più vicino non si va; dalla distanza normale in su i suoni piccoli non si sentono (AS-111). */
-const NEAREST = 4
-export const NORMAL = 28
-/** I passi si sentono solo da più vicino di così, in metri. Il negozio 3D non li manda nemmeno, da più lontano: una prova guarda che il numero sia lo stesso. */
-export const STEPS_WITHIN = 16
-/** Fino a tante persone in vista i passi si sentono interi; poi si abbassano, e da tante in su non si sentono più. */
-const A_STROLL = 4, A_THRONG = 12
-/** Quanto si abbassano, salendo, i suoni che restano: dopo tanti metri, contati dal punto più vicino, sono a metà. */
-const HALVES: Readonly<Record<Exclude<Kind, 'feet' | 'close'>, number>> = { kept: 14, outside: 28, gesture: 64, shop: Infinity, page: Infinity, notice: Infinity }
-/** Quanto si sente ciò che succede sul bordo dello schermo, o fuori. */
-const ASIDE: Readonly<Record<Kind, number>> = { feet: 0, close: 0, kept: 0.25, outside: 0.4, gesture: 1, shop: 1, page: 1, notice: 1 }
-/** Quanto cambia la forza da una volta all'altra. */
-const FORCE = 0.12
 /** Sotto questo non vale la pena di suonare. */
 const FAINT = 0.02
+/** Dopo tanti metri di salita la risposta a un clic si sente la metà. */
+const HALF = 40
+/** Con la telecamera a questi metri si è a un passo: più vicino non si va. */
+const CLOSEST = 4
+/** Dopo tanti metri di lato un suono viene tutto da quella parte. */
+const BESIDE = 10
 
 /** Un suono da far partire. */
 export interface Voice {
@@ -62,12 +58,14 @@ export interface Voice {
   readonly name: SoundName
   readonly take: number
   readonly loud: number
-  readonly speed: number
+  /** Da che parte viene, da −1 a sinistra a 1 a destra. */
   readonly side: number
-  /** L'ha chiesto la pagina, o l'ha fatto un clic: non tace con il negozio (AS-116). */
+  /** Da che secondo del suono si comincia. */
+  readonly from: number
+  /** Riguarda chi gioca, o tutto il negozio: non tace in pausa (AS-116). */
   readonly stays: boolean
 }
-interface Playing extends Voice { readonly rank: number; readonly until: number }
+interface Playing extends Voice { readonly at: Spot | null; readonly rank: number; readonly until: number }
 /** Che cosa fare adesso: un suono che comincia, e quello a cui prende il posto. */
 export interface Turn { readonly start: Voice; readonly stop: Voice | null }
 
@@ -76,31 +74,35 @@ const GRAVE: Partial<Record<SoundName, number>> = { warning: 1, urgent: 2 }
 
 export class Mixer {
   private playing: readonly Playing[] = []
-  private distance = NORMAL
+  /** Finché non si sa da dove si guarda, i suoni di un punto non si sentono. */
+  private from: Ears = { x: 0, z: 0, distance: Infinity, turn: 0, people: 0 }
   private hushed: Hush = 'none'
-  private customers = 0
   private volumes = FIRST_VOLUMES
   private next = 1
-  /** L'ultima variante di ogni suono, con quanto era alta e quanto forte: la prossima è un'altra. */
-  private readonly before = new Map<SoundName, { readonly take: number; readonly pitch: number; readonly force: number }>()
+  /** L'ultima variante di ogni suono: la prossima è un'altra. */
+  private readonly before = new Map<SoundName, number>()
   private waiting: { readonly name: SoundName; readonly at: number } | null = null
   private told: { readonly grave: number; readonly at: number } | null = null
 
   /** `lasts` dice quanti secondi dura una variante già pronta, `null` se non lo è ancora: allora il suono si salta. */
   constructor(private readonly luck: Luck, private readonly lasts: (name: SoundName, take: number) => number | null) {}
 
-  /** `ears`: a che distanza si guarda, e quanti clienti si vedono. */
-  ears(distance: number, customers: number): void { this.distance = distance; this.customers = customers }
+  /** Da dove si guarda adesso. Restituisce i suoni lunghi che stanno suonando, con quanto e da che parte si sentono da qui. */
+  ears(ears: Ears, now: number): readonly Voice[] {
+    this.from = ears
+    this.playing = this.alive(now).map((voice) => (voice.at && WAYS[voice.name].follows ? { ...voice, ...this.heardFrom(voice.name, voice.at) } : voice))
+    return this.playing.filter(({ name }) => WAYS[name].follows)
+  }
   turn(volumes: Volumes): void { this.volumes = volumes }
 
-  /** Un suono chiesto adesso. Senza `near` lo chiede la pagina: è un pulsante o un avviso. */
-  play(name: SoundName, near: PerMille | undefined, side: number, now: number): Turn | null {
-    if (GRAVE[name] && near === undefined) { this.gather(name, now); return null }
-    return this.begin(name, near, side, now)
+  /** Un suono chiesto adesso. Senza `at` si sente uguale da ovunque. `from`: da che secondo del suono si comincia. */
+  play(name: SoundName, at: Spot | null, now: number, from = 0): Turn | null {
+    if (GRAVE[name]) { this.gather(name, now); return null }
+    return this.begin(name, at, now, from)
   }
 
   /** La prova di un volume (SC-155): si sente anche in pausa, e un avviso non aspetta. */
-  sample(name: SoundName, now: number): Turn | null { return this.begin(name, undefined, 0, now, true) }
+  sample(name: SoundName, now: number, from = 0): Turn | null { return this.begin(name, null, now, from, true) }
 
   /** Quando suona l'avviso che aspetta, in secondi; `null` se non ce n'è. A quell'ora si chiama `notice`. */
   get due(): number | null { return this.waiting?.at ?? null }
@@ -109,7 +111,7 @@ export class Mixer {
     if (!waiting || now < waiting.at) return null
     this.waiting = null
     this.told = { grave: GRAVE[waiting.name] ?? 0, at: now }
-    return this.begin(waiting.name, undefined, 0, now)
+    return this.begin(waiting.name, null, now, 0)
   }
   /**
    * Insieme suona solo il più grave. Dopo un avviso, per quattro secondi quelli non più gravi si saltano; uno più grave aspetta che passino.
@@ -133,47 +135,41 @@ export class Mixer {
 
   private alive(now: number): readonly Playing[] { return this.playing = this.playing.filter(({ until }) => until > now) }
 
-  private begin(name: SoundName, near: PerMille | undefined, side: number, now: number, trying = false): Turn | null {
-    const way = WAYS[name], { kind } = way, stays = trying || kind === 'page' || kind === 'gesture' || (near === undefined && kind !== 'notice')
-    const loud = near === undefined ? 1 : volumeOf(kind, near, this.distance) * (kind === 'feet' ? stepsAmong(this.customers) : 1)
+  /** Quanto si sente da qui, e da che parte: destra e sinistra girano con la vista. */
+  private heardFrom(name: SoundName, at: Spot | null): { readonly loud: number; readonly side: number; readonly rank: number } {
+    const { kind, trim = 1 } = WAYS[name], { x, z, distance, turn } = this.from
+    if (!at) return { loud: trim, side: 0, rank: 2 }
+    const near = kind === 'spot' ? nearness(at, this.from) : HALF / (HALF + Math.max(0, distance - CLOSEST))
+    return { loud: near * trim, side: Math.max(-1, Math.min(1, ((at.x - x) * Math.cos(turn) - (at.z - z) * Math.sin(turn)) / BESIDE)), rank: kind === 'spot' ? near : 2 }
+  }
+
+  private begin(name: SoundName, at: Spot | null, now: number, from: number, trying = false): Turn | null {
+    const way = WAYS[name], stays = trying || way.kind === 'gesture' || way.kind === 'shop', here = this.heardFrom(name, at)
     // ciò che è a zero non prende il posto di nessuno
-    if (this.silent(stays) || loud < FAINT || !this.volumes.all || !this.volumes[VOLUME_OF[name]]) return null
-    const { take, pitch, force } = this.another(name), speed = 1 + way.shake * pitch, seconds = this.lasts(name, take)
-    if (seconds === null) return null
+    if (this.silent(stays) || (here.loud < FAINT && !way.follows) || !this.volumes.all || !this.volumes[VOLUME_OF[name]]) return null
+    const take = this.another(name), seconds = this.lasts(name, take)
+    if (seconds === null || from >= seconds) return null
     // ciò che dice la pagina passa davanti a ciò che si vede; fra ciò che si vede conta la vicinanza
-    const rank = near ?? 1001, playing = this.alive(now), same = playing.filter((voice) => voice.name === name)
+    const playing = this.alive(now), same = playing.filter((voice) => voice.name === name)
     const stop = same.length >= SAME ? farthest(same) : playing.length >= TOGETHER ? farthest(playing) : null
-    if (stop && stop.rank > rank) return null
-    this.before.set(name, { take, pitch, force })
-    const start: Playing = { id: this.next++, name, take, loud: loud * (1 - FORCE + FORCE * force), speed, side, stays, rank, until: now + seconds / speed }
+    if (stop && stop.rank > here.rank) return null
+    this.before.set(name, take)
+    const start: Playing = { id: this.next++, name, take, ...here, at, from, stays, until: now + seconds - from }
     this.playing = [...playing.filter((voice) => voice !== stop), start]
     return { start, stop }
   }
 
-  /** Mai due volte uguale (AS-114): un'altra variante, un'altra altezza e un'altra forza, da −1 a 1, abbastanza lontane da quelle di prima. */
-  private another(name: SoundName): { readonly take: number; readonly pitch: number; readonly force: number } {
-    const { takes } = WAYS[name], before = this.before.get(name), apart = (last: number | undefined): number => {
-      const drawn = 2 * this.luck() - 1
-      if (last === undefined || Math.abs(drawn - last) >= 0.25) return drawn
-      return last > 0 ? last - 0.25 - 0.5 * this.luck() : last + 0.25 + 0.5 * this.luck()
-    }
-    const other = Math.floor(this.luck() * (before ? takes - 1 : takes))
-    return { take: before && takes > 1 && other >= before.take ? other + 1 : Math.min(other, takes - 1), pitch: apart(before?.pitch), force: apart(before?.force) }
+  /** Una variante a caso, mai due volte di fila la stessa (AS-114). */
+  private another(name: SoundName): number {
+    const { takes } = WAYS[name], before = this.before.get(name)
+    if (before === undefined || takes === 1) return Math.floor(this.luck() * takes)
+    const other = Math.floor(this.luck() * (takes - 1))
+    return other >= before ? other + 1 : other
   }
 }
 
 /** Il più lontano; fra due uguali, quello che suona da più tempo. */
 const farthest = (voices: readonly Playing[]): Playing => voices.reduce((far, voice) => (voice.rank < far.rank ? voice : far))
-
-/** Quanto si sente un suono del negozio, da 0 a 1: più vicino al centro più forte, più si sale più piano (AS-111). */
-export function volumeOf(kind: Kind, near: PerMille, distance: number): number {
-  const middle = ASIDE[kind] + (1 - ASIDE[kind]) * near / 1000, up = Math.max(0, distance - NEAREST)
-  if (kind === 'close' || kind === 'feet') return middle * Math.max(0, 1 - up / ((kind === 'feet' ? STEPS_WITHIN : NORMAL) - NEAREST))
-  return middle * (HALVES[kind] === Infinity ? 1 : HALVES[kind] / (HALVES[kind] + up))
-}
-
-/** Quanto si sentono i passi con tanti clienti in vista, da 0 a 1: più gente c'è, meno si distinguono, come in un negozio vero (AS-112). */
-export const stepsAmong = (customers: number): number => Math.min(1, Math.max(0, (A_THRONG - customers) / (A_THRONG - A_STROLL)))
 
 /** Quanto passa, da 0 a 1, da «Generale» (AS-110) e dal negozio, con ciò che tace (AS-116). */
 export const levels = ({ all }: Volumes, hush: Hush): { readonly all: number; readonly shop: number } =>

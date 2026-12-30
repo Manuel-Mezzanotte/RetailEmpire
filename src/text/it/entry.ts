@@ -108,17 +108,16 @@ export const entry = {
     },
     buttons: { firstVolumes: 'Volumi iniziali', allOff: 'Tutto a zero' },
     // i volumi di AS-110, e nella ⓘ che cosa regola ognuno
-    names: { words: { all: 'Generale', notices: 'Avvisi', tills: 'Casse', door: 'Porta', steps: 'Passi', work: 'Scaffali e lavori', outside: 'Fuori', clicks: 'Pulsanti' } },
+    names: { words: { all: 'Generale', tills: 'Casse', door: 'Porta', notices: 'Avvisi', work: 'Lavori', outside: 'Fuori', people: 'Gente' } },
     what: {
       words: {
         all: 'Tutti insieme',
-        notices: 'Un problema, un livello nuovo',
         tills: 'Il lettore di codici e l’incasso',
         door: 'Chi entra, l’apertura e la chiusura',
-        steps: 'Chi cammina vicino',
-        work: 'Merce, colli, frigoriferi e montaggi',
+        notices: 'Un problema, un livello nuovo',
+        work: 'Arredi posati e montati, «Non si può»',
         outside: 'Il camion',
-        clicks: 'I clic e il tablet',
+        people: 'Le voci, dove c’è tanta gente',
       },
     },
   },

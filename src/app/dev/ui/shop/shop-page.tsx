@@ -32,7 +32,7 @@ const say = (status: GameStatus | null): string => {
 /** L'avviso che aggiunge chi salva la partita, quando non ci riesce (PA-104). */
 const FAILING: readonly Notice[] = [{ id: -1, code: 'save.failing', level: 'urgent', about: null, data: {}, since: 0, until: null, read: false, goTo: { page: { page: 'settings' } } }]
 
-/** Le parole di `Sounds`, scritte una dopo l'altra: `hush half`, `play tablet`. */
+/** Le parole di `Sounds`, scritte una dopo l'altra: `hush half`, `play levelUp`. */
 const write = (what: string) => (...given: readonly unknown[]): void => { (Object.assign(window, { sounds: 'sounds' in window ? window.sounds : [] }).sounds as string[]).push([what, ...given].join(' ')) }
 const WRITTEN: Sounds = { wake: write('wake'), play: write('play'), ears: write('ears'), volumes: write('volumes'), sample: write('sample'), hush: write('hush') }
 

@@ -2,18 +2,18 @@
 import { VOLUMES, type SoundName, type VolumeName, type Volumes } from '../shared/sounds'
 
 /** Da dove si parte. */
-export const FIRST_VOLUMES: Volumes = { all: 60, music: 40, notices: 50, tills: 40, door: 40, steps: 40, work: 40, outside: 40, buttons: 40 }
+export const FIRST_VOLUMES: Volumes = { all: 60, tills: 40, door: 40, notices: 50, work: 40, outside: 40, people: 40, music: 40 }
 /** «Tutto a zero». */
-export const NO_VOLUMES: Volumes = { all: 0, music: 0, notices: 0, tills: 0, door: 0, steps: 0, work: 0, outside: 0, buttons: 0 }
+export const NO_VOLUMES: Volumes = { all: 0, tills: 0, door: 0, notices: 0, work: 0, outside: 0, people: 0, music: 0 }
 
-/** Quale volume regola ogni suono. */
-export const VOLUME_OF: Readonly<Record<SoundName, Exclude<VolumeName, 'all' | 'music'>>> = {
-  warning: 'notices', urgent: 'notices', levelUp: 'notices', scanner: 'tills', sale: 'tills', entranceDoor: 'door', shopOpen: 'door', shopClose: 'door', steps: 'steps',
-  shelf: 'work', coolerDoor: 'work', crate: 'work', build: 'work', ready: 'work', truck: 'outside', button: 'buttons', tablet: 'buttons', place: 'buttons', denied: 'buttons', construction: 'buttons',
+/** Quale volume regola ogni suono. «Gente» regola il brusio, «Musica» i brani della fase 4. */
+export const VOLUME_OF: Readonly<Record<SoundName, Exclude<VolumeName, 'all' | 'people' | 'music'>>> = {
+  scanner: 'tills', sale: 'tills', entranceDoor: 'door', shopOpen: 'door', shopClose: 'door', warning: 'notices', urgent: 'notices', levelUp: 'notices',
+  build: 'work', ready: 'work', place: 'work', denied: 'work', truckArrive: 'outside', truckLeave: 'outside',
 }
-/** Che cosa si sente quando si lascia la sua barra (SC-155). La musica arriva nella fase 4. */
-export const SAMPLES: Readonly<Record<Exclude<VolumeName, 'music'>, SoundName>> = {
-  all: 'sale', notices: 'warning', tills: 'scanner', door: 'entranceDoor', steps: 'steps', work: 'shelf', outside: 'truck', buttons: 'button',
+/** Che cosa si sente quando si lascia la sua barra (SC-155). Per «Gente» è il brusio. */
+export const SAMPLES: Readonly<Record<Exclude<VolumeName, 'people' | 'music'>, SoundName>> = {
+  all: 'sale', tills: 'scanner', door: 'entranceDoor', notices: 'warning', work: 'build', outside: 'truckArrive',
 }
 
 /**
@@ -23,11 +23,15 @@ export const SAMPLES: Readonly<Record<Exclude<VolumeName, 'music'>, SoundName>> 
 export const turnVolume = (volumes: Volumes, which: VolumeName, to: number): Volumes =>
   ({ ...volumes, ...(which !== 'all' && to > 0 && volumes.all === 0 ? { all: FIRST_VOLUMES.all } : {}), [which]: to })
 
-/** I volumi che questo browser si era tenuto da parte. Quelli che non c'erano ancora, o che non si capiscono, partono come la prima volta: così una fase può aggiungerne altri. */
+/**
+ * I volumi che questo browser si era tenuto da parte. Quelli che non ci sono più si lasciano perdere; quelli che non c'erano ancora, o che non si
+ * capiscono, partono come la prima volta. Chi aveva tutto a zero però trova a zero anche quelli nuovi: aveva chiesto silenzio.
+ */
 export function volumesFrom(saved: unknown): Volumes {
   const kept = typeof saved === 'object' && saved !== null ? saved as Readonly<Partial<Record<VolumeName, unknown>>> : {}
+  const known = VOLUMES.map((which) => kept[which]).filter((value) => value !== undefined), missing = known.length && known.every((value) => value === 0) ? NO_VOLUMES : FIRST_VOLUMES
   return Object.fromEntries(VOLUMES.map((which) => {
     const value = kept[which]
-    return [which, typeof value === 'number' && Number.isFinite(value) ? Math.round(Math.min(100, Math.max(0, value))) : FIRST_VOLUMES[which]]
+    return [which, typeof value === 'number' && Number.isFinite(value) ? Math.round(Math.min(100, Math.max(0, value))) : missing[which]]
   })) as Record<VolumeName, number>
 }

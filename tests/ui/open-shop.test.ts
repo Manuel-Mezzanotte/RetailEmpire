@@ -37,7 +37,7 @@ function start(t: TestContext) {
     frame: () => drawn.push('frame'),
     close: () => { on.world = false },
   } as unknown as World
-  const sounds = new Proxy({}, { get: (_, what: string) => (...given: unknown[]) => void heard.push([what, ...given].join(' ')) }) as Sounds
+  const sounds = new Proxy({}, { get: (_, what: string) => (...given: unknown[]) => void heard.push([what, ...given.map((one) => (typeof one === 'object' ? JSON.stringify(one) : one))].join(' ')) }) as Sounds
   const close = openShop({ ready: 'first-day' }, {
     sounds,
     place: { append: () => { canvases++ } } as unknown as HTMLElement,
@@ -126,13 +126,13 @@ test('SC-137: di un salto le regole dicono a che ora è arrivato; poi arriva il 
   assert.deepEqual([controls.now().skipping, controls.now().open, shop.drawn.includes('open 9 senza vista')], [null, { is: 'opening', show: 'skipped' }, true])
 })
 
-test('AS-111: ciò che succede nel negozio arriva ai suoni con quanto è vicino e da che parte, e così quanti clienti si vedono; chiuso, tace', async (t) => {
+test('AS-111: ciò che succede nel negozio arriva ai suoni con il posto in cui nasce, e così da dove si guarda e quanta gente c’è lì; chiuso, tace', async (t) => {
   const shop = start(t)
   await shop.answer()
   await shop.drawnAll()
-  shop.world({ is: 'sound', name: 'sale', near: 700, side: -0.5 })
-  shop.world({ is: 'ears', distance: 20, customers: 3 })
-  assert.deepEqual(shop.heard.splice(0), ['play sale 700 -0.5', 'ears 20 3'])
+  shop.world({ is: 'sound', name: 'truckLeave', at: { x: 70, z: 75.5 }, from: 1.5 })
+  shop.world({ is: 'ears', ears: { x: 1, z: 2, distance: 20, turn: 0, people: 3 } })
+  assert.deepEqual(shop.heard.splice(0), ['play truckLeave {"x":70,"z":75.5} 1.5', 'ears {"x":1,"z":2,"distance":20,"turn":0,"people":3}'])
   shop.close()
   assert.deepEqual(shop.heard, ['hush shop'])
 })

@@ -16,11 +16,10 @@ export class Doors {
     if (door) door.wanted = Math.max(door.wanted, much)
     else this.all.set(key, { slot, part, much: 0, wanted: much })
   }
-  /** Un fotogramma: `open` riceve ogni anta che si muove, e `opens` quella che era chiusa e comincia ad aprirsi. */
-  update(seconds: number, open: (slot: Slot, part: number, much: number) => void, opens: (slot: Slot) => void): void {
+  /** Un fotogramma: `open` riceve ogni anta che si muove. */
+  update(seconds: number, open: (slot: Slot, part: number, much: number) => void): void {
     for (const [key, door] of this.all) {
       const much = Math.max(door.wanted, door.much - seconds / CLOSES)
-      if (!door.much && much) opens(door.slot)
       if (much !== door.much) { door.much = much; open(door.slot, door.part, much) }
       if (much <= 0) this.all.delete(key)
       door.wanted = 0
