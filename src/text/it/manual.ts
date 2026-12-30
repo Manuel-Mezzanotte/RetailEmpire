@@ -145,10 +145,31 @@ export const manual: readonly ManualEntry[] = [
     ],
   },
   {
+    id: 'outside', section: 'Partita e comandi', question: 'Come vedo il negozio da fuori?', lines: [
+      { text: 'Premi «Fuori», in basso a sinistra, o il tasto V. L’edificio si chiude, e vedi il tetto e la facciata.', goTo: { page: 'shop' } },
+      { text: 'Da lì clicca l’insegna: cambi il nome, il simbolo e i colori del negozio.', goTo: { page: 'sign' } },
+      { text: 'Premi di nuovo «Fuori» e torni dentro. Se prendi in mano un arredo ci torni da solo.', goTo: { page: 'shop' } },
+    ],
+  },
+  {
+    id: 'sounds', section: 'Partita e comandi', question: 'Perché non sento i suoni?', lines: [
+      { text: 'Dall’alto il negozio tace. Avvicinati con la rotella: senti la cassa, la porta, il camion.', goTo: { page: 'shop' } },
+      { text: 'Il brusio c’è solo dove sta tanta gente. Gli avvisi li senti da ovunque.', goTo: { page: 'shop' } },
+      { text: 'I volumi sono sette: uno generale, e uno per ogni tipo di suono. Li scegli tu.', goTo: { page: 'settings', show: 'sounds' } },
+    ],
+  },
+  {
     id: 'save', section: 'Partita e comandi', question: 'Come salvo la partita?', lines: [
       { text: 'Si salva da sola nello slot 1, ogni 2 minuti e quando esci.', goTo: { page: 'settings' } },
       { text: 'Vuoi provare una cosa? Salva prima nello slot 2, con «Salva qui».', goTo: { page: 'settings' } },
       { text: 'Per tornare indietro premi «Carica» su quello slot.', goTo: { page: 'settings' } },
+    ],
+  },
+  {
+    id: 'computers', section: 'Partita e comandi', question: 'Posso giocare su due computer?', lines: [
+      { text: 'Sì, uno alla volta. Entra con lo stesso account, e ritrovi la stessa partita.', goTo: { page: 'settings', show: 'account' } },
+      { text: 'È ancora aperta di là? Premi «Continua qui»: riparti dall’ultimo salvataggio, e di là si ferma.', goTo: { page: 'settings' } },
+      { text: 'Prima di cambiare computer premi «Esci»: così si salva tutto.', goTo: { page: 'settings' } },
     ],
   },
 ]

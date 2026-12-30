@@ -144,10 +144,31 @@ export const manual: readonly ManualEntry[] = [
     ],
   },
   {
+    id: 'outside', section: 'Game and controls', question: 'How do I see the store from outside?', lines: [
+      { text: 'Press “Outside”, at the bottom left, or the V key. The building closes, and you see the roof and the front.', goTo: { page: 'shop' } },
+      { text: 'From there, click the sign: you can change the store’s name, symbol and colors.', goTo: { page: 'sign' } },
+      { text: 'Press “Outside” again to go back in. Pick up a piece of furniture and you’re back in by yourself.', goTo: { page: 'shop' } },
+    ],
+  },
+  {
+    id: 'sounds', section: 'Game and controls', question: 'Why can’t I hear any sounds?', lines: [
+      { text: 'From high up the store is silent. Move closer with the wheel: you’ll hear the checkout, the door, the truck.', goTo: { page: 'shop' } },
+      { text: 'You hear voices only where there’s a crowd. Notices you hear from anywhere.', goTo: { page: 'shop' } },
+      { text: 'There are seven volumes: a master one, and one for each kind of sound. You choose them.', goTo: { page: 'settings', show: 'sounds' } },
+    ],
+  },
+  {
     id: 'save', section: 'Game and controls', question: 'How do I save my game?', lines: [
       { text: 'It saves itself in slot 1, every 2 minutes and when you leave.', goTo: { page: 'settings' } },
       { text: 'Want to try something? Save in slot 2 first, with “Save here”.', goTo: { page: 'settings' } },
       { text: 'To go back, press “Load” on that slot.', goTo: { page: 'settings' } },
+    ],
+  },
+  {
+    id: 'computers', section: 'Game and controls', question: 'Can I play on two computers?', lines: [
+      { text: 'Yes, one at a time. Sign in with the same account, and you’ll find the same game.', goTo: { page: 'settings', show: 'account' } },
+      { text: 'Still open on the other one? Press “Continue here”: you start from the last save, and the other one stops.', goTo: { page: 'settings' } },
+      { text: 'Before you switch computers, press “Exit”: that way everything is saved.', goTo: { page: 'settings' } },
     ],
   },
 ]
