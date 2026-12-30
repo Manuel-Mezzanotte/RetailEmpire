@@ -15,14 +15,14 @@ interface CompanyColorsProps {
   readonly taken: CompanyTint
   readonly onPick: (tint: CompanyTint) => void
 }
-/** I sei colori fra cui si sceglie per il negozio, in una tessera: sopra si legge quale si sceglie, e il nome di quello scelto. */
+/** I sei colori fra cui si sceglie per il negozio, in una tessera: sopra si legge quale si sceglie, e il nome di quello scelto. `--grow` lo dà «Nuova partita». */
 export function CompanyColors({ label, chosen, taken, onPick }: CompanyColorsProps) {
   const { words } = useTexts(entry).newGame
   return (
-    <div className="tile grid gap-2 px-3.5 pt-2.5 pb-3.75 low:gap-1.25 low:px-2.75 low:pt-1.5 low:pb-2.5">
+    <div className="tile grid gap-2 px-3.5 pt-2.5 pb-3.75 short:gap-1.25 short:px-2.75 short:pt-1.5 short:pb-2.5">
       <p aria-hidden className="flex items-baseline justify-between leading-tight"><span className="text-muted-foreground">{label}</span><b className="strong text-lg leading-tight">{words.colors[chosen]}</b></p>
       <PickOne
-        label={label} chosen={chosen} onPick={onPick} className="grid grid-cols-6 gap-2.75" look="swatch h-14.5 low:h-8 low:rounded-[10px]"
+        label={label} chosen={chosen} onPick={onPick} className="grid grid-cols-6 gap-2.75" look="swatch h-[calc(32px+var(--grow)*.118)] low:rounded-[10px]"
         options={COMPANY_TINTS.map((tint) => ({
           value: tint, off: tint === taken, name: tint === taken ? words.taken({ color: words.colors[tint] }) : words.colors[tint],
           style: { '--tint': TINTS[tint].color, color: TINTS[tint].ink === 'white' ? '#fff' : DARK_INK } as CSSProperties,

@@ -167,7 +167,7 @@ function Attempt({ opened, saves, player, shut, onShut, onLeave, onOut, onBack, 
       {asking && ready === asked && <TwoCopies key={asked} asking={asking} choosing={choosing} />}
       {moved && !asking && ready === why && <MovedAway saves={saves} play={play} keeper={keeper} onReady={begin} onShut={goBack} onLeave={leave} />}
       {/* sta sopra le altre domande: finché non si rientra il sito non risponde a nessuna. Chi rientra trova la partita in pausa, com'era */}
-      {out && open && ready !== null && <SignInAgain player={player} another={saves.state.access === 'another'} onEntered={() => client.wake()} onLeave={signedOut} />}
+      {out && open && ready !== null && <SignInAgain player={player} another={saves.state.access === 'another'} failing={saves.state.failing} onEntered={() => client.wake()} onLeave={signedOut} />}
       {stopped && <PlayingElsewhere {...lastCopy} doing={load.buttons.opening} />}
       {theirs && (
         <FullScreenNotice title={apart.words.reopening} main={{ text: retry, doing: site.waiting ? load.buttons.opening : null, onClick: () => reopen(theirs) }} other={{ text: buttons.toMenu, onClick: onLeave }}>

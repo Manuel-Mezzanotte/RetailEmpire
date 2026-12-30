@@ -87,7 +87,7 @@ function SavingState({ word, savedAt, failing }: SavesState) {
   )
 }
 /** Le due righe dell'avviso di PA-104: la partita vive solo in questa pagina. */
-function Failing() {
+export function Failing() {
   const { first, second } = sayNotice({ code: 'save.failing', about: null, data: {} }, useLanguage())
   return <Problem>{first}. {second}</Problem>
 }

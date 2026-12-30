@@ -81,7 +81,7 @@ export function EntryScreen({ player: arrived, openSaves, ...standIns }: EntrySc
   function inFrame(): ReactNode {
     if (arrived === 'unreachable') return <Unreachable />
     if (!player) return <Account onEnter={change} />
-    if (saves?.view && place === 'arriving') return <Sending client={saves.client} view={saves.view} onMenu={() => setPlace('menu')} />
+    if (saves?.view && place === 'arriving') return <Sending client={saves.client} state={saves.state} view={saves.view} onMenu={() => setPlace('menu')} />
     return (
       <Menu
         player={player} saves={saves} shut={shut} onReady={play('menu')} onShut={cannotOpen}

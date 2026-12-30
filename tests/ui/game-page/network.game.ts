@@ -7,7 +7,7 @@ import type { SlotNumber } from '../../../src/shared/saves'
 import { somebody } from '../../server/somebody'
 import { button, inMenu, process, signUp, writeSignIn } from '../entry/entry-page'
 import { inShop, withNewGame } from '../entry/new-game-page'
-import { answers, createGame, hour, plain, play, question, realDate, saveElsewhere, shopsOf, show, slot, slotsOf, stop, underContinue } from './saves-page'
+import { answers, createGame, eraseElsewhere, hour, nextSave, plain, play, question, realDate, saveElsewhere, shopsOf, show, slot, slotsOf, stop, underContinue } from './saves-page'
 
 const STAYS = 'Il sito non risponde. La partita resta in questo browser e parte la prossima volta.'
 /** Sotto «Continua», quando non c'è niente da riaprire. */
@@ -301,7 +301,7 @@ test('PA-121: mentre si gioca, «Rimettila lì» fa andare avanti la partita, e 
   for (const putBack of [true, false]) {
     await withNewGame(async (page) => {
       await createGame(page, 'Via Roma')
-      const answersAgain = await erasedElsewhere(page, 1)
+      await eraseElsewhere(page, 1)
       await play(page, /^Lunedì 07:0[1-9]$/)
       await saveAlone(page)
       await erased(page).waitFor()
@@ -310,8 +310,9 @@ test('PA-121: mentre si gioca, «Rimettila lì» fa andare avanti la partita, e 
         await button(page, 'Lasciala perdere').click()
         return inMenu(page).waitFor()
       }
-      await answersAgain()
+      const saved = nextSave(page)
       await button(page, 'Rimettila lì').click()
+      await saved
       await erased(page).waitFor({ state: 'detached' })
       assert.equal(await hour(page), now)
     }, '/dev/entry', NO_NETWORK)

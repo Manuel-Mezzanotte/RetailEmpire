@@ -83,6 +83,8 @@ export class SavesProcess {
   private failed = false
   private wait: number | null = null
   private diskFull = false
+  /** L'ultima copia mandata non è entrata perché in un'altra finestra, o su un altro computer, si sta giocando. */
+  private taken = false
   /** L'ultima copia non si è potuta nemmeno preparare. */
   private unfit = false
   /**
@@ -510,6 +512,8 @@ export class SavesProcess {
     this.presence.stop()
     this.cancelRetry?.()
     this.games.clear()
+    // una copia che si sta ancora comprimendo si finisce prima: arrivando dopo resterebbe qui
+    await this.copying
     await this.turn(() => this.shelf.wipe())
     return 'done'
   }
@@ -611,6 +615,7 @@ export class SavesProcess {
   /** Che cosa si fa con la risposta: la tabella di salvataggi.md, 4. */
   private async hearSite(row: Row, reply: Reply<SaveAnswer>): Promise<Sent | 'again'> {
     this.hearAccess(reply)
+    this.taken = reply.is === 'no' && reply.no.code === 'PLAYING_ELSEWHERE'
     this.wait = reply.is === 'no' && reply.wait !== null ? reply.wait * 1_000 : null
     this.diskFull = reply.is === 'no' ? reply.no.code === 'DISK_FULL' : this.diskFull && reply.is === 'silence'
     if (reply.is === 'silence') return 'later'
@@ -671,7 +676,8 @@ export class SavesProcess {
       word: this.unfit || (mine.length > 0 && stuck) ? 'unsynced' : mine.length > 0 || first ? 'waiting' : 'saved',
       savedAt: this.savedAt,
       failing: this.unfit || (mine.length > 0 && (this.diskFull || mine.some(({ save }) => this.held.get(save) === 'refused' || (this.failed && !this.shelf.stored(save))))),
-      elsewhere, access, build,
+      // dal menu qui non gioca nessuno: lo dice la copia che il sito non ha preso
+      elsewhere: elsewhere || (this.taken && this.games.size === 0), access, build,
     }
   }
   /** Alla pagina arriva solo ciò che è cambiato. */

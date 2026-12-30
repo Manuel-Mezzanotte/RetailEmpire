@@ -83,6 +83,19 @@ test('PA-105, PA-120: ciò che ha lasciato una finestra morta parte dal menu, an
   assert.ok((await next.saves.open(1, next.view.slots[0]?.save ?? '', null)).is === 'elsewhere')
 })
 
+test('PA-106, PA-120: dal menu una copia non parte perché si gioca su un altro computer: lo si sa, e non è il sito che non risponde', async (t) => {
+  const { bench, tab, play } = await playing(t), back = bench.server.trouble({ on: 'PUT', offline: true })
+  await tab.saves.copy(play, copyAt(2))
+  await bench.until('il tentativo', () => tab.state.word === 'unsynced')
+  tab.close()
+  bench.other.plays()
+  const next = bench.open()
+  await next.saves.look()
+  assert.deepEqual([await next.saves.send(), next.state.elsewhere], [false, false])
+  back()
+  assert.deepEqual([await next.saves.send(), next.state.elsewhere], [false, true])
+})
+
 test('PA-107: entro trenta secondi la prima finestra sa che la partita è altrove, e da lì nello slot 1 non parte più niente', async (t) => {
   const { bench, tab, play } = await playing(t)
   bench.other.plays()
@@ -223,10 +236,20 @@ test('PA-12, PA-121: eliminato l’account, in questo browser non resta niente d
   assert.ok(file)
   bench.disk.rows.set(code(50), { ...row, save: code(50), player: 'luca', at: row.at + 1, summary: { ...row.summary, main: 5 } })
   bench.disk.files.set(code(50), { ...file, save: code(50) })
-  assert.equal(await tab.saves.wipe(), 'done')
+  // una copia che proprio adesso si sta comprimendo non torna dopo
+  const { pack } = bench.files, ready = Promise.withResolvers<void>()
+  bench.files.pack = async (text) => { await ready.promise; return pack(text) }
+  const late = tab.saves.copy(play, copyAt(3))
+  await bench.breathe()
+  const wiped = tab.saves.wipe()
+  await bench.breathe()
+  ready.resolve()
+  assert.equal(await wiped, 'done')
+  await late
+  await bench.breathe()
   assert.deepEqual([bench.waiting, bench.disk.files.size], [[5], 1])
   // la partita che era aperta non salva più
-  assert.equal(await tab.saves.copy(play, copyAt(3)), 'left')
+  assert.equal(await tab.saves.copy(play, copyAt(4)), 'left')
   await bench.pass(60)
   assert.deepEqual(bench.waiting, [5])
 })

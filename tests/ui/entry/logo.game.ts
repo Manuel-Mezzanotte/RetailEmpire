@@ -11,8 +11,9 @@ import { button, signUp } from './entry-page'
 async function check(page: Page, where: string): Promise<void> {
   const it = await page.locator('h1 img').evaluate(async (sign: HTMLImageElement) => {
     await sign.decode()
-    const tray = sign.closest('section') ?? sign, box = (thing: Element) => thing.getBoundingClientRect().toJSON() as DOMRect
-    return { alt: sign.alt, wide: sign.naturalWidth, sign: box(sign), tray: box(tray), under: box(sign.closest('h1')?.nextElementSibling ?? tray), last: box([...tray.querySelectorAll('button')].at(-1) ?? tray), room: [innerWidth, innerHeight] }
+    const tray = sign.closest('section') ?? sign, things = [sign, tray, sign.closest('h1')?.nextElementSibling ?? tray, [...tray.querySelectorAll('button')].at(-1) ?? tray]
+    const [box, around, under, last] = things.map((thing) => thing.getBoundingClientRect().toJSON() as DOMRect)
+    return { alt: sign.alt, wide: sign.naturalWidth, sign: box, tray: around, under, last, room: [innerWidth, innerHeight] }
   })
   assert.deepEqual([it.alt, it.wide], [GAME_NAME, 1000], where)
   assert.ok(it.sign.top >= 0 && it.sign.top < it.tray.top && it.sign.bottom <= it.under.top + 1, `${where}: l’insegna è fuori posto ${JSON.stringify(it)}`)
