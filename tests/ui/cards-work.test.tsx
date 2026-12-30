@@ -9,7 +9,7 @@ import type { DockPage } from '@/shared/pages/dock'
 import type { ShelfCard } from '@/shared/pages/furniture'
 import type { Reason } from '@/shared/reasons'
 import { Store } from '@/ui/cards/at-dock'
-import { CheckoutActions } from '@/ui/cards/checkout-actions'
+import { CheckoutActions, layoutOf } from '@/ui/cards/checkout-actions'
 import { ShelfActions } from '@/ui/cards/shelf-actions'
 import { CommandButton } from '@/ui/game/command-button'
 import { ShopContext, type ShownShop } from '@/ui/game/shop'
@@ -35,10 +35,11 @@ function read(card: ReactElement): { readonly buttons: readonly string[]; readon
 
 const shelf = (restock: Reason | null, takeBack: Reason | null): ShelfCard => ({ product: 'butter', label: 'butter', units: 3, holds: 20, missing: false, can: { restock, assign: null, free: null, takeBack } })
 const onShelf = (restock: Reason | null, takeBack: Reason | null) => <ShelfActions page={{ id: 7, model: 'wall-shelf-small', number: 1, shelves: [shelf(restock, takeBack)] }} chosen={[1]} onAssign={() => undefined} takesFocus={false} />
-const checkout = (serve: Reason | null, restock: Reason | null, missing = false) => <CheckoutActions page={{
-  page: 'checkout', at: 0, id: 1, model: 'checkout-compact', number: 1, says: { code: 'nothing.missing' }, coming: false, serves: null, waiting: 2, waited: null, receipts: 0, paid: 60_000, resale: 18_000,
+const till = (serve: Reason | null, restock: Reason | null, missing = false): CheckoutPage => ({
+  page: 'checkout', at: 0, id: 1, model: 'checkout-compact', number: 1, says: { code: 'nothing.missing' }, coming: false, serves: null, waiting: 2, line: [7, 4], waited: null, receipts: 0, paid: 60_000, resale: 18_000,
   shelves: [{ product: 'paper-bags', label: 'paper-bags', units: missing ? 0 : 40, holds: 500, missing, can: { restock, assign: { code: 'impossible' }, free: { code: 'impossible' }, takeBack: { code: 'impossible' } } }], can: { serve, move: null, sell: null },
-} satisfies CheckoutPage} />
+})
+const checkout = (...how: Parameters<typeof till>) => <CheckoutActions page={till(...how)} layout={layoutOf(till(...how), null)} />
 const dock = (store: Reason | null) => <Store page={{ page: 'dock', at: 0, crates: [], coming: false, can: { store } } as unknown as DockPage} />
 
 test('SC-58: un lavoro che aspetta già si legge sul suo pulsante, spento, al posto del nome; accanto non c’è un motivo, e gli altri restano accesi', () => {
@@ -63,4 +64,12 @@ test('SC-59, CL-160: con la fila e senza buste il pulsante blu è uno solo, «Ri
   assert.deepEqual(blue(checkout(null, null)), ['Servi'])
   assert.deepEqual(blue(checkout(null, null, true)), ['Rifornisci'])
   assert.deepEqual(read(checkout(null, null, true)).buttons, ['Rifornisci', 'Servi'])
+})
+
+test('SC-57, SC-59: premendo «Servi» in una cassa senza fila le tessere restano dove sono, e «Servi» si spegne', () => {
+  const alone = { ...till(null, null), waiting: 0, line: [] }, going = { ...alone, serves: 'going', can: { ...alone.can, serve: { code: 'impossible' } } } as const, layout = layoutOf(alone, null)
+  assert.deepEqual(read(<CheckoutActions page={alone} layout={layout} />), { buttons: ['Servi', 'Rifornisci'], why: [] })
+  assert.deepEqual(read(<CheckoutActions page={going} layout={layoutOf(going, layout)} />), { buttons: ['Servi, spento [Ci stai andando.]', 'Rifornisci'], why: [] })
+  // aprendola mentre si serve già «Servi» non c'è; e quello blu, una volta comparso, tiene il suo posto anche senza la fila
+  assert.deepEqual([layoutOf(going, null), layoutOf(going, layoutOf(till(null, null), null))], [{ hasBlue: false, tiles: ['restock'] }, { hasBlue: true, tiles: ['restock'] }])
 })

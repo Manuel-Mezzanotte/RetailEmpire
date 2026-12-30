@@ -88,7 +88,7 @@ test('ME-36, ME-40, ME-46, ME-50, ME-54, ME-65 e SC-59: nella finestra più picc
     now = await twins.until('ha in mano la merce della gondola', (at) => owner(at).goods.length > 0)
     const held = owner(now).goods.map(({ product, units }) => `${product} ${units}`)
     const you = await twins.owner()
-    assert.deepEqual([you[2], you.filter((line) => /^\d+ pezzi$/.test(line)).map((line) => parseInt(line, 10))], ['In mano', owner(now).goods.map(({ units }) => units)], held.join())
+    assert.deepEqual([you.includes('in mano'), you.filter((line) => /^\d+ pezzi$/.test(line)).map((line) => parseInt(line, 10))], [true, owner(now).goods.map(({ units }) => units)], held.join())
     await twins.gives('«Fermati»', () => press('Fermati'), { do: 'owner.stop' })
     now = await twins.until('si è fermato', (at) => !working(at) && owner(at).from === null)
     assert.deepEqual([owner(now).goods.map(({ product, units }) => `${product} ${units}`), goods(now)], [held, all])
@@ -145,7 +145,7 @@ test('ME-24, ME-25, ME-34, ME-35, SC-59 e SC-78: in inglese, un ordine che ci st
     assert.deepEqual([crates(now), goods(now)], [[...Array.from({ length: 4 }, () => 'fresh-milk 24'), 'rice 10', 'rice 10'], all])
     const truck = async (): Promise<string[]> => (await twins.click('Truck', [seenAt(page, 22, 10, 1.6)], 'Truck')).read
     const dock = async (): Promise<string[]> => (await twins.click('Loading dock', [[18, 9], [18, 10], [19, 9]].map(([col, row]) => seenAt(page, col, row, 0.05)), 'Loading dock')).read
-    assert.deepEqual((await truck()).slice(0, 2), ['Truck', '8 crates are still on board: there’s no room.'])
+    assert.equal((await truck())[3], '8 are still on board: there’s no room')
     let there = await dock()
     saysDock(there, now, true)
     assert.ok(there.some((line) => line.startsWith('8 crates are still on the truck: ')), there.join(' / '))
@@ -155,7 +155,7 @@ test('ME-24, ME-25, ME-34, ME-35, SC-59 e SC-78: in inglese, un ordine che ci st
     await twins.gives('«Restock», di nuovo', () => press('Restock'), restock)
     now = await twins.until('lo scaffale è pieno', done)
     assert.deepEqual([piece(now, shelf).shelves[0].units, aboard(now), goods(now)], [80, 10, all])
-    assert.equal((await truck())[1], '1 crate is still on board: there’s no room.')
+    assert.equal((await truck())[3], '1 is still on board: there’s no room')
     there = await dock()
     saysDock(there, now, true)
     assert.ok(there.some((line) => line.startsWith('1 crate is still on the truck: ')), there.join(' / '))

@@ -9,6 +9,8 @@ const TONES = {
   gain: 'bg-picture-gain', loss: 'bg-picture-loss', missed: 'bg-picture-missed',
   /** Dietro il proprietario, e dentro una tessera scelta. */
   you: 'bg-picture-you', white: 'bg-white',
+  /** Una parete e il pavimento, dietro chi ci sta in piedi. */
+  floor: 'bg-[linear-gradient(180deg,#dfeaf2_0_73%,#c9d8e3_73%)]',
 } as const
 export type PictureTone = keyof typeof TONES
 
@@ -27,17 +29,18 @@ export function Picture({ children, tone = 'plain', className }: PictureProps) {
 
 /**
  * Le foto del gioco, prese dal gioco: dove si parla di un posto o di una cosa che non è nel catalogo. Il fuoco, `at`, è la parte che conta.
- * `whole`: una cosa ritagliata, che si vede intera; serve dove una `Cutout` non può arrivare, cioè dal menu, senza un negozio aperto.
+ * `whole`: una cosa ritagliata, che si vede intera, con il suo margine; serve dove una `Cutout` non può arrivare: dal menu, senza un negozio aperto, e per il camion con il portellone aperto.
  */
 const PHOTOS = {
   truck: { file: 'truck', at: '50% 50%' },
+  openTruck: { file: 'truck-open', whole: 'inset-[3%]' },
   crates: { file: 'crates', at: '20% 40%' },
   stockroom: { file: 'stockroom', at: '50% 50%' },
   line: { file: 'line', at: '20% 60%' },
   sign: { file: 'sign', at: '50% 14%' },
   floor: { file: 'floor', at: '50% 50%' },
   owner: { file: 'owner', at: '50% 34%' },
-  checkout: { file: 'checkout', whole: true }, door: { file: 'door', whole: true }, shelf: { file: 'shelf', whole: true },
+  checkout: { file: 'checkout', whole: 'inset-[6%]' }, door: { file: 'door', whole: 'inset-[6%]' }, shelf: { file: 'shelf', whole: 'inset-[6%]' },
 } as const
 export type PhotoName = keyof typeof PHOTOS
 
@@ -52,8 +55,8 @@ export const Avatar = createContext<0 | 1>(0)
 
 /** Una foto riempie il suo `Picture`. Accanto c'è sempre scritto che cos'è, quindi chi legge ad alta voce qui non sente niente. */
 export function Photo({ of, at }: PhotoProps) {
-  const avatar = use(Avatar), photo = PHOTOS[of], { file } = photo, whole = 'whole' in photo
-  return <span aria-hidden className={cn('absolute', whole ? 'inset-[6%] bg-contain bg-no-repeat' : 'inset-0 bg-cover')} style={{ backgroundImage: `url(/photos/${of === 'owner' ? `${file}-${avatar}` : file}.webp)`, backgroundPosition: at ?? (whole ? '50% 50%' : photo.at) }} />
+  const avatar = use(Avatar), photo = PHOTOS[of], { file } = photo, whole = 'whole' in photo && photo.whole
+  return <span aria-hidden className={cn('absolute', whole ? ['bg-contain bg-no-repeat', whole] : 'inset-0 bg-cover')} style={{ backgroundImage: `url(/photos/${of === 'owner' ? `${file}-${avatar}` : file}.webp)`, backgroundPosition: at ?? ('at' in photo ? photo.at : '50% 50%') }} />
 }
 
 /** La mensola sotto un prodotto: bianca e magenta, come nel negozio. `className` dice quanto è alta. */

@@ -21,6 +21,21 @@ export function ProductName({ product, children, className }: ProductNameProps) 
   return <Name className={className} onClick={() => controls.go({ to: 'products', at: { page: { of: product } } }, from)}>{children ?? name}</Name>
 }
 
+/** L'immagine di un prodotto, dove il suo nome non è scritto accanto: riempie il suo `Picture`, e porta dove porterebbe il nome (SC-13). */
+export function ProductSpot({ product }: Pick<ProductNameProps, 'product'>) {
+  const { controls } = useShop(), from = usePageName(), name = nameOf(product)[useLanguage()]
+  return (
+    <button
+      type="button" aria-label={name} title={name}
+      className="absolute inset-0 cursor-pointer rounded-[inherit]"
+      onClick={(event) => {
+        leaveAfterClick(event)
+        controls.go({ to: 'products', at: { page: { of: product } } }, from)
+      }}
+    />
+  )
+}
+
 interface ThingNameProps {
   readonly of: Named
   /** Il ripiano di cui si parla: la scheda si apre già lì. */

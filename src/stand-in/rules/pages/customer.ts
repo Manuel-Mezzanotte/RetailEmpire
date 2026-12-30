@@ -4,7 +4,7 @@ import type { CatalogId } from '../../../shared/basics'
 import type { CustomerPage } from '../../../shared/pages/customer'
 import type { FakePage } from './index'
 
-const page = 'customer', at = 2 * DAY + hours(10), id = 61
+const page = 'customer', at = 2 * DAY + hours(10), id = 61, look = 15
 
 /** Ciò che ha preso, al prezzo consigliato: i pezzi dello stesso prodotto insieme, dove ha preso il primo. */
 function inventory(pieces: readonly CatalogId[]): Pick<CustomerPage, 'goods' | 'total'> {
@@ -17,11 +17,11 @@ function inventory(pieces: readonly CatalogId[]): Pick<CustomerPage, 'goods' | '
 
 export const customer: FakePage<CustomerPage> = {
   /** Ha preso tutta la sua lista: nella fase 1 sono al massimo tre articoli, uno o due pezzi per uno (CL-12). */
-  full: { page, at, id, ...inventory(['fresh-milk', 'spaghetti']) },
+  full: { page, at, id, look, ...inventory(['fresh-milk', 'spaghetti']) },
   /** Appena entrato. */
-  empty: { page, at, id, ...inventory([]) },
+  empty: { page, at, id, look, ...inventory([]) },
   read(shop, { of }) {
     const person = [...shop.people.values()].find(({ look }) => look.kind === 'customer' && look.id === of)
-    return person ? { page, at: shop.now, id: person.look.id, ...inventory(person.goods) } : null
+    return person ? { page, at: shop.now, id: person.look.id, look: person.look.look, ...inventory(person.goods) } : null
   },
 }

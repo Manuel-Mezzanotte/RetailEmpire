@@ -56,10 +56,11 @@ test('CL-86, CL-90, CL-160, PA-60, PA-67, PA-69, PA-70, SO-06, SO-34, SC-57, SC-
     const { twins, watcher } = await watched(page, state), before = state.money.balance, already = state.money.rows.length, press = (name: string) => card(page).getByRole('button', { name, exact: true }).click()
     /** Di una cassa si leggono quanti sono in fila, gli scontrini e le buste. */
     const tillSays = async (id: Id, says?: string): Promise<void> => {
-      const { read, beside } = await twins.card(piece(twins.here, id)), waiting = lineAt(twins.here, id), after = (name: string): string => read[read.indexOf(name) + 1]
-      assert.deepEqual([after('In fila'), after('Scontrini di oggi')], [String(waiting), String(receipts(twins.here, id).length)], read.join(' / '))
+      const { read, beside } = await twins.card(piece(twins.here, id)), waiting = lineAt(twins.here, id), many = receipts(twins.here, id).length
+      assert.ok(read.includes(waiting === 0 ? 'Nessuno in fila' : `${waiting} in fila`), read.join(' / '))
+      assert.equal(read[read.indexOf(many === 1 ? 'Scontrino oggi' : 'Scontrini oggi') - 1], String(many), read.join(' / '))
       if (waiting > 0) assert.ok(beside.endsWith(` · ${waiting} in fila`), beside)
-      if (says) assert.equal(read[1], says)
+      if (says) assert.ok(read.includes(says), read.join(' / '))
       saysWhatIsThere(read, piece(twins.here, id))
     }
     await twins.card(piece(state, one))
@@ -69,7 +70,7 @@ test('CL-86, CL-90, CL-160, PA-60, PA-67, PA-69, PA-70, SO-06, SO-34, SC-57, SC-
     let now = await twins.until('le buste sono finite, e qualcuno aspetta', (at) => piece(at, one).shelves[0].units === 0 && lineAt(at, one) + lineAt(at, two) >= 2)
     assert.equal(receipts(now, one).length, 2)
     await barSays(page, now)
-    await tillSays(one, 'Qui mancano le buste di carta.')
+    await tillSays(one, 'Mancano le buste')
 
     await twins.card(piece(now, two))
     await twins.gives('«Servi» all’altra', () => press('Servi'), { do: 'owner.work', work: { kind: 'serve', station: two } })
@@ -125,7 +126,8 @@ test('PA-119, CL-143 e SC-59: una partita salvata a metà di uno scontrino, ment
     await twins.same(`appena riaperta ${what}`)
     await barSays(page, saved, english)
     const { read } = await twins.card(piece(saved, till), english)
-    assert.equal(read[read.indexOf(english ? 'In line' : 'In fila') + 1], String(lineAt(saved, till)), read.join(' / '))
+    const waiting = lineAt(saved, till)
+    assert.ok(read.includes(waiting === 0 ? (english ? 'Nobody in line' : 'Nessuno in fila') : `${waiting} ${english ? 'in line' : 'in fila'}`), read.join(' / '))
     saysWhatIsThere(read, piece(saved, till), english)
     const now = await twins.until('passano venti minuti', (at) => at.now > start + 20_000)
     await barSays(page, now, english)

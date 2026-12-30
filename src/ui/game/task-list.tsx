@@ -19,7 +19,7 @@ const SIZE = 40, STEP = 44
 /** Di quanti punti ci si deve spostare perché sia un trascinamento, e non un clic con la mano poco ferma. */
 const FIRM = 5
 /** Il segno del lavoro, nell'angolo: chi monta usa una chiave, chi serve fa uno scontrino, tutti gli altri portano merce. */
-const SIGNS: Partial<Record<TaskItem['work'], LucideIcon>> = { build: Wrench, serve: ReceiptText }
+export const TASK_SIGNS: Partial<Record<TaskItem['work'], LucideIcon>> = { build: Wrench, serve: ReceiptText }
 
 /**
  * La lista dei lavori (SC-231): una fila di figurine sopra la barra in basso, solo se qualcosa aspetta. Un clic lo fa subito, la ✕ lo toglie,
@@ -113,7 +113,7 @@ interface TileProps {
 const PICTURE = 'size-full rounded-[9px] text-muted-foreground'
 /** Una figurina: la miniatura di ciò su cui si lavora, e in un angolo il segno del lavoro. */
 function Tile({ task, isFirst, isFixed, isDragged, onDown, onMove, onUp, onCancel, onNow }: TileProps) {
-  const { words } = useTexts(bars).tasks, { work, on } = task, sign = SIGNS[work] ?? Package
+  const { words } = useTexts(bars).tasks, { work, on } = task, sign = TASK_SIGNS[work] ?? Package
   // finché la miniatura non arriva, o se adesso non c'è niente da portare, il segno del lavoro sta anche in mezzo: vuota sembrerebbe rotta
   const picture = <Icon of={sign} size={22} />
   return (

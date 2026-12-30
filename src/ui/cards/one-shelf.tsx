@@ -1,6 +1,5 @@
 'use client'
 
-import type { ReactNode } from 'react'
 import type { FurniturePage } from '@/shared/pages/furniture'
 import type { ProductPage } from '@/shared/pages/product'
 import { cards, format } from '@/text'
@@ -11,6 +10,7 @@ import { PriceTag } from '../parts/amount'
 import { FillBar } from '../parts/fill-bar'
 import { Photo, Picture, Shelf } from '../parts/picture'
 import { Tile } from '../parts/tile'
+import { Fact } from './fact'
 import { TITLE } from './linked'
 
 interface OneShelfProps {
@@ -47,22 +47,5 @@ export function OneShelf({ page: { model, shelves: [{ product, label, units, hol
       <Fact picture={<Cutout model={model} />} isMissing={units === 0} number={count(units)} words={shelves.words.outOf({ holds })}>{units > 0 && <FillBar value={units} of={holds} className="mt-1.5" />}</Fact>
       <Fact picture={<Photo of="stockroom" at="38% 50%" />} number={mine ? count(mine.stockroom) : ''} words={words.inStockroom} />
     </>
-  )
-}
-
-interface FactProps {
-  readonly picture: ReactNode
-  readonly number: string
-  readonly words: string
-  readonly isMissing?: boolean
-  readonly children?: ReactNode
-}
-/** Un numero grande con la sua immagine, e sotto che cosa conta. */
-function Fact({ picture, number, words, isMissing = false, children }: FactProps) {
-  return (
-    <Tile className="col-span-3 grid h-24.5 grid-cols-[74px_minmax(0,1fr)] items-center gap-3 p-2 pr-3 low:h-21.75 low:py-1.5 leading-[1.08] font-semibold">
-      <Picture tone={isMissing ? 'loss' : 'plain'} className="h-full">{picture}</Picture>
-      <div><b className={`strong block min-h-[0.92em] text-[40px] leading-[0.92] tracking-[-0.03em] ${isMissing ? 'text-loss' : ''}`}>{number}</b>{words}{children}</div>
-    </Tile>
   )
 }

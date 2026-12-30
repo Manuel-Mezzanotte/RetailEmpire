@@ -198,7 +198,7 @@ test('SC-59 e SC-37: del camion si legge che cosa porta; quando se ne va la sua 
     await page.keyboard.press('Space')
     await page.waitForTimeout(1_500)
     await page.keyboard.press('Space')
-    assert.deepEqual(await openCard(page, 'Camion', 22, 10), ['Camion', 'Porta 2 colli.', 'Penne', '1 collo', '24 pezzi', 'Farina', '1 collo', '12 pezzi'])
+    assert.deepEqual(await openCard(page, 'Camion', 22, 10), ['Camion', '2 colli', 'Penne', '24 pezzi', 'Farina', '12 pezzi'])
     await resize(page, SMALLEST)
     assert.deepEqual([await tooSmall(page), await cutWhenLonger(page), await hardToRead(page)], [[], [], []])
     const place = await card(page).evaluateHandle((one) => one.parentElement)
@@ -213,7 +213,7 @@ test('SC-59 e SC-37: del camion si legge che cosa porta; quando se ne va la sua 
 test('SC-59 e ME-65: di sé si legge che cosa si sta facendo e che cosa si ha in mano; «Fermati» lascia la merce in mano, «Rimetti a posto» la riporta dov’era', async () => {
   await inShop(async (page) => {
     // fermo e a mani vuote non c'è niente da premere
-    assert.deepEqual([await openOwner(page), await card(page).locator('footer').count()], [['Tu', 'Non stai facendo niente.', 'In mano', 'Niente'], 0])
+    assert.deepEqual(await openOwner(page), ['Tu', 'Non stai facendo niente', 'Mani vuote'])
     await look(page, '0')
     await openDock(page)
     assert.deepEqual(await inSpots(page), ['Spaghetti', 'Spaghetti', 'Riso', 'Latte fresco', 'Libero', 'Libero'])
@@ -221,26 +221,41 @@ test('SC-59 e ME-65: di sé si legge che cosa si sta facendo e che cosa si ha in
     await page.keyboard.press('Space')
     // il primo collo di spaghetti è in mano sua: i posti liberi sono tre
     await pauseWithFree(page, 3)
-    assert.deepEqual(await openOwner(page), ['Tu', 'Stai portando in magazzino: Spaghetti.', 'In mano', 'Spaghetti', '20 pezzi', 'Fermati', 'Rimetti a posto'])
+    assert.deepEqual(await openOwner(page), ['Tu', 'Stai portando in magazzino', 'Spaghetti', 'Spaghetti', '20 pezzi', 'in mano', 'Fermati', 'Rimetti a posto'])
     const stop = await whereStill(button(page, 'Fermati')), putBack = await where(button(page, 'Rimetti a posto'))
     // di un clic doppio vale il primo: «Rimetti a posto» non arriva mai sotto il puntatore
     await button(page, 'Fermati').dblclick({ delay: 40 })
-    await card(page).getByText('Non stai facendo niente.').waitFor()
+    await card(page).getByText('Non stai facendo niente').waitFor()
     await page.waitForTimeout(300)
-    assert.deepEqual(await lines(card(page)), ['Tu', 'Non stai facendo niente.', 'In mano', 'Spaghetti', '20 pezzi', 'Rimetti a posto'])
-    // diventa quello blu e cresce, ma sempre dalla sua parte
-    const grown = await where(button(page, 'Rimetti a posto'))
-    assert.ok(grown.x >= stop.x + stop.width && Math.abs(grown.x + grown.width - putBack.x - putBack.width) < 1, JSON.stringify({ stop, putBack, grown }))
+    assert.deepEqual(await lines(card(page)), ['Tu', 'Non stai facendo niente', 'Spaghetti', '20 pezzi', 'in mano', 'Rimetti a posto'])
+    // diventa quello blu, nello stesso posto
+    assert.deepEqual(await where(button(page, 'Rimetti a posto')), putBack)
     await page.keyboard.press('Enter')
-    await card(page).getByText('Stai rimettendo a posto: Spaghetti.').waitFor()
+    await card(page).getByText('Stai rimettendo a posto').waitFor()
     assert.deepEqual([await button(page, 'Rimetti a posto').count(), await where(button(page, 'Fermati'))], [0, stop])
     await page.keyboard.press('Space')
-    await card(page).getByText('Niente', { exact: true }).waitFor({ timeout: 10_000 })
-    assert.deepEqual([await lines(card(page)), await card(page).locator('footer').count()], [['Tu', 'Non stai facendo niente.', 'In mano', 'Niente'], 0])
+    await card(page).getByText('Mani vuote').waitFor({ timeout: 10_000 })
+    assert.deepEqual(await lines(card(page)), ['Tu', 'Non stai facendo niente', 'Mani vuote'])
     await look(page, '0')
     // è di nuovo allo scarico, tutto intero, e nel suo posto
     assert.deepEqual((await openDock(page)).slice(1, 9), ['Spaghetti', '20 pezzi', 'Spaghetti', '20 pezzi', 'Riso', '10 pezzi', 'Latte fresco', '24 pezzi'])
   }, DELIVERY)
+})
+
+test('SC-231 e SC-59: sotto «Dopo» ci sono i lavori che aspettano; la ✕ ne toglie uno, anche con un doppio clic, e cliccandone un altro lo si fa subito', async () => {
+  await inShop(async (page) => {
+    await openOwner(page)
+    const jobs = card(page).getByRole('list', { name: 'Dopo' }).getByRole('listitem'), count = (many: number): Promise<void> => card(page).getByText(`${many} lavori`, { exact: true }).waitFor(), before = await jobs.allInnerTexts()
+    await count(before.length)
+    await jobs.first().getByRole('button', { name: /^Togli dalla lista/ }).dblclick({ delay: 40 })
+    await count(before.length - 1)
+    await page.waitForTimeout(300)
+    assert.deepEqual(await jobs.allInnerTexts(), before.slice(1))
+    await jobs.nth(1).getByRole('button').first().click()
+    // quello di prima aspetta, e per primo; quello cliccato non aspetta più
+    await jobs.nth(1).filter({ hasText: before[1] }).waitFor()
+    assert.deepEqual((await jobs.allInnerTexts()).slice(1), before.slice(1).toSpliced(1, 1))
+  }, 'tasks=6')
 })
 
 test('SC-171 e SC-183: anche in queste schede niente è troppo piccolo, si legge male o si taglia, nella finestra più piccola e nelle due lingue', async () => {

@@ -7,5 +7,5 @@ export function customer(state: State, { of }: PageRequest): CustomerPage | null
   const person = typeof of === 'number' ? findById(state.people, of) : undefined
   if (!person?.visit) return null
   const goods = person.visit.taken.map(({ product, units, price }) => ({ product, units, cost: units * price }))
-  return { page: 'customer', at: state.now, id: person.id, goods, total: goods.reduce((sum, { cost }) => sum + cost, 0) }
+  return { page: 'customer', at: state.now, id: person.id, look: person.look, goods, total: goods.reduce((sum, { cost }) => sum + cost, 0) }
 }

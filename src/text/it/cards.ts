@@ -173,12 +173,16 @@ export const cards = {
       serve: 'Servi',
     },
     words: {
-      // una riga per ogni cosa, e di fianco il suo numero (SC-59): in fila c'è anche chi paga, e il primo è chi non paga ancora
-      line: 'In fila',
-      first: 'Il primo aspetta da',
-      receipts: 'Scontrini di oggi',
-      bags: 'Buste',
-      filled: ({ units, holds }: { units: number; holds: number }) => `${count(units)} su ${count(holds)}`,
+      // sotto la fila disegnata (SC-59): c'è anche chi paga, e l'attesa è quella del primo che non paga ancora
+      inLine: ({ waiting }: { waiting: number }) => (waiting === 0 ? 'Nessuno in fila' : `${count(waiting)} in fila`),
+      since: ({ waited }: { waited: Time }) => `da ${duration(waited)}`,
+      nobody: 'Non serve nessuno',
+      noBags: 'Mancano le buste',
+      isHere: 'Ci sei tu',
+      isGoing: 'Ci stai andando',
+      // sotto quante buste ci sono, e sotto quanti scontrini
+      outOf: ({ holds }: { holds: number }) => `su ${count(holds)}`,
+      receipts: ({ receipts }: { receipts: number }) => plural(receipts, 'Scontrino oggi', 'Scontrini oggi'),
       // al posto di «Servi», e di «Rifornisci» (SC-57)
       here: 'Ci sei tu.',
       going: 'Ci stai andando.',
@@ -208,8 +212,9 @@ export const cards = {
     words: {
       name: 'Camion',
       crates: ({ crates }: { crates: number }) => plural(crates, '1 collo', `${count(crates)} colli`),
-      // i pezzi che non hanno trovato posto (ME-35)
-      aboard: ({ units }: { units: number }) => `${count(units)} ancora a bordo`,
+      // sotto quanti ne porta, se lo scarico è pieno; e di ogni prodotto i pezzi che non hanno trovato posto (ME-35)
+      holding: ({ crates }: { crates: number }) => `${plural(crates, '1 è rimasto', `${count(crates)} sono rimasti`)} a bordo: non c’è posto`,
+      aboard: ({ units }: { units: number }) => `${count(units)} a bordo`,
     },
   },
   owner: {
@@ -220,15 +225,32 @@ export const cards = {
     words: {
       // è chi gioca: come nel pulsante che porta la vista su di lui
       name: 'Tu',
-      holding: 'In mano',
-      nothing: 'Niente',
+      // sopra il nome, grande, di ciò a cui si lavora
+      doing: {
+        build: 'Stai montando',
+        restock: 'Stai rifornendo',
+        takeBack: 'Stai riportando indietro',
+        putBack: 'Stai rimettendo a posto',
+        store: 'Stai portando in magazzino',
+        serve: 'Stai servendo',
+        finishing: 'Stai finendo lo scontrino',
+      },
+      idle: 'Non stai facendo niente',
+      going: 'Stai andando dove hai cliccato',
+      // sotto «24 pezzi»
+      holding: 'in mano',
+      empty: 'Mani vuote',
+      // i lavori che aspettano (SC-231). Sotto ognuno c'è il suo prodotto o, se non ne ha uno solo, che cosa si fa
+      next: 'Dopo',
+      jobs: ({ jobs }: { jobs: number }) => plural(jobs, '1 lavoro', `${count(jobs)} lavori`),
+      bags: 'Buste',
+      does: { build: 'Monta', restock: 'Rifornisci', restockProduct: 'Rifornisci', takeBack: 'Riporta', putBack: 'Rimetti', store: 'Porta', serve: 'Servi' },
     },
   },
   /** Un cliente (SC-65): nella fase 1 solo ciò che ha con sé. Vale anche dopo la cassa, e per chi esce a mani vuote. */
   customer: {
     words: {
       name: 'Cliente',
-      inventory: 'Inventario',
       nothing: 'Non ha preso niente.',
       total: 'Spesa finora',
     },

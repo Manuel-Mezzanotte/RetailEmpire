@@ -199,7 +199,7 @@ export interface Following { readonly pass: (to: number) => void; readonly did: 
 export function saysWhatIsThere(read: readonly string[], piece: FurnitureState, english = false): void {
   const language = english ? 'en' : 'it', title = titleOf(piece, english), all = `${title}: ${read.join(' / ')}`, { category } = getFurniture(piece.model)
   assert.equal(read[0], title)
-  if (category === 'checkouts') return assert.ok(read.includes(`${piece.shelves[0].units} ${english ? 'of' : 'su'} 500`), all)
+  if (category === 'checkouts') return assert.equal(read[read.indexOf(english ? 'of 500' : 'su 500') - 1], String(piece.shelves[0].units), all)
   assert.ok(read.at(-2) === (english ? `You paid ${pounds(piece.paid)}` : `Pagato ${euro(piece.paid)}`) || /^(Non c’è posto per|No room for) /.test(read.at(-2) ?? ''), all)
   const number = (text: string): number => Number(text.replace(/[.,]/g, '')), there = piece.shelves.filter(({ label, units }) => label !== null || units > 0)
   // «4/30» se i ripiani sono tanti, «40 su 1.000» se sono uno o due; con uno solo il numero sta su una riga e «su 30» sotto, vicino a quelli in magazzino

@@ -39,8 +39,8 @@ const assign = async (page: Page, product: string | RegExp, open = 'Cambia prodo
 }
 /** Il rosso di ciò che manca (STILE-E.md). */
 const LOSS = 'rgb(207, 47, 59)'
-/** Ciò che si legge di una cassa finché non è venuto nessuno (SC-59). */
-const NOBODY = ['In fila', '0', 'Il primo aspetta da', '—', 'Scontrini di oggi', '0']
+/** Ciò che si legge di una cassa finché non è venuto nessuno, con tante buste (SC-59). */
+const nobody = (bags: string): string[] => ['Cassa 1', 'Nessuno in fila', ...(bags === '0' ? ['Mancano le buste', '!!'] : []), bags, 'su 500', '0', 'Scontrini oggi']
 /** I dieci ripiani del frigo pieno. */
 const SHELVES = ['8/8', '8/8', '8/8', '3/8', '0/8', '14/20', '20/20', '0/25', '6/20', '20/20']
 
@@ -79,7 +79,7 @@ test('SC-54: in una scheda si legge sempre nello stesso ordine: nome e mirino, c
     assert.deepEqual([back.y, move.y, Math.round(back.width), Math.round(move.width)], [change.y, change.y, Math.round(change.width), Math.round(change.width)])
     assert.ok(change.x < back.x && back.x < move.x && all.x + all.width - sell.x - sell.width < 20 && sell.x > all.x + all.width / 2, JSON.stringify({ all, sell }))
     // una cassa ha un ripiano solo, quello delle sue buste (ME-112): non c'è niente da scegliere, e un altro prodotto non glielo si dà
-    assert.deepEqual(await openCard(page, 'Cassa 1', 9, 9), ['Cassa 1', 'Tutto a posto.', ...NOBODY, 'Buste', '500 su 500', 'Servi', 'Rifornisci', 'Sposta', 'Pagato 600 €', 'Vendi'])
+    assert.deepEqual(await openCard(page, 'Cassa 1', 9, 9), [...nobody('500'), 'Servi', 'Rifornisci', 'Sposta', 'Pagato 600 €', 'Vendi'])
     // di un ripiano solo ci sono l'immagine, il prezzo, quanti pezzi ha e quanti ce ne sono in magazzino
     assert.deepEqual(await openCard(page, 'Scaffale a parete piccolo 1', 2, 2), [
       'Scaffale a parete piccolo 1', 'Couscous', '2,60 €', '24', 'su 30', '0', 'in magazzino',
@@ -409,26 +409,24 @@ test('SC-59 e ME-39: di un arredo da deposito si leggono i moduli, con prodotto,
   }, DELIVERY)
 })
 
-test('ME-112 e SC-59: una cassa dice quante buste ha; il nome porta a dove si ordinano, «Rifornisci» gliele fa portare, e se nel retro non ce ne sono è spento e lo dice', async () => {
+test('ME-112 e SC-59: una cassa dice quante buste ha; la loro immagine porta a dove si ordinano, «Rifornisci» gliele fa portare, e se nel retro non ce ne sono è spento e lo dice', async () => {
   await inShop(async (page) => {
-    assert.deepEqual(await openCard(page, 'Cassa 1', 9, 9), ['Cassa 1', 'Tutto a posto.', ...NOBODY, 'Buste', '100 su 500', 'Servi', 'Rifornisci', 'Sposta', 'Pagato 600 €', 'Vendi'])
+    assert.deepEqual(await openCard(page, 'Cassa 1', 9, 9), [...nobody('100'), 'Servi', 'Rifornisci', 'Sposta', 'Pagato 600 €', 'Vendi'])
     // qui il pulsante è piccolo: il motivo si legge fermandoci il mouse, e chi legge ad alta voce lo sente (SC-10)
     const restock = card(page).getByRole('button', { name: /^Rifornisci/ })
     assert.deepEqual([await restock.isEnabled(), await restock.getAttribute('title')], [false, 'Buste di carta: non c’è niente da portare'])
     // un ripiano già loro: non gli si dà un prodotto e non si svuota
     for (const name of ['Cambia prodotto', 'Metti un prodotto', 'Riporta in magazzino']) assert.equal(await button(page, name).count(), 0)
-    const name = await where(button(page, 'Buste')), units = await where(card(page).getByText('100 su 500'))
-    assert.ok(name.x < units.x && Math.abs(name.y + name.height / 2 - units.y - units.height / 2) <= 1, JSON.stringify({ name, units }))
-    await button(page, 'Buste').click()
+    await button(page, 'Buste di carta').click()
     await tablet(page, 'Prodotti').getByRole('heading', { name: 'Buste di carta', exact: true }).waitFor()
     await tablet(page, 'Prodotti').getByRole('button', { name: 'Ordina', exact: true }).nth(1).waitFor()
     await button(page, 'Indietro: Cassa 1').click()
-    await card(page).getByText('100 su 500').waitFor()
+    await card(page).getByText('100', { exact: true }).waitFor()
   }, FRIDGE)
   await inShop(async (page) => {
     // senza buste il pulsante blu è «Rifornisci»
-    assert.deepEqual(await openCard(page, 'Cassa 1', 9, 9), ['Cassa 1', 'Qui mancano le buste di carta.', ...NOBODY, 'Buste', '0 su 500', 'Rifornisci', 'Servi', 'Sposta', 'Pagato 600 €', 'Vendi'])
-    const all = async () => [await whereStill(card(page)), await where(button(page, 'Buste')), await where(button(page, 'Vendi'))], before = await all()
+    assert.deepEqual(await openCard(page, 'Cassa 1', 9, 9), [...nobody('0'), 'Rifornisci', 'Servi', 'Sposta', 'Pagato 600 €', 'Vendi'])
+    const all = async () => [await whereStill(card(page)), await where(button(page, 'Buste di carta')), await where(button(page, 'Vendi'))], before = await all()
     await page.keyboard.press('Enter')
     const coming = card(page).getByText('Ci stai già portando le buste.')
     await coming.waitFor()
@@ -436,7 +434,7 @@ test('ME-112 e SC-59: una cassa dice quante buste ha; il nome porta a dove si or
     await page.keyboard.press('Space')
     await coming.waitFor({ state: 'detached', timeout: 30_000 })
     // un collo solo, da cento
-    assert.deepEqual(await lines(card(page)), ['Cassa 1', 'Tutto a posto.', ...NOBODY, 'Buste', '100 su 500', 'Servi', 'Rifornisci', 'Sposta', 'Pagato 600 €', 'Vendi'])
+    assert.deepEqual(await lines(card(page)), [...nobody('100'), 'Servi', 'Rifornisci', 'Sposta', 'Pagato 600 €', 'Vendi'])
   }, BAGS)
 })
 
@@ -596,11 +594,11 @@ test('SC-13 e SC-04: nelle schede ogni nome si clicca, anche nel motivo di un pu
     await openCard(page, 'Scaffale a parete piccolo 1', 2, 2)
     await page.keyboard.press('Enter')
     await openCard(page, 'Tu', 3, 4)
-    await card(page).getByText('Stai montando: ').waitFor()
+    await card(page).getByText('Stai montando').waitFor()
     await button(page, 'Scaffale a parete piccolo 1').click()
     await card(page).getByText('Lo stai già montando.').waitFor()
     await back(page, 'Tu').click()
-    await card(page).getByText('Stai montando: ').waitFor()
-    assert.deepEqual((await lines(card(page))).slice(0, 2), ['Tu', 'Stai montando: Scaffale a parete piccolo 1.'])
+    await card(page).getByText('Stai montando').waitFor()
+    assert.deepEqual((await lines(card(page))).slice(0, 3), ['Tu', 'Stai montando', 'Scaffale a parete piccolo 1'])
   }, FIRST)
 })
