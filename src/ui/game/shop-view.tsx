@@ -2,7 +2,7 @@
 
 import { cn } from 'cn'
 import { BrickWall, Hammer, Maximize, ShoppingBasket, UserRound, Wallet } from 'lucide-react'
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Notice } from '@/shared/notices'
 import type { BarPage } from '@/shared/pages/bar'
 import { bars, bell } from '@/text'
@@ -11,7 +11,6 @@ import { FinanceSection, FinanceTabs } from '../finance/section'
 import { useHeldKeys, useKeys, type HeldKeys } from '../keys'
 import { useTexts } from '../language'
 import { ManualSection } from '../manual/manual-section'
-import type { Memory, Remembered } from '../memory'
 import { Arriving } from '../notices/arriving'
 import { NoticesWindow } from '../notices/notices-window'
 import { readHere, withOwn } from '../notices/own'
@@ -25,6 +24,7 @@ import { TopBar } from '../parts/top-bar'
 import { SettingsSection, SettingsTabs } from '../settings/section'
 import { BuildSection, BuildTabs } from '../tablet/build-section'
 import { ProductTabs } from '../tablet/products/product-tabs'
+import { ToCart } from '../tablet/products/to-cart'
 import { ProductsSection } from '../tablet/products/products-section'
 import { Beside } from './beside'
 import { holdsSomething, isInHand, type Now, type Open, type Section } from './controls'
@@ -45,37 +45,29 @@ const SECTIONS = [
 ] as const satisfies readonly { id: Section; key: string; icon: unknown }[]
 
 const NONE: readonly Notice[] = []
-/** Dentro il tablet, che sta nel mezzo della finestra: dal suo angolo in alto a destra, sotto la tenda e la prima riga. */
-const UNDER_THE_CLOSE = 'top-[calc(max(var(--spacing-page-top),50%-512px)+86px)] right-[calc(max(var(--spacing-page-side),50%-936px)+18px)]'
-/** Nel Magazzino lì si legge quanto posto resta: la riga sta accanto, un poco più a sinistra. */
-const BESIDE_THE_ROOM = 'mr-44'
-const isStockroom = ({ products: { page } }: Remembered): boolean => page === 'stockroom' || page === 'racks'
-/** Se in «Prodotti» si guarda il Magazzino. Si ridisegna solo quando cambia questo, non a ogni pagina. */
-function useInStockroom({ watch, now }: Memory): boolean {
-  const look = (): boolean => isStockroom(now())
-  return useSyncExternalStore(watch, look, look)
-}
-
+/** Con il tablet aperto un avviso passa sulla sua tenda, a destra: è l'unico posto dove nessuna pagina ha un pulsante (SC-129). Il tablet sta nel mezzo della finestra. */
+const ON_THE_AWNING = 'top-[calc(max(var(--spacing-page-top),50%-512px)-18px)] right-[calc(max(var(--spacing-page-side),50%-936px)+18px)]'
 interface ShopViewProps {
   readonly shop: OpenShop
   // come in `GameScreen`
   readonly gamePage?: ReactNode
   readonly accountPage?: ReactNode
   readonly notices?: readonly Notice[]
+  readonly onReload?: () => void
   readonly cloud?: ReactNode
 }
 
 /** Tutto ciò che sta sopra il negozio: le due barre, i comandi della vista, il tablet, la scheda, ciò che si legge accanto al puntatore. */
-export function ShopView({ shop, gamePage, accountPage, notices: given = NONE, cloud }: ShopViewProps) {
+export function ShopView({ shop, gamePage, accountPage, notices: given = NONE, onReload, cloud }: ShopViewProps) {
   const { controls } = shop, now = useControls(shop), { open, back, beside } = now, bar = usePage<BarPage>(shop, { page: 'bar' }) ?? null
   const { sections } = useTexts(bars), { notices } = useTexts(bell).words, tablet = open.is === 'tablet', skipping = now.skipping, pause = (on: boolean): void => controls.pause(on), oneClick = useOneClick(controls), own = readHere(given, now.readHere)
-  const reached = useNewLevel(bar), inStockroom = useInStockroom(shop.memory)
+  const reached = useNewLevel(bar)
   useDrawnAhead(shop, bar?.level)
   // una partita si apre in pausa (PA-48): finché la barra non risponde vale quella
   useShopSounds(shop.sounds, { skipping: !!skipping, paused: bar?.paused ?? true, tablet }, reached)
   useShopKeys(shop, now, bar, open.is === 'tablet' ? sections.buttons[open.section] : null)
   return (
-    <ShopContext value={{ ...shop, bar }}><Avatar value={bar?.avatar ?? 0}>
+    <ShopContext value={{ ...shop, bar, reload: onReload }}><Avatar value={bar?.avatar ?? 0}>
       <div className="contents" onClickCapture={oneClick}>
         {/* con il tablet aperto le barre restano dietro, sfocate, e non si usano (SC-70). Mentre il tempo corre non si usa niente (PA-84) */}
         <div inert={tablet || !!skipping} className={cn('pointer-events-none absolute inset-0 *:pointer-events-auto', tablet && 'blur-[7px]')}>
@@ -113,20 +105,22 @@ export function ShopView({ shop, gamePage, accountPage, notices: given = NONE, c
             <Tablet
               bar={bar} onPause={pause} open={open.section} name={sections.buttons[open.section]}
               sections={SECTIONS.map(({ id, icon }) => ({ id, icon, name: sections.buttons[id] }))}
-              onSection={(section) => controls.openTablet(section)} onClose={() => controls.close()} news={<NewLevel inTablet reached={reached} />} pages={{ build: <BuildTabs />, products: <ProductTabs />, finance: <FinanceTabs />, settings: <SettingsTabs account={!!accountPage} />, manual: null }[open.section]}
+              onSection={(section) => controls.openTablet(section)} onClose={() => controls.close()} news={<NewLevel inTablet reached={reached} />} first={open.section === 'products' && <ToCart className="top-10 left-4" />}
+              pages={{ build: <BuildTabs />, products: <ProductTabs />, finance: <FinanceTabs />, settings: <SettingsTabs account={!!accountPage} />, manual: null }[open.section]}
             >
               <PageGuard key={open.section}>{{ build: <BuildSection />, products: <ProductsSection />, finance: <FinanceSection />, settings: <SettingsSection game={gamePage} account={accountPage} />, manual: <ManualSection /> }[open.section]}</PageGuard>
             </Tablet>
           )}
         </CameFrom>
-        {/* sotto la campana: la finestrella, e sotto di lei la riga di ciò che è appena successo. Con il tablet aperto la riga sta in alto a destra, sotto la sua ✕ (SC-129) */}
+        {/* sotto la campana: la finestrella, e sotto di lei la riga di ciò che è appena successo. Con il tablet aperto la riga sta sulla tenda (SC-129) */}
         {bar && (
-          <div className={cn('pointer-events-none absolute flex flex-col gap-2', tablet ? cn(UNDER_THE_CLOSE, open.section === 'products' && inStockroom && BESIDE_THE_ROOM) : 'top-15 bottom-39 left-3.5 items-start low:top-13')}>
+          <div className={cn('pointer-events-none absolute flex flex-col gap-2', tablet ? ON_THE_AWNING : 'top-15 bottom-39 left-3.5 items-start low:top-13')}>
             {open.is === 'notices' && <NoticesWindow week={open.week} own={own} />}
-            <PageGuard instead={() => null}><Arriving own={given} fresh={bar.bell.fresh} from={open.is === 'tablet' ? sections.buttons[open.section] : open.is === 'notices' ? notices : null} /></PageGuard>
+            <PageGuard instead={() => null}><Arriving own={given} fresh={bar.bell.fresh} thin={tablet} from={open.is === 'tablet' ? sections.buttons[open.section] : open.is === 'notices' ? notices : null} /></PageGuard>
           </div>
         )}
-        {open.is === 'opening' && <div className="pointer-events-none absolute top-15 right-3.5 bottom-4 flex flex-col items-end low:top-13"><PageGuard><OpeningWindow show={open.show} skipping={skipping} /></PageGuard></div>}
+        {/* come la scheda: in una finestra stretta finisce sopra i pulsanti in basso (SC-28) */}
+        {open.is === 'opening' && <div className="pointer-events-none absolute top-15 right-3.5 bottom-4 flex flex-col items-end low:top-13 max-[1369px]:bottom-20"><PageGuard><OpeningWindow show={open.show} skipping={skipping} /></PageGuard></div>}
         {/* sopra la scheda e il tablet: il rifiuto di un pulsante si legge lì (SC-39). Ciò che si dice nel negozio, con il tablet aperto, non si legge */}
         {beside && (!tablet || (beside.is === 'refusal' && beside.above)) && <Beside words={beside} open={open} />}
       </div>

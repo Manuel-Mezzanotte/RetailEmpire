@@ -10,6 +10,8 @@ import type { OpenShop } from './open-shop'
 export interface ShownShop extends OpenShop {
   /** La barra in alto è una pagina sempre aperta: la tiene uno solo, e la leggono in due. `null` finché non arriva. */
   readonly bar: BarPage | null
+  /** «Ricarica» (SC-128). */
+  readonly reload?: () => void
 }
 export const ShopContext = createContext<ShownShop | null>(null)
 

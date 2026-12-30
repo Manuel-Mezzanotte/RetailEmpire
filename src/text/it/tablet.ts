@@ -70,6 +70,7 @@ export const tablet = {
       // nel carrello: si torna a scegliere
       addMore: 'Aggiungi prodotti',
       review: 'Guarda e paga',
+      toCart: 'Vai al carrello',
       pay: ({ total }: { total: Cents }) => `Paga ${fullMoney(total)}`,
       accept: 'Tieni solo questi',
       // il pulsante di una pagina vuota (SC-11)

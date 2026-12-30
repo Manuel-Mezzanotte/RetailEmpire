@@ -10,11 +10,11 @@ import { GameScreen } from '../game/game-screen'
 import type { GameStatus, OpenShop } from '../game/open-shop'
 import { Cloud } from '../game-page/cloud'
 import { MovedAway, PlayingElsewhere } from '../game-page/another-window'
-import { useFailing } from '../game-page/failing'
 import { GamePage } from '../game-page/game-page'
 import { keepSaving, type Keeper } from '../game-page/keeper'
 import { useOpening, type OpenedGame, type WhyShut } from '../game-page/opening'
 import { OpeningProblem } from '../game-page/questions'
+import { useOwnNotices } from '../game-page/own-notices'
 import type { Saves } from '../game-page/saves'
 import { TwoCopies, useChoosing } from '../game-page/two-copies'
 import { useTexts } from '../language'
@@ -56,7 +56,7 @@ type Loading = Extract<GameStatus, { is: 'loading' }>
 function Attempt({ opened, saves, player, shut, onShut, onLeave, onOut, onBack, again, onAgain, ...standIns }: PlayingProps & { readonly again: boolean; readonly onAgain: (opened: OpenedGame) => void }) {
   const { client } = saves, { play, from, first } = opened, { words, buttons } = useTexts(entry).loading, { retry } = useTexts(parts).buttons, { load, apart } = useTexts(texts)
   const [loading, setLoading] = useState<Loading>({ is: 'loading', doing: 'download', done: 0 }), [shop, setShop] = useState<OpenShop | null>(null), [stopped, setStopped] = useState(false)
-  const keeper = useRef<Keeper>(null), lastCopy = useOpening(saves, begin, goBack), notices = useFailing(shop, saves.state.failing), open = shop !== null
+  const keeper = useRef<Keeper>(null), lastCopy = useOpening(saves, begin, goBack), notices = useOwnNotices(shop, saves.state), open = shop !== null
 
   // una partita che si è fermata non si salva più (docs/TECNICA.md, 8)
   useEffect(() => {
@@ -106,6 +106,12 @@ function Attempt({ opened, saves, player, shut, onShut, onLeave, onOut, onBack, 
     shop?.controls.pause(true)
     if (keeper.current?.behind) await keeper.current.keep()
   }
+  /** «Ricarica» (SC-128): prima una copia, e la si manda. Se il sito non la prende resta nel browser, che intanto chiede se si vuole uscire davvero (SC-153). */
+  async function reload(): Promise<void> {
+    await settle()
+    await client.send()
+    location.reload()
+  }
   function signedOut(): void {
     client.leave(play)
     onOut()
@@ -143,7 +149,7 @@ function Attempt({ opened, saves, player, shut, onShut, onLeave, onOut, onBack, 
   return (
     <>
       <GameScreen
-        game={opened.game} onStatus={hear} notices={notices} cloud={<Cloud {...saves.state} />} {...standIns}
+        game={opened.game} onStatus={hear} notices={notices} onReload={() => { reload().catch(report) }} cloud={<Cloud {...saves.state} />} {...standIns}
         gamePage={<GamePage saves={saves} keeper={keeper} shut={shut} onShut={onShut} onReady={begin} onLeave={leave} />}
         accountPage={<AccountPage saves={saves} player={player} settle={settle} onOut={signedOut} />}
       />

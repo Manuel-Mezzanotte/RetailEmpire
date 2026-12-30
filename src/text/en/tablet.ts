@@ -53,6 +53,7 @@ export const tablet: typeof italian = {
       add: 'Add',
       addMore: 'Add products',
       review: 'Review and pay',
+      toCart: 'Go to cart',
       pay: ({ total }) => `Pay ${fullMoney(total)}`,
       accept: 'Keep only these',
       goOrder: 'Order goods',

@@ -14,6 +14,7 @@ export const bell: typeof italian = {
   buttons: {
     toFix: 'To fix',
     week: 'All',
+    reload: 'Reload',
   },
   words: {
     notices: 'Notices',

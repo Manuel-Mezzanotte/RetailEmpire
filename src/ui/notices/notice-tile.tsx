@@ -3,9 +3,11 @@
 import { cn } from 'cn'
 import { ChevronRight } from 'lucide-react'
 import type { Notice } from '@/shared/notices'
-import { format, sayNotice } from '@/text'
-import { useLanguage } from '../language'
+import { bell, format, sayNotice } from '@/text'
+import { useShop } from '../game/shop'
+import { useLanguage, useTexts } from '../language'
 import { Amount } from '../parts/amount'
+import { Button } from '../parts/button'
 import { Icon } from '../parts/icon'
 import { NoticeMark } from '../parts/notice-mark'
 import { goalOf } from './goal'
@@ -24,7 +26,7 @@ interface NoticeTileProps {
 
 /** Un avviso (SC-124): di che cosa parla, quanto è grave, che cosa succede e che cosa fare. Se porta da qualche parte si preme tutta la tessera, e ha la freccia. */
 export function NoticeTile({ notice, onClick, small = false, children }: NoticeTileProps) {
-  const { second } = sayNotice(notice, useLanguage()), goes = goalOf(notice.goTo) !== null, over = notice.until !== null
+  const { reload } = useShop(), { buttons } = useTexts(bell), { second } = sayNotice(notice, useLanguage()), goes = goalOf(notice.goTo) !== null, over = notice.until !== null
   return (
     <div
       className={cn(
@@ -43,6 +45,7 @@ export function NoticeTile({ notice, onClick, small = false, children }: NoticeT
       <div className="grid max-w-33 content-between justify-items-end self-stretch text-right font-normal text-muted-foreground">
         <span>{children}</span>
         {goes && <Icon of={ChevronRight} size={22} bold />}
+        {reload && notice.goTo.action === 'reload' && <Button size="small" onClick={reload}>{buttons.reload}</Button>}
       </div>
     </div>
   )

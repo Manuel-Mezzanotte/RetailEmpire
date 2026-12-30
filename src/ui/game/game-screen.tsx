@@ -30,6 +30,8 @@ interface GameScreenProps {
    * altri. L'`id` sta sotto lo zero, e uno che ricomincia ha un `since` nuovo: così si legge un'altra volta.
    */
   readonly notices?: readonly Notice[]
+  /** «Ricarica», nell'avviso di una versione nuova (SC-128): prima salva, e lo sa fare chi apre la partita. */
+  readonly onReload?: () => void
   /** Ciò che chi salva la partita mette accanto all'ingranaggio quando una copia è da sincronizzare (SC-31). `null` quando non serve. */
   readonly cloud?: ReactNode
   readonly createWorld?: CreateWorld
@@ -40,7 +42,7 @@ interface GameScreenProps {
 }
 
 /** La schermata del negozio: compare e apre la partita, se ne va e la chiude. Sopra il negozio ci sono barre, tablet e schede. */
-export function GameScreen({ game, onStatus, gamePage, accountPage, notices, cloud, createWorld, createStudio, openWire, sounds = real }: GameScreenProps) {
+export function GameScreen({ game, onStatus, gamePage, accountPage, notices, onReload, cloud, createWorld, createStudio, openWire, sounds = real }: GameScreenProps) {
   const screen = useRef<HTMLDivElement>(null), place = useRef<HTMLDivElement>(null), [shop, setShop] = useState<OpenShop | null>(null), language = useLanguage(), quality = useQuality()
   const settings = () => ({ quality, language, calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches })
   const tell = useEffectEvent(onStatus)
@@ -64,7 +66,7 @@ export function GameScreen({ game, onStatus, gamePage, accountPage, notices, clo
   return (
     <div ref={screen} className="fixed inset-0 overflow-hidden select-none">
       <div ref={place} className="absolute inset-0" />
-      {shop && <ShopView shop={shop} gamePage={gamePage} accountPage={accountPage} notices={notices} cloud={cloud} />}
+      {shop && <ShopView shop={shop} gamePage={gamePage} accountPage={accountPage} notices={notices} onReload={onReload} cloud={cloud} />}
       <InBrowser><SmallWindowNotice /></InBrowser>
     </div>
   )

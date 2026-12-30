@@ -160,3 +160,21 @@ test('SC-153, PA-46: chi resta ritrova il negozio com’era, e la partita contin
     assert.equal(await problem(page).count(), 0)
   })
 })
+
+test('SC-128: uscita una versione nuova, fra gli avvisi c’è «Ricarica»: prima salva, e dopo si ritrova tutto', async () => {
+  await withNewGame(async (page) => {
+    await page.route('**/api/play', async (route) => {
+      const answer = await route.fetch()
+      await route.fulfill(route.request().method() === 'POST' && answer.ok() ? { response: answer, json: { build: 'nuova' } } : { response: answer })
+    })
+    await createGame(page, 'Via Roma')
+    const left = await play(page)
+    await button(page, 'Avvisi: 1 da leggere').click()
+    await page.getByText('Il gioco è stato aggiornato', { exact: true }).waitFor()
+    // è solo da sapere: sotto la campana non passa niente (SC-129)
+    assert.equal(await page.locator('[role=status] > div').count(), 0)
+    await button(page, 'Ricarica').click()
+    await button(page, 'Continua').waitFor()
+    assert.equal(await underContinue(page), `Via Roma, giorno 1, lunedì ${left}`)
+  })
+})

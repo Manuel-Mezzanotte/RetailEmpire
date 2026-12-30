@@ -93,7 +93,7 @@ test('SC-04, SC-13: ogni nome di prodotto apre la sua pagina, e lì un ripiano p
     await button(page, 'Guarda e paga').click()
     await thereAndBack('Carrello')
     await tablet(page).getByRole('button', { name: /^Paga/ }).click()
-    await tablet(page).getByRole('table').waitFor()
+    await tablet(page).getByRole('list', { name: 'Ordini inviati' }).waitFor()
     await thereAndBack('Ordini inviati')
     await resize(page, SMALLEST)
     await goTo(page, 'Magazzino')

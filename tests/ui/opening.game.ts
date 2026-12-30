@@ -59,6 +59,16 @@ test('SC-133: dallo stato, nella barra in alto, scende l’apertura: il cartello
   })
 })
 
+test('SC-28, SC-133: in una finestra bassa e stretta «Apertura» finisce sopra i pulsanti in basso, e dentro scorre', async () => {
+  await inShop(async (page) => {
+    await resize(page, { width: 1152, height: 620 })
+    await state(page, 'Aperto').click()
+    const { y, height } = await whereStill(card(page)), below = await whereStill(button(page, 'Finanze'))
+    assert.ok(y + height < below.y, `${y + height} e ${below.y}`)
+    await button(page, 'Salta').scrollIntoViewIfNeeded()
+  })
+})
+
 test('SC-134: la riga dello stato dice sempre fino a quando vale, e cambia appena si preme il pulsante', async () => {
   await inShop(async (page) => {
     await closed(page)
@@ -233,7 +243,7 @@ async function orderOne(page: Page, product?: string): Promise<void> {
   await addButton(page, product).first().click()
   await button(page, 'Guarda e paga').click()
   await button(page, /^Paga /).click()
-  await tablet(page, 'Prodotti').getByRole('table').waitFor()
+  await tablet(page, 'Prodotti').getByRole('list', { name: 'Ordini inviati' }).waitFor()
   await page.keyboard.press('Escape')
 }
 

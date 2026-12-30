@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
-import { redrawn, resize, tabTo, where } from './looking'
+import { chosen, redrawn, resize, tabTo, where, whereStill } from './looking'
 import { add, choose, departments, inCart, inOrder, names, pages, pay, receipt, review, tablet, tile, tiles } from './products-page'
 import { balance, button, lines } from './shop-page'
 
@@ -482,6 +482,20 @@ test('SC-14, SC-11: chiuso e riaperto, «Prodotti» è dov’era: il punto del c
   })
 })
 
+test('SC-167: «Vai al carrello» è il primo Tab di «Ordina», e finché non è scelto non si vede e non sposta niente', async () => {
+  await inOrder(async (page) => {
+    const first = await whereStill(button(page, 'Aggiungi Riso'))
+    await add(page, 'Penne')
+    assert.deepEqual([await where(button(page, 'Aggiungi Riso')), await button(page, 'Vai al carrello').evaluateAll((all) => all.map((one) => one.clientWidth <= 1))], [first, [true, true]])
+    await page.keyboard.press('Escape')
+    await tablet(page).waitFor({ state: 'detached' })
+    await page.keyboard.press('2')
+    await tablet(page).waitFor()
+    await page.keyboard.press('Tab')
+    assert.equal(await chosen(page), 'Vai al carrello')
+  })
+})
+
 test('SC-167: l’ordine si fa anche con la sola tastiera, e chi preme «Aggiungi» resta sul «+» che gli prende il posto', async () => {
   await inOrder(async (page) => {
     await tabTo(page, 'Aggiungi Spaghetti')
@@ -489,7 +503,11 @@ test('SC-167: l’ordine si fa anche con la sola tastiera, e chi preme «Aggiung
     await button(page, 'Un collo in più: Spaghetti').and(page.locator(':focus')).waitFor()
     await page.keyboard.press('Enter')
     await inBar(page, '1 prodotto, 2 colli')
-    await tabTo(page, 'Guarda e paga', 70)
+    // subito dopo «+» c'è «Vai al carrello», che col mouse non si vede: porta a «Guarda e paga» senza passare da tutto il catalogo
+    await page.keyboard.press('Tab')
+    await button(page, 'Vai al carrello').and(page.locator(':focus')).waitFor()
+    await page.keyboard.press('Enter')
+    await button(page, 'Guarda e paga').and(page.locator(':focus')).waitFor()
     await page.keyboard.press('Enter')
     await pay(page, '42,50 €').waitFor()
     await page.keyboard.press('Enter')

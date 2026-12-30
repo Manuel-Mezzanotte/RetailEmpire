@@ -27,6 +27,8 @@ interface TabletProps<Section extends string> {
   readonly news?: ReactNode
   /** Le pagine della sezione aperta, o le categorie: `Tabs`. Senza, al loro posto si legge il nome della sezione. */
   readonly pages?: ReactNode
+  /** Ciò che trova per primo chi usa la tastiera, per saltare ciò che non gli serve (SC-167). Finché non è scelto non si vede. */
+  readonly first?: ReactNode
   /** La pagina che si sta guardando. Occupa ciò che resta del vassoio, e ciò che scorre sta in uno `Scroller`: la pagina di suo non scorre. */
   readonly children: ReactNode
 }
@@ -36,7 +38,7 @@ interface TabletProps<Section extends string> {
  * saldo, l'ora, la pausa e la ✕: che il gioco è fermo qui lo dice il tasto, giallo e con ▶. Si chiude anche con un clic fuori, cioè sul negozio (SC-03): deve cominciare e finire lì. Chi sceglie
  * del testo e lascia il mouse oltre il bordo non ha chiesto di chiudere.
  */
-export function Tablet<Section extends string>({ sections, open, name, onSection, bar, onPause, onClose, news, pages, children }: TabletProps<Section>) {
+export function Tablet<Section extends string>({ sections, open, name, onSection, bar, onPause, onClose, news, pages, first, children }: TabletProps<Section>) {
   const { close } = useTexts(parts).words, { words } = useTexts(bars).top, box = useRef<HTMLElement>(null), outside = useRef(false)
   const title = <h2 className="tile chosen flex h-10.5 items-center rounded-[14px] px-4 font-semibold low:h-9.5">{name}</h2>
   useOwnFocus(box)
@@ -60,6 +62,7 @@ export function Tablet<Section extends string>({ sections, open, name, onSection
         )}
       >
         <Awning />
+        {first}
         <div className="flex min-h-0 flex-col gap-4 low:gap-3">
           <span aria-hidden className="h-11 shrink-0 bg-[url(/logo/logo.webp)] bg-contain bg-center bg-no-repeat low:h-10" />
           <nav className="flex flex-col gap-4 low:gap-3">
