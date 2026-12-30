@@ -10,7 +10,7 @@ export const CHOICES = ['Simbolo', 'Principale', 'Secondario', 'Avatar'] as cons
 export type Choice = (typeof CHOICES)[number]
 
 /** Prima che la pagina parta, si mette fra lei e il browser: tiene da parte ciò che si dice ai processi, e le immagini che si fa da sola finché non le libera. */
-const LISTEN = `(() => {
+export const LISTEN = `(() => {
   const post = Worker.prototype.postMessage, name = URL.createObjectURL, free = URL.revokeObjectURL
   window.__said = []
   window.__images = new Map()
