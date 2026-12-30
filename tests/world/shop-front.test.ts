@@ -58,13 +58,13 @@ function reach(spot: SignSpot, side: SideNumber, wide: number, line: number): { 
 const near = (a: number, b: number, much = 1e-6): boolean => Math.abs(a - b) <= much
 const same = (a: number, b: number, what: string): void => { assert.ok(near(a, b), `${what}: ${a} invece di ${b}`) }
 
-test('AS-44: l’insegna sta sopra l’ingresso, al centro; se il muro finisce prima si sposta quanto basta', () => {
+test('AS-44, AS-E1: l’insegna sta sopra l’ingresso, al centro; se il muro finisce prima si sposta quanto basta', () => {
   // il negozio di partenza: la porta va da 58 a 60 metri, il muro da 49 a 61
   const small = one(signPlaces(startStructure(), 0, 3)), wide = one(signPlaces(startStructure(), 0, 6))
   assert.equal(small.side, SOUTH)
   same(small.raised.x, 59, 'in mezzo alla porta')
   same(small.raised.y, HIGH - SIGN.high, 'fin sotto il bordo del muro')
-  // AS-E1: con 6 metri scivola di uno verso ovest
+  // «Mercato di Sant'Anna» ha 20 caratteri e ci sta in 6 metri: con quelli scivola di uno verso ovest
   same(wide.raised.x, 58, 'un metro più a ovest')
   for (const place of [small, wide]) assert.equal(place.raised.size, 1)
 })

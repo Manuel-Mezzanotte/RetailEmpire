@@ -8,7 +8,7 @@ export interface Sources {
   /** Chi costruisce ogni regola e in quale giro: docs/fasi/fase-N-regole.csv, uno per fase, dalla 1 a quella chiesta. */
   readonly plans: readonly TextFile[]
   readonly tests: readonly TextFile[]
-  /** Le regole che si giudicano solo guardando, e gli esempi che aspettano una fase dopo: uno per cartella di prove. */
+  /** Le regole e gli esempi che si giudicano solo guardando, e gli esempi che aspettano una fase dopo: uno per cartella di prove. */
   readonly byEye: readonly TextFile[]
   readonly later: readonly TextFile[]
 }
@@ -109,7 +109,7 @@ export function countMissing({ chapters, plans, tests, byEye, later }: Sources):
 
   const looked: { code: string; why: string }[] = []
   for (const [file, code, why] of readJson(byEye, wrong)) {
-    if (typeof rules.get(code) !== 'number') wrong.push(`${file}: ${code} non è una regola dei capitoli`)
+    if (!rules.has(code)) wrong.push(`${file}: nei capitoli ${code} non c'è`)
     else if (typeof why !== 'string' || !why) wrong.push(`${file}: di ${code} manca il perché`)
     else looked.push({ code, why })
   }
@@ -125,7 +125,7 @@ export function countMissing({ chapters, plans, tests, byEye, later }: Sources):
   return {
     wrong, rules: plan.length, byEye: looked,
     missing: plan.filter(({ code }) => !seen.has(code)),
-    examples: [...rules].filter(([code, from]) => from === 'example' && !tested.has(code) && !waiting.has(code)).map(([code]) => code),
+    examples: [...rules].filter(([code, from]) => from === 'example' && !seen.has(code) && !waiting.has(code)).map(([code]) => code),
   }
 }
 

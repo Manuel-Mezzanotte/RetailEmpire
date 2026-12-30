@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { fits, FURNITURE, getGoods, getProduct, TREE_NODES } from '../../src/catalog'
+import { pointsFor } from '../../src/rules/growth/levels'
 import type { FurnitureModel } from '../../src/shared/catalog'
 
 const coded = (code: string): FurnitureModel => FURNITURE.find((model) => model.code === code) ?? assert.fail(`il ${code} non c’è`)
@@ -52,7 +53,7 @@ test('CA-E7: un posto auto con la colonnina', () => {
   assert.deepEqual([coded('260').price, coded('265').price, coded('260').price + coded('265').price], [500_00, 2_000_00, 2_500_00])
 })
 
-test('CA-E8: l’albero intero costa 419 punti, e ognuna delle tre strategie della guida ne costa 4', () => {
+test('CA-E8, SV-E5: l’albero intero costa 419 punti, e ognuna delle tre strategie della guida ne costa 4', () => {
   assert.equal(TREE_NODES.length, 152)
   assert.equal(TREE_NODES.flatMap(({ rings }) => rings).reduce((sum, { cost }) => sum + cost, 0), 419)
   const strategies = [
@@ -65,6 +66,32 @@ test('CA-E8: l’albero intero costa 419 punti, e ognuna delle tre strategie del
     })
     assert.equal(points.reduce((a, b) => a + b, 0), 4, strategy)
   }
+})
+
+test('SV-E6: quanto costano i tre nodi da cinque anelli', () => {
+  const rings = (id: string): number[] => (TREE_NODES.find((node) => node.id === id) ?? assert.fail(id)).rings.map(({ cost }) => cost)
+  assert.deepEqual(rings('node-full-delegation'), [3, 3, 4, 4, 6])
+  for (const id of ['node-director', 'node-floor-monitoring']) assert.deepEqual(rings(id), [3, 3, 4, 4, 5], id)
+  assert.deepEqual([3 + 3 + 4 + 4 + 6, 3 + 3 + 4 + 4 + 5], [20, 19])
+})
+
+test('SV-E7: i cinque lavori fatti con le mani costano 6 punti; tutta la scala 76, cioè il livello 56', () => {
+  /** Quanto costano quei gradini, con i nodi che ci sono sulla strada. `id:5`: fino al quinto anello. */
+  const cost = (steps: string): number => {
+    const rings = new Map<string, number>()
+    const open = (step: string): void => {
+      const [id, ring = '1'] = step.split(':'), before = rings.get(id) ?? 0
+      rings.set(id, Math.max(before, Number(ring)))
+      if (before === 0) (TREE_NODES.find((node) => node.id === id) ?? assert.fail(id)).requires.forEach(open)
+    }
+    steps.split(' ').forEach((step) => { open(`node-${step}`) })
+    return TREE_NODES.reduce((sum, node) => sum + node.rings.slice(0, rings.get(node.id) ?? 0).reduce((all, one) => all + one.cost, 0), 0)
+  }
+  const hands = 'cashier warehouse-worker cleaning guard stocker restocking-cart'
+  assert.equal(cost(hands), 6)
+  assert.equal(cost(`${hands} break-room self-checkouts department-manager head-of-security purchasing-clerk order-proposal automatic-order staff-manager shift-proposal director:5 full-delegation:5`), 76)
+  const points = (level: number): number => Array.from({ length: level - 1 }, (_, i) => pointsFor(i + 2)).reduce((a, b) => a + b, 0)
+  assert.ok(points(55) < 76 && points(56) >= 76, `${points(55)} e ${points(56)}`)
 })
 
 test('CA-E9: il negozio di prova si costruisce tutto nella fase 1', () => {

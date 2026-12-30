@@ -33,7 +33,7 @@ const EACH: Readonly<Record<string, readonly string[]>> = {
   Magazzino: ['Scaffale industriale piccolo', 'Scaffale refrigerato'],
 }
 
-test('SC-70, SC-71, AS-134: a sinistra il logo del gioco e le sezioni, in alto le categorie, il saldo, l’ora, la pausa e la ✕; le due barre restano dietro, sfocate, e non si usano', async () => {
+test('SC-70, SC-71, AS-134, SC-E8: a sinistra il logo del gioco e le sezioni, in alto le categorie, il saldo, l’ora, la pausa e la ✕; le due barre restano dietro, sfocate, e non si usano', async () => {
   await inTablet(async (page) => {
     const head = tablet(page).locator('header').first(), rail = tablet(page).getByRole('navigation').first()
     const across = await Promise.all([rail, categories(page), head.getByText('2.450 €'), head.getByText('Mercoledì 10:00'), head.getByRole('button', { name: 'Fai ripartire' }), head.getByRole('button', { name: 'Chiudi' })].map(where))
@@ -55,7 +55,7 @@ test('SC-70, SC-71, AS-134: a sinistra il logo del gioco e le sezioni, in alto l
   })
 })
 
-test('SC-73: le categorie con dentro qualcosa, e ognuna mostra le sue tessere; «Tutto» le ha tutte, anche i pezzi di muro e «Dipingi»', async () => {
+test('SC-73, SC-E8: le categorie con dentro qualcosa, e ognuna mostra le sue tessere; «Tutto» le ha tutte, anche i pezzi di muro e «Dipingi»', async () => {
   await inTablet(async (page) => {
     assert.deepEqual(await categories(page).getByRole('button').allInnerTexts(), ['Tutto', ...Object.keys(EACH), 'Strutture'])
     const all = await shown(page), furniture = Object.values(EACH).flat()
@@ -104,7 +104,7 @@ test('SC-72, SC-09: gli arredi si scorrono, con la rotella e con i tasti; niente
   }, 'show=later')
 })
 
-test('SC-170: quante tessere per fila in «Costruisci»', async () => {
+test('SC-170, SC-E6: quante tessere per fila in «Costruisci»', async () => {
   await inTablet(async (page) => {
     for (const [width, height, across] of [[1152, 620, 4], [1280, 720, 4], [1440, 900, 4], [1920, 1080, 6]] as const) {
       await resize(page, { width, height })

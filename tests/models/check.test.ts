@@ -221,7 +221,7 @@ function apart({ index, position, normal, data, uv, ...rest }: Shape): Shape {
   return { ...rest, position: each(position, 3), normal: each(normal, 3), data: each(data, 4), uv: uv && each(uv, 2), index: Uint32Array.from(index, (_, i) => i) }
 }
 
-test('M18: ciò che è scritto su una confezione si legge dritto, davanti, sopra e dietro, e mai a specchio', () => {
+test('AS-E4: ciò che è scritto su una confezione, anche la bottiglia del latte, si legge dritto davanti, sopra e dietro, e mai a specchio (M18)', () => {
   // si cambiano le coordinate delle facce scelte da `where`, e si guarda che cosa dice la regola
   const label = (form: string, where: (normal: readonly number[]) => boolean, turned: (u: number, v: number) => readonly [number, number]) => {
     const model = readGlb(readFileSync(path.join(ROOT, `public/models/shapes/${form}.glb`))), shape = apart(near(model)), zone = model.zones.findIndex(({ name }) => name === 'label')
@@ -237,7 +237,7 @@ test('M18: ciò che è scritto su una confezione si legge dritto, davanti, sopra
   }
   const front = ([, , z]: readonly number[]) => z > 0.98, top = ([, y]: readonly number[]) => y > 0.98, back = ([, , z]: readonly number[]) => z < -0.98
   const same = (u: number, v: number) => [u, v] as const, over = (u: number, v: number) => [1 - u, 1 - v] as const, mirror = (u: number, v: number) => [1 - u, v] as const
-  for (const [form, where] of [['shape-small-box', front], ['shape-small-box', top], ['shape-small-box', back], ['shape-square-bottle', front], ['shape-pasta-pack', top]] as const) {
+  for (const [form, where] of [['shape-small-box', front], ['shape-small-box', top], ['shape-small-box', back], ['shape-square-bottle', front], ['shape-milk-bottle', front], ['shape-milk-bottle', back], ['shape-pasta-pack', top]] as const) {
     assert.deepEqual(label(form, where, same), [], form)
     assert.deepEqual(label(form, where, over), ["M18 near: l'etichetta è capovolta"], form)
     assert.deepEqual(label(form, where, mirror), ["M18 near: l'etichetta è a specchio"], form)
