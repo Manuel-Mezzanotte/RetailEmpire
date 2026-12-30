@@ -3,6 +3,7 @@
 import type { Uuid } from '@/shared/saves'
 import { saves as texts } from '@/text'
 import { copyIn } from '../game-page/copies'
+import { PlayingElsewhere } from '../game-page/another-window'
 import { useOpening, type OpenedGame, type WhyShut } from '../game-page/opening'
 import { BeforeOpening } from '../game-page/questions'
 import type { Saves } from '../game-page/saves'
@@ -22,7 +23,7 @@ interface LoadGameProps {
 
 /** «Carica partita», dal menu (PA-16, SC-24): i tre slot, anche quelli vuoti. Con «Carica» lo slot diventa la domanda, se si perde qualcosa (SC-152). */
 export function LoadGamePage({ saves, shut, onReady, onShut, onLeave }: LoadGameProps) {
-  const { view, client } = saves, { words } = useTexts(texts).slots, opening = useOpening(saves, onReady, onShut), { question } = opening
+  const { view, client } = saves, { slots: { words }, load } = useTexts(texts), opening = useOpening(saves, onReady, onShut), { question } = opening
   // Esc chiude una cosa alla volta: prima la domanda, poi la pagina (SC-165)
   useKeys('panel', ({ key }) => {
     if (key !== 'Escape') return false
@@ -48,6 +49,7 @@ export function LoadGamePage({ saves, shut, onReady, onShut, onLeave }: LoadGame
           })}
         </Slots>
       </div>
+      <PlayingElsewhere {...opening} doing={load.buttons.opening} />
     </WidePage>
   )
 }

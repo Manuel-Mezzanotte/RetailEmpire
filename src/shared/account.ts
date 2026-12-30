@@ -19,6 +19,10 @@ export interface SignInRequest {
   readonly who: string               // il nome utente oppure l'email (PA-07)
   readonly password: string
 }
+/** `DELETE /api/account`: per eliminarlo la password si riscrive (PA-12). Risponde {}, e chi l'ha chiesto è già fuori. */
+export interface RemoveAccountRequest {
+  readonly password: string
+}
 /** La risposta a chi si registra, a chi entra e a `GET /api/session`. `DELETE /api/session` risponde {}. */
 export interface SessionAnswer {
   readonly player: Player

@@ -126,6 +126,7 @@ I pesi sono quelli della partita più grande che riusciamo a immaginare, già co
 | Richiesta | Che cosa fa |
 |---|---|
 | `POST /api/account` | Registrarsi: chi lo fa è già dentro (PA-01, PA-09) |
+| `DELETE /api/account` | «Elimina l'account», con la password riscritta (PA-11, PA-12) |
 | `POST /api/session` | Entrare (PA-07) |
 | `GET /api/session` | Chi è dentro. La pagina lo chiede quando si apre, e così l'accesso si allunga (PA-09). Lo richiede ogni volta che ci si torna da un'altra scheda: intanto l'accesso può essere finito, o può essere entrato un altro |
 | `DELETE /api/session` | «Esci dall'account». Chi è già fuori riceve la stessa risposta |
@@ -224,6 +225,8 @@ interface SignInRequest {
   readonly who: string                // il nome utente oppure l'email (PA-07)
   readonly password: string
 }
+/** DELETE /api/account. Risponde {}, e chi l'ha chiesto è già fuori. */
+interface RemoveAccountRequest { readonly password: string }
 /** A chi si registra, a chi entra e a GET /api/session. DELETE /api/session risponde {}. */
 interface SessionAnswer { readonly player: Player }
 
@@ -270,7 +273,7 @@ interface CopyRequest {
 interface EraseRequest {
   readonly erase: Uuid                // il codice di questa eliminazione
   readonly saw: Uuid | null           // la copia vista sul sito
-  readonly copies: readonly Uuid[]    // quelle viste nel browser, e i codici già mandati senza risposta
+  readonly copies: readonly Uuid[]    // quelle viste nel browser, e i codici già mandati senza risposta: al massimo 98
 }
 /** POST /api/play. DELETE /api/play porta solo `window`, e risponde {}. */
 interface PlayRequest { readonly window: Uuid; readonly take?: true }                                  // take: «Continua qui»
@@ -295,7 +298,7 @@ const REFUSAL_STATUS = {
 - **La busta si scrive e si legge solo con `packSave` e `readSave`.** `readSave` si ferma se la busta non è intera o ha qualcosa in più. I campi della testata li controlla chi la riceve.
 - **Il `format` che il sito confronta** è quello dentro `summary`.
 - **`ACCOUNT_CHANGED` non dice quale account serve:** lo sa già la pagina, che è stata aperta per quello.
-- **Chi chiede la partita o l'immagine di una copia che lì non c'è più** riceve `NOT_FOUND`. *Perché:* fra l'elenco e il clic un altro computer può averla eliminata o sostituita.
+- **Chi chiede la partita o l'immagine di una copia che lì non c'è più** riceve `NOT_FOUND`. *Perché:* fra l'elenco e il clic un altro computer può averla eliminata o sostituita. **Il gioco allora rilegge i tre slot** e dice «Questa copia non c'è più.» accanto a ciò che c'è adesso; non apre niente al suo posto. *Perché:* chi ha scelto una copia non deve trovarsi in un'altra senza saperlo. Per un'immagine non si dice niente: lo slot resta senza.
 - **Senza `X-Player` il sito risponde `INVALID_INPUT`**, tranne che per l'immagine. *Perché:* un `<img>` non può mandare intestazioni. Nelle altre richieste, se manca, è un difetto nostro e si deve vedere subito.
 - **Eliminare uno slot che un altro computer ha già svuotato** va bene lo stesso: la risposta è «fatto», e lo slot ricorda i codici mostrati. *Perché:* il giocatore ha già detto di sì, e una copia mostrata che è ancora in viaggio non deve tornare.
 
@@ -308,6 +311,8 @@ In IndexedDB, **una riga per copia**: di quale account, slot e finestra è, `aft
 *Perché non una riga per slot:* per trenta secondi possono scrivere in due (PA-107), e una non deve coprire la copia dell'altra. ✅ Con una riga per slot si perdeva una copia in quasi nove storie a caso su dieci.
 
 **Oltre a quelle che aspettano, ogni finestra tiene la sua ultima copia**, fatta o aperta, anche dopo che è arrivata: sta in un terzo archivio, una per finestra, e quella di una finestra chiusa si toglie. Serve solo a rifare un errore ([TECNICA.md](../TECNICA.md), 8): non si spedisce e non si mostra mai. *Perché anche quella scaricata dal sito:* finché non se ne fa una nuova, è l'unico punto da cui rifare le mosse.
+
+**Un quarto archivio dice quando ogni account è entrato l'ultima volta** in questo browser: serve solo a togliere le copie dopo 90 giorni (PA-121). È arrivato con la versione 2 dell'archivio; ciò che la versione 1 aveva scritto resta com'era, e di chi ha copie ma nessun accesso segnato i 90 giorni si contano da quando qualcuno entra.
 
 **È un ponte, non un archivio.** Il browser può cancellare ciò che un sito ha scritto quando il disco è pieno, e Safari anche dopo sette giorni in cui non si tocca quel sito. 📖 [WebKit, Tracking Prevention](https://webkit.org/tracking-prevention/). Alla prima copia la pagina chiede di non farlo, con `navigator.storage.persist()`: il browser può dire di no. 📖 [MDN, persist](https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/persist)
 
@@ -381,9 +386,12 @@ Ogni pagina aperta ha un codice suo, che vive quanto lei.
 - *Perché 2 minuti:* una scheda nascosta può svegliarsi una volta al minuto. 📖 [Chrome, Timer throttling](https://developer.chrome.com/blog/timer-throttling-in-chrome-88)
 - **Chiudendo la pagina** (`pagehide`) parte un `DELETE /api/play` con `keepalive`, piccolo, che di solito arriva: un altro computer può aprire subito. Se il browser riporta indietro la stessa pagina (`pageshow`), la finestra si riprenota.
 - **Fra due schede dello stesso browser** la notizia passa subito con un `BroadcastChannel`, senza aspettare i 30 secondi.
-- **Se manca la rete** e nel browser c'è una copia, si può giocare lo stesso; la finestra si prenota appena il sito torna.
+- **Se manca la rete** e nel browser c'è una copia, si può giocare lo stesso; la finestra si prenota appena il sito torna. Il posto si aspetta al massimo 4 secondi, poi si apre lo stesso: se era di un'altra lo dice il segnale dopo.
+- **Una finestra morta senza riuscire a dirlo** sembra ancora aperta per 2 minuti. Se in questo browser è rimasta una sua copia, chi la riapre prima libera il posto di quella, poi chiede il suo. *Perché:* ricaricando la pagina senza rete si leggerebbe «La partita continua in un'altra finestra», e con «Riprendila qui» si perderebbe proprio ciò che si era giocato senza rete.
 
 **La regola della finestra vale per lo slot 1.** Negli slot 2 e 3 può scrivere anche una finestra fermata: è così che conserva la sua partita (PA-107). Lì basta `after`, che è la copia mostrata nella conferma.
+
+**Una finestra fermata** lo sa dal suo segnale, o prima se il sito le rifiuta una copia. Da lì non manda più segnali né copie dello slot 1, anche se l'altra si chiude: aspetta la scelta. La pagina va in pausa e fa un'ultima copia in questo browser, poi chiede.
 
 **Una finestra fermata toglie dal browser solo l'ultima copia della sua partita** (PA-107), con «Riprendila qui» o con «Conserva questa copia». Le altre che aspettano restano, e al loro turno fanno la loro domanda. Con «Riprendila qui», se sul sito lo slot 1 è vuoto, non toglie niente e torna al menu. ✅
 

@@ -125,8 +125,10 @@ export interface CopyRequest {
 export interface EraseRequest {
   readonly erase: Uuid               // il codice di questa eliminazione
   readonly saw: Uuid | null          // la copia vista sul sito
-  readonly copies: readonly Uuid[]   // quelle viste nel browser, e i codici già mandati senza risposta
+  readonly copies: readonly Uuid[]   // quelle viste nel browser, e i codici già mandati senza risposta: al massimo `ERASED_COPIES`
 }
+/** Uno slot ricorda cento codici: con quello dell'eliminazione e quello della copia vista, di altri ce ne stanno novantotto. */
+export const ERASED_COPIES = 98
 /** `POST /api/play`. `DELETE /api/play` porta solo `window`, e risponde {}. */
 export interface PlayRequest {
   readonly window: Uuid

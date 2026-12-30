@@ -26,7 +26,7 @@ export interface Saves {
  * Restituisce ciò che li chiude.
  */
 export function followSaves(player: string, show: (saves: Saves) => void, openWire?: OpenSaves): () => void {
-  let view: SlotsView | null = null, state: SavesState = { word: 'saved', savedAt: null, failing: false }, ready = false, over = false
+  let view: SlotsView | null = null, state: SavesState = { word: 'saved', savedAt: null, failing: false, elsewhere: false, access: 'in', build: null }, ready = false, over = false
   const client = connectSaves(player, (news) => {
     if (news.kind === 'slots') view = news.view
     else state = news.state
