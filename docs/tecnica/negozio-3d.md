@@ -99,7 +99,7 @@ src/world/                  ci scrive solo l'officina Negozio 3D
   renderer, quality, light, materials, palette, series, merge, layers      gli attrezzi del disegno
   models, model, fetching, shaper, plain       i .glb, anche a partita aperta, e le scatole al posto di ciò che manca
   network.ts                quanto si aspetta la rete quando tace
-  ground, building, walls            pavimento e terreno, muri tagliati, dove sta ogni muro
+  ground, building, walls, roof      pavimento e terreno, muri tagliati, dove sta ogni muro, il tetto visto da fuori
   window-light                       la striscia di luce davanti ai vetri, vista dall'alto
   gardens, surroundings              che cosa c'è intorno all'isolato, e dove; alberi e case che si nascondono, e la loro ombra
   furniture, fitting, doors          arredi fusi, come si stringono contro un muro, ante
@@ -339,7 +339,11 @@ Posti auto, corsie, curve, raccordi e attraversamenti sono strisce bianche stese
 
 ### 5.1 L'edificio aperto dall'alto
 
-- **Il tetto è nascosto** mentre si gioca. Si vede nel menu iniziale e quando il giocatore sceglie di guardare da fuori; in quel caso l'interno non si disegna. 💡
+- **Il tetto è nascosto** mentre si gioca. Si vede quando il giocatore sceglie «Fuori» (AS-56). ✅ `roof.ts` lo fa dalla pianta, senza modelli: una lastra sopra ogni stanza, una cornice del primo colore del negozio lungo ogni bordo, e una macchina dell'aria ogni 90 caselle. Se il negozio cresce, il tetto lo segue.
+  - **Chiudere e aprire** dura mezzo secondo: salgono prima i muri e poi compare il tetto; per aprire, il contrario. Così fra i due non si vede mai un vuoto. Con «riduci movimento» succede in un fotogramma. ✅
+  - **L'interno si disegna ancora**, perché si vede dai vetri. Il tetto si disegna per primo, e la scheda salta ciò che copre; oltre i 14 metri la merce è quella semplice. Con `full-plan` a 30 metri i triangoli in Alta scendono da 294.000 a 156.000; in Media e Bassa sono 2.000 in più, quelli del tetto. ✅
+  - **Ciò che è sotto il tetto non si clicca:** un clic lì vale come sul negozio vuoto, e con il destro non ci si va. ✅
+  - Il tetto non fa ombra: quella dell'edificio la fanno già i muri interi. 💡
 - **Niente copre la sala** (AS-55). Alberi, case e siepi fra la telecamera e un terreno comprato non si disegnano; la loro ombra resta. A ogni fotogramma si fa un conto solo per cosa, come se l'occhio fosse una luce: la sua ombra tocca un terreno comprato? Si nasconde anche ciò che copre il punto guardato, e ciò che si guarderebbe da dentro. ✅
   - Sparisce e torna in un quarto di secondo, a puntini, e torna solo quando è fuori di un metro: sul confine non va e viene. 💡
   - Lampioni e pensiline, dalla fase 2, seguiranno lo stesso conto. ❓
@@ -450,7 +454,7 @@ Quando cambiano lo dice il calendario (PA-51, PA-55), e come va l'anno giorno pe
 ### 6.1 Telecamera
 
 - Prospettiva stretta, 30 gradi: il negozio sembra un modellino e i muri restano dritti. ✅ Si guarda solo dall'alto (decisione 48): una vista ad altezza d'occhi non c'è.
-- Si avvicina fino a 4 metri e si allontana finché si vede tutto il lotto: con l'isolato intero, circa 170 metri. ✅ Più è lontana, più guarda dall'alto: 48 gradi dalla verticale a 13 metri, 42 a 28, 36 a 92. 💡
+- Si avvicina fino a 4 metri, 7 con l'edificio chiuso (più in basso entrerebbe nel tetto), e si allontana finché si vede tutto il lotto: con l'isolato intero, circa 170 metri. ✅ Più è lontana, più guarda dall'alto: 48 gradi dalla verticale a 13 metri, 42 a 28, 36 a 92. 💡
 - Non esce dal lotto di più di 10 metri (AS-53). Dalla fase 3, lungo la strada, arriva fin dove si può ancora prendere un ladro (SQ-141).
 - **La telecamera è un file nostro, `camera.ts`**, un calcolo puro con i numeri di AI Giants: smorzamento 0,12 e zoom verso il puntatore. ✅ *Perché non `MapControls` di three.js:* i voli, la parte coperta dalla scheda e la mappa piatta chiedevano di riscriverne metà. Così si prova tutto senza browser, e a 60 o a 120 fotogrammi la vista si muove uguale.
 - **Clic destro e trascinamento destro sono cose diverse:** il primo manda il proprietario in un punto, il secondo gira la vista. È un clic se il mouse si muove meno di 4 punti e il tasto resta giù meno di 0,3 secondi. 💡 L'elenco dei comandi è nel capitolo 8.
