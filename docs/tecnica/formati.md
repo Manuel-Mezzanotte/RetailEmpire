@@ -131,7 +131,7 @@ export type PaintSpot =
 - **`shop.name` porta il nome com'è scritto:** lo mettono a posto le regole, con `tidyShopName` (spazi attorno, apostrofo curvo, segni invisibili). Se non va bene lo rifiutano con `name.malformed` o `name.notOnSign`, e resta quello di prima. Un nome buono va sulla facciata con il cambiamento `name` (sezione 4). *Perché due comandi, nome e colori:* i colori vanno subito, il nome solo con «Fatto».
 - **«Dipingi» manda un comando solo**, quando si preme «Applica» (SC-51). L'anteprima la fa la vista: «Annulla» non manda niente.
 - **I ripiani si contano da 1**, come nel catalogo (CA-11) e nei modelli: dall'alto in basso, poi la colonna accanto verso destra, guardando il fronte. Nel frigo 017 il 6 è il primo in alto dietro l'anta destra. Se stanno su due lati la prima metà è sul fronte; l'altra è dietro, e si conta allo stesso modo guardando quel lato (PA-124). Negli elenchi il ripiano 1 è il primo posto.
-- Lingua, volumi e qualità non sono comandi: non cambiano la partita (AS-137). Restano nel browser, in `localStorage`. *Perché non nell'account:* un portatile lento e un computer potente vogliono qualità diverse.
+- Lingua, volumi e qualità non sono comandi: non cambiano la partita (AS-137). Restano nel browser, in `localStorage`: la qualità sotto `quality` (`src/ui/settings/quality.ts`), e parte da `medium`. *Perché non nell'account:* un portatile lento e un computer potente vogliono qualità diverse.
 
 Un esempio: `{ "do": "furniture.buy", "model": "wall-shelf-small", "place": { "col": 50, "row": 68, "floor": 0, "facing": 2 }, "cost": 15000 }`
 
@@ -457,7 +457,7 @@ export interface ShelfCard {
 |---|---|---|
 | `order` | – | L'elenco intero, reparto dopo reparto: reparti e ricerca li fa la pagina. Il costo è del collo intero. Non ha `can`: «+1 collo» non si spegne mai, e se è troppo lo dice il carrello |
 | `cart` | `cart`, i colli | Il conto di ME-28. `total` è il `cost` di `goods.order`. Se non ci sta tutto, `can.pay` è `order.noRoom` e `smaller` è l'ordine da proporre: un clic lo mette al posto del carrello (ME-32). `short` dice per che cosa dopo non basterebbero i soldi: `checkout`, `goods` o `bags`, il primo che vale di SO-13, come in `quote`. In `lacking` un prodotto non c'è più appena si è pagato un arredo adatto, anche se deve ancora arrivare. Un carrello che non è un ordine, con un prodotto ripetuto o chiuso, non ha una pagina: `null` |
-| `orders` | – | Una riga per consegna (SC-79). Con `left` a 0 la merce è arrivata, ma aspetta sul camion (ME-35) |
+| `orders` | – | Una tessera per consegna, con il camion sulla strada (SC-79): dov'è lo dice `left`, da due ore in giù. Con `left` a 0 la merce è arrivata, ma aspetta sul camion (ME-35) |
 | `stockroom` | – | I prodotti e gli scaffali del retro insieme: passare dagli uni agli altri (SC-81) non chiede niente |
 | `product` | `of`, il prodotto | Dov'è la merce (ME-09, ME-10) e i suoi ripiani. In `coming` una consegna la cui ora è già passata aspetta sul camion (ME-35). «Rifornisci tutti» manda `restockProduct`. `null` se `of` non è una merce che si può comprare |
 | `assign` | `of`, l'arredo; `shelves`, i ripiani scelti | `shelves` e `product` sono quelli di `shelf.assign`. I prodotti sono sempre nell'ordine del catalogo. Di quelli che non hanno ancora un ripiano, o un modulo, `waiting` sono i pezzi che il negozio ha già, `arriving` quelli in viaggio; degli altri sono 0. Ciò che non va ha il suo motivo, in fondo (SC-61) |
@@ -574,7 +574,7 @@ Un esempio, del giorno 34 alle 11:24: `{ "id": 5120, "code": "product.missing", 
 
 **Quando non c'è niente da sistemare, letto vuol dire anche risolto** (SC-126): vale per `day.closed`, `delivery.arrived` e `furniture.ready` senza un prodotto da scegliere. Lì `notice.read` scrive anche `until`. Quando nascono, e quando si chiudono da soli, è in [regole.md](regole.md), 10.
 
-**Tre avvisi li aggiunge la pagina**, non le regole, e non finiscono nel salvataggio: `save.failing`, `urgent` (PA-104); `game.slow`, `info` (SC-154); `game.updated`, `info`, con il pulsante «Ricarica» (SC-128). Il loro `id` sta sotto lo zero, perché le regole danno solo numeri da 1 in su, e non si mandano mai con `notice.read`. Finché durano contano nella campana e stanno in cima alla sua finestrella: che sono letti lo ricorda la pagina. I primi due portano alle impostazioni, che sono una pagina di chi apre la partita e non delle regole: `{ page: { page: 'settings' } }`.
+**Tre avvisi li aggiunge la pagina**, non le regole, e non finiscono nel salvataggio: `save.failing`, `urgent` (PA-104); `game.slow`, `info` (SC-154); `game.updated`, `info`, con il pulsante «Ricarica» (SC-128). Il loro `id` sta sotto lo zero, perché le regole danno solo numeri da 1 in su, e non si mandano mai con `notice.read`. Finché durano contano nella campana e stanno in cima alla sua finestrella: che sono letti lo ricorda la pagina. I primi due portano alle impostazioni, che sono una pagina di chi apre la partita e non delle regole: `{ page: { page: 'settings' } }`. Il terzo ha `{ action: 'reload' }`: `src/ui/game-page/own-notices.ts` lo aggiunge quando la versione che dice il sito non è `NEXT_PUBLIC_BUILD`, e «Ricarica» fa una copia, la manda e ricarica la pagina.
 
 ---
 

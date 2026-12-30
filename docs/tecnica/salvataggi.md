@@ -217,6 +217,7 @@ Questi tipi stanno in `src/shared/account.ts`, i primi, e in `src/shared/saves.t
 interface Player {
   readonly id: string
   readonly username: string           // com'è stato scritto: le maiuscole si vedono, anche se non contano (PA-02)
+  readonly email: string              // la legge solo chi è dentro, nella pagina «Account» (SC-153)
 }
 /** POST /api/account. La conferma della password la guarda solo la pagina. */
 interface SignUpRequest { readonly email: string; readonly username: string; readonly password: string }

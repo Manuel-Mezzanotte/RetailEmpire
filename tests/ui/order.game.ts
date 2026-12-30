@@ -111,7 +111,7 @@ test('SC-77: «Aggiungi» lascia il posto a «−», il numero e «+», e la rig
     })
     for (const text of read) assert.match(text, /^Carrello \| 2 prodotti, [45] colli \| (40,70|49,60) € \| trasporto compreso \| Guarda e paga$/)
     // sulla tessera si legge quanti pezzi arriveranno: 4 × 12
-    assert.deepEqual(await lines(tile(page, 'Zucchero')), ['48 pezzi', 'Zucchero', '8,40 €', '12 pezzi, ne hai 100', '4'])
+    assert.deepEqual(await lines(tile(page, 'Zucchero')), ['48 pezzi', 'Zucchero', '8,40 €', '12 pezzi, ne hai 100', '4', 'Vai al carrello'])
     // a 1 il «−» toglie il prodotto, e torna «Aggiungi»
     await button(page, 'Un collo in meno: Penne').click()
     await tile(page, 'Penne').getByText('Aggiungi', { exact: true }).waitFor()
