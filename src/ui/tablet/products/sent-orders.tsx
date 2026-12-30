@@ -34,7 +34,7 @@ function OnTheRoad({ delivery: { arrives, left, goods }, now, wide }: { readonly
   const language = useLanguage(), { words } = useTexts(tablet).products, { count } = format[language], some = goods.slice(0, wide ? SHOWN.wide : SHOWN.half), others = goods.slice(some.length)
   return (
     <li className={cn('tile grid grid-rows-[auto_minmax(0,1fr)_auto] gap-2.5 text-lg low:gap-1.5 low:text-base', wide ? 'px-5.5 pt-4.5 pb-5 low:px-4 low:pt-3 low:pb-3.5' : 'px-4 pt-3 pb-3.5 low:px-3 low:pt-2 low:pb-2.5')}>
-      <p className="flex items-baseline gap-3.5 leading-[1.3] whitespace-nowrap">
+      <p className="flex items-baseline gap-3.5 pb-0.5 leading-[1.3] whitespace-nowrap">
         <b className={cn('strong tracking-[-0.03em]', wide ? 'text-[50px] leading-none' : 'text-[38px] leading-none low:text-[28px] low:leading-none')}>{words.arrivesAt({ at: arrives, now })}</b>
         <span className={cn('strong', left === 0 && 'text-warning')}>{left === 0 ? words.waiting : words.arrivesIn({ left })}</span>
         <span className="ml-auto text-muted-foreground">{words.crates({ crates: goods.reduce((sum, { crates }) => sum + crates, 0) })}</span>

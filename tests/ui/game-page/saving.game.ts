@@ -23,13 +23,12 @@ test('PA-30, PA-15: chi ricarica la pagina ritrova il suo negozio con «Continua
   })
 })
 
-test('PA-14, SC-21, PA-15: le cinque voci e il nome utente; senza partite «Continua» è spento e dice perché; «Nuova partita» è il pulsante in evidenza', async () => {
+test('PA-14, SC-21, PA-15: il nome utente e le voci del menu, cinque quando c’è una partita; senza partite «Continua» è spento e dice perché; «Nuova partita» è il pulsante in evidenza', async () => {
   await withNewGame(async (page, { username }) => {
     // in evidenza è quello blu, con la scritta bianca (STILE-E): ce n'è uno solo
     const isMain = (name: string) => button(page, name).evaluate((node) => /rgb\((\d+), (\d+), (\d+)\)/.exec(getComputedStyle(node).backgroundImage)?.slice(1).map(Number)).then((color) => !!color && color[2] > 200 && color[0] < 100)
     await button(page, 'Menu').click()
     await page.getByText('Non hai ancora partite.', { exact: true }).waitFor()
-    await Promise.all(['Continua', 'Nuova partita', 'Carica partita', 'Impostazioni', 'Esci dall’account'].map((name) => button(page, name).waitFor()))
     await page.getByText(username).waitFor()
     assert.equal(await button(page, 'Continua').getAttribute('aria-disabled'), 'true')
     assert.deepEqual([await isMain('Continua'), await isMain('Nuova partita')], [false, true])
@@ -38,6 +37,7 @@ test('PA-14, SC-21, PA-15: le cinque voci e il nome utente; senza partite «Cont
     await backToMenu(page)
     await page.mouse.move(0, 0)
     assert.deepEqual([await isMain('Continua'), await isMain('Nuova partita')], [true, false])
+    await Promise.all(['Continua', 'Nuova partita', 'Carica partita', 'Impostazioni', 'Esci dall’account'].map((name) => button(page, name).waitFor()))
   })
 })
 

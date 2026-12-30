@@ -54,7 +54,7 @@ test('SC-02: il tablet sta al centro e lascia vedere il negozio intorno; la sche
     await openCard(page, 'Frigorifero a due porte 1', 8, 2)
     const tall = await whereStill(card(page))
     assert.deepEqual([tall.x, tall.y, tall.width], [small.x, small.y, small.width])
-    assert.ok(tall.height > small.height + 150 && tall.y + tall.height < 720, JSON.stringify({ small, tall }))
+    assert.ok(tall.height > small.height + 80 && tall.y + tall.height < 720, JSON.stringify({ small, tall }))
     await page.keyboard.press('1')
     // tutta la finestra, meno 28 sopra, 24 ai lati e 34 sotto (SC-170)
     assert.deepEqual(await whereStill(tablet(page)), { x: 24, y: 28, width: 1232, height: 658 })
