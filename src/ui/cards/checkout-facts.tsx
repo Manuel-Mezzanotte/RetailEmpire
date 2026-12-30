@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, ReceiptText, UserRound } from 'lucide-react'
+import { Check, ReceiptText, User } from 'lucide-react'
 import { PAPER_BAGS, nameOf } from '@/catalog'
 import type { CheckoutPage } from '@/shared/pages/checkout'
 import { cards, format } from '@/text'
@@ -60,7 +60,7 @@ function Line({ page: { model, line, serves } }: Pick<CheckoutFactsProps, 'page'
     <Picture tone="floor" className="h-32 low:h-24">
       {serves === 'here'
         ? <Owner pose="scan" className="top-[11cqh] left-2 h-[153cqh] w-20 low:left-3 low:w-15" />
-        : <span className={`absolute bottom-[23cqh] left-3.5 grid h-[56cqh] w-11.5 place-items-center rounded-[15px] border-3 border-dashed ${line.length ? 'border-loss text-loss' : 'border-muted-foreground text-muted-foreground'} low:w-10`}><Icon of={UserRound} size={26} /></span>}
+        : <span className={`absolute bottom-[23cqh] left-3.5 grid h-[56cqh] w-11.5 place-items-center rounded-[15px] border-3 border-dashed ${line.length ? 'border-loss text-loss' : 'border-muted-foreground text-muted-foreground'} low:w-10`}><Icon of={User} size={26} /></span>}
       {drawn.map((look, index) => <Customer key={index} look={look} className={`bottom-0 aspect-square ${isLong ? 'h-[66cqh]' : 'h-[78cqh]'}`} style={{ left: FIRST + index * step, zIndex: DRAWN - index }} />)}
       <Cutout model={model} className="absolute bottom-[3cqh] left-14 z-9 h-[72cqh]" />
     </Picture>
