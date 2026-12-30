@@ -1,9 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { cn } from 'cn'
+import { FolderOpen, LogOut, Plus, User, type LucideIcon } from 'lucide-react'
+import { useId, useState } from 'react'
 import type { ShownCopy } from '@/save/client'
 import type { Player } from '@/shared/account'
-import type { Uuid } from '@/shared/saves'
+import type { SlotNumber, Uuid } from '@/shared/saves'
 import { entry, parts, saves as texts } from '@/text'
 import { copyIn } from '../game-page/copies'
 import { PlayingElsewhere } from '../game-page/another-window'
@@ -12,9 +14,12 @@ import { Question } from '../game-page/question'
 import { BeforeOpening, OpeningProblem } from '../game-page/questions'
 import type { Saves } from '../game-page/saves'
 import { useTexts } from '../language'
-import { Button } from '../parts/button'
+import { BareButton, Button } from '../parts/button'
+import { Icon } from '../parts/icon'
+import { Picture } from '../parts/picture'
 import { Problem } from '../parts/problem'
 import { useSite } from '../site'
+import { useLastPicture } from './last-picture'
 import { signOut } from './requests'
 
 interface MenuProps {
@@ -53,30 +58,58 @@ function Entries({ player, saves, shut, onReady, onShut, onNewGame, onLoad, onLe
   const leave = (): void => leaving.ask(signOut(player), (answer) => (answer === 'out' ? onLeave() : location.reload()))
   if (asksOut && waiting.length) return <BeforeSigningOut waiting={waiting} doing={leaving.waiting ? signingOut : null} silent={leaving.silent} onOut={leave} onCancel={() => setAsksOut(false)} />
   return (
-    <nav className="flex flex-col gap-2">
+    <nav className="flex flex-col gap-3.75 low:gap-2.75">
       {view
-        ? (
-          <div className="mb-2 flex flex-col gap-1">
-            <OpeningProblem problem={opening.problem} />
-            <Button
-              size="large" tone={ready ? 'main' : 'quiet'} className="w-full" doing={opening.waiting ? load.buttons.opening : null}
-              why={why ? load.refusals[why] : last ? null : menu.refusals.none} onClick={() => { if (slot) opening.load(slot) }}
-            >
-              {menu.buttons.continue}
-            </Button>
-            {/* che cosa si riapre (SC-21) */}
-            {last && <p className="text-sm text-muted-foreground">{menu.words.last(last.summary)}</p>}
-          </div>
-        )
+        ? <Continue slot={slot} copy={last} client={saves.client} why={why ? load.refusals[why] : last ? null : menu.refusals.none} doing={opening.waiting ? load.buttons.opening : null} onClick={() => { if (slot) opening.load(slot) }} />
         : <Unknown {...saves} />}
-      <Button size="large" tone={ready ? 'quiet' : 'main'} onClick={onNewGame} className="w-full">{newGame}</Button>
+      <OpeningProblem problem={opening.problem} />
+      <Entry icon={Plus} main={!ready} onClick={onNewGame}>{newGame}</Entry>
       {/* senza nemmeno una partita non c'è niente da caricare */}
-      {view?.slots.some((copy) => copy) && <Button size="large" tone="quiet" onClick={onLoad} className="w-full">{menu.buttons.load}</Button>}
+      {view?.slots.some((copy) => copy) && <Entry icon={FolderOpen} onClick={onLoad}>{menu.buttons.load}</Entry>}
       {leaving.silent && <Problem>{noAnswer}</Problem>}
-      <Button tone="quiet" doing={leaving.waiting ? signingOut : null} onClick={waiting.length ? () => setAsksOut(true) : leave} className="w-full">{out}</Button>
+      <div className="flex items-center gap-2.25 px-1 pt-2 text-[17px] low:pt-1.5">
+        <span className="flex min-w-0 items-center gap-2 text-muted-foreground"><Icon of={User} /><span className="truncate">{player.username}</span></span>
+        <BareButton icon={LogOut} off={false} doing={leaving.waiting ? signingOut : null} onClick={waiting.length ? () => setAsksOut(true) : leave} className="ml-auto shrink-0 gap-2.25 px-3.75 text-[17px] low:min-h-10.5">{out}</BareButton>
+      </div>
       {elsewhere}
     </nav>
   )
+}
+
+interface ContinueProps {
+  readonly slot: SlotNumber | null
+  /** La copia più recente: null se non c'è ancora una partita. */
+  readonly copy: ShownCopy | null
+  readonly client: Saves['client']
+  /** Perché non si può premere: sta scritto al posto di ciò che si riapre (SC-10). */
+  readonly why: string | null
+  readonly doing: string | null
+  readonly onClick: () => void
+}
+/** «Continua», con la foto del negozio com'era e che cosa si riapre: negozio, giorno e ora (SC-21). */
+function Continue({ slot, copy, client, why, doing, onClick }: ContinueProps) {
+  const { menu, slots } = useTexts(texts), picture = useLastPicture(client, slot, copy), about = useId()
+  return (
+    <BareButton
+      tone="main" label={doing ?? menu.buttons.continue} reason={about} off={!!why || !!doing} onClick={onClick}
+      className="mb-1.5 h-27 w-full justify-start gap-4.5 p-2.5 pr-5 text-left text-[28px] leading-[1.15] low:mb-1 low:h-23 low:text-2xl"
+    >
+      {/* una partita appena cominciata non ha ancora la sua foto: c'è quella di sempre */}
+      {copy && <Picture className="h-22 w-32 shrink-0 low:h-18 low:w-27"><img src={picture ?? '/entry/shop.webp'} alt="" className={cn('absolute inset-0 size-full object-cover', !picture && 'object-right')} /></Picture>}
+      <span className={cn('min-w-0', !copy && 'pl-3')}>
+        {doing ?? menu.buttons.continue}
+        <span id={about} className="mt-0.75 block text-xl leading-[1.15] font-normal [-webkit-text-stroke:0] low:text-[17px]">
+          {why ?? (copy && <><span className="block truncate">{copy.summary.shop}</span>{slots.words.moment(copy.summary)}</>)}
+        </span>
+      </span>
+    </BareButton>
+  )
+}
+
+interface EntryProps { readonly icon: LucideIcon; readonly main?: boolean; readonly onClick: () => void; readonly children: string }
+/** Una voce del menu: larga quanto il vassoio, con la sua icona. */
+function Entry({ icon, main = false, onClick, children }: EntryProps) {
+  return <BareButton tone={main ? 'main' : 'quiet'} off={false} onClick={onClick} className="h-15.5 w-full justify-start gap-4 rounded-[18px] px-5 text-xl low:h-13"><Icon of={icon} size={25} /><span>{children}</span></BareButton>
 }
 
 interface BeforeSigningOutProps {
@@ -104,7 +137,7 @@ function BeforeSigningOut({ waiting, doing, silent, onOut, onCancel }: BeforeSig
 function Unknown({ client }: Saves) {
   const site = useSite(), { words, buttons } = useTexts(parts), { looking } = useTexts(texts).menu.buttons
   return (
-    <div className="mb-2 flex flex-col items-start gap-3">
+    <div className="flex flex-col items-start gap-3 pb-1.5">
       <Problem>{words.noAnswer}</Problem>
       <Button tone="quiet" doing={site.waiting ? looking : null} onClick={() => site.ask((stop) => client.look(stop), () => {})}>{buttons.retry}</Button>
     </div>

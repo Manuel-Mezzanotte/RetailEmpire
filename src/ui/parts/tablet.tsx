@@ -32,7 +32,7 @@ interface TabletProps<Section extends string> {
 }
 
 /**
- * La pagina grande (SC-02, SC-70): un vassoio con la tenda del negozio in cima. A sinistra il logo del gioco (AS-134) e le sezioni, in alto le pagine, il
+ * La pagina grande (SC-02, SC-70): un vassoio con la tenda del negozio in cima. A sinistra l'icona del gioco (AS-134) e le sezioni, in alto le pagine, il
  * saldo, l'ora, la pausa e la ✕: che il gioco è fermo qui lo dice il tasto, giallo e con ▶. Si chiude anche con un clic fuori, cioè sul negozio (SC-03): deve cominciare e finire lì. Chi sceglie
  * del testo e lascia il mouse oltre il bordo non ha chiesto di chiudere.
  */
@@ -61,7 +61,7 @@ export function Tablet<Section extends string>({ sections, open, name, onSection
       >
         <Awning />
         <div className="flex min-h-0 flex-col gap-4 low:gap-3">
-          <span aria-hidden className="h-11 shrink-0 bg-[url(/logo/logo.webp)] bg-contain bg-center bg-no-repeat low:h-10" />
+          <span aria-hidden className="-mt-2 -mb-1.5 h-14.5 shrink-0 bg-[url(/logo/bag.webp)] bg-contain bg-center bg-no-repeat drop-shadow-[0_3px_3px_rgb(24_44_80/22%)] low:h-11.5" />
           <nav className="flex flex-col gap-4 low:gap-3">
             {sections.map((section) => (
               <TileButton

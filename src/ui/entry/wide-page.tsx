@@ -5,21 +5,37 @@ import { ChevronLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { entry } from '@/text'
 import { useTexts } from '../language'
-import { Button } from '../parts/button'
-import { BACKGROUND } from './backdrop'
+import { Awning } from '../parts/awning'
+import { Icon } from '../parts/icon'
+import { TileButton } from '../parts/tile'
+import { Backdrop } from './backdrop'
 
-/** SC-170: di quanto crescono le misure, da 1 nella finestra più piccola a 1,6 in quella da 1920 × 1080. Si scrive `calc(52 * var(--grow))`. */
-const GROW = '[--grow:clamp(1px,min(1px+(100vw-1152px)/1280,1px+(100vh-620px)/766),1.6px)]'
+interface WidePageProps {
+  readonly title: string
+  readonly onLeave: () => void
+  /** Ciò che c'è sotto il titolo: prende tutto il resto del vassoio. */
+  readonly children: ReactNode
+}
 
-/** Una pagina che prende tutta la finestra, per ciò che si sceglie prima di giocare: in alto si torna al menu, sotto c'è il resto, in colonna. */
-export function WidePage({ onLeave, children }: { readonly onLeave: () => void; readonly children: ReactNode }) {
+/** Una pagina che prende tutta la finestra, per ciò che si sceglie prima di giocare: un vassoio con la tenda, come il tablet, e in alto «‹ Menu». */
+export function WidePage({ title, onLeave, children }: WidePageProps) {
   const { toMenu } = useTexts(entry).newGame.buttons
   return (
-    <main className="h-full overflow-hidden" style={{ background: BACKGROUND }}>
-      <div className={cn('mx-auto flex h-full max-h-[1080px] max-w-[1920px] flex-col gap-4 px-[clamp(32px,32px+(100vw-1280px)*.1,96px)] pt-4 pb-6', GROW)}>
-        <Button tone="quiet" icon={ChevronLeft} onClick={onLeave} className="self-start">{toMenu}</Button>
+    <main className="relative isolate grid h-full grid-rows-[minmax(0,1fr)] place-items-center overflow-hidden px-page-side pt-page-top pb-page-bottom low:pt-6.5">
+      <Backdrop soft />
+      <section
+        className={cn(
+          'tray relative isolate grid size-full max-h-page-height max-w-page-width grid-cols-[minmax(0,1fr)] grid-rows-[44px_minmax(0,1fr)] gap-4.5 px-5.5 pt-8 pb-5.5 [--color-urgent:var(--color-loss-on-tray)]',
+          'low:grid-rows-[40px_minmax(0,1fr)] low:gap-3 low:px-4 low:pt-6.5 low:pb-3.5',
+        )}
+      >
+        <Awning />
+        <header className="flex items-start gap-2">
+          <TileButton onClick={onLeave} className="flex h-10.5 shrink-0 items-center gap-1.25 rounded-[14px] pr-4 pl-2.25 low:h-9.5"><Icon of={ChevronLeft} size={21} bold /><span>{toMenu}</span></TileButton>
+          <h1 className="strong ml-2 text-[27px] leading-10.5 tracking-[-0.02em] low:leading-9.5">{title}</h1>
+        </header>
         {children}
-      </div>
+      </section>
     </main>
   )
 }

@@ -21,13 +21,15 @@ interface TextFieldProps extends Pick<ComponentProps<'input'>, 'autoComplete' | 
   readonly most?: number
   /** Una casella sola in una finestra, come il nome dell'insegna: scritta più grande, e senza la riga dell'etichetta sopra. */
   readonly alone?: boolean
+  /** Le caselle di registrazione e accesso: più alte, e la riga del messaggio compare solo quando c'è (SC-17, SC-18). */
+  readonly large?: boolean
 }
 
-export function TextField({ label, value, onChange, problem, hint, secret = false, most, alone = false, ...input }: TextFieldProps) {
+export function TextField({ label, value, onChange, problem, hint, secret = false, most, alone = false, large = false, ...input }: TextFieldProps) {
   const id = useId(), { words } = useTexts(parts), [shown, setShown] = useState(false), used = [...value].length
   return (
-    <div className="flex flex-col gap-1.25">
-      {!alone && <label htmlFor={id} className="pl-1 font-semibold">{label}</label>}
+    <div className={cn('flex flex-col', large ? 'gap-1.75 short:gap-1' : 'gap-1.25')}>
+      {!alone && <label htmlFor={id} className={cn('pl-1 font-semibold', large && 'text-[17px] leading-tight short:text-base short:leading-tight')}>{label}</label>}
       <div className="relative">
         <input
           {...input}
@@ -41,7 +43,8 @@ export function TextField({ label, value, onChange, problem, hint, secret = fals
           autoCapitalize="none"
           aria-invalid={!!problem}
           aria-describedby={problem || hint ? `${id}-problem` : undefined}
-          className={cn('field w-full px-4', alone ? 'h-13 text-[21px] font-semibold' : 'h-12 text-lg', secret && 'pr-12', most && 'pr-24')}
+          data-large={large || undefined}
+          className={cn('field w-full px-4', alone ? 'h-13 text-[21px] font-semibold' : large ? 'h-13.5 text-[19px] short:h-10.5 short:text-[17px]' : 'h-12 text-lg', secret && 'pr-15', most && 'pr-24')}
         />
         {most && <span aria-hidden className={cn('pointer-events-none absolute inset-y-0 right-3.5 grid place-items-center', used > most ? 'font-semibold text-loss' : 'text-muted-foreground')}>{words.used({ used, most })}</span>}
         {secret && (
@@ -52,15 +55,15 @@ export function TextField({ label, value, onChange, problem, hint, secret = fals
             // chi sta scrivendo resta nella casella, con il cursore dov'era
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => setShown(!shown)}
-            className="absolute inset-y-1 right-1 grid w-10 cursor-pointer place-items-center rounded-xl text-muted-foreground hover:text-foreground"
+            className={cn('press absolute right-2 grid h-9.5 w-10.5 place-items-center rounded-[13px] [--thick:5px]', large ? 'top-1.25 short:top-1 short:h-7.5 short:rounded-[10px] short:[--thick:3px]' : 'top-0.5')}
           >
             <Icon of={shown ? EyeOff : Eye} />
           </button>
         )}
       </div>
-      {/* La riga c'è sempre, anche vuota: se comparisse mentre si preme un pulsante, il pulsante si sposterebbe sotto il mouse. */}
-      <p id={`${id}-problem`} aria-live="polite" className={cn('flex min-h-5.25 gap-1.5 pl-1 leading-tight', problem ? 'text-urgent' : 'text-muted-foreground')}>
-        {problem ? <><span className="mt-px"><Icon of={CircleAlert} size={18} /></span>{problem}</> : hint}
+      {/* Di solito la riga c'è sempre, anche vuota: se comparisse mentre si preme un pulsante, il pulsante si sposterebbe sotto il mouse. Quelle grandi si controllano solo dopo aver premuto. */}
+      <p id={`${id}-problem`} aria-live="polite" className={cn('flex gap-1.5 pl-1 leading-tight', large ? 'font-semibold empty:-mt-1.75 short:empty:-mt-1' : 'min-h-5.25', problem ? 'text-urgent' : 'text-muted-foreground')}>
+        {problem ? <>{!large && <span className="mt-px"><Icon of={CircleAlert} size={18} /></span>}{problem}</> : hint}
       </p>
     </div>
   )
