@@ -1,21 +1,23 @@
 'use client'
 
-import { use, useEffect, type ComponentProps, type ReactNode } from 'react'
+import { use, useEffect, useRef, type ComponentProps, type ReactNode } from 'react'
 import type { PageBase, PageRequest } from '@/shared/pages'
 import { thingOf, type Subject } from '../game/controls'
 import { usePage, useShop } from '../game/shop'
 import { CameFrom, type WayBack } from '../parts/back'
 import { Card } from '../parts/card'
+import { useOwnFocus } from '../parts/focus'
 
 interface FrameProps extends Omit<ComponentProps<typeof Card>, 'onFind' | 'onClose'> {
   readonly of: Subject
   /** Qualcosa ha preso il posto della scheda (SC-05): il «‹» ci riporta, e il mirino intanto non c'è. */
   readonly back?: WayBack | null
 }
-/** La cornice di ogni scheda: il mirino riporta la vista su quella cosa (SC-36), la ✕ la chiude. */
+/** La cornice di ogni scheda: il mirino riporta la vista su quella cosa (SC-36), la ✕ la chiude. Come ogni finestrella, la tastiera ci entra appena compare (SC-167). */
 export function Frame({ of, back, children, ...card }: FrameProps) {
-  const { controls } = useShop(), from = use(CameFrom)
-  return <CameFrom value={back ?? from}><Card {...card} onFind={back ? undefined : () => controls.flyTo(thingOf(of))} onClose={() => controls.close()}>
+  const { controls } = useShop(), from = use(CameFrom), box = useRef<HTMLElement>(null)
+  useOwnFocus(box)
+  return <CameFrom value={back ?? from}><Card {...card} ref={box} tabIndex={-1} onFind={back ? undefined : () => controls.flyTo(thingOf(of))} onClose={() => controls.close()}>
     {/* un blocco solo: in una finestra bassa le tessere scorrono, e non si schiacciano una sull'altra */}
     <div className="card-tiles">{children}</div>
   </Card></CameFrom>

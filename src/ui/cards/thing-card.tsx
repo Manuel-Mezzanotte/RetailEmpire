@@ -43,8 +43,8 @@ interface Doing {
   readonly about: readonly number[]
   /** La scheda da cui è partito l'ultimo passo: dice di che cosa si parla. */
   readonly from: ThingPage | null
-  /** Il pulsante da cui è partito, se lo si è premuto con la tastiera: tornando è di nuovo scelto. */
-  readonly focus: Step | null
+  /** Il pulsante da cui è partito, se lo si è premuto con la tastiera: tornando è di nuovo scelto. Un numero è un posto vuoto, che intanto può essersi riempito. */
+  readonly focus: Step | number | null
 }
 
 /** Il riquadro che scorre, in una finestra bassa. */
@@ -57,7 +57,7 @@ const left = new WeakMap<Open, Doing>()
 export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: number | null }) {
   const shop = useShop(), { controls } = shop, { open } = useControls(shop), language = useLanguage(), { thing } = useTexts(cards)
   const [kept, setKept] = useState<Doing | null>(() => left.get(open) ?? null)
-  const doing = kept?.open === open ? kept : { open, shelves: shelf === null ? null : [shelf], step: null, about: [], from: null, focus: null }, { step, from } = doing
+  const doing = kept?.open === open ? kept : { open, shelves: shelf === null ? null : [shelf], step: null, about: [], from: null, focus: null }, { step, from, focus } = doing
   const wanted = ({ shelves }: FurniturePage): readonly number[] => doing.shelves ?? shelves.map((_, index) => index + 1)
   // finché la pagina nuova non è arrivata resta quella di prima: fra la scheda e ciò che ne prende il posto non si vede mai un riquadro vuoto
   const { page: last } = useLastPage<ThingPage | AssignPage | SalePage>(shop, step === 'sale' ? { page: 'sale', of } : step === 'assign' ? { page: 'assign', of, shelves: doing.about } : { page: 'furniture', of })
@@ -82,6 +82,7 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
     else if (before.current?.open === open) scroller.scrollTop = before.current.scrolled
     else inside.querySelector('li:has([aria-pressed="true"])')?.scrollIntoView({ block: 'nearest' })
   }, [isCard, open])
+  useLayoutEffect(() => { if (isCard && typeof focus === 'number') box.current?.querySelector<HTMLElement>(`li[value="${focus}"] button`)?.focus({ preventScroll: true }) }, [isCard, focus])
   const keep = (next: Doing): void => {
     left.set(open, next)
     setKept(next)
@@ -98,10 +99,10 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
   if (!page) return null
 
   const name = furnitureName(page, language)
-  const start = (next: Step, card: ThingPage, about: readonly number[] = []): void => {
+  const start = (next: Step, card: ThingPage, about: readonly number[] = [], button: Step | number = next): void => {
     before.current = { open, scrolled: scrollerOf(box.current)?.scrollTop ?? 0 }
     // dopo un clic del mouse nessun pulsante resta scelto (SC-167)
-    keep({ ...doing, step: next, about, from: card, focus: document.activeElement instanceof HTMLButtonElement ? next : null })
+    keep({ ...doing, step: next, about, from: card, focus: document.activeElement instanceof HTMLButtonElement ? button : null })
   }
   const moving = isCard ? move(page.model, { name: thing.buttons.move, can: page.can.move, does: () => controls.move(page) }) : undefined
   return (
@@ -112,9 +113,9 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
           {page.page === 'parcel' && <Build page={page} />}
           {page.page === 'checkout' && <CheckoutActions page={page} layout={checkout.layout} move={moving} />}
           {page.page === 'furniture' && page.shelves.length > 0
-            ? <ShelfActions spotsOpen page={page} dock={dock} chosen={wanted(page)} goods={goods?.page === 'product' ? goods : null} takesFocus={doing.focus === 'assign'} onAssign={(about) => start('assign', page, about)} move={moving} />
+            ? <ShelfActions spotsOpen page={page} dock={dock} chosen={wanted(page)} goods={goods?.page === 'product' ? goods : null} takesFocus={focus === 'assign'} onAssign={(about) => start('assign', page, about)} move={moving} />
             : page.page !== 'checkout' && moving && <Actions all={[moving]} />}
-          <SellFoot page={page} takesFocus={doing.focus === 'sale'} onClick={() => start('sale', page)} />
+          <SellFoot page={page} takesFocus={focus === 'sale'} onClick={() => start('sale', page)} />
         </Bottom>
       )}
     >
@@ -125,7 +126,7 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
         {page.page === 'checkout' && <CheckoutFacts page={page} isSaidBelow={isSaidIn(checkout.layout, page)} />}
         {page.page === 'furniture' && page.shelves.length > 0 && (page.shelves.length === 1 && !isRack(page.model)
           ? <OneShelf page={page} goods={goods?.page === 'product' ? goods : null} />
-          : <Shelves model={getFurniture(page.model)} shelves={page.shelves} chosen={wanted(page)} onChoose={(shelves) => keep({ ...doing, shelves: shelves.length === page.shelves.length ? null : shelves, focus: null })} onFill={(empty) => start('assign', page, [empty])} />)}
+          : <Shelves model={getFurniture(page.model)} shelves={page.shelves} chosen={wanted(page)} onChoose={(shelves) => keep({ ...doing, shelves: shelves.length === page.shelves.length ? null : shelves, focus: null })} onFill={(empty) => start('assign', page, [empty], empty)} />)}
       </div>
     </Frame>
   )
