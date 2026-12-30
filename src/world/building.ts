@@ -246,13 +246,16 @@ export class Building {
   /** Quanto è alto adesso un lato, in metri. */
   highAt(side: SideNumber): number { return this.now[side] }
 
+  /** Se i muri sono tutti alti: solo allora ci si può posare sopra il tetto. */
+  get isWhole(): boolean { return this.now.every((high) => high === WALL.high) }
+
   /** Alza e abbassa i lati, un po' alla volta. `true`: qualcosa si muove ancora. */
   update(turn: number, wallsUp: boolean, seconds: number): boolean {
     const wanted = heightsFrom(turn, wallsUp), { now } = this, most = ((WALL.high - LOW) / TIME) * seconds
     let moving = false
     for (let side = 0; side < now.length; side++) {
       const way = wanted[side] - now[side]
-      if (way) { now[side] += Math.max(-most, Math.min(most, way)); moving = true }
+      if (way) { now[side] = Math.abs(way) <= most ? wanted[side] : now[side] + Math.sign(way) * most; moving = true }
     }
     if (moving) highestOf(now, this.heights.value)
     return moving

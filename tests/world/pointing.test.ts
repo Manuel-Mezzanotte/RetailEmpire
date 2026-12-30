@@ -25,6 +25,7 @@ import type { Around } from '../../src/world/pointing'
 import { cellUnder, thingUnder } from '../../src/world/pointing'
 import { Playback } from '../../src/world/playback'
 import { LEVELS } from '../../src/world/quality'
+import { Roof } from '../../src/world/roof'
 import { signPlaces } from '../../src/world/shop-front'
 import { buildSign } from '../../src/world/shop-sign'
 import { stillShop } from '../../src/stand-in/world'
@@ -51,7 +52,7 @@ function shopOf(looks: readonly FurnitureLook[], more: Partial<Snapshot> = {}, {
   camera.setLot({ minX: 48, maxX: 72, minZ: 66, maxZ: 84 })
   const play = new Playback(snapshot({ structure, furniture: looks.map((now, slot) => ({ slot, now, icon: null })), ...more })), box = library.shape(PARCEL)
   const parcels: Around['parcels'] = { boxesOf: (slot) => (closed && looks[slot]?.state === 'parcel' ? { model: box, spots: boxSpots(looks[slot], (edge) => furniture.wallAt(edge)) } : null) }
-  const around: Around = { play, furniture, parcels, building: { highAt: (side) => heightsFrom(camera.view.turn, wallsUp)[side] }, truck: { now: truck, model: { near: truckForm, boards: [] } }, cast, front: { sign } }
+  const around: Around = { play, furniture, parcels, building: { highAt: (side) => heightsFrom(camera.view.turn, wallsUp)[side] }, truck: { now: truck, model: { near: truckForm, boards: [] } }, cast, roof: { under: () => null }, front: { sign } }
   const gaze = (x: number, y: number) => ({ eye: camera.eye(), ground: camera.ground(x, y) ?? assert.fail('lì si vede il cielo') })
   return {
     camera, furniture, play, structure, around,
@@ -130,7 +131,7 @@ test('SC-36: si prende l’arredo o il camion che si vede, non quello che sta su
     const hits = rays.intersectObject(all, true), first = hits.at(0), then = hits.find(({ object }) => names.get(object) !== names.get(first?.object ?? object))
     // due cose alla stessa distanza, come due arredi che si toccano: vanno bene tutte e due
     if (first && then && then.distance - first.distance < 0.002) { close++; continue }
-    const taken = thingUnder({ eye, ground }, 0, { play: shop.play, furniture: shop.furniture, parcels: { boxesOf: () => null }, building: { highAt: (side) => heights[side] }, truck: shop.around.truck, cast: null, front: shop.around.front })
+    const taken = thingUnder({ eye, ground }, 0, { play: shop.play, furniture: shop.furniture, parcels: { boxesOf: () => null }, building: { highAt: (side) => heights[side] }, truck: shop.around.truck, cast: null, roof: shop.around.roof, front: shop.around.front })
     const name = !taken || 'cell' in taken || 'dock' in taken ? undefined : 'truck' in taken ? 'camion' : 'furniture' in taken ? `arredo ${taken.furniture}` : 'wall' in taken ? edgeKey(taken.wall) : JSON.stringify(taken)
     // chi non incontra niente finisce per terra: se quella casella è di un arredo, è lui
     const below = looks.find(({ model, place }) => cellsOf(place, getFurniture(model)).some(({ col, row }) => col === Math.ceil(ground.x) && row === Math.ceil(ground.z)))
@@ -396,4 +397,20 @@ test('SC-64, SC-59: cliccando l’insegna si sceglie l’insegna, alta sopra la 
   const gone = shopOf([], {}, { sign: { shape, spots: [{ ...place.lowered, size: 0 }], wide } })
   gone.look(11, 13)
   assert.equal('sign' in (gone.at(place.lowered.x, place.lowered.y, place.lowered.z) ?? {}), false)
+})
+
+test('AS-56: a edificio chiuso ciò che sta sotto il tetto non si prende e non ci si va; ciò che sta fuori sì', () => {
+  const looks = [piece(1, 'gondola-small', 1, [6, 6, 0]), piece(2, 'parking-space', 1, [5, 15, 0])], shop = shopOf(looks, {}, { wallsUp: true }), cell = lot(6, 6)
+  const palette = new Palette(), roof = new Roof(palette, new Wardrobe(LEVELS.low, palette), () => ({ band: '#00836b' })), closed = { ...shop.around, roof }
+  roof.show(startStructure(), 0)
+  roof.update(true, 1)
+  shop.look(6, 6, 20)
+  const on = shop.camera.toScreen(cell.col - 0.5, 0.8, cell.row - 0.5), gaze = shop.gaze(on.x, on.y)
+  assert.deepEqual(whole(thingUnder(gaze, 0, shop.around)), { furniture: 1 })
+  assert.equal('cell' in (thingUnder(gaze, 0, closed) ?? {}), true, 'sul tetto è come sul negozio vuoto')
+  assert.equal(cellUnder(gaze, 0, closed), null)
+  shop.look(5, 15, 20)
+  const out = shop.camera.toScreen(lot(5, 15).col - 0.5, 0, lot(5, 15).row - 0.5), there = shop.gaze(out.x, out.y)
+  assert.deepEqual([thingUnder(there, 0, closed), cellUnder(there, 0, closed)], [thingUnder(there, 0, shop.around), cellUnder(there, 0, shop.around)])
+  assert.ok(cellUnder(there, 0, closed))
 })

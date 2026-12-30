@@ -91,7 +91,7 @@ export const bars: typeof italian = {
     },
   },
   view: {
-    buttons: { walls: 'Walls', owner: 'You', all: 'Whole store' },
+    buttons: { walls: 'Walls', outside: 'Outside', owner: 'You', all: 'Whole store' },
   },
   placing: {
     buttons: { turn: 'Turn', grid: 'Grid' },

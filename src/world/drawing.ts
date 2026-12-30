@@ -39,6 +39,7 @@ import { Prints, SHAPES_SOLD } from './prints'
 import type { Level } from './quality'
 import { LEVELS, seesNear } from './quality'
 import { Renderer } from './renderer'
+import { Roof } from './roof'
 import { Room } from './room'
 import { ShopFront } from './shop-front'
 import { ShopSign } from './shop-sign'
@@ -56,7 +57,7 @@ import { Truck } from './truck'
 /** Tutto ciò che dipende dalla qualità: se la si cambia, si rifà da capo dalla copia del negozio. */
 interface Things {
   readonly level: Level; readonly wardrobe: Wardrobe; readonly palette: Palette
-  readonly light: Light; readonly around: Surroundings; readonly ground: Ground; readonly building: Building; readonly front: ShopFront; readonly furniture: Furniture; readonly parcels: Parcels
+  readonly light: Light; readonly around: Surroundings; readonly ground: Ground; readonly building: Building; readonly roof: Roof; readonly front: ShopFront; readonly furniture: Furniture; readonly parcels: Parcels
   readonly prints: Prints; readonly goods: Goods; readonly stock: Stock; readonly tags: Tags; readonly truck: Truck; readonly cargo: Cargo; readonly marks: Marks; readonly brushwork: Brushwork; readonly inHand: InHand; readonly signs: Signs; readonly icons: IconCards; readonly outline: Outline
   /** `null` finché il file delle persone non c'è. */
   readonly cast: Cast | null
@@ -66,6 +67,8 @@ interface Things {
 const DASH = 0.28, GAP = 0.22, DASH_WIDE = 0.13, RING = 0.92
 /** La macchia sotto una persona: quanto è larga e quanto è scura, con e senza la sua ombra vera. Sotto un arredo c'è solo se le ombre vere mancano. */
 const BLOB = 0.78, BLOB_DARK = { withShadow: 0.28, alone: 0.5 }, TRUCK_DARK = { withShadow: 0.35, alone: 0.6 }, FURNITURE_DARK = 0.6
+/** Da che distanza, in metri, dietro i vetri di un edificio chiuso si vede la merce semplice: è quella della qualità bassa (8). */
+const BEHIND_GLASS = 14
 
 export class Drawing implements Painter {
   readonly camera = new Camera()
@@ -113,10 +116,10 @@ export class Drawing implements Painter {
       if (kept) goods.put(slot, shelf, kept.at, kept.model, product, units, getFurniture(kept.look.model), arrives)
       tags.shelf(slot, shelf)
     }), tags = new Tags(renderer.gl, wardrobe, prints, furniture, company, sayings(shop, stock, () => this.now.language))
-    const building = new Building(library.building, palette, wardrobe, () => buildingIn(company())), around = new Surroundings(library.outdoor, palette, wardrobe)
+    const buildingColors = (): ReturnType<typeof buildingIn> => buildingIn(company()), building = new Building(library.building, palette, wardrobe, buildingColors), around = new Surroundings(library.outdoor, palette, wardrobe)
     const cast = library.people && new Cast(renderer.gl, level, library.people, scene.play, furniture, goods, stock, (name, at) => scene.noises.hear(name, at)), truck = new Truck(library.vehicles, palette, wardrobe)
-    const things: Things = {
-      level, palette, wardrobe, light: new Light(level), around, ground: new Ground(level, { texture: around.shade, area: around.shaded }), building, front: new ShopFront(new ShopSign(library.sign, palette, wardrobe), new StatePlate(library.sign, palette, wardrobe)), furniture, parcels: new Parcels(wardrobe, palette, furniture, shapeOf(PARCEL)), prints, goods, stock, tags, truck, cargo: new Cargo(goods, shop.cargo), marks: new Marks(), brushwork: new Brushwork(), signs: new Signs(renderer.gl), icons: new IconCards(renderer.gl),
+    const roof = new Roof(palette, wardrobe, buildingColors), things: Things = {
+      level, palette, wardrobe, light: new Light(level), around, ground: new Ground(level, { texture: around.shade, area: around.shaded }), building, roof, front: new ShopFront(new ShopSign(library.sign, palette, wardrobe), new StatePlate(library.sign, palette, wardrobe)), furniture, parcels: new Parcels(wardrobe, palette, furniture, shapeOf(PARCEL)), prints, goods, stock, tags, truck, cargo: new Cargo(goods, shop.cargo), marks: new Marks(), brushwork: new Brushwork(), signs: new Signs(renderer.gl), icons: new IconCards(renderer.gl),
       inHand: new InHand(wardrobe, palette, furniture, building, company, (model) => this.fetching.want(model)),
       cast, outline: new Outline(furniture.recipe, cast?.recipe ?? null, truck.recipe),
     }
@@ -132,15 +135,17 @@ export class Drawing implements Painter {
     this.fillDock(scene, things)
     // i muri nascono già alti quanto devono: si muovono solo quando gira la vista
     building.update(this.camera.view.turn, scene.wallsUp, Infinity)
+    roof.update(scene.look.from === 'outside', Infinity)
     around.update(this.camera.eye(), this.camera.view, this.lands, this.near, Infinity)
     // si preparano anche gli shader di ciò che adesso non si vede, come le sagome, e il primo fotogramma manda tutto alla scheda: chi gioca non
     // deve vederlo a scatti
     renderer.warm()
     this.draw(0)
   }
-  private showFloor({ play, preview }: Scene, { ground, building, front, light, tags, inHand, brushwork }: Things): void {
+  private showFloor({ play, preview }: Scene, { ground, building, roof, front, light, tags, inHand, brushwork }: Things): void {
     this.pave(play, ground, brushwork.look(play.shop.structure, preview))
     building.show(brushwork.look(play.shop.structure, preview), this.camera.view.floor)
+    roof.show(play.shop.structure, this.camera.view.floor)
     front.show(play.shop, companyOf(play.shop), this.camera.view.floor)
     front.say(play.shop, this.now.language)
     inHand.again()
@@ -235,7 +240,7 @@ export class Drawing implements Painter {
   draw(seconds: number, lived = seconds): boolean {
     const { scene, things } = this
     if (!scene || !things) return false
-    const { level, light, around, ground, furniture, parcels, building, front, goods, tags, truck, cargo, cast, inHand, brushwork } = things, { view } = this.camera
+    const { level, light, around, ground, furniture, parcels, building, front, goods, tags, truck, cargo, cast, inHand, brushwork, roof } = things, { view } = this.camera
     this.near = seesNear(level, view.distance, this.near)
     if (view.floor !== this.floor) this.showFloor(scene, things)
     cast?.update(lived, this.near)
@@ -249,9 +254,11 @@ export class Drawing implements Painter {
     if (parcels.update(scene.play, { floor: view.floor, near: this.near, seconds: lived, calm: this.now.calm })) light.stale = true
     if (truck.update(scene.play, this.near)) light.moved(truck.now?.x ?? 0, truck.now?.z ?? 0)
     cargo.update(truck)
-    if (goods.update(this.near, lived, this.now.calm)) light.stale = true
+    // a edificio chiuso la merce si vede solo dai vetri: da un po' lontano basta quella semplice. Appena si riapre è già quella di sempre
+    const shut = roof.seen === 1 && scene.look.from === 'outside'
+    if (goods.update(this.near && !(shut && view.distance > BEHIND_GLASS), lived, this.now.calm)) light.stale = true
     tags.update(view.floor)
-    const hiding = around.update(this.camera.eye(), view, this.lands, this.near, seconds), moving = building.update(view.turn, scene.wallsUp, seconds) || hiding
+    const hiding = around.update(this.camera.eye(), view, this.lands, this.near, seconds), moving = this.shut(scene, things, seconds) || hiding
     if (front.update((side) => building.highAt(side))) light.stale = true
     if (building.pass(scene.play.motion, view.floor, lived)) light.stale = true
     ground.showGrid(scene.look.grid || (!!scene.hand.what && 'model' in scene.hand.what))
@@ -260,6 +267,16 @@ export class Drawing implements Painter {
     const shifting = this.above(scene, things, seconds)
     this.renderer.draw(light.wantsShadow())
     return moving || shifting
+  }
+
+  /**
+   * I muri e il tetto (AS-54, AS-56). Per chiudere salgono prima i muri e poi arriva il tetto, per aprire il contrario: così fra i due non si
+   * vede mai un vuoto. Con «riduci movimento» succede tutto in questo fotogramma. `true`: qualcosa si muove ancora.
+   */
+  private shut({ look: { from }, wallsUp }: Scene, { building, roof }: Things, seconds: number): boolean {
+    const closed = from === 'outside', time = this.now.calm && roof.seen !== Number(closed) ? Infinity : seconds, going = !closed && roof.update(false, time)
+    const walls = building.update(this.camera.view.turn, wallsUp || roof.seen > 0, time)
+    return (closed && building.isWhole && roof.update(true, time)) || walls || going
   }
 
   /** I segni per terra: ciò che sta sotto la sagoma in mano, le macchie, l'anello e la strada del proprietario, il punto in cui lo si è mandato. */
@@ -292,7 +309,7 @@ export class Drawing implements Painter {
    * Ciò che sta sopra gli arredi: le icone, e le scritte. Se due scritte si coprono si legge quella di ciò che si sta montando, poi quella di chi
    * arriva prima, poi l'incasso. `true`: qualcosa sta comparendo, o si sta scostando.
    */
-  private above({ play, settings: { language, calm } }: Scene, { signs, icons, furniture, parcels, cast }: Things, seconds: number): boolean {
+  private above({ play, settings: { language, calm } }: Scene, { signs, icons, furniture, parcels, cast, roof }: Things, seconds: number): boolean {
     const { camera: { scale, view: { distance } }, floor } = this, { motion } = play
     const toScreen = (x: number, y: number, z: number): { x: number; y: number } => this.camera.toScreen(x, y, z), standing = (slot: Slot): StandingFurniture | null => furniture.get(slot)
     const heads: Head[] = (cast?.standing ?? []).filter(({ row }) => motion.still(row) && motion.floor(row) === floor).map((one) => headOf(one, toScreen, scale))
@@ -301,6 +318,12 @@ export class Drawing implements Painter {
     const changing = this.icons.update(play.shop.furniture, standing, seconds, { floor, calm, toScreen, scale, heads, busy, high: (slot) => parcels.highOf(slot) })
     const taken = this.icons.placed.map(({ left, top, y }) => ({ left, right: left + BODY, top, bottom: y }))
     const rising = this.takings.update(seconds)
+    // con l'edificio chiuso ciò che sta sopra gli arredi si vedrebbe attraverso il tetto
+    if (roof.seen) {
+      icons.show([])
+      signs.show([], [])
+      return changing || rising
+    }
     icons.show(this.icons.placed)
     signs.show([
       ...minutesLeft(parcels.underWay, language, toScreen), ...countdowns(furniture.waiting.values(), floor, play.clock.time * 1000, language, toScreen),
@@ -320,14 +343,16 @@ export class Drawing implements Painter {
     const ground = this.camera.ground(x, y)
     return ground && { eye: this.camera.eye(), ground }
   }
+  /** L'icona che si vede lì: a edificio chiuso, nessuna. */
+  private iconAt(x: number, y: number): ReturnType<Icons['at']> { return this.things?.roof.seen ? null : this.icons.at(x, y) }
   thingAt(x: number, y: number): Thing | null {
-    const icon = this.icons.at(x, y)
+    const icon = this.iconAt(x, y)
     if (icon) return icon
     const gaze = this.gazeAt(x, y), { scene, things } = this
     return gaze && scene && things && thingUnder(gaze, this.camera.view.floor, { play: scene.play, ...things })
   }
   walkAt(x: number, y: number): Cell | null {
-    const { scene, things } = this, icon = this.icons.at(x, y), marked = icon && scene?.play.shop.furnitureById(icon.furniture)?.now
+    const { scene, things } = this, icon = this.iconAt(x, y), marked = icon && scene?.play.shop.furnitureById(icon.furniture)?.now
     // chi clicca un'icona intende il suo arredo, non ciò che ha dietro
     if (marked) return cellsOf(marked.place, getFurniture(marked.model))[0] ?? null
     const gaze = this.gazeAt(x, y)
@@ -356,8 +381,8 @@ export class Drawing implements Painter {
     const { things } = this
     if (!things) return
     for (const part of partsOf(things)) this.renderer.scene.remove(part)
-    const { cast, light, around, ground, building, front, furniture, parcels, goods, tags, truck, prints, marks, brushwork, inHand, signs, icons, outline, wardrobe, palette } = things
-    for (const thing of [outline, cast, light, around, ground, building, front, furniture, parcels, goods, tags, truck, prints, marks, brushwork, inHand, signs, icons, wardrobe, palette]) thing?.dispose()
+    const { cast, light, around, ground, building, roof, front, furniture, parcels, goods, tags, truck, prints, marks, brushwork, inHand, signs, icons, outline, wardrobe, palette } = things
+    for (const thing of [outline, cast, light, around, ground, building, roof, front, furniture, parcels, goods, tags, truck, prints, marks, brushwork, inHand, signs, icons, wardrobe, palette]) thing?.dispose()
     this.things = null
   }
   close(): void {
@@ -368,4 +393,4 @@ export class Drawing implements Painter {
   }
 }
 
-const partsOf = ({ light, around, ground, building, front, furniture, parcels, goods, tags, truck, marks, brushwork, inHand, signs, icons, outline, cast }: Things) => [light.group, around.group, ground.mesh, building.group, front.group, furniture.group, parcels.group, goods.group, tags.mesh, truck.group, marks.mesh, brushwork.mesh, inHand.group, signs.mesh, icons.mesh, outline.group, ...(cast ? [cast.group] : [])]
+const partsOf = ({ light, around, ground, building, roof, front, furniture, parcels, goods, tags, truck, marks, brushwork, inHand, signs, icons, outline, cast }: Things) => [light.group, around.group, ground.mesh, building.group, roof.group, front.group, furniture.group, parcels.group, goods.group, tags.mesh, truck.group, marks.mesh, brushwork.mesh, inHand.group, signs.mesh, icons.mesh, outline.group, ...(cast ? [cast.group] : [])]

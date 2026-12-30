@@ -1,7 +1,7 @@
 'use client'
 
 import { cn } from 'cn'
-import { BrickWall, Hammer, Maximize, ShoppingBasket, UserRound, Wallet } from 'lucide-react'
+import { BrickWall, Hammer, Maximize, ShoppingBasket, Store, UserRound, Wallet } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Notice } from '@/shared/notices'
 import type { BarPage } from '@/shared/pages/bar'
@@ -83,7 +83,7 @@ export function ShopView({ shop, gamePage, accountPage, notices: given = NONE, o
           )}
           {bar && <Begin paused={bar.paused} behind={WINDOWS.includes(open.is)} />}
           {!tablet && <NewLevel reached={reached} />}
-          <ViewButtons wallsUp={now.wallsUp} />
+          <ViewButtons wallsUp={now.wallsUp} outside={now.outside} />
           {/* in mezzo (SC-28); la barra della posa è più larga, e nelle finestre strette si sposta un poco per lasciare liberi i comandi della vista. Compare già al suo posto, e una scheda che si apre o si chiude non la muove: i tasti restano sotto il puntatore */}
           <div className={cn('pointer-events-none! absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 *:pointer-events-auto', (isInHand(open) || isWallInHand(open)) && 'pr-3.5 pl-52 min-[1400px]:pr-52')}>
             {!tablet && <PageGuard instead={(retry) => <BrokenRow onRetry={retry} />}><TaskList /></PageGuard>}
@@ -114,7 +114,7 @@ export function ShopView({ shop, gamePage, accountPage, notices: given = NONE, o
         </CameFrom>
         {/* sotto la campana: la finestrella, e sotto di lei la riga di ciò che è appena successo. Con il tablet aperto la riga sta sulla tenda (SC-129) */}
         {bar && (
-          <div className={cn('pointer-events-none absolute flex flex-col gap-2', tablet ? ON_THE_AWNING : 'top-15 bottom-39 left-3.5 items-start low:top-13')}>
+          <div className={cn('pointer-events-none absolute flex flex-col gap-2', tablet ? ON_THE_AWNING : 'top-15 bottom-50 left-3.5 items-start low:top-13')}>
             {open.is === 'notices' && <NoticesWindow week={open.week} own={own} />}
             <PageGuard instead={() => null}><Arriving own={given} fresh={bar.bell.fresh} thin={tablet} from={open.is === 'tablet' ? sections.buttons[open.section] : open.is === 'notices' ? notices : null} /></PageGuard>
           </div>
@@ -142,12 +142,13 @@ function Begin({ paused, behind }: { readonly paused: boolean; readonly behind: 
   )
 }
 
-/** I comandi della vista, in basso a sinistra (SC-34). «Fuori» arriva con la facciata chiusa, piani e percorsi con la fase 4. */
-function ViewButtons({ wallsUp }: { readonly wallsUp: boolean }) {
+/** I comandi della vista, in basso a sinistra (SC-34). Piani e percorsi arrivano con la fase 4. */
+function ViewButtons({ wallsUp, outside }: { readonly wallsUp: boolean; readonly outside: boolean }) {
   const { controls } = useShop(), { buttons } = useTexts(bars).view
   return (
     <div className="absolute bottom-3.5 left-3.5 flex flex-col gap-2 [&_span]:whitespace-nowrap">
       <BarButton icon={BrickWall} on={wallsUp} onClick={() => controls.toggleWalls()}>{buttons.walls}</BarButton>
+      <BarButton icon={Store} on={outside} onClick={() => controls.toggleOutside()}>{buttons.outside}</BarButton>
       <BarButton icon={UserRound} onClick={() => controls.flyTo('owner')}>{buttons.owner}</BarButton>
       <BarButton icon={Maximize} onClick={() => controls.flyTo('all')}>{buttons.all}</BarButton>
     </div>
@@ -199,7 +200,7 @@ function useShopKeys({ controls }: OpenShop, { open }: Now, bar: BarPage | null,
       // con qualcosa in mano si sta scegliendo un posto: un tasto non lo toglie
       o: () => { if (!holdsSomething(open)) controls.toggleOpening() },
       h: () => { if (!holdsSomething(open)) controls.openManual(section) },
-      ...(tablet ? {} : { 0: () => controls.flyTo('all'), p: () => controls.flyTo('owner'), m: () => controls.toggleWalls(), g: () => controls.toggleGrid() }),
+      ...(tablet ? {} : { 0: () => controls.flyTo('all'), p: () => controls.flyTo('owner'), m: () => controls.toggleWalls(), v: () => controls.toggleOutside(), g: () => controls.toggleGrid() }),
       ...(isInHand(open) ? { r: () => controls.turn() } : {}),
     }[name]
     // un tasto tenuto giù vale una volta: Spazio non accende e spegne la pausa di continuo

@@ -65,19 +65,22 @@ export function groundCells(structure: StructureLook, floor: number, paved: Iter
   return cells
 }
 
+/** Righe sottili nello shader: le usa anche il tetto. */
+export const LINES = /* glsl */ `/* Righe a ogni numero intero, larghe una parte di casella. Da lontano sbiadiscono invece di sfarfallare. */
+float lines(vec2 p, float wide, vec2 speed) {
+  vec2 drawn = clamp(vec2(wide), speed, vec2(0.5)), soft = speed * 1.5, off = 1.0 - abs(fract(p) * 2.0 - 1.0);
+  vec2 line = smoothstep(drawn + soft, drawn - soft, off) * clamp(wide / drawn, 0.0, 1.0);
+  line = mix(line, vec2(wide), clamp(speed * 2.0 - 1.0, 0.0, 1.0));
+  return mix(line.x, 1.0, line.y);
+}`
+
 const HELPERS = /* glsl */ `
 varying vec3 vSpot;
 uniform sampler2D uCells; uniform float uGrid; uniform sampler2D uShade; uniform vec4 uShadeAt; uniform sampler2D uLight;
 float dots(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float clouds(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(dots(i), dots(i + vec2(1.0, 0.0)), f.x), mix(dots(i + vec2(0.0, 1.0)), dots(i + vec2(1.0, 1.0)), f.x), f.y); }
-/* Righe a ogni numero intero, larghe una parte di casella. Da lontano sbiadiscono invece di sfarfallare. */
-float lines(vec2 p, float wide, vec2 speed) {
-  vec2 drawn = clamp(vec2(wide), speed, vec2(0.5)), soft = speed * 1.5, off = 1.0 - abs(fract(p) * 2.0 - 1.0);
-  vec2 line = smoothstep(drawn + soft, drawn - soft, off) * clamp(wide / drawn, 0.0, 1.0);
-  line = mix(line, vec2(wide), clamp(speed * 2.0 - 1.0, 0.0, 1.0));
-  return mix(line.x, 1.0, line.y);
-}
+${LINES}
 /* Chi confina con chi ha un cordolo. Un marciapiede (0): contro prato, asfalto e strada. Il piazzale (1): contro il prato. Il prato (2): contro il piazzale. */
 bool ends(ivec2 cell, int from) {
   int pattern = int(texelFetch(uCells, clamp(cell, ivec2(0), ivec2(${WIDE - 1}, ${DEEP - 1})), 0).a * 255.0 + 0.5);

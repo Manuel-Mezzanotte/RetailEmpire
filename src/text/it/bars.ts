@@ -110,7 +110,7 @@ export const bars = {
     },
   },
   view: {
-    buttons: { walls: 'Muri', owner: 'Tu', all: 'Tutto il negozio' },
+    buttons: { walls: 'Muri', outside: 'Fuori', owner: 'Tu', all: 'Tutto il negozio' },
   },
   placing: {
     buttons: { turn: 'Ruota', grid: 'Griglia' },

@@ -12,6 +12,7 @@ import type { Parcels } from './parcels'
 import type { Gaze } from './picking'
 import { gazeAt, intoBox, intoModel, wallUnder } from './picking'
 import type { Playback } from './playback'
+import type { Roof } from './roof'
 import { PANEL } from './shop-sign'
 import type { ShopFront } from './shop-front'
 import type { Truck } from './truck'
@@ -19,6 +20,8 @@ import type { Truck } from './truck'
 export interface Around {
   readonly play: Playback; readonly furniture: Pick<Furniture, 'all' | 'wallAt'>; readonly parcels: Pick<Parcels, 'boxesOf'>; readonly building: Pick<Building, 'highAt'>
   readonly truck: Pick<Truck, 'now' | 'model'>
+  /** Quando chiude l'edificio copre ciò che c'è dentro; i muri, che sono alti, coprono il resto (AS-56). */
+  readonly roof: Pick<Roof, 'under'>
   /** Le insegne del piano che si guarda. */
   readonly front: { readonly sign: Pick<ShopFront['sign'], 'shape' | 'spots' | 'wide'> }
   /** Dove si vede il corpo di una persona, che durante un gesto non sta in mezzo alla sua casella. `null` finché il file delle persone non c'è. */
@@ -35,10 +38,10 @@ const OUT = 0.3, TALL = 3.2
 /** Un muro più basso di così è tagliato. */
 const CUT = 2
 
-type Hit = Readonly<{ part: number } & ({ furniture: number; shelf: number | null } | { wall: Edge; side: 0 | 1 } | { other: Thing; cell: Cell })>
+type Hit = Readonly<{ part: number } & ({ furniture: number; shelf: number | null } | { wall: Edge; side: 0 | 1 } | { other: Thing; cell: Cell } | { roof: Cell })>
 
 /** La prima cosa in piedi. `walking`: per chi deve camminare lì. Le persone non contano, e un muro tagliato lascia vedere che cosa c'è dietro. */
-function firstOf(gaze: Gaze, floor: number, { play: { shop, motion, rows }, furniture, parcels, building, truck, cast, front: { sign } }: Around, walking: boolean): Hit | null {
+function firstOf(gaze: Gaze, floor: number, { play: { shop, motion, rows }, furniture, parcels, building, truck, cast, roof, front: { sign } }: Around, walking: boolean): Hit | null {
   let first: Hit | null = null
   const nearer = (hit: Hit): void => { if (!first || hit.part < first.part) first = hit }
 
@@ -56,6 +59,8 @@ function firstOf(gaze: Gaze, floor: number, { play: { shop, motion, rows }, furn
     const boxes = parcels.boxesOf(slot)
     for (const into of boxes ? boxes.spots.map((spot) => intoModel(gazeAt(spot, gaze, spot.wide), boxes.model)) : [intoModel(gazeAt(at, gaze), model)]) if (into) nearer({ part: into.part, furniture: slot, shelf: null })
   }
+  const closed = roof.under(gaze)
+  if (closed !== null) nearer({ part: closed, roof: cellAt(...pointAt(gaze, closed), floor) })
   const wall = wallUnder(gaze, floor, (edge) => {
     const here = furniture.wallAt(edge), high = here && building.highAt(here.side)
     return here && high && !(walking && high < CUT) ? { into: here.into, high } : null
@@ -90,6 +95,8 @@ const pointAt = ({ eye, ground }: Gaze, part: number): [x: number, z: number] =>
 export function thingUnder(gaze: Gaze, floor: number, around: Around): Thing | null {
   const hit = firstOf(gaze, floor, around, false), { furniture, play: { shop } } = around, { ground: { x, z } } = gaze
   if (hit && 'other' in hit) return hit.other
+  // un clic sul tetto vale come uno sul negozio vuoto (SC-03)
+  if (hit && 'roof' in hit) return { cell: hit.roof }
   if (hit && 'wall' in hit) return { wall: hit.wall, side: hit.side }
   const id = hit ? furniture.all.get(hit.furniture)?.look.id : undefined
   if (hit && id !== undefined) return hit.shelf === null ? { furniture: id } : { furniture: id, shelf: hit.shelf }
@@ -106,6 +113,7 @@ export function thingUnder(gaze: Gaze, floor: number, around: Around): Thing | n
 /** Dove mandare il proprietario con un clic destro (SC-38): la casella del pavimento, dell'arredo che si vede lì, o accanto al muro o al camion. */
 export function cellUnder(gaze: Gaze, floor: number, around: Around): Cell | null {
   const hit = firstOf(gaze, floor, around, true), { ground } = gaze
+  if (hit && 'roof' in hit) return null
   const cell = !hit ? cellAt(ground.x, ground.z, floor) : 'other' in hit ? hit.cell : 'wall' in hit ? besideWall(hit.wall, hit.side).cell : null
   if (cell) return onGrid(cell) ? cell : null
   const look = hit && 'furniture' in hit ? around.furniture.all.get(hit.furniture)?.look : undefined

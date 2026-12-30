@@ -12,7 +12,7 @@ const QUALITIES = ['high', 'medium', 'low'] as const
 
 /**
  * Il negozio vero in 3D, con le regole finte: cinque clienti, il proprietario, lo scarico. Nell'indirizzo si possono scrivere `quality`,
- * `language`, `walls=high`, `from` (da quanti secondi è aperto) e la vista: `x`, `z`, `distance`, `turn`. Con `hold` si ha in mano un arredo o un
+ * `language`, `walls=high`, `outside` (l'edificio chiuso; V lo riapre e lo richiude), `from` (da quanti secondi è aperto) e la vista: `x`, `z`, `distance`, `turn`. Con `hold` si ha in mano un arredo o un
  * pezzo di muro, scritto con il suo nome nel catalogo: R lo gira. Con `late` i modelli che servono dopo l'apertura arrivano solo quando si
  * preme M. La barra spaziatrice ferma il tempo, L cambia lingua; con `still` si parte fermi. Con `game` c'è una partita pronta con le regole
  * vere. Con `brush` si dipinge: `walls` le pareti, `floor` il pavimento, `dropper` è il contagocce; `tint` è il numero della tinta, `whole`
@@ -48,7 +48,9 @@ export function StylePage() {
     const quality = QUALITIES.find((name) => name === asked.get('quality')) ?? 'high'
     let language: 'it' | 'en' = asked.get('language') === 'en' ? 'en' : 'it'
     world.settings({ quality, language, calm: false })
-    world.view({ floor: 0, walls: asked.get('walls') === 'high' ? 'high' : 'low', from: 'inside', grid: asked.has('grid') })
+    let from: 'inside' | 'outside' = asked.has('outside') ? 'outside' : 'inside'
+    const look = (): void => { world.view({ floor: 0, walls: asked.get('walls') === 'high' ? 'high' : 'low', from, grid: asked.has('grid') }) }
+    look()
     const held = asked.get('hold'), brush = asked.get('brush')
     const camera = asked.has('x') ? { x: number('x', 57), z: number('z', 72), distance: number('distance', 24), turn: number('turn', 0.3), floor: 0 } : null
     const game = asked.get('game'), orders = JSON.parse(asked.get('do') ?? '[]') as Order[]
@@ -67,6 +69,7 @@ export function StylePage() {
     const key = (event: KeyboardEvent): void => {
       if (event.code === 'KeyR') world.turn()
       if (event.code === 'KeyM') arrival.resolve()
+      if (event.code === 'KeyV') { from = from === 'inside' ? 'outside' : 'inside'; look() }
       if (event.code === 'Enter' && painted.length && shop) {
         shop.apply({ do: 'paint', spots: painted.splice(0), tint })
         world.preview(null)

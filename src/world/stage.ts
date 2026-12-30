@@ -47,7 +47,7 @@ export interface Scene {
   mark: { readonly cell: Cell; left: number } | null
   /** Che cosa dipingerebbe il pennello, o da che cosa prenderebbe il colore il contagocce. */
   brush: PaintSpot | null
-  /** I muri stanno su: per il pulsante, o da soli con un pezzo di muro o il pennello in mano, e guardando che cosa si demolirebbe (AS-54, AS-142). */
+  /** I muri stanno su: per i pulsanti «Muri» e «Fuori», o da soli con un pezzo di muro o il pennello in mano, e guardando che cosa si demolirebbe (AS-54, AS-142). */
   readonly wallsUp: boolean
 }
 
@@ -160,7 +160,7 @@ class Stage implements Staged, Gestures {
     if (this.scene) { this.scene.play.open(all); this.scene.noises.open() }
     else {
       const { camera: view, hand } = this
-      const up = (): boolean => this.look.walls === 'high' || (!!hand.what && ('piece' in hand.what || ('brush' in hand.what && hand.what.brush === 'walls'))) || (!!this.scene?.preview && 'remove' in this.scene.preview)
+      const up = (): boolean => this.look.walls === 'high' || this.look.from === 'outside' || (!!hand.what && ('piece' in hand.what || ('brush' in hand.what && hand.what.brush === 'walls'))) || (!!this.scene?.preview && 'remove' in this.scene.preview)
       const play = new Playback(all)
       this.scene = {
         play, camera: view, hand, noises: new Noises(play, view, this.tell), settings: this.now, look: this.look,
@@ -214,6 +214,7 @@ class Stage implements Staged, Gestures {
   view(v: Look): void {
     this.look = v
     this.camera.view.floor = v.floor
+    this.camera.keepAbove(v.from === 'outside', this.now.calm)
     if (this.scene) this.scene.look = v
     this.dirty = true
   }
