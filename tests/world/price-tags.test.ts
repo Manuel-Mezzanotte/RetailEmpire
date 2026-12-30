@@ -3,9 +3,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { WebGLRenderer } from 'three'
-import { BUILT_PHASE, FURNITURE, SUPPLIES } from '../../src/catalog'
+import { BUILT_PHASE, FURNITURE, STEP, SUPPLIES } from '../../src/catalog'
 import type { CatalogId, Cents, Facing } from '../../src/shared/basics'
 import type { FurnitureLook } from '../../src/shared/frame'
+import { RealShop, type Order } from '../../src/stand-in/world'
 import type { Language } from '../../src/text'
 import { tiltAt } from '../../src/world/camera'
 import type { Writing } from '../../src/world/digits'
@@ -15,6 +16,7 @@ import { fromGround } from '../../src/world/grid'
 import { Wardrobe } from '../../src/world/materials'
 import { Library } from '../../src/world/models'
 import { Palette } from '../../src/world/palette'
+import { Playback } from '../../src/world/playback'
 import { Prints, SHAPES_SOLD } from '../../src/world/prints'
 import { LEVELS } from '../../src/world/quality'
 import type { ShownFurniture } from '../../src/world/shop-copy'
@@ -186,4 +188,23 @@ test('SO-02: un prezzo cambiato si legge su tutti i ripiani di quel prodotto, e 
   stock.move(50, 2, 2, 'salt', -1)
   assert.deepEqual(square(), [0, 0, 75])
   assert.ok(times() > before)
+})
+
+test('SO-02: nel negozio pieno, con le regole vere, il prezzo nuovo è su tutti i cartellini di quel prodotto, anche dove è finito e dentro il frigo; gli altri restano com’erano', () => {
+  /** Il prezzo su ogni ripiano di `full-plan`, un secondo dopo questi ordini: il prodotto, se è finito, che cosa c'è scritto. */
+  const written = (...orders: readonly Order[]): readonly (readonly [product: CatalogId, empty: boolean, price: string])[] => {
+    const rules = new RealShop('full-plan', orders), play = new Playback({ step: 0, pace: 1, ...rules.snapshot() }), stock = new Stock((slot, shelf) => play.shop.shelf(slot, shelf), () => {})
+    rules.paused = false
+    for (let step = 1; step <= 1500 / STEP; step++) { rules.advance(rules.now + STEP); play.receive({ step, pace: 1, ...rules.takeFrame() }); play.tick(STEP / 1000) }
+    const said = sayings(play.shop, stock, () => 'it')
+    return [...play.shop.furniture.values()].flatMap(({ slot, now }) => now.shelves.flatMap((_, i) => { const { product, empty, price } = said(slot, i + 1); return product && price ? [[product, empty, price] as const] : [] }))
+  }
+  const before = written(), after = written([0.2, { do: 'price.set', product: 'fresh-milk', price: 1600 }], [0.4, { do: 'price.set', product: 'spaghetti', price: 95 }])
+  const only = (all: typeof before, one: CatalogId): (typeof before) => all.filter(([product]) => product === one), others = (all: typeof before): (typeof before) => all.filter(([product]) => product !== 'fresh-milk' && product !== 'spaghetti')
+  // cinque ripiani di latte dietro la stessa anta, e l'ultimo è vuoto; gli spaghetti stanno su due scaffali e una gondola
+  assert.deepEqual(only(after, 'fresh-milk').map(([, empty, price]) => [empty, price]), [...Array.from({ length: 4 }, () => [false, '16,00\u00a0€']), [true, '16,00\u00a0€']])
+  assert.deepEqual(only(after, 'spaghetti').map(([, , price]) => price), ['0,95\u00a0€', '0,95\u00a0€', '0,95\u00a0€'])
+  assert.ok(others(after).length >= 25)
+  assert.deepEqual(others(after), others(before))
+  assert.ok(only(before, 'fresh-milk').every(([, , price]) => price === '1,60\u00a0€'))
 })

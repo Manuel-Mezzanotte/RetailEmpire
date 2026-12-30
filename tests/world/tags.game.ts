@@ -5,8 +5,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Page } from 'playwright-core'
 import { Camera } from '../../src/world/camera'
+import { fontOf } from '../../src/world/labels'
 import { withPage } from '../setup/browser'
-import { colorsAt, stillShop } from './pictures'
+import { colorsAt, photo, still, stillShop } from './pictures'
 
 /** La finestra di `withPage`. */
 const SIZE = { width: 1280, height: 720 }
@@ -107,5 +108,38 @@ test('AS-37: da vicino un cartellino è bianco, con le cifre scure e in basso un
     assert.ok(part(beside, 0, 4, yellow) > 0.2 && part(beside, 0, 4, isDark) > 0.1, `nel disco non c’è un disegno ${seen}`)
     const nothing = await sheet(page, picture, view, { x: -0.468, board: 1.168 }, TAG.width)
     assert.equal(part(nothing, 0, 11, yellow), 0)
+  })
+})
+
+/** Quanti segni si leggono sopra la riga colorata: macchie di inchiostro una accanto all'altra. */
+function signsOn(rows: readonly (readonly number[][])[]): number {
+  const inked = Array.from({ length: ACROSS }, (_, col) => rows.slice(1, 12).some((row) => isDark(row[col])))
+  return inked.filter((dark, col) => dark && !inked[col - 1]).length
+}
+
+test('SO-02, AS-37: un prezzo cambiato si vede sui ripiani di quel prodotto dietro il vetro del frigo; i cartellini degli altri restano uguali punto per punto', async () => {
+  // il primo frigo di `full-plan`: dietro l'anta di sinistra c'è il latte, dietro l'altra yogurt, burro e mozzarella. Il ripiano più in alto
+  // esce dalla finestra; quello più basso, con il cartellino quasi sdraiato, lo guarda price-tags.test.ts
+  const view = { x: 56, z: 67, distance: 4, turn: 0 }, boards = [1.168, 0.8355, 0.503], milk = boards.map((board) => ({ x: -0.468, board })), others = boards.map((board) => ({ x: 0.468, board }))
+  await withPage(`/dev/style?game=full-plan&quality=medium&${Object.entries(view).map(([name, value]) => `${name}=${value}`).join('&')}&do=${encodeURIComponent(JSON.stringify([[2, { do: 'price.set', product: 'fresh-milk', price: 1600 }]]))}&still`, async (page) => {
+    await page.locator('output').filter({ hasText: 'pronto' }).waitFor({ state: 'attached', timeout: 60_000 })
+    const all = async (picture: Buffer, which: typeof milk) => { const sheets = []; for (const one of which) sheets.push(await sheet(page, picture, view, one)); return sheets }
+    const first = await still(page), before = await all(first, milk), beside = await all(first, others)
+    // «1,60 €» ha cinque segni, «16,00 €» sei
+    for (const rows of before) assert.equal(signsOn(rows), 5, `un cartellino del latte non dice «1,60 €»: ${drawn(rows)}`)
+    await page.keyboard.press('Space')
+    const changed = await photo(page, 'il prezzo del latte non cambia', async (now) => signsOn(await sheet(page, now, view, milk[0])) === 6)
+    for (const rows of await all(changed, milk)) assert.equal(signsOn(rows), 6, `un cartellino del latte non dice «16,00 €»: ${drawn(rows)}`)
+    assert.deepEqual((await all(changed, others)).map(drawn), beside.map(drawn))
+  })
+})
+
+test('AS-37: un prezzo lungo si rimpicciolisce ma si legge: le cifre di «129,90 €» sono alte almeno due centimetri e mezzo, metà di quelle di «1,60 €»', async () => {
+  await withPage('/dev/style?still', async (page) => {
+    await page.locator('output').filter({ hasText: 'pronto' }).waitFor({ state: 'attached', timeout: 60_000 })
+    const long = await page.evaluate(({ font, texts }) => { const pen = new OffscreenCanvas(1, 1).getContext('2d'); if (!pen) throw new Error('niente canvas'); pen.font = font; return texts.map((text) => pen.measureText(text).width / 1000) }, { font: fontOf(1000), texts: ['1,60\u00a0€', '129,90\u00a0€'] })
+    // il posto del testo: 17 centimetri per 6,2, meno un decimo in larghezza e un sesto in altezza; una maiuscola è alta 0,686 volte il carattere
+    const [usual, longest] = long.map((one) => Math.min(0.0521, (0.153 / one) * 0.686))
+    assert.ok(longest >= 0.025 && longest >= usual / 2, `${usual} e ${longest} metri`)
   })
 })
