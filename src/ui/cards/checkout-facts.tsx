@@ -1,10 +1,11 @@
 'use client'
 
 import { Check, ReceiptText, User } from 'lucide-react'
-import { PAPER_BAGS, nameOf } from '@/catalog'
+import { PAPER_BAGS } from '@/catalog'
 import type { CheckoutPage } from '@/shared/pages/checkout'
 import { cards, format } from '@/text'
 import { Cutout } from '../game/miniature'
+import { ProductSpot } from '../game/names'
 import { useLanguage, useTexts } from '../language'
 import { FillBar } from '../parts/fill-bar'
 import { Icon } from '../parts/icon'
@@ -21,14 +22,14 @@ interface CheckoutFactsProps {
 }
 /** Ciò che si legge di una cassa (SC-59): la fila disegnata com'è, da quanto aspetta il primo, chi serve, le buste (ME-112) e gli scontrini di oggi. */
 export function CheckoutFacts({ page, isSaidBelow }: CheckoutFactsProps) {
-  const { waiting, serves, receipts, shelves } = page, { checkout: { words } } = useTexts(cards), language = useLanguage(), { count } = format[language]
+  const { waiting, serves, receipts, shelves } = page, { words } = useTexts(cards).checkout, { count } = format[useLanguage()]
   const needsBags = shelves.some(({ missing }) => missing)
   return (
     <>
       <Tile className="p-2 pb-2.75 low:pb-2">
         {!serves && waiting > 0 && <NoticeMark level="urgent" corner />}
         <Line page={page} />
-        <div className="flex items-baseline gap-2.5 px-2 pt-2.25 text-lg leading-tight whitespace-nowrap low:pt-1.5">
+        <div className="flex h-9.25 items-baseline gap-2.5 px-2 pt-2.25 text-lg leading-tight whitespace-nowrap low:h-8.5 low:pt-1.5">
           <b className="strong text-[28px] leading-none tracking-[-0.02em]">{words.inLine({ waiting })}</b>
           <span className="min-w-0 truncate text-muted-foreground">{page.waited !== null && words.since({ waited: page.waited })}</span>
           <b className="strong ml-auto">
@@ -40,7 +41,7 @@ export function CheckoutFacts({ page, isSaidBelow }: CheckoutFactsProps) {
         </div>
       </Tile>
       {shelves.map(({ units, holds, missing }, index) => (
-        <Fact key={index} small isMissing={missing} isUrgent={missing} picture={<Cutout model={PAPER_BAGS} />} number={count(units)} words={<><span className="sr-only">{nameOf(PAPER_BAGS)[language]} </span>{words.outOf({ holds })}</>}>
+        <Fact key={index} small isMissing={missing} isUrgent={missing} picture={<><Cutout model={PAPER_BAGS} /><ProductSpot product={PAPER_BAGS} /></>} number={count(units)} words={words.outOf({ holds })}>
           <FillBar value={units} of={holds} className="mt-1.5" />
         </Fact>
       ))}

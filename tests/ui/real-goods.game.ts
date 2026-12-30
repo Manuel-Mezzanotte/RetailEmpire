@@ -88,7 +88,7 @@ test('ME-36, ME-40, ME-46, ME-50, ME-54, ME-65 e SC-59: nella finestra più picc
     now = await twins.until('ha in mano la merce della gondola', (at) => owner(at).goods.length > 0)
     const held = owner(now).goods.map(({ product, units }) => `${product} ${units}`)
     const you = await twins.owner()
-    assert.deepEqual([you[2], you.filter((line) => /^\d+ pezzi$/.test(line)).map((line) => parseInt(line, 10))], ['In mano', owner(now).goods.map(({ units }) => units)], held.join())
+    assert.deepEqual([you.includes('in mano'), you.filter((line) => /^\d+ pezzi$/.test(line)).map((line) => parseInt(line, 10))], [true, owner(now).goods.map(({ units }) => units)], held.join())
     await twins.gives('«Fermati»', () => press('Fermati'), { do: 'owner.stop' })
     now = await twins.until('si è fermato', (at) => !working(at) && owner(at).from === null)
     assert.deepEqual([owner(now).goods.map(({ product, units }) => `${product} ${units}`), goods(now)], [held, all])

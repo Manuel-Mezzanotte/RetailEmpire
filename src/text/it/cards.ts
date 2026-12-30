@@ -240,12 +240,11 @@ export const cards = {
       // sotto «24 pezzi»
       holding: 'in mano',
       empty: 'Mani vuote',
-      // i lavori che aspettano (SC-231), e ciò che si legge sotto quelli che non portano un prodotto
+      // i lavori che aspettano (SC-231). Sotto ognuno c'è il suo prodotto o, se non ne ha uno solo, che cosa si fa
       next: 'Dopo',
       jobs: ({ jobs }: { jobs: number }) => plural(jobs, '1 lavoro', `${count(jobs)} lavori`),
-      build: 'Monta',
-      serve: 'Servi',
       bags: 'Buste',
+      does: { build: 'Monta', restock: 'Rifornisci', restockProduct: 'Rifornisci', takeBack: 'Riporta', putBack: 'Rimetti', store: 'Porta', serve: 'Servi' },
     },
   },
   /** Un cliente (SC-65): nella fase 1 solo ciò che ha con sé. Vale anche dopo la cassa, e per chi esce a mani vuote. */

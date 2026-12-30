@@ -185,9 +185,8 @@ export const cards: typeof italian = {
       empty: 'Empty hands',
       next: 'Next',
       jobs: ({ jobs }) => plural(jobs, '1 job', `${count(jobs)} jobs`),
-      build: 'Assemble',
-      serve: 'Serve',
       bags: 'Bags',
+      does: { build: 'Assemble', restock: 'Restock', restockProduct: 'Restock', takeBack: 'Take back', putBack: 'Put away', store: 'Store', serve: 'Serve' },
     },
   },
   customer: {

@@ -9,7 +9,7 @@ import { Tile } from '../parts/tile'
 interface FactProps {
   readonly picture: ReactNode
   readonly number: string
-  readonly words: ReactNode
+  readonly words: string
   /** Finito: lo zero è rosso, su un fondo rosa. */
   readonly isMissing?: boolean
   /** Ferma tutto il resto: nell'angolo c'è il segno di un avviso grave. */

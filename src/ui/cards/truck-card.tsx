@@ -28,7 +28,7 @@ export function Load({ page: { says, goods } }: { readonly page: Pick<TruckPage,
         <Picture className="h-36.5 low:h-26"><Photo of="openTruck" whole /></Picture>
         <div>
           <b className="strong block text-[46px] leading-none tracking-[-0.03em] low:text-[38px]">{words.crates({ crates: goods.reduce((sum, { crates }) => sum + crates, 0) })}</b>
-          {says.code === 'truck.holding' && <span className="mt-1.5 block text-balance">{words.holding({ crates: says.crates })}</span>}
+          {says.code === 'truck.holding' && <span className="mt-1.5 block">{words.holding({ crates: says.crates })}</span>}
         </div>
       </Tile>
       <ul className="grid grid-cols-2 gap-2.5 low:gap-2">

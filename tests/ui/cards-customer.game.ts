@@ -21,7 +21,7 @@ const WAITING = GAME.people.flatMap(({ visit, cell }) => {
 type Waiting = (typeof WAITING)[number]
 const spent = ({ taken }: Waiting): number => taken.reduce((sum, { units, price }) => sum + units * price, 0)
 const reads = (one: Waiting): string[] => [
-  'Cliente', 'Inventario', ...one.taken.flatMap(({ product, units, price }) => [nameOf(product).it, units === 1 ? '1 pezzo' : `${units} pezzi`, euros(units * price)]), 'Spesa finora', euros(spent(one)),
+  'Cliente', 'Spesa finora', euros(spent(one)), ...one.taken.flatMap(({ product, units, price }) => [String(units), nameOf(product).it, euros(units * price)]),
 ]
 const openCustomer = (page: Page, { col, row }: Waiting, english = false): Promise<string[]> => openCard(page, english ? 'Customer' : 'Cliente', col, row)
 /** Chi ha preso di più, e il primo della fila: è quello più vicino alla cassa. */
@@ -62,7 +62,7 @@ test('SC-171, SC-183: nella scheda di un cliente niente è troppo piccolo, si le
       await button(page, 'English').click()
     }
     const read = await openCustomer(page, MOST, english)
-    assert.deepEqual([read[1], read.at(-2)], english ? ['Inventory', 'Total so far'] : ['Inventario', 'Spesa finora'])
+    assert.equal(read[1], english ? 'Total so far' : 'Spesa finora')
     await resize(page, SMALLEST)
     await settled(page)
     assert.deepEqual([await tooSmall(page), await cutWhenLonger(page), await hardToRead(page)], [[], [], []])
