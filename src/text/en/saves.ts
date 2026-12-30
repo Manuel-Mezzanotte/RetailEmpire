@@ -67,6 +67,14 @@ export const saves: typeof italian = {
     },
     buttons: { load: 'Load' },
   },
+  erase: {
+    words: {
+      slot: ({ slot }) => `Delete slot ${slot}`,
+      question: ({ copies }) => (copies === 1 ? 'Delete this game?' : `Delete ${count(copies)} saves?`),
+      forGood: 'You can’t undo this.',
+    },
+    buttons: { erase: ({ copies }) => (copies === 1 ? 'Delete' : `Delete ${count(copies)} saves`), erasing: 'Deleting…' },
+  },
   state: { words: { saved: 'Saved', waiting: 'Sending', unsynced: 'Waiting to sync' } },
   page: {
     words: {

@@ -49,8 +49,8 @@ test('SC-151, PA-103, PA-90, PA-91: dall’ingranaggio si apre «Partita»: in a
     await openPage(page)
     await says(page, 'Salvato')
     await tablet(page).getByText(`Ultimo salvataggio: ${realDate(savedAt)}`, { exact: true }).waitFor()
-    assert.deepEqual(await read(page, 1), ['Slot 1', realDate(savedAt), 'Via Roma', 'Giorno 1, lunedì 07:00', '1.500 €', 'Salva qui', 'Carica'])
-    assert.deepEqual([await read(page, 2), await read(page, 3)], [['Slot 2', 'Vuoto', 'Salva qui'], ['Slot 3', 'Vuoto', 'Salva qui']])
+    assert.deepEqual(await read(page, 1), ['Slot 1', 'Via Roma', 'Giorno 1, lunedì 07:00', '1.500 €', realDate(savedAt), 'Salva qui', 'Carica'])
+    assert.deepEqual([await read(page, 2), await read(page, 3)], [['Vuoto', 'Salva qui'], ['Vuoto', 'Salva qui']])
     const [low, exit] = await Promise.all([slot(page, 1), button(page, 'Esci')].map((one) => one.boundingBox()))
     assert.ok(low && exit && exit.y > low.y + low.height)
     // nello slot 1 c'è già la partita com'è adesso: non si perde niente, e non si chiede niente
@@ -76,7 +76,7 @@ test('SC-152, SC-221, PA-92, PA-103: «Salva qui» fa scrivere un nome fino a 30
     await page.keyboard.press('Enter')
     await asks.waitFor({ state: 'detached' })
     await says(page, 'In attesa')
-    assert.deepEqual(await read(page, 2), ['Slot 2', 'In attesa', 'Prima del nuovo piano', 'Via Roma', 'Giorno 1, lunedì 07:00', '1.500 €', 'Salva qui', 'Carica'])
+    assert.deepEqual((await read(page, 2)).toSpliced(6, 1), ['Slot 2', 'Prima del nuovo piano', 'Via Roma', 'Giorno 1, lunedì 07:00', '1.500 €', 'In attesa', 'Salva qui', 'Carica'])
     // intanto si gioca
     await page.keyboard.press('Escape')
     await tablet(page).waitFor({ state: 'detached' })
@@ -87,7 +87,7 @@ test('SC-152, SC-221, PA-92, PA-103: «Salva qui» fa scrivere un nome fino a 30
     await says(page, 'Salvato')
     const [first, second] = await slotsOf(page)
     assert.deepEqual([second?.name, second?.summary.now, first?.save], ['Prima del nuovo piano', 420_000, save])
-    assert.equal((await read(page, 2))[1], realDate(second?.savedAt))
+    assert.equal((await read(page, 2))[5], realDate(second?.savedAt))
   })
 })
 
@@ -105,7 +105,7 @@ test('PA-93, PA-91, PA-92, PA-90: su uno slot pieno prima si legge quale copia s
     // Esc chiude una cosa alla volta (SC-165): la domanda, e non il tablet
     await page.keyboard.press('Escape')
     await asks.waitFor({ state: 'detached' })
-    assert.equal((await read(page, 2))[2], 'Prima del nuovo piano')
+    assert.equal((await read(page, 2))[1], 'Prima del nuovo piano')
 
     const second = nextSave(page, 2)
     await saveHere(page, 2).click()
@@ -124,6 +124,23 @@ test('PA-93, PA-91, PA-92, PA-90: su uno slot pieno prima si legge quale copia s
     await page.keyboard.press('Enter')
     await first
     assert.deepEqual(await timesOf(page), [now, now, '15:00'])
+  })
+})
+
+test('PA-98: eliminando lo slot 1 mentre si gioca resta vuoto, e «Esci» lo salva di nuovo anche se non è cambiato niente', async () => {
+  await withNewGame(async (page) => {
+    const { save } = await createGame(page, 'Via Roma')
+    await openPage(page)
+    await button(page, 'Elimina lo slot 1').click()
+    await button(page, 'Elimina').click()
+    await slot(page, 1).getByText('Vuoto', { exact: true }).waitFor()
+    assert.deepEqual(await slotsOf(page), [null, null, null])
+    const saved = nextSave(page)
+    await button(page, 'Esci').click()
+    await saved
+    await inMenu(page).waitFor()
+    const [first] = await slotsOf(page)
+    assert.ok(first && first.save !== save)
   })
 })
 
@@ -224,7 +241,7 @@ test('PA-119, SC-191, PA-96: se la copia caricata mentre si gioca non si apre si
     await button(page, 'Torna al giorno 12, 07:30').click()
     await page.getByRole('heading', { name: 'Carica partita', exact: true }).waitFor()
     await slot(page, 3).getByText(NEWER, { exact: true }).waitFor()
-    assert.equal((await read(page, 1))[3], `Giorno 1, lunedì ${now}`)
+    assert.equal((await read(page, 1))[2], `Giorno 1, lunedì ${now}`)
     await load(page, 1).click()
     await page.getByText(`Lunedì ${now}`, { exact: true }).waitFor()
   }, '/dev/entry', /salvataggi|SyntaxError|JSON/)
@@ -317,7 +334,7 @@ test('PA-99, PA-103: se un invio non riesce lo si sa subito, e tornata la rete �
     await button(page, 'Esci').click()
     await tablet(page).getByRole('alert').getByText(STAYS, { exact: true }).waitFor()
     await says(page, 'Da sincronizzare')
-    assert.equal((await read(page, 1))[1], 'Da sincronizzare')
+    assert.equal((await read(page, 1))[4], 'Da sincronizzare')
     await page.unroute('**/api/saves/1')
     await button(page, 'Riprova').click()
     await inMenu(page).waitFor()

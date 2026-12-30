@@ -80,6 +80,16 @@ export const saves = {
     },
     buttons: { load: 'Carica' },
   },
+  /** Eliminare uno slot (PA-98, SC-215): si vede ogni copia che si perde. */
+  erase: {
+    words: {
+      // il cestino di uno slot, per chi legge ad alta voce
+      slot: ({ slot }: { slot: number }) => `Elimina lo slot ${slot}`,
+      question: ({ copies }: { copies: number }) => (copies === 1 ? 'Eliminare questa partita?' : `Eliminare ${count(copies)} copie?`),
+      forGood: 'Non si può tornare indietro.',
+    },
+    buttons: { erase: ({ copies }: { copies: number }) => (copies === 1 ? 'Elimina' : `Elimina ${count(copies)} copie`), erasing: 'Elimino…' },
+  },
   /** A che punto è la copia più nuova (PA-103). */
   state: { words: { saved: 'Salvato', waiting: 'In attesa', unsynced: 'Da sincronizzare' } },
   /** «Partita», nelle impostazioni (SC-151): si salva a mano (SC-152) e si esce (PA-99, PA-100). */

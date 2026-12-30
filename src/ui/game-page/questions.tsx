@@ -1,14 +1,15 @@
 'use client'
 
-// Le domande prima di perdere una partita: cominciandone una nuova, aprendone un'altra, salvando a mano.
+// Le domande prima di perdere una partita: cominciandone una nuova, aprendone un'altra, salvando a mano, eliminandola.
 import type { Room, ShownCopy, SlotsView } from '@/save/client'
 import type { SlotNumber } from '@/shared/saves'
 import { COPY_NAME, type SlotSummary } from '@/shared/slots'
-import { parts, saves } from '@/text'
-import { useTexts } from '../language'
+import { format, parts, saves } from '@/text'
+import { useLanguage, useTexts } from '../language'
 import { Problem } from '../parts/problem'
 import { TextField } from '../parts/text-field'
-import { copyIn, factsOf } from './copies'
+import { allIn, copyIn, factsOf, madeAt, realMoment } from './copies'
+import type { ErasingSlot } from './erasing'
 import type { OpeningCopy } from './opening'
 import { Question, type Answer } from './question'
 import type { SavingHere } from './saving-here'
@@ -81,6 +82,29 @@ export function BeforeSaving({ slot, lost, now, name, waiting, failed, write, sa
     >
       {slot !== 1 && <TextField label={words.name} value={name} onChange={write} maxLength={COPY_NAME} placeholder={now ? slots.words.unnamed(now) : undefined} autoComplete="off" />}
       <OpeningProblem problem={failed ? 'notKept' : null} />
+    </Question>
+  )
+}
+
+/** Prima di eliminare uno slot (SC-215): ogni copia che si perde, anche quelle che aspettano in questo browser. */
+export function BeforeErasing({ slot, view, waiting, silent, confirm, cancel }: Pick<ErasingSlot, 'waiting' | 'silent' | 'confirm' | 'cancel'> & { readonly slot: SlotNumber; readonly view: SlotsView | null }) {
+  const { erase: { words, buttons }, slots } = useTexts(saves), { noAnswer } = useTexts(parts).words, { money } = format[useLanguage()], lost = allIn(view, slot), copies = lost.length
+  return (
+    <Question title={words.question({ copies })} about={words.forGood} onCancel={cancel} answers={[{ text: buttons.erase({ copies }), main: true, doing: waiting ? buttons.erasing : null, onClick: confirm }]}>
+      <ul className="flex flex-col gap-2">
+        {lost.map((copy) => {
+          const { save, name, summary } = copy, at = madeAt(view, copy)
+          return (
+            <li key={save} className="rounded-[14px] bg-muted px-3.5 py-2.5 leading-snug">
+              <b className="strong block text-lg leading-tight">{slot === 1 ? summary.shop : name ?? summary.shop}</b>
+              {slot !== 1 && name && <span className="block">{summary.shop}</span>}
+              <span className="flex flex-wrap justify-between gap-x-3"><span>{slots.words.moment(summary)}</span><b className="strong">{money(summary.balance)}</b></span>
+              {at && <time dateTime={at} className="block text-muted-foreground">{slots.words.date(realMoment(at))}</time>}
+            </li>
+          )
+        })}
+      </ul>
+      {silent && <Problem>{noAnswer}</Problem>}
     </Question>
   )
 }
