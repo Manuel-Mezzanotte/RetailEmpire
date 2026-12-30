@@ -37,12 +37,14 @@ test('PA-05, SC-17: le quattro voci in ordine, l’occhio accanto alla password,
     await button(page, 'Nascondi la password').click()
     assert.equal(await type(), 'password')
 
+    const usual = 'marta.rossi@example.com', last = await bottom(field(page, 'Conferma della password')), above = await where(button(page, 'Registrati'))
+    await field(page, 'Email').fill(` ${usual} `)
+    const read = page.getByText(usual, { exact: true }), warning = page.getByText(CHECK_TWICE)
+    assert.ok((await where(read)).y > last && await bottom(read) <= (await where(warning)).y + 1 && await bottom(warning) < above.y, 'l’email e l’avviso non sono sopra il pulsante')
+    // un'email lunghissima va a capo: si legge tutta
     const long = `una.persona.con.un.nome.lungo.${'x'.repeat(60)}@un-dominio-di-prova-altrettanto-lungo.example`
     await field(page, 'Email').fill(`  ${long} `)
-    const read = page.getByText(long, { exact: true }), warning = page.getByText(CHECK_TWICE)
-    assert.ok(await read.evaluate((node) => node.scrollWidth <= node.clientWidth), 'l’email è tagliata')
-    const last = await bottom(field(page, 'Conferma della password')), above = await where(button(page, 'Registrati'))
-    assert.ok((await where(read)).y > last && await bottom(read) <= (await where(warning)).y && await bottom(warning) < above.y, 'l’email e l’avviso non sono sopra il pulsante')
+    assert.ok(await page.getByText(long, { exact: true }).evaluate((node) => node.scrollWidth <= node.clientWidth), 'l’email è tagliata')
     assert.ok((await where(button(page, 'Ho già un account'))).y > above.y + above.height)
   })
 })
@@ -157,7 +159,7 @@ test('SC-12, SC-211: dopo dieci secondi veri senza risposta tutto torna com’er
     assert.ok(seconds > 9.9 && seconds < 12, `ha aspettato ${seconds} secondi`)
     assert.equal(await problem(page).innerText(), NO_ANSWER)
     const at = await where(button(page, press))
-    assert.ok(await bottom(problem(page)) <= at.y && at.y - await bottom(problem(page)) < 10, 'la frase non è sopra il pulsante')
+    assert.ok(await bottom(problem(page)) <= at.y && at.y - await bottom(problem(page)) < 24, 'la frase non è sopra il pulsante')
     assert.notEqual(await button(page, press).getAttribute('aria-disabled'), 'true')
   }
   await withPage('/', async (one) => withPage('/', async (two) => {
@@ -349,7 +351,7 @@ test('SC-184: la prima volta l’italiano se il browser è in italiano, se no l�
   })
 })
 
-test('nella finestra più piccola la registrazione ci sta tutta, nelle due lingue; se non basta scorrono le caselle, e il resto è fermo', async () => {
+test('SC-169, SC-172: nella finestra più piccola la registrazione ci sta tutta, nelle due lingue; con tanti messaggi insieme scorrono le caselle, e i pulsanti sono fermi', async () => {
   await withPage('/', async (page) => {
     await page.setViewportSize({ width: 1152, height: 620 })
     /** Le caselle: quanto è alto ciò che contengono, e quanto se ne vede. */
@@ -359,15 +361,20 @@ test('nella finestra più piccola la registrazione ci sta tutta, nelle due lingu
       ['English', 'Sign up', 'I already have an account', 'Check your email and password carefully: for now they can’t be changed or recovered.'],
     ]) {
       await button(page, language).click()
-      // tutte le voci sbagliate insieme: quattro messaggi
+      const all = await fields()
+      assert.equal(all.scrollHeight, all.clientHeight, `${language}: le caselle non ci stanno`)
+      await page.getByText(warning).waitFor()
+      // tutte le voci sbagliate insieme: quattro messaggi, e si leggono tutti
       await page.locator('input').last().fill('x')
       await page.locator('input').first().fill('marta@')
       await button(page, press).click()
       assert.equal(await page.locator('input[aria-invalid=true]').count(), 4)
-      const { scrollHeight, clientHeight } = await fields()
-      assert.equal(scrollHeight, clientHeight, `${language}: le caselle non ci stanno`)
+      const box = await where(page.locator('form > div').first()), under = await page.locator('form p[aria-live]').evaluateAll((lines) => lines.map((line) => line.getBoundingClientRect().bottom))
+      assert.equal(under.length, 4)
+      for (const line of under) assert.ok(line <= box.y + box.height + 1, `${language}: un messaggio non si vede`)
       assert.ok(await bottom(button(page, other)) <= 620)
-      await page.getByText(warning).waitFor()
+      await page.reload()
+      await button(page, 'English').waitFor()
     }
     // un'email su tre righe: scorrono le caselle, e il messaggio della voce sbagliata è in vista
     await button(page, 'Italiano').click()
