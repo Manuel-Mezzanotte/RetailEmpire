@@ -100,7 +100,7 @@ test('formati, 11: cambiando lingua o colore l’immagine si rifà; chiudendo lo
   }
   assert.equal(drawing.length, 4)
   assert.equal(alive.size, 1)
-  for (const model of ['gondola-small', 'fridge-single-door', 'fridge-double-door']) void book.draw({ model }, HOW)
+  for (const model of ['gondola-small', 'fridge-single-door', 'fridge-double-door']) book.draw({ model }, HOW).catch(assert.fail)
   book.close()
   await drawn(4)
   assert.equal(alive.size, 0, 'nemmeno quella che si stava ancora disegnando')
