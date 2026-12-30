@@ -24,6 +24,18 @@ export const entry = {
       createAccount: 'Crea un account',
       signOut: 'Esci dall’account',
       signingOut: 'Esco…',
+      remove: 'Elimina l’account',
+      removing: 'Elimino…',
+    },
+    // prima di eliminarlo (PA-11, PA-12)
+    removing: {
+      words: {
+        question: 'Eliminare l’account?',
+        forGood: 'Non si può tornare indietro.',
+        vanish: 'Spariscono anche queste partite. Non si può tornare indietro.',
+        password: 'La tua password',
+      },
+      refusals: { wrong: 'La password non è quella giusta.' },
     },
     // PA-06 e PA-08
     refusals: {
@@ -101,7 +113,14 @@ export const entry = {
     words: {
       pages: 'Pagine',
       game: 'Partita',
+      general: 'Gioco',
       sounds: 'Suoni',
+      controls: 'Comandi',
+      account: 'Account',
+      language: 'Lingua',
+      quality: 'Qualità grafica',
+      // il cartello sulla porta, sopra il nome della lingua (SC-154)
+      open: 'Aperto',
       // il tasto sotto ogni volume (SC-155)
       turnOff: ({ name }: { name: string }) => `Spegni: ${name}`,
       turnOn: ({ name }: { name: string }) => `Riaccendi: ${name}`,
@@ -119,6 +138,36 @@ export const entry = {
         outside: 'Il camion',
         people: 'Le voci, dove c’è tanta gente',
       },
+    },
+    qualities: { words: { low: 'Bassa', medium: 'Media', high: 'Alta' } },
+    // SC-164 e SC-165
+    controls: {
+      groups: { words: { mouse: 'Mouse', view: 'Vista', shop: 'Negozio' } },
+      does: {
+        words: {
+          choose: 'Sceglie',
+          move: 'Sposta la vista',
+          sendOwner: 'Manda il proprietario',
+          turn: 'Gira la vista',
+          zoom: 'Avvicina e allontana',
+          another: 'Compra un altro uguale',
+          all: 'Tutto il negozio',
+          owner: 'Vai da te',
+          walls: 'Muri alti o bassi',
+          grid: 'Griglia sul pavimento',
+          pause: 'Pausa',
+          main: 'Pulsante principale',
+          close: 'Chiude',
+          opening: 'Apertura',
+          rotate: 'Ruota l’arredo',
+          sections: 'Costruisci, Prodotti, Finanze',
+          notices: 'Avvisi',
+          manual: 'Manuale',
+        },
+      },
+      keys: { words: { shift: 'Maiusc', space: 'Spazio', enter: 'Invio' } },
+      // che cosa si fa con il mouse, per chi legge ad alta voce
+      gestures: { words: { left: 'Clic sinistro', leftDrag: 'Sinistro trascinato', right: 'Clic destro', rightDrag: 'Destro trascinato', wheel: 'Rotella' } },
     },
   },
   /** Un indirizzo che non esiste. */

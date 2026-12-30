@@ -3,13 +3,13 @@
 import { randomUUID } from 'node:crypto'
 import { isAPIError } from 'better-auth/api'
 import { z } from 'zod'
-import { type Player, SIGN_IN_LIMITS, signUpProblems, type SignInRequest, type SignUpProblems, type SignUpRequest, tidyName } from '@/shared/account'
+import { type Player, type RemoveAccountRequest, SIGN_IN_LIMITS, signUpProblems, type SignInRequest, type SignUpProblems, type SignUpRequest, tidyName } from '@/shared/account'
 import { PLAYER_HEADER } from '@/shared/saves'
 import type { Database } from '../db/create'
 import { writable } from '../db/writable'
 import { answer, assertOrigin, json, readJson, Refused } from '../http'
 import { report } from '../report'
-import { createAttempts, networkOf } from './attempts'
+import { createAttempts, networkOf, type Who } from './attempts'
 import { createAuth } from './auth'
 import { createKnownBrowsers } from './known-browser'
 import { createPasswords, type Passwords } from './passwords'
@@ -24,6 +24,7 @@ const SIGN_UP = z.strictObject({ email: z.string(), username: z.string(), passwo
 const SIGN_IN = z.strictObject({
   who: z.string().max(SIGN_IN_LIMITS.who), password: z.string().max(SIGN_IN_LIMITS.password),
 }) satisfies z.ZodType<SignInRequest>
+const REMOVE = z.strictObject({ password: z.string().max(SIGN_IN_LIMITS.password) }) satisfies z.ZodType<RemoveAccountRequest>
 
 export type Accounts = ReturnType<typeof createAccounts>
 
@@ -44,12 +45,12 @@ export function createAccounts({ database, settings, passwords = createPasswords
   async function enter(request: Request, name: string, password: string): Promise<Response | null> {
     const { headers, response } = await openSession(request.headers, name, password)
     if (!response) return null
-    const { id, name: username } = response.user
+    const { id, name: username, email } = response.user
     await database.user.update({ where: { id }, data: { lastLoginAt: new Date(now()) } })
     const extra = await database.session.findMany({ where: { userId: id }, orderBy: { updatedAt: 'desc' }, skip: SESSIONS, select: { id: true } })
     await database.session.deleteMany({ where: { id: { in: extra.map((session) => session.id) } } })
     // il codice della sessione sta nel cookie, che la pagina non può leggere: nella risposta non c'è
-    return json({ player: { id, username } satisfies Player }, [...headers.getSetCookie(), knownBrowsers.remember(id)])
+    return json({ player: { id, username, email } satisfies Player }, [...headers.getSetCookie(), knownBrowsers.remember(id)])
   }
   async function openSession(headers: Headers, name: string, password: string) {
     try {
@@ -60,6 +61,28 @@ export function createAccounts({ database, settings, passwords = createPasswords
       if (isAPIError(error) && error.statusCode < 500) return { headers: new Headers(), response: null }
       throw error
     }
+  }
+
+  /** Una password provata: conta fra i tentativi (PA-08), e non più se era giusta o se il sito non ha saputo rispondere. */
+  async function trying<Right>(who: Who, check: () => Promise<Right | null>): Promise<Right> {
+    const attempt = attempts.begin(who)
+    if ('wait' in attempt) throw new Refused({ code: 'TOO_MANY_REQUESTS' }, attempt.wait)
+    let right: Right | null
+    try {
+      right = await check()
+    } catch (error) {
+      attempt.undo()
+      throw error
+    }
+    if (right === null) throw new Refused({ code: 'WRONG_CREDENTIALS' })
+    attempt.right()
+    return right
+  }
+  const addressOf = (request: Request): string => networkOf(request.headers.get('cf-connecting-ip'))
+  /** I cookie che tolgono l'accesso da questo browser, e lo dimenticano. */
+  async function forgetting(request: Request): Promise<readonly string[]> {
+    const { headers } = await auth.api.signOut({ headers: request.headers, returnHeaders: true })
+    return [...headers.getSetCookie(), knownBrowsers.forget()]
   }
 
   async function taken(email: string, username: string): Promise<SignUpProblems> {
@@ -100,18 +123,7 @@ export function createAccounts({ database, settings, passwords = createPasswords
       const name = writable(tidyName(who)), known = knownBrowsers.read(request.headers.get('cookie'))
       // l'account si cerca solo per chi ha un cookie nostro: per tutti gli altri il sito fa lo stesso lavoro, che il nome esista o no
       const owner = known && await database.user.findFirst({ where: { id: known.account, OR: [{ email: name }, { username: name }] }, select: { id: true } })
-      const attempt = attempts.begin(owner ? { knownBrowser: `${known.account} ${known.browser}` } : { name, address: networkOf(request.headers.get('cf-connecting-ip')) })
-      if ('wait' in attempt) throw new Refused({ code: 'TOO_MANY_REQUESTS' }, attempt.wait)
-      let entered: Response | null
-      try {
-        entered = await enter(request, name, password)
-      } catch (error) {
-        attempt.undo()
-        throw error
-      }
-      if (!entered) throw new Refused({ code: 'WRONG_CREDENTIALS' })
-      attempt.right()
-      return entered
+      return trying(owner ? { knownBrowser: `${known.account} ${known.browser}` } : { name, address: addressOf(request) }, () => enter(request, name, password))
     }),
 
     /** `DELETE /api/session`: «Esci dall'account» (PA-09). Chi è già fuori riceve la stessa risposta. */
@@ -123,8 +135,26 @@ export function createAccounts({ database, settings, passwords = createPasswords
         // la tolgo io dal database: la libreria, se non ci riesce, toglie solo il cookie e non lo dice a nessuno
         await database.session.deleteMany({ where: { id: found.session.id } })
       }
-      const { headers } = await auth.api.signOut({ headers: request.headers, returnHeaders: true })
-      return json({}, [...headers.getSetCookie(), knownBrowsers.forget()])
+      return json({}, await forgetting(request))
+    }),
+
+    /**
+     * `DELETE /api/account` (PA-11, PA-12): si riscrive la password, e account, accessi, partite e finestra spariscono insieme. È una modifica
+     * sola: ciò che è suo lo toglie il database, a cascata. Un salvataggio che sta scrivendo si aspetta; quello dopo non trova più l'account.
+     */
+    remove: (request: Request): Promise<Response> => answer(request, async () => {
+      assertOrigin(request, settings.origin)
+      const found = await auth.api.getSession({ headers: request.headers, query: { disableRefresh: true } })
+      if (!found) throw new Refused({ code: 'AUTH_REQUIRED' })
+      const { id, name } = found.user
+      assertPlayer(request, id)
+      const { password } = await readJson(request, REMOVE, BODY), known = knownBrowsers.read(request.headers.get('cookie'))
+      await trying(known?.account === id ? { knownBrowser: `${id} ${known.browser}` } : { name: tidyName(name), address: addressOf(request) }, async () => {
+        const kept = await database.account.findFirstOrThrow({ where: { userId: id, providerId: 'credential' }, select: { password: true } })
+        return await passwords.verify({ hash: kept.password ?? '', password }) ? true : null
+      })
+      await database.user.deleteMany({ where: { id } })
+      return json({}, await forgetting(request))
     }),
 
     /**
@@ -137,7 +167,7 @@ export function createAccounts({ database, settings, passwords = createPasswords
       const { headers, response: found } = await auth.api.getSession({ headers: request.headers, returnHeaders: true })
       if (!found) throw new Refused({ code: 'AUTH_REQUIRED' })
       if (!nameless || request.headers.has(PLAYER_HEADER)) assertPlayer(request, found.user.id)
-      const response = await run({ id: found.user.id, username: found.user.name })
+      const response = await run({ id: found.user.id, username: found.user.name, email: found.user.email })
       for (const cookie of headers.getSetCookie()) response.headers.append('set-cookie', cookie)
       return response
     }),
@@ -146,7 +176,7 @@ export function createAccounts({ database, settings, passwords = createPasswords
     async playerIn(headers: Headers): Promise<Player | null | 'unreachable'> {
       try {
         const found = await auth.api.getSession({ headers, query: { disableRefresh: true } })
-        return found && { id: found.user.id, username: found.user.name }
+        return found && { id: found.user.id, username: found.user.name, email: found.user.email }
       } catch (error) {
         report(error, { request: 'GET /' })
         return 'unreachable'

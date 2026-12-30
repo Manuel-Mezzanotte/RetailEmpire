@@ -1,9 +1,11 @@
 'use client'
 
+import { useState } from 'react'
 import type { Player } from '@/shared/account'
 import type { Uuid } from '@/shared/saves'
 import { entry, parts, saves as texts } from '@/text'
 import { copyIn } from '../game-page/copies'
+import { PlayingElsewhere } from '../game-page/another-window'
 import { useOpening, type OpenedGame, type WhyShut } from '../game-page/opening'
 import { BeforeOpening, OpeningProblem } from '../game-page/questions'
 import type { Saves } from '../game-page/saves'
@@ -11,6 +13,7 @@ import { useTexts } from '../language'
 import { Button } from '../parts/button'
 import { Problem } from '../parts/problem'
 import { useSite } from '../site'
+import { BeforeSigningOut } from './before-signing-out'
 import { signOut } from './requests'
 
 interface MenuProps {
@@ -40,11 +43,14 @@ function Looking() {
 function Entries({ player, saves, shut, onReady, onShut, onNewGame, onLoad, onLeave }: MenuProps & { readonly saves: Saves }) {
   const { newGame } = useTexts(entry).menu.buttons, { signOut: out, signingOut } = useTexts(entry).account.buttons, { noAnswer } = useTexts(parts).words
   const { menu, load } = useTexts(texts), { view } = saves, opening = useOpening(saves, onReady, onShut), leaving = useSite()
+  const [asksOut, setAsksOut] = useState(false), waiting = view?.waiting ?? []
   const slot = view?.last ?? null, last = slot && copyIn(view, slot), why = last && shut.get(last.save), ready = !!last && !why
-  if (opening.question) return <BeforeOpening {...opening} view={view} question={opening.question} />
+  const elsewhere = <PlayingElsewhere {...opening} doing={load.buttons.opening} />
+  if (opening.question) return <><BeforeOpening {...opening} view={view} question={opening.question} />{elsewhere}</>
 
   // se in un'altra scheda è entrato un altro, qui si trova il suo menu
   const leave = (): void => leaving.ask(signOut(player), (answer) => (answer === 'out' ? onLeave() : location.reload()))
+  if (asksOut && waiting.length) return <BeforeSigningOut waiting={waiting} doing={leaving.waiting ? signingOut : null} silent={leaving.silent} onOut={leave} onCancel={() => setAsksOut(false)} />
   return (
     <nav className="flex flex-col gap-2">
       {view
@@ -66,7 +72,8 @@ function Entries({ player, saves, shut, onReady, onShut, onNewGame, onLoad, onLe
       {/* senza nemmeno una partita non c'è niente da caricare */}
       {view?.slots.some((copy) => copy) && <Button size="large" tone="quiet" onClick={onLoad} className="w-full">{menu.buttons.load}</Button>}
       {leaving.silent && <Problem>{noAnswer}</Problem>}
-      <Button tone="quiet" doing={leaving.waiting ? signingOut : null} onClick={leave} className="w-full">{out}</Button>
+      <Button tone="quiet" doing={leaving.waiting ? signingOut : null} onClick={waiting.length ? () => setAsksOut(true) : leave} className="w-full">{out}</Button>
+      {elsewhere}
     </nav>
   )
 }

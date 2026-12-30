@@ -6,6 +6,7 @@
 export interface Player {
   readonly id: string
   readonly username: string          // com'è stato scritto: le maiuscole si vedono, anche se non contano (PA-02)
+  readonly email: string             // si legge in «Account», e basta (PA-10): la sa solo chi è dentro
 }
 
 /** `POST /api/account`. La conferma della password la guarda solo la pagina: al sito arriva una volta. */
@@ -17,6 +18,10 @@ export interface SignUpRequest {
 /** `POST /api/session` */
 export interface SignInRequest {
   readonly who: string               // il nome utente oppure l'email (PA-07)
+  readonly password: string
+}
+/** `DELETE /api/account`: per eliminarlo la password si riscrive (PA-12). Risponde {}, e chi l'ha chiesto è già fuori. */
+export interface RemoveAccountRequest {
   readonly password: string
 }
 /** La risposta a chi si registra, a chi entra e a `GET /api/session`. `DELETE /api/session` risponde {}. */

@@ -1,6 +1,6 @@
 // Il sito finto risponde come quello vero (docs/TECNICA.md, 11). A tutti e due si fanno le stesse domande a caso, giuste e sbagliate, mentre
-// un altro computer salva, elimina e gioca, il disco si riempie e il sito torna alla copia della notte. *Perché:* i salvataggi si provano su
-// ventimila storie con quello finto, e quelle storie valgono solo se quello vero dice le stesse cose.
+// il disco si riempie e il sito torna alla copia della notte. *Perché:* i salvataggi si provano su ventimila storie con quello finto, e
+// quelle storie valgono solo se quello vero dice le stesse cose.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { FORMAT } from '../../src/server/saves/shapes'
@@ -36,6 +36,7 @@ for (const seed of SEEDS) {
       const fake = createFakeServer(player), both = [fake.fetch, real.fetchOf(visitor)]
       fake.site.now = () => real.clock.now
       fake.site.format = 1
+      fake.site.build = 'a1b2c3d'
       const pick = <Item>(items: readonly Item[]): Item => items[Math.floor(roll() * items.length)], chance = (much: number) => roll() < much
       const slot = () => pick([1, 2, 3] as const), window = () => pick([code(800), code(801)]), there = (number: SlotNumber): Uuid | null => fake.site.copyIn(number)?.shown.save ?? null
       let codes = 0, night = { site: fake.site.memory, slots: await slotsOf(real) }
@@ -56,8 +57,16 @@ for (const seed of SEEDS) {
           const body = { save: chance(0.15) ? some() : code(++codes), from: number, to, saw, window: window() }
           return { line: 'POST /api/saves/copy', body: chance(0.08) ? pick<object>([{ ...body, more: 1 }, { ...body, from: 4 }, { ...body, saw: {} }, []]) : body }
         }
-        if (kind < 0.8) return { line: 'GET /api/saves' }
-        return { line: kind < 0.9 ? `GET /api/saves/${number}` : `GET /api/saves/${number}/picture?save=${chance(0.7) ? there(number) ?? some() : some()}` }
+        if (kind < 0.78) return { line: 'GET /api/saves' }
+        if (kind < 0.84) {
+          const leaves = chance(0.3), body = { window: window(), ...(!leaves && chance(0.4) && { take: true }) }
+          return { line: `${leaves ? 'DELETE' : 'POST'} /api/play`, body: chance(0.08) ? pick<object>([{ ...body, more: 1 }, { ...body, take: false }, { ...body, window: 'finestra' }, {}]) : body }
+        }
+        if (kind < 0.9) {
+          const body = { erase: chance(0.12) ? some() : code(++codes), saw: chance(0.75) ? there(number) : pick([null, some()]), copies: Array.from({ length: Math.floor(roll() * 4) }, some) }
+          return { line: `DELETE /api/saves/${number}`, body: chance(0.08) ? pick<object>([{ ...body, more: 1 }, { ...body, saw: undefined }, { ...body, copies: Array.from({ length: 99 }, some) }, { ...body, copies: [1] }]) : body }
+        }
+        return { line: kind < 0.95 ? `GET /api/saves/${number}` : `GET /api/saves/${number}/picture?save=${chance(0.7) ? there(number) ?? some() : some()}` }
       }
 
       for (let n = 0; n < QUESTIONS; n++) {
@@ -65,8 +74,6 @@ for (const seed of SEEDS) {
         if (chance(0.5)) real.clock.now += Math.floor(roll() * 90_000)
         if (chance(0.02)) real.clock.now += 60 * 60_000
         if (chance(0.04)) fake.site.diskFull = real.disk.full = !real.disk.full && chance(0.6)
-        if (chance(0.08)) await plays(real, fake.site, player, window(), chance(0.3))
-        if (chance(0.05)) await erases(real, fake.site, player, slot())
         if (chance(0.01)) night = { site: fake.site.memory, slots: await slotsOf(real) }
         if (chance(0.015)) await backTo(real, fake.site, night)
 
@@ -94,6 +101,8 @@ const EVERY = [
   'PUT /api/saves/N NEWER_COPY  true', 'PUT /api/saves/N NEWER_COPY  false', 'PUT /api/saves/N NEWER_COPY vuoto true', 'PUT /api/saves/N NEWER_COPY vuoto false',
   'POST /api/saves/copy 200', 'POST /api/saves/copy INVALID_INPUT', 'POST /api/saves/copy DISK_FULL', 'POST /api/saves/copy PLAYING_ELSEWHERE',
   'POST /api/saves/copy NEWER_COPY  true', 'POST /api/saves/copy NEWER_COPY  false', 'POST /api/saves/copy NEWER_COPY vuoto true',
+  'POST /api/play 200', 'POST /api/play INVALID_INPUT', 'POST /api/play PLAYING_ELSEWHERE', 'DELETE /api/play 200', 'DELETE /api/play INVALID_INPUT',
+  'DELETE /api/saves/N 200', 'DELETE /api/saves/N INVALID_INPUT', 'DELETE /api/saves/N NEWER_COPY  true', 'DELETE /api/saves/N NEWER_COPY  false', 'DELETE /api/saves/N NEWER_COPY vuoto false',
 ]
 type Header = Parameters<typeof envelope>[1]
 /** Le buste che il sito non prende. */
@@ -114,25 +123,7 @@ const WRONG: readonly ((save: number) => Bytes)[] = [
   (save) => envelope(save, {}, Uint8Array.of(...Buffer.from('RIFF\0\0\0\0WAVE'))),
 ]
 
-// Ciò che nel sito vero oggi non si può ancora chiedere (giocare ed eliminare arrivano nel giro 4) si scrive nel suo database.
 type FakeSite = ReturnType<typeof createFakeServer>['site']
-async function plays({ db, clock }: RealSite, site: FakeSite, userId: string, window: Uuid, leaves: boolean): Promise<void> {
-  if (leaves) {
-    site.leave(window)
-    await db.play.deleteMany({ where: { userId, window } })
-    return
-  }
-  site.play({ window, take: true })
-  const row = { window, seenAt: new Date(clock.now) }
-  await db.play.upsert({ where: { userId }, create: { userId, ...row }, update: row })
-}
-async function erases({ db }: RealSite, site: FakeSite, userId: string, number: SlotNumber): Promise<void> {
-  const saw = site.copyIn(number)?.shown.save
-  if (!saw) return
-  site.erase(number, { erase: crypto.randomUUID(), saw, copies: [] })
-  const empty = { save: null, base: null, name: null, format: null, summary: undefined, picture: null, file: null, savedAt: null }
-  await db.slot.update({ where: { userId_number: { userId, number } }, data: { ...empty, past: [...site.memory.slots[number].past] } })
-}
 const slotsOf = ({ db }: RealSite) => db.slot.findMany()
 async function backTo({ db }: RealSite, site: FakeSite, night: { readonly site: FakeSite['memory']; readonly slots: Awaited<ReturnType<typeof slotsOf>> }): Promise<void> {
   // chi gioca resta: qui si guarda solo che cosa sa il sito delle partite

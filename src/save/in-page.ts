@@ -3,15 +3,14 @@
 import { after } from './clock'
 import { files } from './file'
 import { MemoryDisk } from './memory-disk'
-import type { FromSaves } from './messages'
+import type { FromSaves, ToSaves } from './messages'
 import { SavesProcess } from './process'
 import { report } from './report'
 import { createSiteLink } from './site'
 
-export function startInPage(player: string, send: typeof fetch, post: (message: FromSaves) => void): SavesProcess {
-  const window = crypto.randomUUID()
+export function startInPage({ player, window }: Extract<ToSaves, { kind: 'start' }>, send: typeof fetch, post: (message: FromSaves) => void): SavesProcess {
   return new SavesProcess({
     player, window, files, report, after, post, disk: new MemoryDisk(), site: createSiteLink(player, send, report),
-    windows: () => Promise.resolve(new Set([window])), now: Date.now, uuid: () => crypto.randomUUID(),
+    windows: () => Promise.resolve(new Set([window])), now: Date.now, uuid: () => crypto.randomUUID(), took: () => {},
   })
 }

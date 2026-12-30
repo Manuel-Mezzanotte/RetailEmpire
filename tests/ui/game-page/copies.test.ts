@@ -2,11 +2,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ShownCopy, SlotsView } from '@/save/client'
-import { copyIn, factsOf, lostBy, stillHolds } from '@/ui/game-page/copies'
+import { allIn, copyIn, factsOf, lostBy, madeAt, seenIn, stillHolds } from '@/ui/game-page/copies'
 import { VIA_ROMA } from '@/stand-in/server'
 
 const copy = (save: string, base: string | null = null, name: string | null = null): ShownCopy => ({ save, base, name, summary: VIA_ROMA, savedAt: null, picture: false })
-const view = (...slots: SlotsView['slots']): SlotsView => ({ slots, last: null, known: true, asking: [] })
+const view = (...slots: SlotsView['slots']): SlotsView => ({ slots, last: null, known: true, waiting: [], asking: [], onSite: slots.map((one) => one && { ...one, savedAt: '' }) as unknown as SlotsView['onSite'], here: [] })
 
 test('PA-97: aprendo lo slot 2 o 3 si perde la partita dello slot 1, tranne quando è vuoto o contiene ancora la copia fatta subito prima di quella che si apre', () => {
   const there = copy('a', 'z')
@@ -37,4 +37,12 @@ test('di una copia si dicono il negozio, il momento e il saldo, e il nome se l�
   assert.deepEqual(factsOf(copy('a')), { name: '', shop: 'Via Roma', now: 48_420_000, balance: 3_012_000 })
   assert.equal(factsOf(copy('a', null, 'Prima del nuovo piano')).name, 'Prima del nuovo piano')
   assert.deepEqual([copyIn(null, 1), copyIn(view(copy('a'), null, null), 2)], [null, null])
+})
+
+test('PA-98: eliminando uno slot si vedono la copia del sito e quelle che aspettano qui, dalla più nuova, e si elimina solo ciò che si è visto', () => {
+  const [old, newer, other] = [copy('b'), copy('c'), copy('d')], now = { ...view(null, copy('a'), null), here: [{ slot: 2, copy: old, madeAt: '1' }, { slot: 3, copy: other, madeAt: '2' }, { slot: 2, copy: newer, madeAt: '3' }] } as const satisfies SlotsView
+  assert.deepEqual(allIn(now, 2).map(({ save }) => save), ['c', 'b', 'a'])
+  assert.deepEqual(seenIn(now, 2), { slot: 2, saw: 'a', copies: ['b', 'c'] })
+  assert.deepEqual([allIn(now, 1), seenIn(now, 3)], [[], { slot: 3, saw: null, copies: ['d'] }])
+  assert.equal(madeAt(now, newer), '3')
 })

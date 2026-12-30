@@ -129,7 +129,8 @@ test('SC-153: se il sito non ha ancora l’ultima copia il browser chiede, anche
     const asked = answering(page)
     await page.reload()
     assert.deepEqual(asked, ['beforeunload'])
-    // di là c'è solo la copia di questo browser
+    // di là c'è solo la copia di questo browser, e il sito non la prende ancora (SC-19)
+    await button(page, 'Vai al menu').click()
     assert.equal(await underContinue(page), 'Via Roma, giorno 1, lunedì 07:00')
     assert.deepEqual(await shopsOf(page), [null, null, null])
     await page.unroute('**/api/saves/1')

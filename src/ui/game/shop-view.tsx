@@ -60,12 +60,13 @@ interface ShopViewProps {
   readonly shop: OpenShop
   // come in `GameScreen`
   readonly gamePage?: ReactNode
+  readonly accountPage?: ReactNode
   readonly notices?: readonly Notice[]
   readonly cloud?: ReactNode
 }
 
 /** Tutto ciò che sta sopra il negozio: le due barre, i comandi della vista, il tablet, la scheda, ciò che si legge accanto al puntatore. */
-export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopViewProps) {
+export function ShopView({ shop, gamePage, accountPage, notices: given = NONE, cloud }: ShopViewProps) {
   const { controls } = shop, now = useControls(shop), { open, back, beside } = now, bar = usePage<BarPage>(shop, { page: 'bar' }) ?? null
   const { sections } = useTexts(bars), { notices } = useTexts(bell).words, tablet = open.is === 'tablet', skipping = now.skipping, pause = (on: boolean): void => controls.pause(on), oneClick = useOneClick(controls), own = readHere(given, now.readHere)
   const reached = useNewLevel(bar), inStockroom = useInStockroom(shop.memory)
@@ -112,9 +113,9 @@ export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopV
             <Tablet
               bar={bar} onPause={pause} open={open.section} name={sections.buttons[open.section]}
               sections={SECTIONS.map(({ id, icon }) => ({ id, icon, name: sections.buttons[id] }))}
-              onSection={(section) => controls.openTablet(section)} onClose={() => controls.close()} news={<NewLevel inTablet reached={reached} />} pages={{ build: <BuildTabs />, products: <ProductTabs />, finance: <FinanceTabs />, settings: <SettingsTabs />, manual: null }[open.section]}
+              onSection={(section) => controls.openTablet(section)} onClose={() => controls.close()} news={<NewLevel inTablet reached={reached} />} pages={{ build: <BuildTabs />, products: <ProductTabs />, finance: <FinanceTabs />, settings: <SettingsTabs account={!!accountPage} />, manual: null }[open.section]}
             >
-              <PageGuard key={open.section}>{{ build: <BuildSection />, products: <ProductsSection />, finance: <FinanceSection />, settings: <SettingsSection game={gamePage} />, manual: <ManualSection /> }[open.section]}</PageGuard>
+              <PageGuard key={open.section}>{{ build: <BuildSection />, products: <ProductsSection />, finance: <FinanceSection />, settings: <SettingsSection game={gamePage} account={accountPage} />, manual: <ManualSection /> }[open.section]}</PageGuard>
             </Tablet>
           )}
         </CameFrom>

@@ -46,7 +46,8 @@ test('salvataggi, 4 e 7: ogni indirizzo guarda chi è dentro, da dove parte la r
   await withSite('who', async (site) => {
     const marta = await open(site), luca = await open(site), copy = { save: code(5), from: 1, to: 3, saw: { from: code(1), to: null }, window: WINDOW }
     await marta.ask('PUT /api/saves/1', envelope(1))
-    const lines: readonly (readonly [string, object?])[] = [['GET /api/saves'], ['GET /api/saves/1'], ['PUT /api/saves/1', envelope(2, { after: code(1) })], ['POST /api/saves/copy', copy]]
+    const lines: readonly (readonly [string, object?])[] = [['GET /api/saves'], ['GET /api/saves/1'], ['PUT /api/saves/1', envelope(2, { after: code(1) })], ['POST /api/saves/copy', copy],
+      ['DELETE /api/saves/1', { erase: code(6), saw: code(1), copies: [] }], ['POST /api/play', { window: WINDOW, take: true }], ['DELETE /api/play', { window: WINDOW }]]
     for (const [line, body] of lines) {
       // Luca è dentro, ma dice di essere Marta; e senza dirlo la pagina ha un difetto
       assert.deepEqual(await luca.ask(line, body, { 'x-player': marta.id }), no(409, { code: 'ACCOUNT_CHANGED' }), line)

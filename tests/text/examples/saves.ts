@@ -11,7 +11,12 @@ const CHRISTMAS = { year: 2026, month: 11, day: 25, minutes: 905 }
 
 export const saves: Examples<typeof texts.it> = {
   menu: { words: { last: [VIA_ROMA] } },
+  late: { words: { missing: [{ now: 48_202_000 }], which: [{ n: 1, all: 3 }], missingAll: [{ copies: 2 }] } },
+  apart: { words: { erased: [{ slot: 2 }], keptIn: [{ slot: 3 }] } },
+  window: { words: { savedAt: [CHRISTMAS] } },
+  access: { refusals: { another: [{ username: 'luca-89' }] } },
   slots: { words: { slot: [{ slot: 2 }], unnamed: [FRIDAY], moment: [VIA_ROMA], date: [CHRISTMAS] } },
+  erase: { words: { slot: [{ slot: 2 }], question: [{ copies: 1 }, { copies: 3 }] }, buttons: { erase: [{ copies: 1 }, { copies: 3 }] } },
   page: { words: { last: [CHRISTMAS], saveIn: [{ slot: 1 }, { slot: 2 }] } },
   room: {
     words: { game: [VIA_ROMA], back: [FRIDAY], lost: [{ ...VIA_ROMA, name: '' }, { ...VIA_ROMA, name: 'Prima del nuovo piano' }] },
