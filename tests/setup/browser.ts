@@ -18,7 +18,8 @@ export async function withPage(address: string, run: (page: Page) => Promise<voi
   try {
     const page = await context.newPage()
     const problems: string[] = []
-    page.on('console', (message) => message.type() === 'error' && problems.push(message.text()))
+    // di un file che non si trova la console scrive l'indirizzo a parte
+    page.on('console', (message) => message.type() === 'error' && problems.push(`${message.text()} (${message.location().url})`))
     page.on('pageerror', (error) => problems.push(String(error)))
     await page.goto(address)
     await run(page)

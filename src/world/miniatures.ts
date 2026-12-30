@@ -46,9 +46,10 @@ export function createAddressBook(make: (what: Portrait, how: PortraitStyle) => 
       shown.set(thing, picture)
       return picture.src
     }
-    // nel frattempo è arrivata una domanda più nuova, o lo studio si è chiuso: questa immagine non la vede nessuno
+    // nel frattempo è arrivata una domanda più nuova, o lo studio si è chiuso: questa immagine non la vede nessuno. Chiuso lo studio non si
+    // risponde più: chi ritaglia la miniatura cercherebbe un indirizzo appena liberato
     free(picture)
-    return latest?.ready.promise ?? picture.src
+    return latest?.ready.promise ?? new Promise(() => {})
   }
   const work = (): void => {
     for (const thing of waiting) {

@@ -100,25 +100,23 @@ test('formati, 11: cambiando lingua o colore l’immagine si rifà; chiudendo lo
   }
   assert.equal(drawing.length, 4)
   assert.equal(alive.size, 1)
-  const [late] = ['gondola-small', 'fridge-single-door', 'fridge-double-door'].map((model) => book.draw({ model }, HOW))
+  for (const model of ['gondola-small', 'fridge-single-door', 'fridge-double-door']) void book.draw({ model }, HOW)
   book.close()
   await drawn(4)
-  await late
   assert.equal(alive.size, 0, 'nemmeno quella che si stava ancora disegnando')
   assert.equal(drawing.length, 6, 'chi aspettava non si disegna più')
 })
 
-test('formati, 11: chiuso lo studio non resta nessuna immagine in memoria, nemmeno quella che si stava disegnando', SOON, async () => {
-  const { book, alive, drawn } = studio()
+test('formati, 11: chiuso lo studio non resta nessuna immagine in memoria, nemmeno quella che si stava disegnando, e a chi la aspettava non si dà un indirizzo già liberato', SOON, async () => {
+  const { book, alive, drawn } = studio(), told: string[] = []
   const shelf = book.draw({ model: 'wall-shelf-small' }, HOW)
   await drawn()
   assert.ok(alive.has(await shelf))
-  const late = book.draw(front('Merc'), HOW)
+  book.draw(front('Merc'), HOW).then((address) => told.push(address), (error: unknown) => told.push(String(error)))
   book.close()
   assert.equal(alive.size, 0)
   await drawn()
-  await late
-  assert.equal(alive.size, 0)
+  assert.deepEqual([alive.size, told], [0, []])
 })
 
 test('formati, 11: se lo studio si chiude mentre disegna, ciò che non riesce non è un errore, e non si disegna altro', SOON, async () => {
