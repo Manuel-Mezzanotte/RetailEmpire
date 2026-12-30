@@ -57,7 +57,14 @@ export const cards: Examples<typeof texts.it> = {
       goToDock: [{ units: 1 }, { units: 11 }],
     },
   },
-  checkout: { words: { filled: [{ units: 340, holds: 500 }, { units: 0, holds: 2_000 }] } },
+  checkout: {
+    words: {
+      inLine: [{ waiting: 0 }, { waiting: 1 }, { waiting: 12 }],
+      since: [{ waited: 60_000 }, { waited: 240_000 }],
+      outOf: [{ holds: 500 }, { holds: 2_000 }],
+      receipts: [{ receipts: 0 }, { receipts: 1 }, { receipts: 41 }],
+    },
+  },
   dock: {
     words: {
       waiting: [{ crates: 0 }, { crates: 1 }, { crates: 6 }],
@@ -67,9 +74,11 @@ export const cards: Examples<typeof texts.it> = {
   truck: {
     words: {
       crates: [{ crates: 1 }, { crates: 3 }],
+      holding: [{ crates: 1 }, { crates: 2 }],
       aboard: [{ units: 1 }, { units: 24 }],
     },
   },
+  owner: { words: { jobs: [{ jobs: 1 }, { jobs: 7 }] } },
   goods: {
     words: { units: [{ units: 1 }, { units: 36 }] },
   },

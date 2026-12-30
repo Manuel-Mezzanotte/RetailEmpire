@@ -21,8 +21,10 @@ export function Frame({ of, back, children, ...card }: FrameProps) {
   </Card></CameFrom>
 }
 
-/** Ciò che sta in fondo a una scheda, alla stessa distanza che c'è fra le tessere. */
-export const Bottom = ({ children }: { readonly children: ReactNode }) => <div className="-mt-1 flex flex-col gap-3 low:gap-1.75">{children}</div>
+/** Ciò che sta in fondo a una scheda, alla stessa distanza che c'è fra le tessere. `onOver`: il puntatore ci arriva sopra, o se ne va. */
+export const Bottom = ({ children, onOver }: { readonly children: ReactNode; readonly onOver?: (isOver: boolean) => void }) => (
+  <div onPointerEnter={() => onOver?.(true)} onPointerLeave={() => onOver?.(false)} className="-mt-1 flex flex-col gap-3 low:gap-1.75">{children}</div>
+)
 
 /** Quando la cosa non c'è più arriva `null`, e la sua scheda si chiude (SC-37). */
 export function useGone(page: PageBase | null | undefined): void {

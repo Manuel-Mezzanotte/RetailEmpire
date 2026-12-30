@@ -18,7 +18,7 @@ import { useLanguage, useTexts } from '../language'
 import { Tile } from '../parts/tile'
 import { Actions, move } from './actions'
 import { AssignList } from './assign-list'
-import { CheckoutActions } from './checkout-actions'
+import { CheckoutActions, isSaidIn, useCheckoutButtons } from './checkout-actions'
 import { CheckoutFacts } from './checkout-facts'
 import { SellFoot } from './foot'
 import { Bottom, Frame, useGone } from './frame'
@@ -26,7 +26,6 @@ import { chosenBy, isRack } from './layout'
 import { OnIt, OwnerButton } from './main-button'
 import { OneShelf } from './one-shelf'
 import { SaleChoices, SaleQuestion } from './sale-question'
-import { Says } from './says'
 import { ShelfActions } from './shelf-actions'
 import { Shelves } from './shelves'
 
@@ -95,6 +94,7 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
     return true
   })
   useGone(page)
+  const checkout = useCheckoutButtons(page?.page === 'checkout' ? page : null, open)
   if (!page) return null
 
   const name = furnitureName(page, language)
@@ -108,9 +108,9 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
     <Frame
       of={of} name={name} back={isCard ? null : { name, go: back }}
       bottom={page.page === 'assign' ? undefined : page.page === 'sale' ? <SaleChoices page={page} onCancel={back} /> : (
-        <Bottom>
+        <Bottom onOver={checkout.onOver}>
           {page.page === 'parcel' && <Build page={page} />}
-          {page.page === 'checkout' && <CheckoutActions page={page} move={moving} />}
+          {page.page === 'checkout' && <CheckoutActions page={page} layout={checkout.layout} move={moving} />}
           {page.page === 'furniture' && page.shelves.length > 0
             ? <ShelfActions spotsOpen page={page} dock={dock} chosen={wanted(page)} goods={goods?.page === 'product' ? goods : null} takesFocus={doing.focus === 'assign'} onAssign={(about) => start('assign', page, about)} move={moving} />
             : page.page !== 'checkout' && moving && <Actions all={[moving]} />}
@@ -122,12 +122,7 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
         {page.page === 'assign' && from?.page === 'furniture' && <AssignList page={page} from={from} onDone={back} />}
         {page.page === 'sale' && <SaleQuestion page={page} paid={from?.paid} />}
         {page.page === 'parcel' && <OnTheWay page={page} />}
-        {page.page === 'checkout' && (
-          <div className="flex flex-col gap-3">
-            <Says could={[{ code: 'bags.missing' }, { code: 'checkout.unserved', waiting: 99 }]}>{page.says}</Says>
-            <CheckoutFacts page={page} />
-          </div>
-        )}
+        {page.page === 'checkout' && <CheckoutFacts page={page} isSaidBelow={isSaidIn(checkout.layout, page)} />}
         {page.page === 'furniture' && page.shelves.length > 0 && (page.shelves.length === 1 && !isRack(page.model)
           ? <OneShelf page={page} goods={goods?.page === 'product' ? goods : null} />
           : <Shelves model={getFurniture(page.model)} shelves={page.shelves} chosen={wanted(page)} onChoose={(shelves) => keep({ ...doing, shelves: shelves.length === page.shelves.length ? null : shelves, focus: null })} onFill={(empty) => start('assign', page, [empty])} />)}

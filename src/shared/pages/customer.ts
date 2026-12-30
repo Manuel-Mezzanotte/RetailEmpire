@@ -6,6 +6,7 @@ import type { Goods, PageBase } from '../pages'
 export interface CustomerPage extends PageBase {
   readonly page: 'customer'
   readonly id: Id
+  readonly look: number                                        // com'è vestito (AS-81): il suo ritratto è quello di chi si è cliccato
   readonly goods: readonly TakenGoods[]                        // nell'ordine in cui li ha presi; restano anche dopo che ha pagato
   readonly total: Cents                                        // quanto spende finora: la somma di `cost`
 }

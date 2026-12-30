@@ -27,6 +27,8 @@ export interface Action {
   readonly plain?: true
   /** Perché non si può. Con `impossible` la tessera non c'è (SC-54). */
   readonly can: Reason | null
+  /** Lo si sta già facendo: la tessera resta al suo posto, spenta, e fermandoci il mouse si legge questo. */
+  readonly doing?: string
   /** Un comando alle regole, oppure qualcosa che si apre. */
   readonly does: Command | (() => void)
   /** Ci si torna con la tastiera: riparte da qui. */
@@ -42,7 +44,7 @@ interface ActionsProps {
 }
 /** Le altre cose che si possono fare (SC-54, SC-59): tessere affiancate, larghe uguali. */
 export function Actions({ all, small = false, growing = false }: ActionsProps) {
-  const shown = all.filter(({ can }) => can?.code !== 'impossible')
+  const shown = all.filter(({ can, doing }) => doing || can?.code !== 'impossible')
   if (!shown.length) return null
   return (
     <div className={cn('grid gap-2.25', ['', 'grid-cols-1', 'grid-cols-2', 'grid-cols-3'][shown.length])}>
@@ -63,11 +65,11 @@ export function useCommand() {
 }
 
 /** Una tessera. Un lavoro che aspetta già si legge al posto del nome (SC-58); gli altri motivi fermandoci il mouse. */
-function One({ action: { name, short, icon, picture, plain, can, does, takesFocus }, small }: { readonly action: Action; readonly small: boolean }) {
+function One({ action: { name, short, icon, picture, plain, can, doing, does, takesFocus }, small }: { readonly action: Action; readonly small: boolean }) {
   const { place, give } = useCommand(), language = useLanguage()
   useEffect(() => { if (takesFocus) place.current?.focus({ preventScroll: true }) }, [takesFocus, place])
   const press = (): void => (typeof does === 'function' ? does() : give(does))
-  const why = can && can.code !== 'impossible' ? sayReason(can, language) : null, listed = can?.code === 'work.listed' ? why : null
+  const why = doing ?? (can && can.code !== 'impossible' ? sayReason(can, language) : null), listed = !doing && can?.code === 'work.listed' ? why : null
   const button = { ref: place, why, onClick: press, label: listed ? `${name}: ${listed}` : small && short ? name : undefined }
   if (!small) return <ActionTile {...button} icon={plain ? undefined : icon} picture={picture} className="low:grid-rows-[42px_1fr] low:gap-1.25 low:pb-2">{listed ?? name}</ActionTile>
   return (

@@ -24,7 +24,7 @@ function read(shop: FakeShop, request: PageRequest): CheckoutPage | null {
   const waiting = isWorking ? line.length : 0, first = isWorking ? line[me.doing.action === ACTION.scan ? 1 : 0] : undefined, since = first === undefined ? undefined : joined.get(first)
   return {
     ...about, page: 'checkout', says: about.says.code === 'bags.missing' || serves || !waiting ? about.says : { code: 'checkout.unserved', waiting },
-    serves, waiting, waited: since === undefined ? null : Math.max(1, Math.floor((now - since) / minutes(1))) * minutes(1), receipts: isWorking ? shop.receipts : 0,
+    serves, waiting, line: isWorking ? line.map((id) => shop.person(id).look.look) : [], waited: since === undefined ? null : Math.max(1, Math.floor((now - since) / minutes(1))) * minutes(1), receipts: isWorking ? shop.receipts : 0,
     can: { ...about.can, serve: isWorking && !serves ? null : HIDDEN },
   }
 }
@@ -32,10 +32,10 @@ function read(shop: FakeShop, request: PageRequest): CheckoutPage | null {
 export const checkout: FakePage<CheckoutPage> = {
   /** Tre in fila e nessuno che serve: finché c'è la fila non si sposta e non si vende (CO-68). */
   full: {
-    ...TILL, says: { code: 'checkout.unserved', waiting: 3 }, shelves: [bags(340)], waiting: 3, waited: minutes(4), receipts: 38,
+    ...TILL, says: { code: 'checkout.unserved', waiting: 3 }, shelves: [bags(340)], waiting: 3, line: [7, 4, 14], waited: minutes(4), receipts: 38,
     can: { serve: null, move: { code: 'use.queue' }, sell: { code: 'use.queue' } },
   },
   /** Appena montata, senza buste. */
-  empty: { ...TILL, says: { code: 'bags.missing' }, shelves: [bags(0)], waiting: 0, waited: null, receipts: 0, can: { serve: null, move: null, sell: null } },
+  empty: { ...TILL, says: { code: 'bags.missing' }, shelves: [bags(0)], waiting: 0, line: [], waited: null, receipts: 0, can: { serve: null, move: null, sell: null } },
   read,
 }
