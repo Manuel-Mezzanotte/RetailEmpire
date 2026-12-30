@@ -40,6 +40,8 @@ export interface Keeper {
    * si chiama ciò che restituisce. Chiudendo la pagina una se ne fa lo stesso.
    */
   rest(): () => void
+  /** Lo slot 1 è stato eliminato da qui (PA-98): resta vuoto fino al prossimo salvataggio, che si fa anche se non è cambiato niente. */
+  erased(): void
   /** Se nello slot 1 c'è già una copia di questa partita. */
   readonly kept: boolean
   /** Se dopo l'ultima copia è cambiato qualcosa. */
@@ -133,6 +135,7 @@ export function keepSaving(client: Pick<SavesClient, 'copy' | 'copyFrom'>, { pla
 
   return {
     keep, closing, rest,
+    erased: () => { kept = null },
     get kept() { return kept !== null },
     get behind() { return behind() },
     end() {

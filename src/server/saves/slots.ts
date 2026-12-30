@@ -1,5 +1,5 @@
 // Gli slot nel database (docs/tecnica/salvataggi.md, 10): qui si leggono e si scrivono. Quando si può scrivere lo decide ./saves.ts.
-import type { Prisma } from '@/generated/prisma/client'
+import { Prisma } from '@/generated/prisma/client'
 import type { SaveHeader, SlotNumber, StoredSave, Uuid } from '@/shared/saves'
 import type { SlotSummary } from '@/shared/slots'
 
@@ -83,6 +83,16 @@ export async function copySlot(change: Change, { player, number, slot, savedAt }
     ON CONFLICT ("userId", number) DO UPDATE SET
       save = EXCLUDED.save, past = EXCLUDED.past, games = EXCLUDED.games, base = EXCLUDED.base, revision = "Slot".revision + 1,
       name = EXCLUDED.name, format = EXCLUDED.format, summary = EXCLUDED.summary, picture = EXCLUDED.picture, file = EXCLUDED.file, "savedAt" = EXCLUDED."savedAt"`
+}
+
+/** Svuota uno slot. La riga resta, e ricorda i codici che non devono tornare: anche di uno slot in cui il sito non aveva niente (PA-98). */
+export async function emptySlot(change: Change, player: string, number: SlotNumber, { past }: Slot, codes: readonly Uuid[]): Promise<void> {
+  const nothing = { past: [...new Set([...codes, ...past])].slice(0, CODES), save: null, base: null, name: null, format: null, summary: Prisma.DbNull, picture: null, file: null, savedAt: null }
+  await change.slot.upsert({
+    where: { userId_number: { userId: player, number } },
+    create: { userId: player, number, revision: 1, ...nothing }, update: { ...nothing, revision: { increment: 1 } },
+    select: { number: true },
+  })
 }
 
 /** Mette da parte la partita che c'è, prima che ne arrivi una con un formato più nuovo: di ogni slot se ne tiene una (salvataggi.md, 3). */
