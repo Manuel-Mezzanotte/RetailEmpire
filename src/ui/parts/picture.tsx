@@ -61,5 +61,5 @@ export function Photo({ of, at }: PhotoProps) {
 
 /** La mensola sotto un prodotto: bianca e magenta, come nel negozio. `className` dice quanto è alta. */
 export const Shelf = ({ className }: { readonly className?: string }) => (
-  <span aria-hidden className={cn('absolute inset-x-0 bottom-0 h-8.5 bg-[linear-gradient(180deg,#fff_0_34%,var(--color-awning)_34%_82%,#a91f51_82%)]', className)} />
+  <span aria-hidden className={cn('absolute inset-x-0 bottom-0 h-8.5 bg-[linear-gradient(180deg,#fff_0_34%,var(--color-awning)_34%_82%,color-mix(in_srgb,var(--color-awning)_78%,#000)_82%)]', className)} />
 )

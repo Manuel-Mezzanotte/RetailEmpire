@@ -1,5 +1,6 @@
 'use client'
 
+import { cn } from 'cn'
 import { LogOut, Trash2 } from 'lucide-react'
 import { use, useState, type ReactNode } from 'react'
 import { SIGN_IN_LIMITS, type Player } from '@/shared/account'
@@ -30,7 +31,7 @@ interface AccountPageProps {
 
 /** «Account» (SC-156), dal menu e mentre si gioca: nome ed email si leggono e basta (PA-10). Si può uscire e, staccato in fondo, eliminare l'account. */
 export function AccountPage({ player, saves, settle, onOut }: AccountPageProps) {
-  const { words, buttons } = useTexts(entry).account, { noAnswer } = useTexts(parts).words, { client, latest } = saves, site = useSite()
+  const { words, buttons } = useTexts(entry).account, { noAnswer } = useTexts(parts).words, { client, latest } = saves, site = useSite(), avatar = use(Avatar)
   const [asks, setAsks] = useState<'out' | 'remove' | null>(null), waiting = saves.view?.waiting ?? []
 
   // se in un'altra scheda è entrato un altro, ricaricando si trova il suo menu
@@ -63,7 +64,8 @@ export function AccountPage({ player, saves, settle, onOut }: AccountPageProps) 
     <div className="grid h-full grid-cols-[minmax(0,420px)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-4.5">
       <Tile className="rounded-[22px] p-2.5">
         <Picture className="h-full rounded-[14px] bg-[linear-gradient(180deg,#dfeaf2_0_78%,#c9d8e3_78%)]">
-          <span aria-hidden className="absolute inset-x-0 bottom-[6%] h-[74%] bg-contain bg-bottom bg-no-repeat" style={{ backgroundImage: `url(/photos/standing-${use(Avatar)}.webp)` }} />
+          {/* dal menu non si sa quale dei due proprietari ha la partita: al suo posto c'è l'insegna del gioco */}
+          <span aria-hidden className={cn('absolute bg-contain bg-no-repeat', settle ? 'inset-x-0 bottom-[6%] h-[74%] bg-bottom' : 'inset-[8%] bg-center')} style={{ backgroundImage: settle ? `url(/photos/standing-${avatar}.webp)` : 'url(/logo/sign.webp)' }} />
         </Picture>
       </Tile>
       <div className="flex min-h-0 flex-col items-start gap-3.75">{beside()}</div>

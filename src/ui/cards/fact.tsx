@@ -24,7 +24,7 @@ export function Fact({ picture, number, words, isMissing = false, isUrgent = fal
     <Tile className="col-span-3 grid h-24.5 grid-cols-[74px_minmax(0,1fr)] items-center gap-3 p-2 pr-3 low:h-21.75 low:py-1.5 leading-[1.08] font-semibold">
       {isUrgent && <NoticeMark level="urgent" corner />}
       <Picture tone={isMissing ? 'loss' : 'plain'} className="h-full">{picture}</Picture>
-      <div><b className={cn('strong block min-h-[0.92em] leading-[0.92] tracking-[-0.03em]', small ? 'text-[36px]' : 'text-[40px]', isMissing && 'text-loss')}>{number}</b>{words}{children}</div>
+      <div><b className={cn('strong block min-h-[0.92em] tracking-[-0.03em]', small ? 'text-[36px]' : 'text-[40px]', 'leading-[0.92]', isMissing && 'text-loss')}>{number}</b>{words}{children}</div>
     </Tile>
   )
 }
