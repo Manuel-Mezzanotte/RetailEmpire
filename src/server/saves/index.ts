@@ -7,5 +7,5 @@ import { createSaves, type Saves } from './saves'
 const kept = globalThis as typeof globalThis & { retailEmpireSaves?: Saves }
 
 export function getSaves(): Saves {
-  return kept.retailEmpireSaves ??= createSaves({ database: getDatabase(), accounts: getAccounts() })
+  return kept.retailEmpireSaves ??= createSaves({ database: getDatabase(), accounts: getAccounts(), build: process.env.NEXT_PUBLIC_BUILD })
 }

@@ -13,10 +13,10 @@ test('i salvataggi: una copia è al sicuro appena è nel browser, e parte da sol
   await bench.pass(5)
   await bench.saved(tab)
   assert.deepEqual([bench.waiting, bench.inSlots], [[], [1, null, null]])
-  assert.deepEqual(tab.state, { word: 'saved', savedAt: '2026-12-25T14:00:05.000Z', failing: false })
+  assert.deepEqual(tab.state, { word: 'saved', savedAt: '2026-12-25T14:00:05.000Z', failing: false, elsewhere: false, access: 'in', build: 'stand-in' })
 })
 
-test('i salvataggi: senza rete la copia aspetta, riprova ogni 30 secondi, e «Salvato» si legge solo quando è arrivata', async (t) => {
+test('PA-102, PA-103: senza rete la copia aspetta, riprova ogni 30 secondi, e «Salvato» si legge solo quando è arrivata', async (t) => {
   const bench = new Bench(t), tab = bench.open()
   await tab.saves.look()
   const back = bench.server.trouble({ on: 'PUT', offline: true }), play = await bench.begin(tab, 1)
@@ -165,7 +165,7 @@ test('i salvataggi: una copia che non si riesce a preparare si dice, e finché n
   await bench.saved(tab)
   bench.files.pack = () => Promise.reject(new Error('la partita compressa non è quella di prima'))
   await assert.rejects(tab.saves.copy(play, copyAt(2)), /non è quella di prima/)
-  assert.deepEqual(tab.state, { word: 'unsynced', savedAt: '2026-12-25T14:00:00.000Z', failing: true })
+  assert.deepEqual(tab.state, { word: 'unsynced', savedAt: '2026-12-25T14:00:00.000Z', failing: true, elsewhere: false, access: 'in', build: 'stand-in' })
   assert.deepEqual([bench.onSite(1), bench.waiting], [1, []], 'quella buona resta')
   bench.files.pack = pack
   await tab.saves.copy(play, copyAt(3))
@@ -352,7 +352,7 @@ test('i salvataggi: ciò che arriva al sito si riapre identico, byte per byte', 
   await bench.saved(tab)
   const again = bench.open()
   await again.saves.look()
-  const opening = await again.saves.open(1, again.view.slots[0]?.save ?? '', null)
+  const opening = await again.saves.open(1, again.view.slots[0]?.save ?? '', null, undefined, true)
   assert.ok(opening.is === 'ready' && opening.saved)
   assert.deepEqual(opening.saved, copyAt(41).bytes)
   assert.equal(mainOf(opening.saved), 41)

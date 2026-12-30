@@ -35,7 +35,7 @@ export interface RealSite {
 export async function withSite(name: string, run: (site: RealSite) => Promise<void>): Promise<void> {
   await withDatabase(name, async (db) => {
     const { accounts, clock } = siteWith(db), disk = { full: false }, now = () => clock.now
-    const saves = createSaves({ database: db, accounts, now, diskFull: () => disk.full })
+    const saves = createSaves({ database: db, accounts, now, build: 'a1b2c3d', diskFull: () => disk.full })
     await run({
       db, clock, disk, saves,
       async newcomer() {
@@ -53,12 +53,14 @@ export async function withSite(name: string, run: (site: RealSite) => Promise<vo
   })
 }
 function route(saves: Saves, request: Request): Promise<Response> {
-  const [, , , slot, picture] = new URL(request.url).pathname.split('/')
+  const [, , what, slot, picture] = new URL(request.url).pathname.split('/')
+  if (what === 'play') return request.method === 'POST' ? saves.play(request) : saves.stopPlaying(request)
   switch (`${request.method} ${slot === undefined || slot === 'copy' ? slot ?? '' : `N/${picture ?? ''}`}`) {
     case 'GET ': return saves.list(request)
     case 'POST copy': return saves.copy(request)
     case 'GET N/': return saves.game(request, slot)
     case 'PUT N/': return saves.put(request, slot)
+    case 'DELETE N/': return saves.erase(request, slot)
     case 'GET N/picture': return saves.picture(request, slot)
     default: throw new Error(`${request.method} ${request.url}: un indirizzo che non c’è`)
   }
