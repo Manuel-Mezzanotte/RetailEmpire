@@ -153,7 +153,7 @@ function Picture({ slot, copy, client }: Pick<SlotCardProps, 'slot' | 'client'> 
   )
 }
 /** L'indirizzo dell'immagine di una copia; null finché non arriva. Quella di prima si tiene finché non c'è la nuova: lo slot 1 cambia da solo, e lampeggerebbe. */
-function usePicture(client: SlotCardProps['client'], slot: SlotNumber, { save, picture }: ShownCopy): string | null {
+export function usePicture(client: SlotCardProps['client'], slot: SlotNumber, { save, picture }: ShownCopy): string | null {
   const [address, setAddress] = useState<string | null>(null)
   useEffect(() => {
     let over = false

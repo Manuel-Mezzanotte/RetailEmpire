@@ -37,11 +37,14 @@ export function AccountForm({ children, note, problem, submit, doing, onSubmit, 
   return (
     // Invio in una casella vale come il pulsante. Mentre si aspetta non parte niente: una richiesta alla volta (`useSite`)
     <form
-      ref={form} noValidate data-tall={tall || undefined} className={cn('flex flex-col', tall ? 'gap-3.75 short:gap-2' : 'gap-3.75 low:gap-2.75')}
+      ref={form} noValidate data-tall={tall || undefined} className={cn('flex min-h-0 flex-col gap-3.75', tall ? 'has-aria-invalid:gap-2.75 short:gap-2 short:has-aria-invalid:gap-1.5' : 'low:gap-2.75')}
       onSubmit={(event) => { event.preventDefault(); onSubmit() }}
     >
-      {children}
-      {note}
+      {/* con tanti messaggi insieme può non starci tutto: allora scorrono le caselle, e i pulsanti restano dove sono (SC-172) */}
+      <div className="scrolls -mx-2 flex min-h-0 flex-col [gap:inherit] px-2">
+        {children}
+        {note}
+      </div>
       {problem && <Problem>{problem}</Problem>}
       <Button submit tone="main" size="large" wide doing={doing} className={cn('mt-1.5 min-h-15.5 text-[23px]', tall ? 'short:mt-0 short:min-h-12 short:text-xl' : 'low:mt-0 low:min-h-13')}>{submit}</Button>
       <Button wide onClick={other.onClick} className={cn('mt-1 min-h-12.5 text-lg', tall ? 'short:mt-0.5 short:min-h-10' : 'low:min-h-11')}>{other.text}</Button>

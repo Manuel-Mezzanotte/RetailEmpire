@@ -8,7 +8,7 @@ import { Backdrop } from './backdrop'
  */
 const SIGN = [
   '[--sign:clamp(236px,(100vh-509px)*1.3,376px)] low:[--sign:236px]',
-  'has-data-tall:[--sign:clamp(172px,(100vh-727px)*1.3,376px)] short:has-data-tall:[--sign:clamp(172px,(100vh-488px)*1.3,376px)]',
+  'has-data-tall:[--sign:clamp(190px,(100vh-754px)*1.3,376px)] short:has-data-tall:[--sign:clamp(150px,(100vh-505px)*1.3,376px)]',
 ].join(' ')
 
 /**
@@ -26,7 +26,7 @@ export function Frame({ children }: { readonly children: ReactNode }) {
             {/* eslint-disable-next-line @next/next/no-img-element -- come sopra */}
             <img src="/logo/sign.webp" alt={GAME_NAME} width={1000} height={765} className="h-auto w-(--sign) drop-shadow-[0_10px_9px_rgb(24_44_80/28%)]" />
           </h1>
-          <div className="flex min-h-0 flex-col overflow-y-auto px-6.5 pt-6 pb-7 low:px-5.5 low:pt-3 low:pb-5 short:has-data-tall:px-5.5 short:has-data-tall:pt-2.5 short:has-data-tall:pb-4">{children}</div>
+          <div className="scrolls flex min-h-0 flex-col px-6.5 pt-6 pb-7 low:px-5.5 low:pt-3 low:pb-5 short:has-data-tall:px-5.5 short:has-data-tall:pt-2.5 short:has-data-tall:pb-4">{children}</div>
         </section>
       </div>
     </main>

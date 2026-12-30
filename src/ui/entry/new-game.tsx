@@ -1,7 +1,6 @@
 'use client'
 
-import { cn } from 'cn'
-import { useId, useState, type ComponentProps, type ReactNode } from 'react'
+import { useId, useState } from 'react'
 import type { Room } from '@/save/client'
 import { shopNameProblem, shownOnSign, tidyShopName } from '@/shared/shop-name'
 import symbols from '@/shared/symbols/shop.json'
@@ -15,6 +14,7 @@ import { BeforeNewGame } from '../game-page/questions'
 import type { Saves } from '../game-page/saves'
 import { useTexts } from '../language'
 import { BareButton } from '../parts/button'
+import { Picture } from '../parts/picture'
 import { Problem } from '../parts/problem'
 import { ShopSymbol } from '../parts/shop-symbol'
 import { TextField } from '../parts/text-field'
@@ -70,64 +70,46 @@ export function NewGamePage({ saves: { client, view }, onReady, onLeave, createS
   }
 
   return (
-    <WidePage onLeave={onLeave}>
-      {/* Invio preme «Crea partita» (SC-165). Il modulo non occupa posto: in fila nella pagina ci sono le sue parti */}
-      <form noValidate onSubmit={(event) => { event.preventDefault(); create() }} className="contents">
-        <div className="my-auto flex min-h-0 gap-[clamp(36px,36px+(100vw-1280px)*.044,64px)]">
-          <section className="flex w-[min(430px+(100vw-1152px)*50/128,480px+(100vw-1280px)*80/640,560px)] shrink-0 flex-col gap-[calc(16*var(--grow))] low:gap-2.5">
-            <h1 className="text-[calc(30*var(--grow))] leading-tight font-semibold">{words.title}</h1>
-            {/* nella finestra più piccola ci sta tutto anche quando il motivo, sotto il nome, va su due righe (SC-172) */}
-            <div className="-mx-2 flex min-h-0 flex-1 flex-col justify-between gap-[calc(16*var(--grow))] overflow-y-auto px-2 pb-2 low:gap-2.5 low:[&>div:first-child]:gap-0.5 low:[&_input]:h-11 narrow:[&_input]:px-3.5 low:[&_label]:leading-tight">
-              <TextField label={words.name} value={typed} onChange={setTyped} maxLength={60} autoFocus autoComplete="off" problem={unfinished ? null : reason} hint={reason} />
-              <Row label={words.symbol} above>
-                <PickOne
-                  label={words.symbol} chosen={symbol} onPick={setSymbol} className="grid grid-cols-6 gap-2 [&_svg]:size-[calc(28*var(--grow))]"
-                  options={SYMBOLS.map((name, value) => ({ value, name: words.symbols[name] }))}
-                  look="h-[calc(52*var(--grow))] border border-input bg-card hover:bg-accent peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground"
-                >
-                  {({ value }) => <ShopSymbol symbol={value} />}
-                </PickOne>
-              </Row>
-              <div className="flex flex-col gap-[calc(16*var(--grow))] low:gap-2.5">
-                <Colors label={words.main} chosen={main} taken={second} onPick={setMain} />
-                <Colors label={words.second} chosen={second} taken={main} onPick={setSecond} />
-              </div>
-              <Row label={words.avatar}>
-                <PickOne
-                  label={words.avatar} chosen={avatar} onPick={setAvatar} className="flex gap-2"
-                  options={[{ value: 0, name: words.female }, { value: 1, name: words.male }]}
-                  look="min-h-9 border border-input bg-card px-4 font-semibold hover:bg-accent peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground"
-                >
-                  {({ name }) => name}
-                </PickOne>
-              </Row>
-            </div>
-          </section>
-          <div className="min-w-0 flex-1"><SignPreview front={shownOnSign(shop)} symbol={symbol} main={main} second={second} avatar={avatar} createStudio={createStudio} /></div>
+    <WidePage title={words.title} onLeave={onLeave}>
+      {/* Invio preme «Crea partita» (SC-165) */}
+      <form noValidate onSubmit={(event) => { event.preventDefault(); create() }} className="grid min-h-0 grid-cols-[468px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-5 low:gap-3.5 narrow:grid-cols-[432px_minmax(0,1fr)]">
+        <div className="flex min-h-0 flex-col justify-between gap-3.25 low:gap-2">
+          <TextField within label={words.name} value={typed} onChange={setTyped} maxLength={60} autoFocus autoComplete="off" problem={unfinished ? null : reason} hint={reason} />
+          <PickOne
+            label={words.symbol} chosen={symbol} onPick={setSymbol} className="tile grid grid-cols-6 gap-x-2.25 gap-y-2.75 px-3 pt-2.75 pb-3.75 low:gap-2 low:px-2.25 low:pt-1.75 low:pb-2.75"
+            options={SYMBOLS.map((name, value) => ({ value, name: words.symbols[name] }))} look="press h-16 rounded-[14px] low:h-10.5 low:[--thick:5px]"
+          >
+            {({ value }) => <ShopSymbol symbol={value} size={27} />}
+          </PickOne>
+          <CompanyColors label={words.main} chosen={main} taken={second} onPick={setMain} />
+          <CompanyColors label={words.second} chosen={second} taken={main} onPick={setSecond} />
+          <PickOne
+            label={words.avatar} chosen={avatar} onPick={setAvatar} className="grid grid-cols-2 gap-3.25 pb-1.5 low:gap-2.5"
+            options={[{ value: 0, name: words.female }, { value: 1, name: words.male }]}
+            look="press group h-37 grid-cols-[112px_1fr] gap-3 p-1.75 text-[19px] low:h-21.5 low:grid-cols-[70px_1fr] low:gap-2.5 low:text-[17px]"
+          >
+            {({ value, name }) => (
+              <>
+                <Picture tone={value === avatar ? 'you' : 'plain'} className="size-full">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- piccola, e già della misura giusta */}
+                  <img src={`/photos/avatar-${value}.webp`} alt="" className="absolute top-2 left-1/2 h-75 max-w-none -translate-x-1/2 low:top-1 low:h-42.5" />
+                </Picture>
+                <span className="justify-self-start">{name}</span>
+              </>
+            )}
+          </PickOne>
         </div>
-        <footer className="flex items-center justify-end gap-4">
-          {site.silent || refused ? <Problem>{room?.keepIn ? notKept : noAnswer}</Problem> : <p className="text-sm text-muted-foreground">{words.forGood}</p>}
-          {/* il motivo si legge accanto al nome (PA-19): qui lo sente chi usa un lettore di schermo */}
-          <span id={why} className="sr-only">{reason}</span>
-          <BareButton submit tone="main" size="large" off={!!wrong} reason={wrong ? why : undefined} doing={site.waiting ? buttons.creating : null}>{buttons.create}</BareButton>
-        </footer>
+        <div className="grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto] gap-4 low:gap-3">
+          <SignPreview front={shownOnSign(shop)} symbol={symbol} main={main} second={second} avatar={avatar} createStudio={createStudio} />
+          <div className="flex items-center justify-between gap-5 pb-1.75 text-lg leading-tight low:gap-3 low:text-base low:leading-tight">
+            {site.silent || refused ? <Problem>{room?.keepIn ? notKept : noAnswer}</Problem> : <p className="text-muted-foreground">{words.forGood}</p>}
+            {/* il motivo si legge sotto il nome (PA-19): qui lo sente chi usa un lettore di schermo */}
+            <span id={why} className="sr-only">{reason}</span>
+            <BareButton submit tone="main" size="large" off={!!wrong} reason={wrong ? why : undefined} doing={site.waiting ? buttons.creating : null} className="min-h-15.5 shrink-0 px-8.5 text-[23px] low:min-h-13 low:px-6 low:text-xl">{buttons.create}</BareButton>
+          </div>
+        </div>
       </form>
       <PlayingElsewhere elsewhere={elsewhere} waiting={site.waiting} problem={site.silent ? 'silent' : null} doing={buttons.creating} take={() => create(true)} cancel={() => setElsewhere(null)} />
     </WidePage>
   )
-}
-
-function Row({ label, above = false, children }: { readonly label: string; readonly above?: boolean; readonly children: ReactNode }) {
-  return (
-    <div className={cn('flex', above ? 'flex-col gap-1' : 'items-center')}>
-      <span aria-hidden className={cn('text-sm font-semibold', !above && 'w-24 shrink-0')}>{label}</span>
-      {children}
-    </div>
-  )
-}
-
-/** Una riga di sei colori, con accanto il nome di quello scelto. */
-function Colors(row: ComponentProps<typeof CompanyColors>) {
-  const { words } = useTexts(entry).newGame
-  return <Row label={row.label}><CompanyColors {...row} /><span className="ml-3">{words.colors[row.chosen]}</span></Row>
 }

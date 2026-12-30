@@ -13,13 +13,13 @@ import { useOpening, type OpenedGame, type WhyShut } from '../game-page/opening'
 import { Question } from '../game-page/question'
 import { BeforeOpening, OpeningProblem } from '../game-page/questions'
 import type { Saves } from '../game-page/saves'
+import { usePicture } from '../game-page/slot-card'
 import { useTexts } from '../language'
 import { BareButton, Button } from '../parts/button'
 import { Icon } from '../parts/icon'
 import { Picture } from '../parts/picture'
 import { Problem } from '../parts/problem'
 import { useSite } from '../site'
-import { useLastPicture } from './last-picture'
 import { signOut } from './requests'
 
 interface MenuProps {
@@ -88,14 +88,13 @@ interface ContinueProps {
 }
 /** «Continua», con la foto del negozio com'era e che cosa si riapre: negozio, giorno e ora (SC-21). */
 function Continue({ slot, copy, client, why, doing, onClick }: ContinueProps) {
-  const { menu, slots } = useTexts(texts), picture = useLastPicture(client, slot, copy), about = useId()
+  const { menu, slots } = useTexts(texts), about = useId()
   return (
     <BareButton
       tone="main" label={doing ?? menu.buttons.continue} reason={about} off={!!why || !!doing} onClick={onClick}
       className="mb-1.5 h-27 w-full justify-start gap-4.5 p-2.5 pr-5 text-left text-[28px] leading-[1.15] low:mb-1 low:h-23 low:text-2xl"
     >
-      {/* una partita appena cominciata non ha ancora la sua foto: c'è quella di sempre */}
-      {copy && <Picture className="h-22 w-32 shrink-0 low:h-18 low:w-27"><img src={picture ?? '/entry/shop.webp'} alt="" className={cn('absolute inset-0 size-full object-cover', !picture && 'object-right')} /></Picture>}
+      {slot && copy && <Picture className="h-22 w-32 shrink-0 low:h-18 low:w-27"><LastPicture slot={slot} copy={copy} client={client} /></Picture>}
       <span className={cn('min-w-0', !copy && 'pl-3')}>
         {doing ?? menu.buttons.continue}
         <span id={about} className="mt-0.75 block text-xl leading-[1.15] font-normal [-webkit-text-stroke:0] low:text-[17px]">
@@ -104,6 +103,13 @@ function Continue({ slot, copy, client, why, doing, onClick }: ContinueProps) {
       </span>
     </BareButton>
   )
+}
+
+/** Il negozio com'era nell'ultima copia (PA-87). Una partita appena cominciata non ha ancora la sua immagine: si vede quella di sempre. */
+function LastPicture({ slot, copy, client }: { readonly slot: SlotNumber; readonly copy: ShownCopy; readonly client: Saves['client'] }) {
+  const picture = usePicture(client, slot, copy)
+  // eslint-disable-next-line @next/next/no-img-element -- è un indirizzo di questa pagina, o un file già scaricato
+  return <img src={picture ?? '/entry/shop.webp'} alt="" className={cn('absolute inset-0 size-full object-cover', !picture && 'object-right')} />
 }
 
 interface EntryProps { readonly icon: LucideIcon; readonly main?: boolean; readonly onClick: () => void; readonly children: string }

@@ -23,18 +23,20 @@ interface TextFieldProps extends Pick<ComponentProps<'input'>, 'autoComplete' | 
   readonly alone?: boolean
   /** Le caselle di registrazione e accesso: più alte, e la riga del messaggio compare solo quando c'è (SC-17, SC-18). */
   readonly large?: boolean
+  /** Il nome della casella sta dentro, a destra, e il messaggio esce sotto senza spostare niente (se la finestra è bassa ha già il suo posto): «Nuova partita» (SC-22). */
+  readonly within?: boolean
 }
 
-export function TextField({ label, value, onChange, problem, hint, secret = false, most, alone = false, large = false, ...input }: TextFieldProps) {
+export function TextField({ label, value, onChange, problem, hint, secret = false, most, alone = false, large = false, within = false, ...input }: TextFieldProps) {
   const id = useId(), { words } = useTexts(parts), [shown, setShown] = useState(false), used = [...value].length
   return (
-    <div className={cn('flex flex-col', large ? 'gap-1.75 short:gap-1' : 'gap-1.25')}>
-      {!alone && <label htmlFor={id} className={cn('pl-1 font-semibold', large && 'text-[17px] leading-tight short:text-base short:leading-tight')}>{label}</label>}
+    <div className={cn('relative flex flex-col', large ? 'gap-1.75 short:gap-1' : 'gap-1.25')}>
+      {!alone && !within && <label htmlFor={id} className={cn('pl-1 font-semibold', large && 'text-[17px] leading-tight short:text-base short:leading-tight')}>{label}</label>}
       <div className="relative">
         <input
           {...input}
           id={id}
-          aria-label={alone ? label : undefined}
+          aria-label={alone || within ? label : undefined}
           value={value}
           onChange={(event) => onChange(event.target.value)}
           type={secret && !shown ? 'password' : 'text'}
@@ -43,9 +45,10 @@ export function TextField({ label, value, onChange, problem, hint, secret = fals
           autoCapitalize="none"
           aria-invalid={!!problem}
           aria-describedby={problem || hint ? `${id}-problem` : undefined}
-          data-large={large || undefined}
-          className={cn('field w-full px-4', alone ? 'h-13 text-[21px] font-semibold' : large ? 'h-13.5 text-[19px] short:h-10.5 short:text-[17px]' : 'h-12 text-lg', secret && 'pr-15', most && 'pr-24')}
+          data-large={large || within || undefined}
+          className={cn('field w-full px-4', alone ? 'h-13 text-[21px] font-semibold' : within ? 'h-16.5 pr-38 text-[22px] font-semibold low:h-12.5 low:text-xl' : large ? 'h-13.5 text-[19px] short:h-10.5 short:text-[17px]' : 'h-12 text-lg', secret && 'pr-15', most && 'pr-24')}
         />
+        {within && <span aria-hidden className="pointer-events-none absolute inset-y-0 right-4 grid place-items-center text-muted-foreground">{label}</span>}
         {most && <span aria-hidden className={cn('pointer-events-none absolute inset-y-0 right-3.5 grid place-items-center', used > most ? 'font-semibold text-loss' : 'text-muted-foreground')}>{words.used({ used, most })}</span>}
         {secret && (
           <button
@@ -62,8 +65,8 @@ export function TextField({ label, value, onChange, problem, hint, secret = fals
         )}
       </div>
       {/* Di solito la riga c'è sempre, anche vuota: se comparisse mentre si preme un pulsante, il pulsante si sposterebbe sotto il mouse. Quelle grandi si controllano solo dopo aver premuto. */}
-      <p id={`${id}-problem`} aria-live="polite" className={cn('flex gap-1.5 pl-1 leading-tight', large ? 'font-semibold empty:-mt-1.75 short:empty:-mt-1' : 'min-h-5.25', problem ? 'text-urgent' : 'text-muted-foreground')}>
-        {problem ? <>{!large && <span className="mt-px"><Icon of={CircleAlert} size={18} /></span>}{problem}</> : hint}
+      <p id={`${id}-problem`} aria-live="polite" className={cn('flex gap-1.5 pl-1 leading-tight', large ? 'font-semibold empty:-mt-1.75 short:empty:-mt-1' : within ? 'absolute inset-x-0 top-full pt-1 pl-1.5 low:static low:min-h-6' : 'min-h-5.25', problem ? 'text-urgent' : 'text-muted-foreground')}>
+        {problem ? <>{!large && !within && <span className="mt-px"><Icon of={CircleAlert} size={18} /></span>}{problem}</> : hint}
       </p>
     </div>
   )

@@ -70,11 +70,14 @@ function Shop({ realRules, world, which, show, settings, failing, beginning, ref
       {/* a negozio aperto si ritira nel bordo sinistro, e torna passandoci sopra: se no coprirebbe il tablet. Appena aperto il mouse è ancora lì: prima se ne deve andare */}
       <div onPointerLeave={() => setLeft(true)} className={`fixed top-1/2 left-0 flex -translate-y-1/2 items-center gap-3 rounded-r-xl bg-card p-2 pr-4 shadow-lg ${on ? `-translate-x-[calc(100%-0.75rem)] focus-within:translate-x-0 ${left ? 'hover:translate-x-0' : ''}` : ''}`}>
         <Button
-          onClick={async () => {
-            if (world === 'high') setDrawn(await highWorld())
-            setOn(!on)
-            setLeft(false)
-            setStatus(null)
+          onClick={() => {
+            const go = (): void => {
+              setOn(!on)
+              setLeft(false)
+              setStatus(null)
+            }
+            if (world !== 'high') return go()
+            highWorld().then((real) => { setDrawn(real); go() }).catch(report)
           }}
         >
           {on ? 'Chiudi il negozio' : 'Apri il negozio'}
