@@ -188,9 +188,9 @@ test('CO-21: di un lavoro sui muri si sa tutto prima del clic: quanto costa, qua
   assert.ok(shop.apply({ do: 'wall.put', piece: 'structure-window', at: edge(5), cost: 15_000, value: 0 }).ok)
   // una finestra grande, 200 €, prende due bordi, e copre la vetrata, che ne fa tornare 120
   assert.deepEqual(aim('structure-wall-with-large-window', edge(5)), [null, { piece: 'structure-window', back: 12_000 }, 135_000 + 12_000 - 20_000, 2, [GREEN]])
-  // con 50 € in cassa e i 120 che tornano ne mancano 30
-  const [short, , , , red] = aim('structure-wall-with-large-window', edge(5), { balance: 5_000 })
-  assert.deepEqual([short, red], [{ code: 'money.short', missing: 3_000 }, [RED]])
+  // con 50 € in cassa e i 120 che tornano ne mancano 30, e un saldo dopo non c'è
+  const [short, , after, , red] = aim('structure-wall-with-large-window', edge(5), { balance: 5_000 })
+  assert.deepEqual([short, after, red], [{ code: 'money.short', missing: 3_000 }, undefined, [RED]])
   // il portone murato: la merce non passa più
   const [closed, , , , still] = aim('structure-wall', edge(16, 7))
   assert.deepEqual([closed, still], [{ code: 'place.closesWay', to: 'dock', others: 0 }, [RED]])
