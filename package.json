@@ -33,7 +33,8 @@
     "models": "node scripts/app/run.mjs scripts/models/build.ts",
     "models:check": "node scripts/app/run.mjs scripts/models/check.ts",
     "models:show": "node scripts/app/run.mjs scripts/models/show.ts",
-    "world:limits": "node scripts/app/run.mjs scripts/world/limits.ts"
+    "world:limits": "node scripts/app/run.mjs scripts/world/limits.ts",
+    "entry:photo": "node scripts/app/run.mjs scripts/app/entry-photo.ts"
   },
   "engines": {
     "node": ">=24.0.0 <25",
