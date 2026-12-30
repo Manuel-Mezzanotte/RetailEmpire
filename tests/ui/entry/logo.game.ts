@@ -1,4 +1,4 @@
-// Il logo nella pagina del gioco (capitolo 9, AS-131 e AS-134): accanto al nome prima di giocare, e nella scheda del browser.
+// Il logo nella pagina del gioco (capitolo 9, AS-134): l'insegna prima di giocare, e l'icona nella scheda del browser.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Page } from 'playwright-core'
@@ -7,42 +7,30 @@ import { somebody } from '../../server/somebody'
 import { withPage } from '../../setup/browser'
 import { button, signUp } from './entry-page'
 
-/** Il logo e il nome, dove sono adesso. La riga del nome si misura anche senza il logo: deve restare alta uguale. */
-const seen = (page: Page) => page.locator('h1').evaluate(async (title: HTMLElement) => {
-  const logo = title.querySelector('img')
-  if (!logo) return null
-  await logo.decode()
-  const words = document.createRange()
-  words.setStartAfter(logo)
-  words.setEndAfter(title.lastChild ?? logo)
-  const [mark, name, room, next] = [logo, words, title, title.nextElementSibling ?? title].map((thing) => thing.getBoundingClientRect().toJSON() as DOMRect)
-  const found = { text: title.innerText, natural: logo.naturalWidth, alt: logo.alt, mark, name, room, next, fits: document.documentElement.scrollWidth <= innerWidth }
-  logo.style.display = 'none'
-  const bare = title.getBoundingClientRect().height
-  logo.style.display = ''
-  return { ...found, bare }
-})
-
+/** L'insegna, il vassoio e i pulsanti stanno tutti nella finestra, e l'insegna non copre ciò che ha sotto. */
 async function check(page: Page, where: string): Promise<void> {
-  const it = await seen(page) ?? assert.fail(`${where}: accanto al nome non c’è il logo`)
-  assert.deepEqual([it.text, it.natural, it.alt], [GAME_NAME, 256, ''], where)
-  assert.ok(it.mark.right < it.name.left, `${where}: il logo non sta prima del nome`)
-  assert.equal(it.room.height, it.bare, `${where}: il logo allarga la riga del nome`)
-  assert.ok(it.name.right <= it.room.right && it.fits, `${where}: il nome esce dal suo posto`)
-  assert.ok(it.mark.top >= 0 && it.mark.bottom < it.next.top, `${where}: il logo tocca il bordo o ciò che c’è sotto`)
-  assert.ok(it.mark.height > it.room.height, `${where}: il logo è più basso del nome`)
+  const it = await page.locator('h1 img').evaluate(async (sign: HTMLImageElement) => {
+    await sign.decode()
+    const tray = sign.closest('section') ?? sign, box = (thing: Element) => thing.getBoundingClientRect().toJSON() as DOMRect
+    return { alt: sign.alt, wide: sign.naturalWidth, sign: box(sign), tray: box(tray), under: box(sign.closest('h1')?.nextElementSibling ?? tray), last: box([...tray.querySelectorAll('button')].at(-1) ?? tray), room: [innerWidth, innerHeight] }
+  })
+  assert.deepEqual([it.alt, it.wide], [GAME_NAME, 1000], where)
+  assert.ok(it.sign.top >= 0 && it.sign.top < it.tray.top && it.sign.bottom <= it.under.top + 1, `${where}: l’insegna è fuori posto ${JSON.stringify(it)}`)
+  assert.ok(it.last.bottom < it.tray.bottom && it.tray.bottom < it.room[1] && it.tray.right < it.room[0], `${where}: il vassoio non ci sta ${JSON.stringify(it)}`)
 }
 
-test('AS-134, AS-131: nell’accesso e nel menu il logo sta accanto al nome, che resta una scritta vera, in ogni finestra', async () => {
+test('AS-134, SC-169: nella registrazione, nell’accesso e nel menu c’è l’insegna, che si restringe con la finestra', async () => {
   await withPage('/', async (page) => {
-    await button(page, 'Registrati').waitFor()
-    // la più piccola, quella delle prove, una stretta e alta, dove il nome è grande e il posto è poco, e quella di uno schermo intero
-    for (const [width, height] of [[1152, 620], [1280, 720], [1152, 1080], [1920, 1080]]) {
-      await page.setViewportSize({ width, height })
-      await check(page, `accesso, ${width} × ${height}`)
+    const everywhere = async (where: string): Promise<void> => {
+      for (const [width, height] of [[1152, 620], [1280, 720], [1440, 900], [1920, 1080]]) {
+        await page.setViewportSize({ width, height })
+        await check(page, `${where}, ${width} × ${height}`)
+      }
     }
+    await button(page, 'Registrati').waitFor()
+    await everywhere('prima pagina')
     await signUp(page, somebody())
-    await check(page, 'menu')
+    await everywhere('menu')
   })
 })
 

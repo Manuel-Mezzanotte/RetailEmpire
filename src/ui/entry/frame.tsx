@@ -23,7 +23,7 @@ export function Frame({ children }: { readonly children: ReactNode }) {
       <div className="absolute inset-y-0 left-[clamp(28px,3.05vw,72px)] flex w-[470px] flex-col justify-center pt-[calc(var(--sign)*.2+8px)] pb-6.5 low:left-7">
         <section className="tray flex min-h-0 flex-col [--color-urgent:var(--color-loss-on-tray)]">
           <h1 className="-mt-[calc(var(--sign)*.2)] shrink-0 self-center">
-            {/* eslint-disable-next-line @next/next/no-img-element -- come sopra */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- piccola, e già della misura giusta */}
             <img src="/logo/sign.webp" alt={GAME_NAME} width={1000} height={765} className="h-auto w-(--sign) drop-shadow-[0_10px_9px_rgb(24_44_80/28%)]" />
           </h1>
           <div className="scrolls flex min-h-0 flex-col px-6.5 pt-6 pb-7 low:px-5.5 low:pt-3 low:pb-5 short:has-data-tall:px-5.5 short:has-data-tall:pt-2.5 short:has-data-tall:pb-4">{children}</div>
