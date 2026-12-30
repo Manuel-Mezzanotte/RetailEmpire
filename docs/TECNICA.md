@@ -325,27 +325,29 @@ Cresce con il gioco: ogni fase scrive le voci di ciò che aggiunge (SC-157…159
 
 ### Suoni e musica
 
-- **I suoni non sono file.** Ognuno è un piccolo programma in `src/audio/sounds/`, un conto che riempie una fila di campioni (decisione 20). Non pesano niente da scaricare, e si provano anche senza browser. Gli attrezzi comuni sono in `synth.ts`: `ring`, ciò che risuona, e `brush`, ciò che struscia. Le cose che tornano in più suoni, come la moneta e il cassetto, sono in `things.ts`.
-- **Li prepara un processo accanto alla pagina**, `painter.ts`, dopo il primo clic, e poi si spegne. ✅ Il 28 dicembre 2026 il conto di tutti durava circa un decimo di secondo su questo Mac; alla pagina resta solo da metterli via, pochi millesimi in tutto. *Perché non la prima volta che serve:* il conto cadrebbe proprio nel fotogramma in cui qualcosa succede.
-- **Chi li chiede:** il Negozio 3D per ciò che si vede (un passo, un'anta, uno scontrino), il tablet per i suoi avvisi. Il primo non li suona da sé: manda l'avviso `sound` dalla sua porta, e la pagina lo passa a `src/audio`. Le funzioni di tutte e due le porte sono in [formati.md](tecnica/formati.md), 11. Le regole non sanno che i suoni esistono.
-- **Chi decide se si sentono:** `src/audio/mixer.ts`, conti puri con i limiti di AS-109…119. I nove volumi di AS-110, con «Tutto a zero» e i volumi iniziali, sono in `volumes.ts`. `speaker.ts` ha solo i fili di Web Audio.
+- **I suoni sono file**, scelti da Manuel (AS-109). Gli originali, senza perdita, stanno in `art/sounds/`. `art/sounds/compress.sh` ne rifà le copie compresse in `public/sounds/`: Ogg Opus, un canale solo per ciò che nasce in un punto, 1,5 MB in tutto. ✅
+- **Si scaricano mentre la pagina si apre**, tutti tranne il brusio, e li decomprime il browser, fuori dalla pagina. I due file del brusio arrivano solo la prima volta che c'è gente. *Perché:* pronti da suonare occupano 37 MB, e in un negozio piccolo non servono mai.
+- **Il brusio gira senza scatti.** Ogni file ha un quarto di secondo in più prima e dopo, e il ciclo di 48 secondi gira lì in mezzo (`files.ts`). *Perché:* un file compresso ai bordi si sporca. ✅ Misurato: sulla giuntura non c'è nessun salto.
+- **Chi li chiede:** il Negozio 3D per ciò che si vede (un bip, uno scontrino, il camion), la pagina per gli avvisi e il livello. Il primo non li suona da sé: manda l'avviso `sound` dalla sua porta, e la pagina lo passa a `src/audio`. Le funzioni di tutte e due le porte sono in [formati.md](tecnica/formati.md), 11. Le regole non sanno che i suoni esistono.
+- **Chi decide se si sentono:** `src/audio/mixer.ts` e, per il brusio, `murmur.ts`: conti puri con i limiti di AS-109…119. I volumi di AS-110, con «Tutto a zero» e i volumi iniziali, sono in `volumes.ts`. `speaker.ts` e `crowd.ts` hanno solo i fili di Web Audio.
 
 | Che cosa | Come |
 |---|---|
-| **Ripiani, colli, ante, lettore, montaggio** | Solo vicino al centro; scendono fino a zero alla distanza normale (AS-111) |
-| **Passi** | Come sopra, ma a zero già a 16 metri. Il negozio 3D manda solo quelli delle due persone più vicine al centro; con più di 4 clienti in vista si abbassano, da 12 in su tacciono (AS-112). ✅ Con 400 persone che camminano il negozio ne manda al massimo cinque al secondo, e da 10 metri non se ne sente nessuno |
-| **Incasso, porta, arredo pronto; camion** | Restano, piano, a ogni altezza; fuori dallo schermo a un quarto, il camion a due quinti 💡 |
-| **Posa, «Non si può», cantiere** | Sono la risposta a un clic: si sentono anche in pausa, dove si costruisce lo stesso, e si abbassano poco 💡 |
-| **Pulsanti e tablet** | In pausa restano (AS-116) 💡 |
+| **Lettore, incasso, porta, montaggio, arredo pronto** | Pieni a 4 metri, a zero alla distanza normale (28) e a 10 metri di lato (AS-111) |
+| **Camion** | Lo stesso, ma dura dieci secondi: parte sempre, e il suo volume segue la telecamera. È abbassato di 9 decibel: il file è il più forte di tutti, 4 sopra l'incasso, e qui sta 5 sotto |
+| **Posa, «Non si può»** | Rispondono a un clic: da ogni altezza, più piano salendo, e anche in pausa |
+| **Avvisi, livello, apertura, chiusura** | Uguali da ovunque |
+| **Brusio** (AS-112) | Quante persone ci sono entro 10 metri dal punto che si guarda. Da 10 a 40 si passa da un ciclo all'altro. Il numero si insegue piano, quindi non cambia di colpo e non trema fra nove e dieci |
 | **Un volume a zero** (AS-110) | Quei suoni non partono nemmeno, e non prendono il posto di altri fra i dodici. Spostando una barra cambia subito anche ciò che sta già suonando |
-| **Troppi insieme** (AS-112) | Chi è più vicino prende il posto del più lontano; ciò che chiede la pagina passa davanti a tutto. |
-| **Mai due volte uguale** (AS-114) | Ogni suono ha più varianti, e ogni volta cambiano variante, altezza e forza. Un passo cambia molto, una nota quasi niente: stonerebbe |
+| **Troppi insieme** (AS-112) | Chi è più vicino prende il posto del più lontano; ciò che riguarda chi gioca passa davanti a tutto |
+| **Mai due volte uguale** (AS-114) | Una variante a caso, mai quella di prima. Altezza e forza non cambiano: restano quelle scelte da Manuel |
+| **File che cominciano in ritardo** | Qualcuno ha qualche centesimo di silenzio davanti: si comincia a leggerlo da lì (`beginsAt`), senza toccare il file |
 | **Due avvisi vicini** (AS-115) | Quelli arrivati insieme si aspettano 80 millesimi, e suona il più grave. Per quattro secondi quelli non più gravi si saltano; uno più grave aspetta che passino 💡 |
 
-- **Un suono del negozio chiesto senza `near`** lo chiede la pagina: si sente sempre forte uguale, anche in pausa. La prova di un volume (SC-155) invece è `sample`: vale anche per gli avvisi, che in pausa tacerebbero.
-- **Il browser vuole prima un gesto.** L'audio si accende al primo clic o tasto. Quello che è successo prima si salta, non si mette in coda. Solo il suono di quel primo clic aspetta di essere pronto, al massimo sei decimi di secondo. 📖 [MDN, Autoplay](https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Autoplay)
+- **La prova di un volume** (SC-155) è `sample`: si sente anche in pausa, da lontano e senza una partita aperta. Per «Gente» sono due secondi di brusio, per «Fuori» la frenata.
+- **Il browser vuole prima un gesto.** L'audio si accende al primo clic o tasto. Quello che è successo prima si salta, non si mette in coda. 📖 [MDN, Autoplay](https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Autoplay)
 - **Quel primo clic deve cadere nel menu:** ✅ accendere il motore audio ha fermato la pagina una volta sola, per circa 0,2 secondi, nel Chromium delle prove.
-- **`/dev/sounds`** li fa ascoltare uno per uno, con «Un minuto di negozio». Che un suono sia bello lo dice solo chi lo ascolta: le prove misurano che cominci e finisca a zero, che non graffi, che non ronzi e quanto è forte.
+- **`/dev/sounds`** li fa ascoltare uno per uno, da più vicino e da più lontano, con poca e con tanta gente. Se vanno bene lo dice solo chi li ascolta: le prove guardano quando partono, quanto forte e che i file ci siano.
 - **La musica** arriva nella fase 4: sei brani in `public/music/`, scaricati a pezzi mentre suonano e solo se il volume non è a zero.
 
 ---
