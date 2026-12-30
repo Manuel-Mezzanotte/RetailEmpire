@@ -42,7 +42,7 @@ export function SignPreview({ front, symbol, main, second, avatar, createStudio 
         {/* chi si è scelto sta davanti alla facciata, con la sua ombra */}
         <span aria-hidden className="absolute right-[14.5%] bottom-[2.6%] h-[3.4%] w-[11%] rounded-[50%] bg-[rgb(60_50_40/28%)] blur-[3px]" />
         {/* eslint-disable-next-line @next/next/no-img-element -- piccola, e già della misura giusta */}
-        <img src={`/photos/avatar-${avatar}.webp`} alt="" className="absolute right-[15%] bottom-[4%] h-[45%] max-w-none" />
+        <img src={`/photos/standing-${avatar}.webp`} alt="" className="absolute right-[15%] bottom-[4%] h-[45%] max-w-none" />
       </div>
     </div>
   )

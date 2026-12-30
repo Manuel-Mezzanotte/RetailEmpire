@@ -6,6 +6,7 @@
 export interface Player {
   readonly id: string
   readonly username: string          // com'è stato scritto: le maiuscole si vedono, anche se non contano (PA-02)
+  readonly email: string             // si legge in «Account», e basta (PA-10): la sa solo chi è dentro
 }
 
 /** `POST /api/account`. La conferma della password la guarda solo la pagina: al sito arriva una volta. */

@@ -13,12 +13,14 @@ import { Backdrop } from './backdrop'
 interface WidePageProps {
   readonly title: string
   readonly onLeave: () => void
+  /** Accanto al titolo, le pagine fra cui si sceglie. */
+  readonly pages?: ReactNode
   /** Ciò che c'è sotto il titolo: prende tutto il resto del vassoio. */
   readonly children: ReactNode
 }
 
 /** Una pagina che prende tutta la finestra, per ciò che si sceglie prima di giocare: un vassoio con la tenda, come il tablet, e in alto «‹ Menu». */
-export function WidePage({ title, onLeave, children }: WidePageProps) {
+export function WidePage({ title, onLeave, pages, children }: WidePageProps) {
   const { toMenu } = useTexts(entry).newGame.buttons
   return (
     <main className="relative isolate grid h-full grid-rows-[minmax(0,1fr)] place-items-center overflow-hidden px-page-side pt-page-top pb-page-bottom low:pt-6.5">
@@ -33,6 +35,7 @@ export function WidePage({ title, onLeave, children }: WidePageProps) {
         <header className="flex items-start gap-2">
           <TileButton onClick={onLeave} className="flex h-10.5 shrink-0 items-center gap-1.25 rounded-[14px] pr-4 pl-2.25 low:h-9.5"><Icon of={ChevronLeft} size={21} bold /><span>{toMenu}</span></TileButton>
           <h1 className="strong ml-2 text-[27px] leading-10.5 tracking-[-0.02em] low:leading-9.5">{title}</h1>
+          {pages && <div className="ml-5">{pages}</div>}
         </header>
         {children}
       </section>

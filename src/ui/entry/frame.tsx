@@ -3,11 +3,11 @@ import { GAME_NAME } from '@/shared/brand'
 import { Backdrop } from './backdrop'
 
 /**
- * Quanto è larga l'insegna: 376, meno se la finestra è bassa, così il vassoio ci sta tutto. La registrazione è la pagina più alta, e si fa
+ * Quanto è larga l'insegna: 376, meno se la finestra è bassa, e ancora meno se c'è un messaggio: così il vassoio ci sta tutto. La registrazione è la pagina più alta, e si fa
  * riconoscere da sé (`data-tall`): lì l'insegna è più piccola.
  */
 const SIGN = [
-  '[--sign:clamp(236px,(100vh-509px)*1.3,376px)] low:[--sign:236px]',
+  '[--sign:clamp(236px,(100vh-509px)*1.3,376px)] low:[--sign:236px] low:has-[[role=alert]]:[--sign:196px]',
   'has-data-tall:[--sign:clamp(190px,(100vh-754px)*1.3,376px)] short:has-data-tall:[--sign:clamp(150px,(100vh-505px)*1.3,376px)]',
 ].join(' ')
 

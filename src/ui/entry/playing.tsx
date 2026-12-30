@@ -23,6 +23,7 @@ import { FullScreenNotice } from '../parts/full-screen-notice'
 import { Problem } from '../parts/problem'
 import { report } from '../report'
 import { useSite } from '../site'
+import { AccountPage } from './account-page'
 import { Frame } from './frame'
 import { SignInAgain } from './sign-in-again'
 
@@ -100,6 +101,15 @@ function Attempt({ opened, saves, player, shut, onShut, onLeave, onOut, onBack, 
     client.leave(play)
     onLeave()
   }
+  /** Prima di uscire dall'account la partita si ferma, e se è cambiato qualcosa se ne fa una copia. */
+  async function settle(): Promise<void> {
+    shop?.controls.pause(true)
+    if (keeper.current?.behind) await keeper.current.keep()
+  }
+  function signedOut(): void {
+    client.leave(play)
+    onOut()
+  }
   /** Una copia non si apre: si torna dove si legge perché. */
   function goBack(save: Uuid, why: WhyShut): void {
     client.leave(play)
@@ -135,6 +145,7 @@ function Attempt({ opened, saves, player, shut, onShut, onLeave, onOut, onBack, 
       <GameScreen
         game={opened.game} onStatus={hear} notices={notices} cloud={<Cloud {...saves.state} />} {...standIns}
         gamePage={<GamePage saves={saves} keeper={keeper} shut={shut} onShut={onShut} onReady={begin} onLeave={leave} />}
+        accountPage={<AccountPage saves={saves} player={player} settle={settle} onOut={signedOut} />}
       />
       {/* sta sopra il negozio finché non è pronto, poi svanisce; finito di svanire, per il browser non c'è più */}
       <div className={cn('fixed inset-0 transition-[opacity,display] transition-discrete duration-300', open && 'pointer-events-none hidden opacity-0')}>
@@ -155,7 +166,7 @@ function Attempt({ opened, saves, player, shut, onShut, onLeave, onOut, onBack, 
       {asking && ready === asked && <TwoCopies key={asked} asking={asking} choosing={choosing} />}
       {moved && !asking && ready === why && <MovedAway saves={saves} play={play} keeper={keeper} onReady={begin} onShut={goBack} onLeave={leave} />}
       {/* sta sopra le altre domande: finché non si rientra il sito non risponde a nessuna. Chi rientra trova la partita in pausa, com'era */}
-      {out && open && ready !== null && <SignInAgain player={player} another={saves.state.access === 'another'} onEntered={() => client.wake()} onLeave={() => { client.leave(play); onOut() }} />}
+      {out && open && ready !== null && <SignInAgain player={player} another={saves.state.access === 'another'} onEntered={() => client.wake()} onLeave={signedOut} />}
       {stopped && <PlayingElsewhere {...lastCopy} doing={load.buttons.opening} />}
       {theirs && (
         <FullScreenNotice title={apart.words.reopening} main={{ text: retry, doing: site.waiting ? load.buttons.opening : null, onClick: () => reopen(theirs) }} other={{ text: buttons.toMenu, onClick: onLeave }}>
@@ -177,7 +188,7 @@ function Progress({ doing, done, over }: Loading & { readonly over: boolean }) {
   return (
     <div className={cn('flex flex-col gap-3 transition-opacity duration-200', over ? 'opacity-0' : 'delay-300 starting:opacity-0')}>
       <p role="status" className="text-lg">{words[doing]}</p>
-      <div role="progressbar" aria-label={words[doing]} aria-valuemin={0} aria-valuemax={1_000} aria-valuenow={done} className="h-2 overflow-hidden rounded-full bg-card shadow-inner">
+      <div role="progressbar" aria-label={words[doing]} aria-valuemin={0} aria-valuemax={1_000} aria-valuenow={done} className="h-4 overflow-hidden rounded-full border-3 border-card bg-[#c9d8e3] shadow-[0_3px_0_#a9c2d6]">
         {/* passando a «Preparo il negozio» la barra ricomincia, e non torna indietro sotto gli occhi */}
         <div key={doing} className="h-full rounded-full bg-primary transition-[width] duration-200" style={{ width: `${done / 10}%` }} />
       </div>

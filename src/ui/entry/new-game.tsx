@@ -92,7 +92,7 @@ export function NewGamePage({ saves: { client, view }, onReady, onLeave, createS
               <>
                 <Picture tone={value === avatar ? 'you' : 'plain'} className="size-full">
                   {/* eslint-disable-next-line @next/next/no-img-element -- piccola, e già della misura giusta */}
-                  <img src={`/photos/avatar-${value}.webp`} alt="" className="absolute top-2 left-1/2 h-75 max-w-none -translate-x-1/2 low:top-1 low:h-42.5" />
+                  <img src={`/photos/standing-${value}.webp`} alt="" className="absolute top-2 left-1/2 h-75 max-w-none -translate-x-1/2 low:top-1 low:h-42.5" />
                 </Picture>
                 <span className="justify-self-start">{name}</span>
               </>
