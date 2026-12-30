@@ -22,10 +22,10 @@ interface SettingsSectionProps {
 }
 /** «Impostazioni» mentre si gioca: la pagina scelta nella cornice. */
 export function SettingsSection({ game, account }: SettingsSectionProps) {
-  const { memory } = useShop(), [{ page }] = useMemory(memory, 'settings')
+  const { memory, sounds } = useShop(), [{ page }] = useMemory(memory, 'settings')
   // l'ingranaggio apre sempre «Partita», qualunque pagina si fosse vista prima: è la strada per salvare e per tornare indietro
   useEffect(() => () => memory.keep('settings', { page: 'game' }), [memory])
-  return <PageGuard key={page}>{{ game, general: <GeneralPage />, sounds: <SoundsPage />, controls: <ControlsPage />, account }[page]}</PageGuard>
+  return <PageGuard key={page}>{{ game, general: <GeneralPage />, sounds: <SoundsPage sounds={sounds} />, controls: <ControlsPage />, account }[page]}</PageGuard>
 }
 
 /** Le voci in cima al tablet. `account`: se chi apre il gioco ha dato la sua pagina. */

@@ -3,10 +3,8 @@
 import { BellRing, Undo2, UsersRound, Volume2, VolumeX } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { FIRST_VOLUMES, NO_VOLUMES } from '@/audio'
-import { VOLUMES, type VolumeName } from '@/shared/sounds'
+import { VOLUMES, type Sounds, type VolumeName } from '@/shared/sounds'
 import { entry } from '@/text'
-import { Cutout } from '../game/miniature'
-import { useShop } from '../game/shop'
 import { useTexts } from '../language'
 import { Back, PageName } from '../parts/back'
 import { Button } from '../parts/button'
@@ -20,13 +18,17 @@ import { keepVolumes, noted, pressed, turned, useVolumes, type KeptVolumes } fro
 const SHOWN = VOLUMES.filter((which): which is Shown => which !== 'music')
 type Shown = Exclude<VolumeName, 'music'>
 const PICTURES: Readonly<Record<Shown, ReactNode>> = {
-  all: <Icon of={Volume2} size={58} />, tills: <Cutout model="checkout-compact" />, door: <Cutout model="structure-door" />, notices: <Icon of={BellRing} size={46} />,
-  work: <Cutout model="wall-shelf-small" />, outside: <Photo of="truck" />, people: <Icon of={UsersRound} size={46} />,
+  all: <Icon of={Volume2} size={58} />, tills: <Photo of="checkout" />, door: <Photo of="door" />, notices: <Icon of={BellRing} size={46} />,
+  work: <Photo of="shelf" />, outside: <Photo of="truck" />, people: <Icon of={UsersRound} size={46} />,
 }
 
+interface SoundsPageProps {
+  /** Chi suona: nel tablet i suoni della partita, dal menu quelli della pagina (`src/ui/sounds.ts`). Al negozio non si chiede altro. */
+  readonly sounds: Pick<Sounds, 'volumes' | 'sample'>
+}
 /** «Suoni» (SC-155): i volumi uno accanto all'altro, come i cursori di un mixer. Valgono subito, e restano in questo browser. */
-export function SoundsPage() {
-  const { sounds } = useShop(), kept = useVolumes(), { buttons, words, names, what } = useTexts(entry).settings
+export function SoundsPage({ sounds }: SoundsPageProps) {
+  const kept = useVolumes(), { buttons, words, names, what } = useTexts(entry).settings
   const keep = (next: KeptVolumes): void => {
     keepVolumes(next)
     sounds.volumes(next.now)
