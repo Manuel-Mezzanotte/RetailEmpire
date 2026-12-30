@@ -30,7 +30,7 @@ export function NextJobs() {
     <div>
       <p className="flex items-baseline justify-between px-1.5 text-[19px] leading-tight"><b className="strong">{words.next}</b><span className="text-muted-foreground">{words.jobs({ jobs: next.length })}</span></p>
       {/* esce a destra fino al bordo della scheda: si vede che continua. Con la rotella scorre di lato */}
-      <ul aria-label={words.next} onWheel={({ currentTarget, deltaY }) => { currentTarget.scrollLeft += deltaY }} className="-mr-2.5 flex gap-2.25 overflow-x-auto -mb-1.5 pt-2.5 pr-3.5 pb-2 [scrollbar-width:none] low:-mr-2">
+      <ul aria-label={words.next} onWheel={({ currentTarget, deltaY }) => { currentTarget.scrollLeft += deltaY }} className="-mr-2.5 -mb-1.5 flex overflow-x-auto pr-1.25 pb-2 [scrollbar-width:none] low:-mr-2">
         {next.map((task) => <Job key={task.id} task={task} before={first.id} />)}
       </ul>
     </div>
@@ -44,14 +44,14 @@ function Job({ task, before }: { readonly task: TaskItem; readonly before: numbe
   const name = product === PAPER_BAGS ? card.bags : product ? nameOf(product)[language] : card.does[work]
   const at = (): DOMRect => box.current!.getBoundingClientRect()
   return (
-    <li ref={box} className="relative w-18 shrink-0">
+    <li ref={box} className="relative w-20.25 shrink-0 pt-2.5 pr-2.25">
       <TileButton label={bar.task(task)} title={bar.task(task)} onClick={() => controls.give({ do: 'owner.sort', task: id, before }, at())} className="block w-full rounded-2xl p-1.5 pb-2 text-center [--thick:5px]">
         <Picture className="mb-1.75 h-13">{on ? <Cutout model={'product' in on ? on.product : on.model} /> : <Icon of={sign} size={26} />}<Corner icon={sign} className="right-0 bottom-0" /></Picture>
         <ShortName most={LONG} className="-mx-1 leading-none">{name}</ShortName>
       </TileButton>
       <button
         type="button" aria-label={`${bar.drop}: ${bar.task(task)}`} title={bar.drop}
-        className="group absolute -top-2.5 -right-2.5 z-1 grid size-8 cursor-pointer place-items-center text-muted-foreground hover:text-loss"
+        className="absolute top-0 right-0 z-1 grid size-8 cursor-pointer place-items-center text-muted-foreground hover:text-loss"
         onClick={(event) => {
           leaveAfterClick(event)
           // tolto uno, sotto il puntatore scorre quello dopo: di un doppio clic vale solo il primo

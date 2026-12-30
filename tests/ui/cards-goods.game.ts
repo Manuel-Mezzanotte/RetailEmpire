@@ -242,6 +242,22 @@ test('SC-59 e ME-65: di sé si legge che cosa si sta facendo e che cosa si ha in
   }, DELIVERY)
 })
 
+test('SC-231 e SC-59: sotto «Dopo» ci sono i lavori che aspettano; la ✕ ne toglie uno, anche con un doppio clic, e cliccandone un altro lo si fa subito', async () => {
+  await inShop(async (page) => {
+    await openOwner(page)
+    const jobs = card(page).getByRole('list', { name: 'Dopo' }).getByRole('listitem'), count = (many: number): Promise<void> => card(page).getByText(`${many} lavori`, { exact: true }).waitFor(), before = await jobs.allInnerTexts()
+    await count(before.length)
+    await jobs.first().getByRole('button', { name: /^Togli dalla lista/ }).dblclick({ delay: 40 })
+    await count(before.length - 1)
+    await page.waitForTimeout(300)
+    assert.deepEqual(await jobs.allInnerTexts(), before.slice(1))
+    await jobs.nth(1).getByRole('button').first().click()
+    // quello di prima aspetta, e per primo; quello cliccato non aspetta più
+    await jobs.nth(1).filter({ hasText: before[1] }).waitFor()
+    assert.deepEqual((await jobs.allInnerTexts()).slice(1), before.slice(1).toSpliced(1, 1))
+  }, 'tasks=6')
+})
+
 test('SC-171 e SC-183: anche in queste schede niente è troppo piccolo, si legge male o si taglia, nella finestra più piccola e nelle due lingue', async () => {
   for (const english of [false, true]) await inShop(async (page) => {
     if (english) {
