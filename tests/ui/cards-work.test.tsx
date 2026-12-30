@@ -71,5 +71,12 @@ test('SC-57, SC-59: premendo «Servi» in una cassa senza fila le tessere restan
   assert.deepEqual(read(<CheckoutActions page={alone} layout={layout} />), { buttons: ['Servi', 'Rifornisci'], why: [] })
   assert.deepEqual(read(<CheckoutActions page={going} layout={layoutOf(going, layout)} />), { buttons: ['Servi, spento [Ci stai andando.]', 'Rifornisci'], why: [] })
   // aprendola mentre si serve già «Servi» non c'è; e quello blu, una volta comparso, tiene il suo posto anche senza la fila
-  assert.deepEqual([layoutOf(going, null), layoutOf(going, layoutOf(till(null, null), null))], [{ hasBlue: false, tiles: ['restock'] }, { hasBlue: true, tiles: ['restock'] }])
+  assert.deepEqual([layoutOf(going, null), layoutOf(going, layoutOf(till(null, null), null))], [{ blue: null, tiles: ['restock'] }, { blue: 'serve', tiles: ['restock'] }])
+})
+
+test('SC-59: se le buste arrivano mentre i pulsanti sono fermi sotto il mouse, il blu resta «Rifornisci» e «Servi» è uno solo', () => {
+  const layout = layoutOf(till(null, null, true), null), refilled = till(null, null)
+  assert.deepEqual(read(<CheckoutActions page={refilled} layout={layout} />).buttons, ['Rifornisci', 'Servi'])
+  // e appena il mouse se ne va tocca a «Servi»
+  assert.deepEqual(layoutOf(refilled, layout), { blue: 'serve', tiles: ['restock'] })
 })

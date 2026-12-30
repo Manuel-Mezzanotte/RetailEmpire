@@ -12,8 +12,8 @@ import { OnIt, OwnerButton } from './main-button'
 
 /** Che cosa c'è al posto del pulsante blu, che si preme anche con Invio (SC-165). */
 export interface CheckoutLayout {
-  /** Se c'è il pulsante blu, o la riga che ne prende il posto (SC-57). */
-  readonly hasBlue: boolean
+  /** Che cosa fa il pulsante blu, o la riga che ne prende il posto (SC-57); `null` se non c'è. */
+  readonly blue: 'serve' | 'restock' | null
   /** Le tessere sotto, prima di «Sposta». */
   readonly tiles: readonly ('serve' | 'restock')[]
 }
@@ -25,9 +25,9 @@ const isWithoutBags = ({ shelves }: CheckoutPage): boolean => shelves.some(({ mi
  * va e viene, e la scheda non deve saltare ogni volta. `before`: com'erano un attimo fa.
  */
 export function layoutOf(page: CheckoutPage, before: CheckoutLayout | null): CheckoutLayout {
-  const needsBags = isWithoutBags(page), hasBlue = needsBags || before?.hasBlue === true || (page.waiting > 0 && !page.serves)
-  const tiles = (['serve', 'restock'] as const).filter((tile) => (tile === 'restock' ? !needsBags : (needsBags || !hasBlue) && (!page.serves || before?.tiles.includes('serve'))))
-  return { hasBlue, tiles }
+  const blue = isWithoutBags(page) ? 'restock' : before?.blue || (page.waiting > 0 && !page.serves) ? 'serve' : null
+  const tiles = (['serve', 'restock'] as const).filter((tile) => tile !== blue && (tile === 'restock' || !page.serves || before?.tiles.includes('serve')))
+  return { blue, tiles }
 }
 
 export interface CheckoutButtons {
@@ -39,16 +39,16 @@ export interface CheckoutButtons {
 export function useCheckoutButtons(page: CheckoutPage | null, open: Open): CheckoutButtons {
   const [kept, setKept] = useState<{ readonly open: Open; readonly layout: CheckoutLayout } | null>(null), [isOver, setOver] = useState(false)
   const before = kept?.open === open ? kept.layout : null, layout = !page || (before && isOver) ? before : layoutOf(page, before)
-  if (layout && (layout.hasBlue !== before?.hasBlue || layout.tiles.join() !== before.tiles.join())) setKept({ open, layout })
-  return { layout: layout ?? { hasBlue: false, tiles: [] }, onOver: setOver }
+  if (layout && (layout.blue !== before?.blue || layout.tiles.join() !== before.tiles.join())) setKept({ open, layout })
+  return { layout: layout ?? { blue: null, tiles: [] }, onOver: setOver }
 }
 
 /** Se che ci sei tu, o che ci stai andando, si legge al posto del pulsante blu. */
-export const isSaidIn = ({ hasBlue }: CheckoutLayout, page: CheckoutPage): boolean => hasBlue && page.serves !== null && !isWithoutBags(page)
+export const isSaidIn = ({ blue }: CheckoutLayout, page: CheckoutPage): boolean => blue === 'serve' && page.serves !== null
 
 interface CheckoutActionsProps { readonly page: CheckoutPage; readonly layout: CheckoutLayout; readonly move?: Action }
 /** «Servi», «Rifornisci» e «Sposta». Una tessera che adesso non serve, perché ci stai già pensando tu, resta lì spenta e lo dice. */
-export function CheckoutActions({ page, layout: { hasBlue, tiles }, move }: CheckoutActionsProps) {
+export function CheckoutActions({ page, layout: { blue, tiles }, move }: CheckoutActionsProps) {
   const { checkout: { buttons, words }, thing } = useTexts(cards), { id, serves, coming, shelves, can } = page
   const serve = { command: { do: 'owner.work', work: { kind: 'serve', station: id } }, can: can.serve } as const
   const restock = { command: { do: 'owner.work', work: { kind: 'restock', furniture: id, shelves: shelves.map((_, index) => index + 1) } }, can: together(shelves, 'restock') } as const
@@ -58,9 +58,9 @@ export function CheckoutActions({ page, layout: { hasBlue, tiles }, move }: Chec
   }
   return (
     <>
-      {hasBlue && (isWithoutBags(page)
-        ? coming ? <OnIt>{words.bringing}</OnIt> : <OwnerButton {...restock}>{thing.buttons.restock}</OwnerButton>
-        : serves ? <OnIt>{words[serves]}</OnIt> : <OwnerButton {...serve}>{buttons.serve}</OwnerButton>)}
+      {/* lo decide la disposizione, non la pagina: se le buste arrivano mentre il mouse è qui, il blu non diventa un secondo «Servi» */}
+      {blue === 'restock' && (coming ? <OnIt>{words.bringing}</OnIt> : <OwnerButton {...restock}>{thing.buttons.restock}</OwnerButton>)}
+      {blue === 'serve' && (serves ? <OnIt>{words[serves]}</OnIt> : <OwnerButton {...serve}>{buttons.serve}</OwnerButton>)}
       <Actions small all={[...tiles.map((tile) => all[tile]), ...(move ? [move] : [])]} />
     </>
   )
