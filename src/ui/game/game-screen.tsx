@@ -60,6 +60,7 @@ export function GameScreen({ game, onStatus, gamePage, accountPage, notices, onR
   }, [])
   // cambiata lingua, cambiano anche le scritte nel negozio, senza ricaricare (SC-185); la qualità vale subito (SC-154)
   useEffect(() => { if (shop) show(shop) }, [shop, language, quality])
+  useEffect(() => () => shop?.controls.newQuality(), [shop, quality])
   useEffect(() => screen.current ? keepGestures(screen.current) : undefined, [])
   useEffect(() => wakeOnTouch(sounds), [sounds])
 

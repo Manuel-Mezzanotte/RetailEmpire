@@ -50,7 +50,7 @@ type HeldEvent = Extract<WorldEvent, { is: 'held' }>
 /** Dove porta un salto (SC-04): a una cosa nel negozio, che si va a vedere e apre la sua scheda, o a una pagina del tablet, già nel punto giusto. */
 export type Goal = Readonly<
   | { to: 'card'; of: Subject; shelf?: number }
-  | { to: 'settings' }
+  | { to: 'settings'; page?: Remembered['settings']['page'] }      // senza, «Partita»
   | { to: 'opening' }
   | { to: 'shop' }                                                  // il negozio, tutto: ciò che si cerca è lì da cliccare
   | { [Name in 'build' | 'products' | 'finance' | 'manual']: { to: Name; at: Partial<Remembered[Name]> } }['build' | 'products' | 'finance' | 'manual']
@@ -78,6 +78,8 @@ export interface Now {
   readonly skipping: Skipping | null
   /** Quali avvisi della pagina si sono già letti: alle regole non si dice, perché non li conoscono. */
   readonly readHere: ReadHere
+  /** Con questa qualità il computer fa fatica (SC-154). Appena chi gioca ne sceglie un'altra non più: ha già deciso. */
+  readonly slow: boolean
 }
 
 export interface Controls {
@@ -147,7 +149,9 @@ export interface Controls {
   skipping(now: Time, until: Time): void
   /** C'è di nuovo il negozio intero: se si stava saltando si è arrivati, e si legge che cosa è successo intanto. */
   skipped(): void
-  /** Ciò che il negozio dice del mouse. */
+  /** Chi gioca ha cambiato qualità. */
+  newQuality(): void
+  /** Ciò che il negozio dice del mouse, o che il computer fa fatica. */
   hear(event: WorldEvent): void
   /** Si chiude la partita. */
   end(): void
@@ -167,7 +171,7 @@ interface Step { readonly name: string; readonly open: Open; readonly kept: Reme
 
 /** `memory`: dov'è rimasto il tablet, sezione per sezione. `report`: a chi dire che qualcosa si è rotto. */
 export function createControls(rules: RulesClient, world: World, memory: Memory, report: (error: unknown) => void): Controls {
-  let state: Now = { open: { is: 'nothing' }, back: null, beside: null, wallsUp: false, outside: false, grid: false, skipping: null, readHere: {} }
+  let state: Now = { open: { is: 'nothing' }, back: null, beside: null, wallsUp: false, outside: false, grid: false, skipping: null, readHere: {}, slow: false }
   // le pagine da cui si è saltati, una dietro l'altra. Chi apre qualcosa da sé comincia una strada nuova
   let way: readonly Step[] = []
   // gli avvisi che la finestrella ha fatto vedere, ognuno con la sua ora
@@ -280,7 +284,8 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
     } else if (goal.to === 'opening') {
       show({ is: 'opening', show: 'now' }, along)
     } else {
-      if (goal.to !== 'settings') memory.keep(goal.to, goal.at)
+      if (goal.to === 'settings') memory.keep('settings', { page: goal.page ?? 'game' })
+      else memory.keep(goal.to, goal.at)
       show({ is: 'tablet', section: goal.to }, along)
     }
   }
@@ -339,7 +344,11 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
       return () => followers.delete(move)
     },
 
-    openTablet(section) { show({ is: 'tablet', section }) },
+    openTablet(section) {
+      // l'ingranaggio apre sempre «Partita», qualunque pagina si fosse vista prima: è la strada per salvare e per tornare indietro
+      if (section === 'settings') memory.keep('settings', { page: 'game' })
+      show({ is: 'tablet', section })
+    },
     openManual(from) {
       // chi lo sta già leggendo resta dov'è
       if (state.open.is !== 'tablet' || state.open.section !== 'manual') go({ to: 'manual', at: entryFor(state.open, memory.now()) }, from)
@@ -363,7 +372,7 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
       const last = way.at(-1)
       if (!last) return
       const { open, kept } = last
-      if (open.is === 'tablet' && open.section !== 'settings') memory.keep(open.section, kept[open.section])
+      if (open.is === 'tablet') memory.keep(open.section, kept[open.section])
       show(open, way.slice(0, -1))
     },
     take(model, price) {
@@ -469,6 +478,7 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
       show({ is: 'opening', show: 'skipped' })
     },
 
+    newQuality() { if (state.slow) set({ slow: false }) },
     hear(event) {
       if (state.skipping && (event.is === 'pick' || event.is === 'walkTo')) return
       // sopra il negozio c'è il tablet: un clic che arriva adesso è cominciato prima che si aprisse, e non conta (SC-03)
@@ -508,6 +518,7 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
           settle()
           rules.send({ do: 'owner.go', to: event.cell }).then((reply) => { if (!reply.ok) refuse(reply.why, event) }).catch(report)
           return
+        case 'slow': return set({ slow: true })
       }
     },
     end() {

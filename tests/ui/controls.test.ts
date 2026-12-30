@@ -285,6 +285,20 @@ test('SC-126, SC-127, SC-04: un clic su un avviso lo legge e porta lì; dalla fi
   assert.deepEqual([open(), back(), sent], [{ is: 'tablet', section: 'settings' }, 'Avvisi', []])
 })
 
+test('SC-154, SC-131: «Il computer fa fatica» porta a «Gioco», e scelta un’altra qualità non c’è più; l’ingranaggio apre sempre «Partita»', (t) => {
+  const { controls, hear, memory } = start(t), page = (): string => memory.now().settings.page
+  assert.equal(controls.now().slow, false)
+  hear({ is: 'slow', fps: 14 })
+  assert.equal(controls.now().slow, true)
+  controls.goToNotice({ id: -3, since: 0, goTo: { page: { page: 'settings', show: 'general' } } }, null)
+  assert.equal(page(), 'general')
+  controls.newQuality()
+  assert.equal(controls.now().slow, false)
+  controls.close()
+  controls.openTablet('settings')
+  assert.equal(page(), 'game')
+})
+
 test('un avviso che aggiunge la pagina si segna letto qui, quando si chiude la finestrella o ci si clicca, e alle regole non arriva', (t) => {
   const { controls, sent } = start(t), failing = { id: -1, since: 500, goTo: { page: { page: 'settings' } } }
   controls.openNotices()

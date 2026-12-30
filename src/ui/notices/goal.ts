@@ -2,7 +2,7 @@
 // niente di più: a sistemare ci pensa chi gioca.
 import type { Notice } from '@/shared/notices'
 import type { Goal } from '../game/controls'
-import { BUILD_CATEGORIES } from '../memory'
+import { BUILD_CATEGORIES, SETTINGS_PAGES } from '../memory'
 
 /** `null`: da nessuna parte. La cosa non c'è più, o la sua pagina arriva più avanti. */
 export function goalOf({ furniture, page }: Notice['goTo']): Goal | null {
@@ -21,7 +21,11 @@ export function goalOf({ furniture, page }: Notice['goTo']): Goal | null {
     case 'account': return { to: 'finance', at: { page: 'account', day: page.of === undefined ? null : Number(page.of) } }
     case 'ledger': return { to: 'finance', at: { page: 'ledger', show: page.show ?? null } }
     case 'opening': return { to: 'opening' }
-    case 'settings': return { to: 'settings' }
+    // `show`: una sua pagina; se no è «Partita»
+    case 'settings': {
+      const shown = SETTINGS_PAGES.find((one) => one === page.show)
+      return shown ? { to: 'settings', page: shown } : { to: 'settings' }
+    }
     default: return null
   }
 }
