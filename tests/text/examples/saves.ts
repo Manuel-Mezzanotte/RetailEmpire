@@ -16,6 +16,7 @@ export const saves: Examples<typeof texts.it> = {
   window: { words: { savedAt: [CHRISTMAS] } },
   access: { refusals: { another: [{ username: 'luca-89' }] } },
   slots: { words: { slot: [{ slot: 2 }], unnamed: [FRIDAY], moment: [VIA_ROMA], date: [CHRISTMAS] } },
+  erase: { words: { slot: [{ slot: 2 }], question: [{ copies: 1 }, { copies: 3 }] }, buttons: { erase: [{ copies: 1 }, { copies: 3 }] } },
   page: { words: { last: [CHRISTMAS], saveIn: [{ slot: 1 }, { slot: 2 }] } },
   room: {
     words: { game: [VIA_ROMA], back: [FRIDAY], lost: [{ ...VIA_ROMA, name: '' }, { ...VIA_ROMA, name: 'Prima del nuovo piano' }] },
