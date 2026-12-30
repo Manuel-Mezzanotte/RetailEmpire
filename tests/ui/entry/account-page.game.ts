@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Page } from 'playwright-core'
-import { createGame, slotsOf } from '../game-page/saves-page'
+import { createGame, shopsOf, slotsOf } from '../game-page/saves-page'
 import { button, field, inMenu, messageOf, signUp, writeSignIn } from './entry-page'
 import { withNewGame } from './new-game-page'
 
@@ -27,10 +27,14 @@ test('SC-156, PA-10, PA-11, PA-12: si leggono nome ed email; eliminando l’acco
     assert.equal((await slotsOf(page))[0]?.summary.shop, 'Via Roma')
     await field(page, 'La tua password').fill(person.password)
     await page.keyboard.press('Enter')
-    // chi è già stato qui trova l'accesso: di qui si registra di nuovo con lo stesso nome, e non ha partite
+    // chi è già stato qui trova l'accesso: di qui si registra di nuovo con lo stesso nome, nel menu non c'è più niente di prima, e si gioca
     await button(page, 'Crea un account').click()
     await signUp(page, person)
+    await page.getByText('Non hai ancora partite.', { exact: true }).waitFor()
     assert.equal(await button(page, 'Carica partita').count(), 0)
+    await button(page, 'Nuova partita').click()
+    await createGame(page, 'Via Milano')
+    assert.deepEqual(await shopsOf(page), ['Via Milano', null, null])
   }, '/dev/entry', /401/)
 })
 

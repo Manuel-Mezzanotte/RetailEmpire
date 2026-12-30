@@ -60,10 +60,10 @@ const BUSHES = [[6, 30], [17, 22], [29, 38], [43, 26], [55, 34], [68, 24]] as co
 /** La strada, il negozio in fondo, e il camion che ci si avvicina. È un disegno: l'ora e quanto manca stanno già scritti sopra. */
 function Road({ left, wide }: Pick<Delivery, 'left'> & { readonly wide: boolean }) {
   const near = 1 - Math.min(left, FAR) / FAR
-  // il camion grande è lungo 258: appena partito si vede già tutto
-  const at = wide ? `max(258px, ${15 + near * 71}%)` : `${22 + near * 65}%`
+  // appena partito il camion si vede già tutto: è lungo poco più del doppio di quanto è alto
+  const at = wide ? `max(min(258px, 167cqh), ${15 + near * 71}%)` : `${22 + near * 65}%`
   return (
-    <div aria-hidden className="relative min-h-0 overflow-hidden rounded-2xl bg-[linear-gradient(180deg,#cfe6f4_0_46%,#a9c98c_46%_58%,#e6ddcb_58%_62%,#4c5a70_62%_93%,#3c485c_93%)] after:absolute after:inset-x-0 after:top-[77%] after:-mt-0.5 after:h-1 after:bg-[repeating-linear-gradient(90deg,#f3d36c_0_26px,transparent_26px_50px)]">
+    <div aria-hidden className="relative min-h-0 overflow-hidden rounded-2xl [container-type:size] bg-[linear-gradient(180deg,#cfe6f4_0_46%,#a9c98c_46%_58%,#e6ddcb_58%_62%,#4c5a70_62%_93%,#3c485c_93%)] after:absolute after:inset-x-0 after:top-[77%] after:-mt-0.5 after:h-1 after:bg-[repeating-linear-gradient(90deg,#f3d36c_0_26px,transparent_26px_50px)]">
       {BUSHES.map(([left, size]) => <span key={left} className="absolute bottom-[42%] rounded-[50%_50%_46%_46%] bg-[#7fae62] opacity-75" style={{ left: `${left}%`, width: size, height: size }} />)}
       <Storefront className={cn('absolute right-0 bottom-[38%] z-1', wide ? 'h-[min(118px,58%)]' : 'h-[min(76px,58%)]')} />
       <span

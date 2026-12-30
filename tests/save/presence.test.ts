@@ -223,10 +223,20 @@ test('PA-12, PA-121: eliminato l’account, in questo browser non resta niente d
   assert.ok(file)
   bench.disk.rows.set(code(50), { ...row, save: code(50), player: 'luca', at: row.at + 1, summary: { ...row.summary, main: 5 } })
   bench.disk.files.set(code(50), { ...file, save: code(50) })
-  assert.equal(await tab.saves.wipe(), 'done')
+  // una copia che proprio adesso si sta comprimendo non torna dopo
+  const { pack } = bench.files, ready = Promise.withResolvers<void>()
+  bench.files.pack = async (text) => { await ready.promise; return pack(text) }
+  const late = tab.saves.copy(play, copyAt(3))
+  await bench.breathe()
+  const wiped = tab.saves.wipe()
+  await bench.breathe()
+  ready.resolve()
+  assert.equal(await wiped, 'done')
+  await late
+  await bench.breathe()
   assert.deepEqual([bench.waiting, bench.disk.files.size], [[5], 1])
   // la partita che era aperta non salva più
-  assert.equal(await tab.saves.copy(play, copyAt(3)), 'left')
+  assert.equal(await tab.saves.copy(play, copyAt(4)), 'left')
   await bench.pass(60)
   assert.deepEqual(bench.waiting, [5])
 })

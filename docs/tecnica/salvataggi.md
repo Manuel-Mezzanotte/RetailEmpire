@@ -451,9 +451,9 @@ Si parte dal codice di AI Giants (`src/server/auth`, `account`, `http`), già co
 
 ## 8. Come si può perdere una partita
 
-✅ Le righe con la stella vengono da una prova: due computer, fino a tre finestre, richieste e risposte che si perdono o arrivano minuti dopo, ore senza rete, schede chiuse di colpo, computer che si addormentano, «Esci», «Continua», caricamenti dal menu e mentre si gioca, slot eliminati, il disco pieno per qualche ora, il sito tornato alla notte prima, anche a una notte in cui la partita non era ancora nata. **20.000 storie a caso, più di un milione di invii, nessuna copia persa** senza che il giocatore l'abbia vista e l'abbia scelto. Che cosa succede togliendo una regola per volta è in [TECNICA.md](../TECNICA.md), 15.
+✅ Le righe con la stella vengono da una prova: due computer, fino a tre finestre, richieste e risposte che si perdono o arrivano minuti dopo, ore senza rete, ore in cui l'accesso è finito o è di un altro account, schede chiuse di colpo, computer che si addormentano, «Esci», «Continua», caricamenti dal menu e mentre si gioca, slot eliminati, il disco pieno per qualche ora, il sito tornato alla notte prima, anche a una notte in cui la partita non era ancora nata. **20.000 storie a caso, più di un milione di invii, nessuna copia persa** senza che il giocatore l'abbia vista e l'abbia scelto. Che cosa succede togliendo una regola per volta è in [TECNICA.md](../TECNICA.md), 15.
 
-La prova del progetto è `tests/save/stories.random.ts`: fa le stesse storie con il motore vero e il sito finto, e gira a ogni unione, in meno di un minuto. **La soglia è zero danni su 20.000 storie, senza eccezioni.** È un danno se:
+La prova del progetto è `tests/save/stories.random.ts`: fa le stesse storie con il motore vero e il sito finto, e gira a ogni unione, in meno di un minuto. Con due browser, il sito vero e la memoria vera del browser le situazioni più pericolose stanno in `tests/ui/game-page/not-losing.game.ts`. **La soglia è zero danni su 20.000 storie, senza eccezioni.** È un danno se:
 
 - una copia sul sito viene sostituita senza che il giocatore l'abbia vista;
 - sparisce qualcosa di cui il gioco aveva detto «Salvato»;
@@ -482,8 +482,8 @@ Come si conta:
 | Si elimina uno slot mentre un invio è in viaggio * | Lo slot vuoto ricorda i codici eliminati: quella copia non torna | Niente |
 | Si elimina uno slot, e la risposta si perde * | L'eliminazione ha un codice suo: la richiesta ripetuta riceve la stessa risposta | Niente |
 | Si elimina uno slot, e in un altro computer ne aspetta una copia mai vista * | Il gioco la mostra e chiede se rimetterla lì (PA-121) | Niente |
-| L'accesso scade | Pausa e accesso sopra la partita. La copia aspetta nel browser | Niente |
-| Nello stesso browser entra un altro account | `X-Player` | Niente |
+| L'accesso scade * | Pausa e accesso sopra la partita. La copia aspetta nel browser | Niente |
+| Nello stesso browser entra un altro account * | `X-Player` | Niente |
 | Lo slot 1 viene sostituito da un'altra partita * | Prima si conserva sul sito, poi si sostituisce (PA-118). La copia fra slot non passa dal browser | Niente |
 | Un aggiornamento cambia il formato | Conversione, `totals`, originale intatto nello slot e da parte per 30 giorni | Niente |
 | Una conversione è sbagliata e lo si scopre dopo | `rimetti`, entro 30 giorni | Ciò che si è giocato dopo |

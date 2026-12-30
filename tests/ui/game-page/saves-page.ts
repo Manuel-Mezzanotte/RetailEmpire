@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import type { APIResponse, Locator, Page } from 'playwright-core'
-import { packSave, PLAYER_HEADER, type SlotNumber, type SlotsAnswer, type StoredSave, type Uuid } from '../../../src/shared/saves'
+import { type EraseRequest, packSave, PLAYER_HEADER, type SlotNumber, type SlotsAnswer, type StoredSave, type Uuid } from '../../../src/shared/saves'
 import type { SlotSummary } from '../../../src/shared/slots'
 import { button } from '../entry/entry-page'
 import { create, inShop, nameField } from '../entry/new-game-page'
@@ -42,6 +42,12 @@ export async function saveElsewhere(page: Page, slot: SlotNumber, { name = null,
   await ask(page, `PUT /api/saves/${slot}`, packSave({ save, after: there?.save ?? null, base, kept: null, game: randomUUID(), window, name, summary: { ...first.summary, ...summary } }, null, game))
   if (slot === 1) await ask(page, 'DELETE /api/play', { window })
   return save
+}
+
+/** Un altro computer elimina uno slot, dopo aver visto ciò che c'è sul sito (PA-98). */
+export async function eraseElsewhere(page: Page, slot: SlotNumber): Promise<void> {
+  const saw = (await slotsOf(page))[slot - 1]?.save ?? null
+  await ask(page, `DELETE /api/saves/${slot}`, { erase: randomUUID(), saw, copies: [] } satisfies EraseRequest)
 }
 
 /** La pagina si nasconde, come cambiando scheda, o torna in vista. */
