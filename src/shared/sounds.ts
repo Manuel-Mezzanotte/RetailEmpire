@@ -27,8 +27,11 @@ const LOW = 4, HIGH = 28
 const part = (value: number): number => Math.min(1, Math.max(0, value))
 /** Quanto resta di ciò che è vicino quando la telecamera sale, da 1 a 0. */
 export const fromAbove = (distance: number): number => part((HIGH - distance) / (HIGH - LOW))
-/** Quanto si sente ciò che nasce in un punto, da 0 a 1: sempre meno salendo, e sempre meno spostandosi (AS-111). */
-export const nearness = (at: Spot, { x, z, distance }: Pick<Ears, 'x' | 'z' | 'distance'>): number => fromAbove(distance) * part(1 - Math.sqrt((at.x - x) ** 2 + (at.z - z) ** 2) / REACH)
+/** Quanto si sente ciò che nasce in un punto, da 0 a 1: sempre meno salendo, e sempre meno spostandosi (AS-111). A cinque metri di lato poco più di metà. */
+export function nearness(at: Spot, { x, z, distance }: Pick<Ears, 'x' | 'z' | 'distance'>): number {
+  const east = at.x - x, south = at.z - z, aside = part(1 - (east * east + south * south) / (REACH * REACH))
+  return fromAbove(distance) * aside * aside
+}
 
 /** A che secondo di `truckArrive` finisce la frenata: il suono parte in modo che cada quando il camion si ferma. */
 export const TRUCK_BRAKES = 7.2
