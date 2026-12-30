@@ -458,7 +458,7 @@ Lo slot 2 resta com'era, quindi si può riprovare. Con le stesse mosse negli ste
 
 **PA-E6 · Un frigo in viaggio (guida 12 e 116).** Si salva quando a un frigo già pagato mancano 47 minuti. Riaprendo la partita, anche il giorno dopo e da un altro computer, mancano 47 minuti e il saldo è lo stesso.
 
-**PA-E7 · Una vendita sola (guida 112).** Lo slot 1 è stato salvato 41 volte; nel frigo ci sono 24 bottiglie, il saldo è 36.478,40 € e gli XP sono 1.448. Un cliente abituale paga una bottiglia a 1,60 € e si salva. Riaprendo si trovano 23 bottiglie, 36.480,00 € e 1.450 XP, e lo slot risulta salvato 42 volte. Se il gioco rimanda la stessa copia perché la conferma si era persa, non cambia niente.
+**PA-E7 · Una vendita sola (guida 112).** Nel frigo ci sono 24 bottiglie, il saldo è 36.478,40 € e gli XP sono 1.448. Un cliente abituale paga una bottiglia a 1,60 € e si salva. Riaprendo si trovano 23 bottiglie, 36.480,00 € e 1.450 XP. Se il gioco rimanda la stessa copia perché la conferma si era persa, non cambia niente.
 
 **PA-E8 · Le tre difficoltà.** Un cliente che nel Medio comincia la visita con 40 minuti di pazienza e accetta fino al 20% in più del consigliato, nel Facile ne ha 52 e accetta fino al 32% (1,20 × 1,10); nel Difficile ne ha 30 e accetta fino all'8% (1,20 × 0,90). Per un latte da 1,60 €, chi nel Medio arriva a 1,92 € nel Facile arriva a 2,11 € e nel Difficile a 1,73 €.
 

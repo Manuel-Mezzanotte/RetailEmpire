@@ -195,7 +195,7 @@ Fra due copie diverse, su quella arrivata più in là si legge «Più avanti», 
 
 ## In partita
 
-**SC-28 · Lo schermo di gioco.** In alto c'è la barra dei numeri, alta 44. In basso, al centro, i pulsanti del tablet, alti 56. In basso a sinistra i comandi della vista. In mezzo non c'è niente: solo il negozio. Una scheda che si apre o si chiude non sposta niente: nelle finestre larghe meno di 1370 finisce sopra i pulsanti in basso, così non ne copre nessuno. Se il proprietario ha dei lavori in attesa, sopra i pulsanti c'è la sua lista (SC-231). `fase 1 · guida 5 e 6`
+**SC-28 · Lo schermo di gioco.** In alto c'è la barra dei numeri, alta 44. In basso, al centro, i pulsanti del tablet, alti 56. In basso a sinistra i comandi della vista. In mezzo non c'è niente: solo il negozio. Una scheda che si apre o si chiude non sposta niente: nelle finestre larghe meno di 1370 finisce sopra i pulsanti in basso, così non ne copre nessuno. Vale anche per «Apertura»: nella finestra più piccola, con il salto lungo, i giorni scorrono. Se il proprietario ha dei lavori in attesa, sopra i pulsanti c'è la sua lista (SC-231). `fase 1 · guida 5 e 6`
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
@@ -245,7 +245,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 **SC-33 · 💡 Un numero sul pulsante.** Dice quante decisioni aspettano: i prodotti da riordinare su «Prodotti» (ME-70, ME-105), le paghe arretrate su «Personale» (SQ-93), le proposte pronte su «Regole» (SV-36). Se non aspetta niente, il numero non c'è. `fase 2 · guida 55 e 90`
 
-**SC-34 · 💡 I comandi della vista.** «Muri» alza i muri interni e la facciata (AS-54), «Fuori» chiude l'edificio (AS-56). «Tu» porta la vista sul proprietario, «Tutto il negozio» la alza finché ci sta tutto. Dalla fase 4 «Piano» sceglie il piano (AS-57) e «Percorsi» accende la mappa (SC-145). `fase 1 · guida 9 e 16`
+**SC-34 · 💡 I comandi della vista.** «Muri» alza i muri interni e la facciata (AS-54), «Fuori», o il tasto V, chiude l'edificio e lo riapre (AS-56). «Tu» porta la vista sul proprietario, «Tutto il negozio» la alza finché ci sta tutto. Dalla fase 4 «Piano» sceglie il piano (AS-57) e «Percorsi» accende la mappa (SC-145). `fase 1 · guida 9 e 16`
 
 **SC-35 · 💡 Passando sopra.** Ciò che si può scegliere si accende con un contorno; ciò che cliccato non aprirebbe niente, no. Accanto al puntatore compare una riga sola, con il nome e il numero che conta di più: «Scaffale a parete piccolo 2 · Spaghetti 12 su 30», «Cassa 1 · 3 in fila». Le persone si accendono e basta, senza scritte (CL-129). `fase 1 · guida 6 e 44`
 
@@ -354,7 +354,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 **SC-56 · 💡 Che cosa succede lo dicono immagini e numeri.** Un ripiano finito è uno zero rosso su fondo rosa, un magazzino pieno è la barra piena. Una frase c'è solo quando immagine e numero non bastano: perché un pulsante è spento, che cosa aspetta una cassa, dove va il camion. Se va tutto bene non si legge niente. *Perché:* Manuel trovava le schede piene di scritte, «tutto messo incasinato». `fase 1 · guida 19 e 41 · dec. 85`
 
-**SC-57 · Chi se ne occupa.** La riga dopo dice chi sta arrivando e fra quanto, oppure perché non viene nessuno (SQ-111). Prima della fase 3 può essere solo il proprietario: «Ci stai già portando la merce.» Quando ci sei già tu, la riga prende il posto del pulsante principale ed è alta come lui. *Perché al suo posto:* quel lavoro è già partito, e non c'è altro da premere; così la scheda non si muove. `fase 1 · guida 90 e 92`
+**SC-57 · Chi se ne occupa.** La riga dopo dice chi sta arrivando e fra quanto, oppure perché non viene nessuno (SQ-111). Prima della fase 3 può essere solo il proprietario: «Ci stai già portando la merce.» Quando ci sei già tu, la riga prende il posto del pulsante principale ed è alta come lui. *Perché al suo posto:* quel lavoro è già partito, e non c'è altro da premere; così la scheda non si muove. Vale solo per il pulsante blu: un pulsante piccolo, come «Servi» senza fila, resta dov'è e si spegne. `fase 1 · guida 90 e 92`
 
 **SC-58 · I pulsanti degli incarichi.** Con un clic parte il proprietario; se è occupato, il lavoro va in fondo alla sua lista (PA-32). Se c'è già il pulsante è spento e dice «In lista»; con dieci lavori in attesa dice «La lista è piena» (PA-128). Dalla fase 3 accanto c'è «Affida», che apre l'elenco di chi sa fare quel lavoro e che cosa sta facendo adesso; accanto a ogni nome ci sono «Appena può» e «Subito» (SQ-108). `fase 1 · guida 5 e 90, dec. 75`
 
@@ -367,10 +367,10 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 | Arredo che espone | I ripiani, uno per uno (SC-60); dalla fase 4, dove c'è un ingombrante, «Tiene un pezzo solo» (ME-88) | Rifornisci; Cambia prodotto, o Metti un prodotto se è vuoto; Riporta in magazzino | 1 |
 | Arredo da deposito | I moduli: prodotto, pezzi, se è assegnato o libero; se allo scarico c'è della merce, quanta: «2 colli allo scarico» (ME-46) | Metti un prodotto, Cambia prodotto; se allo scarico c'è della merce, Porta in magazzino | 1 |
 | Scarico | I posti dei colli, uno per uno; quanto posto resta in magazzino | Porta in magazzino, Aggiungi uno scaffale | 1 |
-| Camion | Che cosa consegna; che cosa è rimasto a bordo (ME-35) | – | 1 |
-| Cassa | Chi serve, quanti in fila, da quanto aspetta il primo, scontrini di oggi, «Buste: 340 su 500» (ME-112) | Servi, Rifornisci. Il principale è «Rifornisci» se mancano le buste, sennò «Servi» se c'è la fila e nessuno la serve; dalla fase 3 Chiama un collega, Turni | 1 |
+| Camion | Quanti colli, e per ogni prodotto quanti pezzi, o quanti sono ancora a bordo (ME-35) | – | 1 |
+| Cassa | Chi serve, quanti in fila, da quanto aspetta il primo, scontrini di oggi; le buste, con un'immagine, quante sono, «su 500» e una barra (ME-112): l'immagine apre la loro pagina | Servi, Rifornisci. Il principale è «Rifornisci» se mancano le buste, sennò «Servi» se c'è la fila e nessuno la serve; dalla fase 3 Chiama un collega, Turni | 1 |
 | Insegna | L'insegna com'è sulla facciata (SC-64) | Nome, due colori; dalla fase 2 la grandezza (SC-199) | 1 |
-| Proprietario | Che cosa fa e che cosa ha in mano | Fermati, che svuota anche la lista (PA-129); se ha in mano della merce, Rimetti a posto (ME-65) | 1 |
+| Proprietario | Che cosa fa, che cosa ha in mano e, sotto «Dopo», i lavori in lista (SC-231): la ✕ ne toglie uno, un clic lo fa subito | Fermati, che svuota anche la lista (PA-129); se ha in mano della merce, Rimetti a posto (ME-65) | 1 |
 | Pezzo di muro | Che pezzo è e quanto è largo; per una porta o un divisorio, le due stanze ai lati; sotto «Cambialo con», i pezzi che ci stanno, con immagine e prezzo | Un clic su un pezzo lo cambia; Dipingi, Sposta, Demolisci. Nella fase 1 solo per i muri esterni; gli altri si dipingono e basta | 1 |
 | Stanza | Nome, caselle, uso; dalla fase 3, per una sala pausa, posti e comodità (SQ-68) | Dipingi, In sala, Nel retro | 2 |
 | Posto auto, auto | «10 / 10 posti occupati», «1 in attesa», da quanto è fermo, la sosta media (CL-113); dall'auto si apre la visita di chi è arrivato. Se le auto non ci arrivano, prima di tutto perché (SC-213) | Aggiungi posti | 2 |
@@ -735,7 +735,7 @@ Ordina, la scheda di un prodotto e Magazzino sono in [e-prodotti](../finestre/e-
 
 **SC-128 · 💡 Due avvisi hanno un pulsante.** «Il gioco è stato aggiornato» ha «Ricarica», che prima salva. Dalla fase 3, con il nodo «Avvisi di coda», quello della fila dice chi può aprire un'altra cassa e ha «Chiama Luca» (SV-78). `fase 1 · guida 91 · piano`
 
-**SC-129 · 💡 Quando arriva.** «Urgente» e «Attenzione» mostrano una riga sotto la campana per 5 secondi veri; se sono di più c'è scritto «e altri 2». Se lì è aperta una finestrella la riga sta subito sotto; con il tablet aperto sta in alto, dove **non copre mai un pulsante**, né ciò che si sta leggendo, come il posto che resta in «Magazzino». *Perché:* in «Ordina» copriva «Ordini inviati» per 5 secondi. Se il puntatore è già in quel punto la riga aspetta, e per il primo mezzo secondo non prende clic. «Informazione» fa solo salire il numero. `fase 1 · guida 7`
+**SC-129 · 💡 Quando arriva.** «Urgente» e «Attenzione» mostrano una riga sotto la campana per 5 secondi veri; se sono di più c'è scritto «e altri 2». Se lì è aperta una finestrella la riga sta subito sotto; con il tablet aperto sta sulla sua tenda, su una riga sola, dove **non copre mai un pulsante** né ciò che si sta leggendo. *Perché:* in «Ordina» copriva «Ordini inviati» per 5 secondi. Se il puntatore è già in quel punto la riga aspetta, e per il primo mezzo secondo non prende clic. «Informazione» fa solo salire il numero. `fase 1 · guida 7`
 
 **SC-130 · 💡 Quanto restano.** Sette giorni di gioco, con l'ora di inizio e quella di fine. Poi spariscono. `fase 1 · guida 7`
 
@@ -878,7 +878,7 @@ L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè
 
 **SC-154 · Gioco.** La lingua, con due riquadri «Italiano» ed «English», e la qualità grafica, che parte da Media. Se il computer rallenta un avviso propone quella più bassa (SC-131): decide il giocatore. `fase 1 · guida 13 e 97`
 
-**SC-155 · Suoni.** I volumi di AS-110, uno accanto all'altro come i cursori di un mixer ([e-altro](../finestre/e-altro.webp)), da 0 a 100, con un suono di prova quando li si lascia: si sente anche in pausa. Sono, nell'ordine: Generale, Casse, Porta, Avvisi, Lavori, Fuori, Gente e, dalla fase 4, Musica. Nella tavola ci sono ancora i nomi di prima: valgono questi (dec. 92). Due pulsanti: **«Tutto a zero»** e **«Volumi iniziali»**, senza chiedere conferma. *Perché:* si torna indietro con un clic. **Sotto ogni cursore un tasto spegne solo quel volume** 💡; premuto di nuovo rimette il numero di prima. *Perché:* chi non vuole il brusio lo toglie con un clic, senza perdere il volume che aveva scelto. Che cosa regola ogni cursore sta in una piccola ⓘ. I volumi restano in quel browser, come la lingua. `fase 1 · guida 3 · dec. 82, 85 e 92`
+**SC-155 · Suoni.** I volumi di AS-110, uno accanto all'altro come i cursori di un mixer ([e-altro](../finestre/e-altro.webp)), da 0 a 100, con un suono di prova quando li si lascia: si sente anche in pausa. Sono, nell'ordine: Generale, Casse, Porta, Avvisi, Lavori, Fuori, Gente e, dalla fase 4, Musica. Nella tavola ci sono ancora i nomi di prima: valgono questi (dec. 92). Due pulsanti: **«Tutto a zero»** e **«Volumi iniziali»**, senza chiedere conferma. *Perché:* si torna indietro con un clic. **Sotto ogni cursore un tasto spegne solo quel volume** 💡; premuto di nuovo rimette il numero di prima. *Perché:* chi non vuole il brusio lo toglie con un clic, senza perdere il volume che aveva scelto. Che cosa regola ogni cursore sta in una piccola ⓘ. I volumi restano in quel browser, come la lingua. 💡 Le immagini di cassa, porta e mensola sono foto fisse, senza i colori del negozio: questa pagina si apre anche dal menu, dove un negozio non c'è. `fase 1 · guida 3 · dec. 82, 85 e 92`
 
 **SC-156 · Account.** Nome utente ed email si leggono e basta (PA-10). Ci sono «Esci dall'account», che avverte se una copia non è ancora arrivata al sito (PA-121), e, staccato in fondo, «Elimina l'account», che elenca le partite che spariscono e chiede la password (PA-11, PA-12). `fase 1 · guida 13`
 
@@ -963,7 +963,7 @@ L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè
 
 **SC-166 · 💡 Quando i tasti tacciono.** Mentre si scrive in una casella valgono solo Invio ed Esc. Con il tablet aperto le frecce e Pag su e giù scorrono la pagina, e i tasti della vista tacciono. Le combinazioni con Cmd, Ctrl e Alt restano al browser. `fase 1 · piano`
 
-**SC-167 · 💡 Niente solo da tastiera.** Ogni tasto ha anche il suo pulsante o il suo gesto, e quasi tutto si fa anche senza mouse: Tab passa da un pulsante all'altro, e quello scelto ha un bordo ben visibile. In «Ordina» il primo Tab offre «Vai al carrello», che si vede solo quando ci si arriva con la tastiera. *Perché:* dal primo prodotto a «Guarda e paga» servivano 39 Tab. Fanno eccezione posa, Turni e Priorità, e trascinare i lavori in lista (SC-231), che vogliono il mouse. Dopo un clic nessun pulsante resta scelto: Spazio è sempre la pausa. `fase 1 · piano`
+**SC-167 · 💡 Niente solo da tastiera.** Ogni tasto ha anche il suo pulsante o il suo gesto, e quasi tutto si fa anche senza mouse: Tab passa da un pulsante all'altro, e quello scelto ha un bordo ben visibile. In «Ordina» il primo Tab, e quello dopo un «+», offre «Vai al carrello», che si vede solo quando ci si arriva con la tastiera. *Perché:* dal primo prodotto a «Guarda e paga» servivano 39 Tab. Fanno eccezione posa, Turni e Priorità, e trascinare i lavori in lista (SC-231), che vogliono il mouse. Dopo un clic nessun pulsante resta scelto: Spazio è sempre la pausa. `fase 1 · piano`
 
 **SC-168 · Niente schermi a tocco.** Da un telefono o da un tablet si legge l'avviso di SC-26. Un computer con lo schermo a tocco si usa con mouse o trackpad. `fase 1 · guida 6`
 
@@ -1070,7 +1070,7 @@ L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè
 
 **SC-E5 · Dal tablet al negozio e ritorno.** In Clienti › Rinunce, «Prodotto mancante», «Portami lì»: il tablet si chiude, la telecamera va al frigo e la sua scheda ha in alto «‹ Rinunce». Cliccandolo il tablet si riapre sulla stessa riga.
 
-**SC-E6 · Al limite della finestra.** A 1152 × 620 si gioca, e Costruisci mostra otto arredi per pagina. A 1151 × 620 il tempo si ferma e compare l'avviso. Tornando a 1152 il tempo riprende e il tablet è ancora aperto sulla stessa pagina.
+**SC-E6 · Al limite della finestra.** A 1152 × 620 si gioca, e Costruisci mostra quattro arredi per fila. A 1151 × 620 il tempo si ferma e compare l'avviso. Tornando a 1152 il tempo riprende e il tablet è ancora aperto sulla stessa pagina.
 
 **SC-E7 · Il nome più lungo.** «Postazione di assistenza alle casse», 35 caratteri, a 1152 × 620 si legge tutto intero nel riquadro di Costruisci. Con il suo numero, 12, si legge intero anche nella scheda, nei Turni, in un avviso e in un rifiuto.
 
@@ -1082,7 +1082,7 @@ L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè
 
 **SC-E11 · Una vetrata, il primo giorno.** Saldo 1.500 €. In Costruisci › Strutture si sceglie «Vetrata nel muro esterno»: la facciata torna alta. Un clic su un pezzo di muro pieno e il saldo è 1.350 €; la vetrata c'è già, e il pezzo è ancora in mano. Con Esc la facciata si riabbassa, e sul taglio resta un tratto chiaro dove c'è il vetro (AS-142). Cliccandola, «Demolisci» dice «Ti tornano 120 €»: il muro torna pieno e il saldo è 1.470 €.
 
-**SC-E15 · Le buste, la prima volta.** La prima cassa è appena montata, e di buste non se ne sono ancora comprate. Sopra la cassa c'è la scatola vuota, e sotto la campana si legge «Cassa 1: senza buste», «Ordina un collo di buste.» Un clic sull'avviso apre la scheda delle buste di carta, che ha «Ordina». Quando il collo è allo scarico l'avviso dice «Nel retro ci sono le buste: rifornisci.» e porta alla cassa, con «Rifornisci» acceso; mentre il proprietario le porta dice «Ci stai già portando le buste.» Appena sono nella cassa, avviso e scatola spariscono. Fino ad allora «Apri ora» è spento, con la frase di PA-127.
+**SC-E15 · Le buste, la prima volta.** La prima cassa è appena montata, e di buste non se ne sono ancora comprate. Sopra la cassa c'è la scatola vuota, e sotto la campana si legge «Cassa 1: senza buste», «Il negozio non può aprire. Ordina un collo di buste.» Un clic sull'avviso apre la scheda delle buste di carta, che ha «Ordina». Quando il collo è allo scarico la seconda frase diventa «Nel retro ci sono le buste: rifornisci.», e l'avviso porta alla cassa, con «Rifornisci» acceso; mentre il proprietario le porta diventa «Ci stai già portando le buste.» Appena sono nella cassa, avviso e scatola spariscono. Fino ad allora «Apri ora» è spento, con la frase di PA-127.
 
 **SC-E14 · Dentro e fuori dalla porta.** Una persona va dritta all'uscita con il cestino pieno (SQ-E23). Finché è dentro, la sua scheda dice «Ha finito la spesa.» e non ha pulsanti. Appena varca la porta dice «Non ha pagato 10 pezzi: ti sono costati 11,45 €», e ha «Fermalo». Un clic: il proprietario parte e la vista va con il ladro, lungo la strada. Quando lo raggiunge si legge «La merce è tornata al suo posto.», e i dieci pezzi sono di nuovo in vendita. Rifatta senza cliccare, dopo sei secondi «Fermalo» è spento, con «Ormai è troppo lontano»; alla fine si legge «Ha portato via 11,45 € di merce.», e la sera il riepilogo dice «Rubati: 10 pezzi, 11,45 €».
 

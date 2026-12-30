@@ -791,15 +791,15 @@ Nel negozietto sette clienti su dieci hanno meno di cinque pezzi, e passare la l
 | 12 alimentari, cuffie e telefoni | 125 | 112 | 1 | 0 | 4,4 | 340 € |
 | Solo telefoni | 16 | 0,1 | 16 | 47 | 2,0 | 16 € |
 
-**CL-E21 · Finiscono le buste (decisione 66).** Nella cassa compatta in (9, 9) ne restano 2; allo scarico ce n'è un collo da 100. Serve il proprietario, e in fila ci sono tre clienti con 4 pezzi: 2 minuti a testa.
+**CL-E21 · Finiscono le buste (decisione 66).** Nella cassa compatta in (9, 9) ne restano 2; allo scarico ce n'è un collo da 100. Serve il proprietario, e in fila ci sono tre clienti con 4 pezzi. Fra l'uno e l'altro passano 2,6 minuti: 1,2 di spesa, 1 per pagare, 0,4 perché il prossimo faccia un passo.
 
 | Ora | Che cosa succede | Buste |
 |---|---|---|
 | 17:00 | Tocca al primo | 2 |
 | 17:02 | Il primo paga ed esce con una busta; tocca al secondo | 1 |
 | 17:04 | Il secondo paga ed esce. Il terzo non può cominciare: la cassa è ferma. Si preme subito «Rifornisci» | 0 |
-| 17:20 | 13 caselle, il collo, 19 caselle, 2 minuti e mezzo per sistemarle: le buste sono nella cassa. Si preme «Servi» e tocca al terzo | 100 |
-| 17:22 | Il terzo paga ed esce, 16 minuti dopo del previsto | 99 |
+| 17:21 | 14 caselle, il collo, 18 caselle, 2 minuti e mezzo per sistemarle: 16,3 minuti in tutto, e le buste sono nella cassa. Si preme «Servi» e tocca al terzo | 100 |
+| 17:23 | Il terzo paga ed esce, 16 minuti dopo del previsto | 99 |
 
 Se il secondo avesse avuto 23 pezzi avrebbe voluto tre buste: prende l'unica rimasta ed esce lo stesso. Con 90 clienti al giorno una cassa piena dura cinque giorni e mezzo.
 

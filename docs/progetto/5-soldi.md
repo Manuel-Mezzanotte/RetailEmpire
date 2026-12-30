@@ -342,7 +342,7 @@ Questi numeri vengono da partite simulate. Servono a controllare il gioco quando
 | Utile al giorno, seconda settimana | 115 € | 106 € | 100 € |
 | Utile al giorno, terza settimana | 173 € | 169 € | 123 € |
 
-**Misurata di nuovo il 29 dicembre 2026,** con i giocatori finti di `tests/rules/player.ts`. Prima la terza settimana dava 195 €, 191 € e 127 €, ma nel frigo c'erano uova e mozzarella, che rendono di più. La regola dice «i primi cinque prodotti del Banco frigo» ([partite-automatiche.md](../tecnica/partite-automatiche.md), 3): latte, latte senza lattosio, yogurt, burro e panna. Il gioco non è cambiato.
+**Misurata di nuovo il 29 dicembre 2026,** con i giocatori finti di `tests/rules/player.ts`. Prima la terza settimana dava 195 €, 191 € e 127 €. Il gioco non è cambiato: è cambiato che cosa mettono nel frigo. Prima c'erano uova e mozzarella, adesso ci sono i primi cinque prodotti del Banco frigo, come dice la regola ([partite-automatiche.md](../tecnica/partite-automatiche.md), 3): latte, latte senza lattosio, yogurt, burro e panna. I clienti e gli scontrini sono gli stessi, ma latte senza lattosio e panna si chiedono meno e rendono meno: lo scontrino medio dell'esperto passa da 4,85 a 4,19 €. Le altre differenze, pochi euro e i giorni del tranquillo, le fa la sorte: lui compra una sera su due, e con cento partite il deposito torna al giorno 4.
 
 In ore vere, il giocatore normale compra il frigo dopo circa due ore e tre quarti. Quasi ogni sera ha i soldi per uno scaffale piccolo e un collo di riso, che insieme costano 172 €. La difficoltà non cambia questi numeri: conta dalla fase 2 (PA-24).
 

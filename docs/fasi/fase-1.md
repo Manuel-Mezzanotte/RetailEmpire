@@ -181,7 +181,7 @@ Se non stampa niente, ogni regola `fase 1` c'è, e una volta sola.
 
 **Fatte, provate e unite il 29 dicembre 2026**, con la ventiquattresima unione (decisioni 85, 86 e 87). Il modello è [finestre/STILE-E.md](../finestre/STILE-E.md): chi tocca una finestra legge quella pagina e apre la sua tavola. I pezzi pronti sono in [finestre/MATTONI.md](../finestre/MATTONI.md).
 
-**Restano le finestre senza tavola approvata:** cassa, camion, «Tu», cliente, ordini inviati, Impostazioni, menu, accesso e nuova partita. Usano già i mattoni nuovi e funzionano; si rifanno sui loro disegni quando Manuel li ha confermati.
+**Le ultime, unite il 30 dicembre 2026** con la ventiseiesima unione, sui disegni che Manuel ha approvato quel giorno (decisioni 90 e 91): cassa, camion, «Tu», cliente, ordini inviati, Impostazioni, menu, accesso, registrazione, nuova partita e carica partita. Non resta nessuna finestra della fase 1 senza la sua tavola.
 
 Com'era diviso il lavoro. Prima il pezzo 1, da solo, poi 2, 3 e 4 insieme. *Perché:* tessera, pulsanti e vassoio servono a tutti, e fatti tre volte verrebbero diversi. Nessun file sta in due pezzi.
 
@@ -200,7 +200,7 @@ Le parole stanno in `src/text`: ognuno cambia solo le frasi delle sue finestre, 
 - **I conti delle finestre:** `use-cart.ts`, `warnings.ts`, `groups.ts`, `search.ts`, `pricing.tsx`, `slots.ts`, `find.ts`, `where.ts`, `chosen-name.ts`, `controls.ts`.
 - **Il comportamento:** una finestra alla volta, la conferma che prende il posto, Esc, il fuoco della tastiera, «‹» che torna indietro, il testo in due lingue.
 - **Le miniature** di arredi e prodotti (`miniature.tsx`): sono già i modelli 3D veri.
-- **Si butta** `pager.tsx`, con le frecce; `table.tsx` resta per le fasi dopo.
+- **Si buttano** `pager.tsx`, con le frecce, e `table.tsx`: nella fase 1 non c'è più nessuna tabella. Se servirà nella fase 2, è nella storia di git.
 
 ### Le prove del browser
 

@@ -292,6 +292,10 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-56 · 💡 Guardare da fuori.** Un pulsante chiude l'edificio: si vedono tetto, facciata e insegna, e dentro si vede solo dai vetri (CO-127). Lo stesso pulsante lo riapre. `fase 1 · guida 3 e 16`
 
+- 💡 **Si riapre da solo** con un arredo o un pezzo di muro in mano, con «Dipingi», con «Tu» e con un avviso che porta dentro. Resta chiuso andando allo scarico, al camion, all'insegna, a «Tutto il negozio» e aprendo il tablet. *Perché:* si riapre solo quando ciò che si vuole vedere sta sotto il tetto.
+- 💡 **«Muri» da fuori** riapre l'edificio con i muri alti: da fuori lo sono già.
+- 💡 **Le icone sopra gli arredi** (AS-103) da fuori non si vedono, e ci si avvicina fino a 7 metri invece che a 4. *Perché:* più in basso si entrerebbe nel tetto.
+
 **AS-57 · Un piano alla volta.** Si vede solo il piano scelto. Da scale e atrio si vede quello sotto. Cambiando piano la telecamera resta sopra lo stesso punto. `fase 4 · guida 9 e 17`
 
 **AS-58 · Il volo.** Quando si apre un avviso, la telecamera va sul posto in meno di un secondo e, se serve, cambia piano. `fase 1 · guida 7`
@@ -553,8 +557,9 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 - *Perché questi:* ogni riga è una cosa che si riconosce a orecchio e che può dare fastidio da sola.
 - **«Tutto a zero»** porta a zero tutte le barre. Poi basta alzare la sola cosa che si vuole sentire: se «Generale» è a zero torna da sé a 60. *Perché:* se no non si sentirebbe niente, e sembrerebbe un guasto.
 - **«Volumi iniziali»** li rimette tutti come nella tabella.
+- 💡 **Chi aveva spento tutto** prima che ci fosse «Gente» trova a zero anche quella.
 
-**AS-111 · Si sente ciò che si guarda.** Un suono che nasce in un punto si sente solo con la telecamera lì vicino, e sempre meno allontanandosi, in alto o di lato. Dalla distanza normale in su non si sente più. Vale per lettore, incasso, porta, camion, montaggio e arredo pronto. `fase 1 · guida 97 e 101 · dec. 93`
+**AS-111 · Si sente ciò che si guarda.** Un suono che nasce in un punto si sente solo con la telecamera lì vicino, e sempre meno allontanandosi, in alto o di lato. Dalla distanza normale in su non si sente più. 💡 È pieno fino a 4 metri di altezza e a zero da 28, o a 10 metri di lato. Vale per lettore, incasso, porta, camion, montaggio e arredo pronto. `fase 1 · guida 97 e 101 · dec. 93`
 
 - **Sempre, da ovunque:** avvisi, livello nuovo, apertura e chiusura. *Perché:* riguardano tutto il negozio. 💡 Dalla fase 3 anche l'allarme, che chiede di muoversi subito.
 - 💡 **Anche dall'alto, ma piano:** arredo appoggiato e «Non si può». *Perché:* rispondono a un gesto di chi gioca, e spesso si arreda guardando dall'alto.
@@ -575,7 +580,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 | Quando | Che cosa si sente |
 |---|---|
-| Pausa | Il negozio tace, brusio compreso. Restano arredo appoggiato e «Non si può»: anche in pausa si arreda |
+| Pausa | Il negozio tace, brusio compreso. Restano arredo appoggiato e «Non si può»: anche in pausa si arreda. Restano anche apertura e chiusura: dopo un salto il gioco può essere in pausa, e l'apertura si deve sentire |
 | Tablet o manuale aperti | Il negozio suona a metà volume |
 | Pagina nascosta | Niente |
 | Salto alla prossima apertura | Niente, poi il suono dell'apertura |
