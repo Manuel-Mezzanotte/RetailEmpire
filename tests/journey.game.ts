@@ -235,10 +235,10 @@ test('il percorso, fino al primo scontrino: si comprano due scaffali, si ordina 
     await page.keyboard.press('Space')
     await hurry(page)
     const till = await assemble(page, { ...TILL, ...TILL_FLOOR }, 'Rifornisci')
-    await till.getByText('0 su 500', { exact: true }).waitFor()
+    await till.getByText('Mancano le buste', { exact: true }).waitFor()
     // le buste entrano da sole nel modulo libero (ME-36), e da lì si portano alla cassa
     await till.getByRole('button', { name: 'Rifornisci' }).click(HOURS)
-    await till.getByText('100 su 500', { exact: true }).waitFor(HOURS)
+    await till.getByText('100', { exact: true }).waitFor(HOURS)
     await button(page, 'Chiuso').click()
     await button(page, 'Apri ora').click()
     await page.getByRole('region', { name: 'Aperto fino alle 20:00.', exact: true }).waitFor()
