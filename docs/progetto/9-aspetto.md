@@ -261,7 +261,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-47 · 💡 Nessun simbolo somiglia a un marchio vero.** Per esempio la mela è intera, con due foglie. Il direttore li confronta con i marchi dei supermercati e delle grandi aziende prima che entrino nel gioco. `fase 1 · guida 101`
 
-**AS-48 · 💡 Dove si rivede il simbolo.** Nell'anteprima della nuova partita e sulle buste della spesa (AS-90). Nell'angolo delle pagine grandi c'è invece il logo del gioco (AS-134). Dalla fase 3 anche sul logo da parete (206) e sull'insegna stradale (282). `fase 1 · guida 4 e 8 · dec. 85`
+**AS-48 · 💡 Dove si rivede il simbolo.** Nell'anteprima della nuova partita e sulle buste della spesa (AS-90). Nell'angolo delle pagine grandi c'è invece l'icona del gioco (AS-134). Dalla fase 3 anche sul logo da parete (206) e sull'insegna stradale (282). `fase 1 · guida 4 e 8 · dec. 85`
 
 **AS-49 · 💡 Aperto o chiuso si legge sulla porta.** Sotto l'insegna, in mezzo alla porta, una targhetta luminosa dice «Aperto», «In chiusura» o «Chiuso» (PA-67). Quando il muro si abbassa va con l'insegna, fra lei e la porta. Aperto è verde, in chiusura ambra; chiuso ha la luce spenta. La parola c'è sempre (AS-30), e dalla distanza normale si legge. *Perché spenta e non rossa:* un negozio chiuso di notte non è un problema, e nel gioco il mattone vuol dire urgente (AS-28). `fase 1 · guida 6 e 70`
 
@@ -535,45 +535,39 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 ## I suoni
 
-**AS-109 · Li crea il gioco, oppure sono liberi.** Quasi tutti sono calcolati dal gioco. Passi, tablet, cantiere, montaggio, «Pronto», anta e collo sono suoni già fatti, tutti con licenza CC0: Manuel li ha ascoltati e scelti. Finché i file non sono nel gioco restano quelli calcolati. `fase 1 · dec. 20, 84 e 88`
+**AS-109 · Li ha scelti Manuel, a orecchio.** Li ha fatti con OpenAI Sound, dentro Codex, e ha scelto ascoltandoli: 16 suoni in 34 file. Un pezzo solo viene da fuori: nella chiusura, il rumore della porta che scorre è di una registrazione di pubblico dominio, [«Sliding door of veranda opening»](https://commons.wikimedia.org/wiki/File:Sliding_door_of_veranda_opening.ogg) di ezwa, da PDSounds; licenza controllata il 30 dicembre 2026. Gli originali stanno in `art/sounds/`. Nel gioco si comprimono e si regola quanto forte si sentono; il suono non si ritocca. *Perché:* Manuel ha approvato quelli, non una loro versione. `fase 1 · dec. 92`
 
-| Suono | File | Autore | Pagina | Che cosa se ne fa |
-|---|---|---|---|---|
-| Passi | `Step 1, 2, 7, 8, 10, 11, 12.wav` | carrigsound | https://freesound.org/people/carrigsound/packs/2037/ | Sette varianti dello stesso passo; vanno ammorbidite e abbassate |
-| Tablet | `Picking up and Putting Down Object.wav` | mrh4hn | https://freesound.org/people/mrh4hn/sounds/426631/ | Dura 6,8 secondi: se ne tagliano il prendere, per aprire, e il posare, per chiudere |
-| Cantiere | `Wooden Tap` | AidanSounds | https://freesound.org/people/AidanSounds/sounds/704935/ | Un tocco solo sul legno |
-| Montaggio | `hammering 2.wav` | cognito perceptu | https://freesound.org/people/cognito%20perceptu/sounds/17012/ | Già corto, 1,6 secondi |
-| Pronto | `CupboardDoorLatchClick.wav` | chewiesmissus | https://freesound.org/people/chewiesmissus/sounds/213388/ | Mezzo secondo |
-| Anta del frigo | `Opening fridge door, grabbing stuff, closing fridge.` | Pfannkuchn | https://freesound.org/people/Pfannkuchn/sounds/342874/ | Dura 12,2 secondi: si tagliano solo l'aprirsi e il chiudersi, piano |
-| Collo | `equip-item-handle-cardboard-box.wav` | newagesoup | https://freesound.org/people/newagesoup/sounds/364736/ | Già corto, 1,5 secondi |
-
-La licenza è stata letta sulla pagina di ognuno il 28 dicembre 2026. **I file li scarica Manuel, a mano:** il sito chiede un account e non vuole programmi automatici, quindi nessun sottoagente apre quelle pagine. Il gioco non li scarica mai da lì: sono file suoi.
-
-**AS-110 · 💡 Si parte piano, e ognuno regola ciò che vuole.** I suoni sono bassi e morbidi: il gioco resta acceso per ore. Le impostazioni hanno nove volumi, da 0 a 100, perché ognuno possa spegnere solo ciò che gli dà fastidio (dec. 82). `fase 1 · guida 3 e 101`
+**AS-110 · 💡 Si parte piano, e ognuno regola ciò che vuole.** I suoni sono bassi e morbidi: il gioco resta acceso per ore. Le impostazioni hanno sette volumi, da 0 a 100, e dalla fase 4 anche la musica: ognuno può spegnere solo ciò che gli dà fastidio (dec. 82 e 92). `fase 1 · guida 3 e 101`
 
 | Volume | Che cosa regola | Si parte da |
 |---|---|---|
 | Generale | Tutto insieme | 60 |
-| Musica | I brani dei diffusori e del menu. Compare con la fase 4 | 40 |
-| Avvisi | Attenzione, Urgente, Livello nuovo; dalla fase 3 l'allarme | 50 |
 | Casse | Lettore di codici e incasso; dalla fase 3 le casse automatiche | 40 |
-| Porta | Il campanello, l'apertura e la chiusura del negozio; dalla fase 3 la porta automatica, dalla 4 l'ascensore | 40 |
-| Passi | Chi cammina; dalla fase 2 anche le ruote dei carrelli | 40 |
-| Scaffali e lavori | Ripiani, ante, colli, montaggio, arredo pronto; dalla fase 2 la spesa abbandonata, dalla 3 scopa e mocio | 40 |
-| Fuori | Il camion; dalla fase 2 automobili, giorno e notte, dalla 4 pioggia e neve | 40 |
-| Pulsanti | La risposta a ciò che fa chi gioca: pulsanti, tablet, posa, «Non si può», cantiere; dalla fase 3 il nodo aperto | 40 |
+| Porta | Il campanello, l'apertura e la chiusura del negozio | 40 |
+| Avvisi | Attenzione, Urgente, Livello nuovo; dalla fase 3 l'allarme | 50 |
+| Lavori | Montaggio, arredo pronto, arredo appoggiato, «Non si può» | 40 |
+| Fuori | Il camion; dalla fase 2 ciò che si sente fuori dal negozio | 40 |
+| Gente | Il brusio | 40 |
+| Musica | I brani dei diffusori e del menu. Compare con la fase 4 | 40 |
 
-- *Perché questi:* ogni riga è una cosa che si riconosce a orecchio e che può dare fastidio da sola. I due che tornano più spesso, passi e porta, stanno ciascuno per conto suo. Una riga per ogni suono sarebbero più di trenta barre.
-- **«Tutto a zero»** porta a zero tutte e nove le barre. Poi basta alzare la sola cosa che si vuole sentire: se «Generale» è a zero torna da sé a 60. *Perché:* se no non si sentirebbe niente, e sembrerebbe un guasto.
+- *Perché questi:* ogni riga è una cosa che si riconosce a orecchio e che può dare fastidio da sola.
+- **«Tutto a zero»** porta a zero tutte le barre. Poi basta alzare la sola cosa che si vuole sentire: se «Generale» è a zero torna da sé a 60. *Perché:* se no non si sentirebbe niente, e sembrerebbe un guasto.
 - **«Volumi iniziali»** li rimette tutti come nella tabella.
 
-**AS-111 · 💡 Si sente ciò che si guarda.** Un passo, un'anta o un bip si sentono solo se sono vicini al centro della vista. Più la telecamera sale, più si abbassano. I passi si sentono solo da ancora più vicino, sotto i 16 metri. Dalla distanza normale in su restano, piano, l'incasso, la porta, l'arredo pronto e l'allarme, insieme ai suoni di fuori. `fase 1 · guida 97 e 101`
+**AS-111 · Si sente ciò che si guarda.** Un suono che nasce in un punto si sente solo con la telecamera lì vicino, e sempre meno allontanandosi, in alto o di lato. Dalla distanza normale in su non si sente più. Vale per lettore, incasso, porta, camion, montaggio e arredo pronto. `fase 1 · guida 97 e 101 · dec. 93`
 
-**AS-112 · 💡 Quattrocento persone, non quattrocento suoni.** Insieme si sentono al massimo dodici suoni, e mai più di tre uguali. Se sono di più restano i più vicini. La folla non ha un suono suo: niente brusio, nemmeno con il negozio pieno. Dei passi si sentono solo quelli delle **due persone** più vicine al centro: interi finché si vedono al massimo 4 clienti, poi sempre meno, e da 12 in su niente. *Perché:* parole di Manuel: con 400 persone «non posso stare lì a sentire 400.000 passi», e il brusio «dà fastidio e basta» (dec. 82). `fase 1 · guida 101`
+- **Sempre, da ovunque:** avvisi, livello nuovo, apertura e chiusura. *Perché:* riguardano tutto il negozio. 💡 Dalla fase 3 anche l'allarme, che chiede di muoversi subito.
+- 💡 **Anche dall'alto, ma piano:** arredo appoggiato e «Non si può». *Perché:* rispondono a un gesto di chi gioca, e spesso si arreda guardando dall'alto.
+
+**AS-112 · Quattrocento persone, un brusio solo.** Conta quante persone ci sono vicino al punto che si guarda, non in tutto il negozio. Fino a 9 non si sente niente; da 10 un brusio pianissimo, che cresce con la gente. `fase 1 · guida 101 · dec. 92 e 93`
+
+- 💡 È pieno verso le 40 persone e cambia in un paio di secondi, mai di colpo. Alzando la telecamera si abbassa.
+- **I passi non si sentono mai,** nemmeno da vicino. *Perché:* parole di Manuel, con 400 persone «non posso stare lì a sentire 400.000 passi».
+- 💡 Oltre al brusio si sentono insieme al massimo dodici suoni, e mai più di tre uguali. Se sono di più restano i più vicini.
 
 **AS-113 · 💡 Niente ronzii.** Frighi, luci e macchine non fanno rumore di continuo. *Perché: un ronzio che non smette stanca dopo dieci minuti.* `fase 1 · guida 101`
 
-**AS-114 · 💡 Mai due volte uguale.** Un suono che si ripete cambia ogni volta un poco, in altezza e in forza. Cento bip identici sembrerebbero un guasto. `fase 1 · guida 101`
+**AS-114 · 💡 Mai due volte uguale.** Un suono che si ripete spesso ha più varianti, e non esce mai due volte di fila la stessa. Cento bip identici sembrerebbero un guasto. `fase 1 · guida 101`
 
 **AS-115 · 💡 Gli avvisi non si accavallano.** Suonano «Urgente» e «Attenzione»; «Informazione» è muta. Fra due suoni d'avviso passano almeno 4 secondi veri. Se ne arrivano tanti insieme suona solo il più grave. `fase 1 · guida 7 e 97`
 
@@ -581,7 +575,7 @@ La licenza è stata letta sulla pagina di ognuno il 28 dicembre 2026. **I file l
 
 | Quando | Che cosa si sente |
 |---|---|
-| Pausa | Il negozio tace. Restano i suoni dei pulsanti |
+| Pausa | Il negozio tace, brusio compreso. Restano arredo appoggiato e «Non si può»: anche in pausa si arreda |
 | Tablet o manuale aperti | Il negozio suona a metà volume |
 | Pagina nascosta | Niente |
 | Salto alla prossima apertura | Niente, poi il suono dell'apertura |
@@ -594,40 +588,33 @@ La licenza è stata letta sulla pagina di ognuno il 28 dicembre 2026. **I file l
 
 | Suono | Quando si sente | Che impressione deve dare | Fase |
 |---|---|---|---|
-| Pulsante | Si preme qualcosa che cambia il negozio | Un tocco leggero, di legno | 1 |
-| Tablet | Si apre e si chiude | Un oggetto appoggiato sul banco | 1 |
-| Posa | Un arredo è comprato e messo al suo posto | Solido, soddisfacente | 1 |
-| Non si può | Clic su una sagoma rossa | Due colpetti sordi, mai sgradevoli | 1 |
-| Camion | Arriva e riparte | Un motore lontano e un portellone | 1 |
-| Collo | Si solleva e si appoggia | Cartone | 1 |
-| Montaggio | Qualcuno monta | Pochi colpi di attrezzi | 1 |
-| Pronto | Un arredo è montato | Uno scatto netto | 1 |
-| Cantiere | Si mette o si toglie un pezzo di muro; dalla fase 2 anche una porzione di edificio, o si compra un terreno | Due colpi, corti: se ne mettono dieci di fila | 1 |
-| Ripiano | Un pezzo si prende o si posa | Un tocco piccolo di vetro, cartone o plastica; dalla fase 4, per pane e dolci, di carta | 1 |
-| Anta | Si apre un frigo | La guarnizione che si stacca | 1 |
-| Porta | Entra qualcuno, al massimo una volta ogni 20 secondi veri | Il campanello elettronico di un negozietto aperto tutta la notte: un din don di due note che scendono (dec. 82) | 1 |
-| Passi | Qualcuno cammina vicino, con poca gente intorno (AS-112) | Un passo vero, leggerissimo: il suono più piano di tutti (dec. 82 e 84) | 1 |
-| Lettore di codici | A ogni gesto di chi passa la spesa in cassa, non a ogni pezzo (CL-86) | Un bip corto e basso | 1 |
-| Incasso | Un cliente ha pagato | Un tocco di legno, il cassetto, e la moneta che canta due note che salgono: il suono più bello del gioco (dec. 82) | 1 |
-| Apertura | Il negozio apre | Luci che si accendono e tre note che salgono | 1 |
-| Chiusura | È uscito l'ultimo cliente | Tre note che scendono | 1 |
-| Attenzione | Arriva quell'avviso | Due note tranquille | 1 |
-| Urgente | Arriva quell'avviso | Tre note più alte, chiare ma non d'allarme | 1 |
-| Livello nuovo | Si sale di livello | Un accordo caldo | 1 |
-| Ruote | Un carrello passa vicino | Rotelle sulle piastrelle | 2 |
-| Spesa abbandonata | Qualcuno lascia la spesa | Un tonfo morbido | 2 |
-| Automobili | Una arriva, parte, chiude la portiera | Piano, da fuori | 2 |
-| Giorno fuori | La vista è alta, o fuori dal negozio | Uccelli radi, traffico lontano | 2 |
-| Notte fuori | Lo stesso, dopo il tramonto | Quasi silenzio | 2 |
-| Porta automatica | Si apre e si chiude | Un fruscio che scorre | 3 |
-| Cassa automatica | A ogni gesto di chi passa la spesa; un acquisto fermo | Un bip diverso; due note che chiamano | 3 |
-| Scopa e mocio | Qualcuno pulisce | Setole, acqua strizzata | 3 |
-| Carrello di rifornimento | Passa vicino | Ruote più pesanti | 3 |
-| Allarme | Scatta un varco | Due toni alternati, per tre secondi, poi basta | 3 |
-| Nodo aperto | Si spende un punto nell'albero | Una serratura che scatta | 3 |
-| Pioggia | I giorni di pioggia, fuori | Fitta e morbida | 4 |
-| Neve | I giorni di neve, fuori | Tutto più ovattato | 4 |
-| Ascensore | Arriva al piano | Una nota sola | 4 |
+| Apertura | Il negozio apre | Le ante scorrono una volta, con tre note | 1 |
+| Chiusura | È uscito l'ultimo cliente | Le ante rallentano, poi uno scatto solo di serratura | 1 |
+| Porta | Entra un cliente, al massimo una volta ogni 20 secondi veri 💡; mai insieme all'apertura | Il saluto rapido di un minimarket | 1 |
+| Lettore di codici | A ogni gesto di chi passa la spesa in cassa, non a ogni pezzo (CL-86) | Un bip rotondo e leggero | 1 |
+| Incasso | Un cliente ha pagato | Un tocco di legno e poche note brevi | 1 |
+| Attenzione | Arriva quell'avviso | Una notifica discreta | 1 |
+| Urgente | Arriva quell'avviso | Diversa dall'altra, ma senza insistere | 1 |
+| Livello nuovo | Si sale di livello | Un premio ampio e brillante, che dura un po' di più | 1 |
+| Camion che arriva | Arriva allo scarico; la frenata cade quando si ferma | Un furgone vero | 1 |
+| Camion che riparte | Lascia lo scarico | Lo stesso furgone, che si allontana | 1 |
+| Posa | Un arredo è comprato e messo al suo posto | Il peso di un mobile, su legno morbido | 1 |
+| Non si può | Clic su una sagoma rossa | Una discesa bassa e breve | 1 |
+| Montaggio | Qualcuno monta: un gesto ogni 0,8 secondi | Avvitatore e colpetti sul legno, alternati | 1 |
+| Pronto | Un arredo è montato | Un incastro netto | 1 |
+| Brusio, poca gente | Da 10 persone vicine (AS-112) | Voci lontane, nessuna parola | 1 |
+| Brusio, tanta gente | Prende il posto dell'altro, verso le 40 | Lo stesso, più fitto | 1 |
+| Automobili | Una arriva, parte, chiude la portiera | Piano, da fuori | 2 💡 |
+| Giorno fuori | La vista è fuori dal negozio | Uccelli radi, traffico lontano | 2 💡 |
+| Notte fuori | Lo stesso, dopo il tramonto | Quasi silenzio | 2 💡 |
+| Cassa automatica | A ogni gesto di chi passa la spesa; un acquisto fermo | Un bip diverso; due note che chiamano | 3 💡 |
+| Allarme | Scatta un varco | Due toni alternati, per tre secondi, poi basta | 3 💡 |
+| Pioggia | I giorni di pioggia, fuori | Fitta e morbida | 4 💡 |
+| Neve | I giorni di neve, fuori | Tutto più ovattato | 4 💡 |
+| Ascensore | Arriva al piano | Una nota sola | 4 💡 |
+
+- **Muti per scelta di Manuel** (dec. 92): passi, pulsanti, tablet, ripiani, ante, muri e scatole.
+- 💡 **Quelli delle fasi 2, 3 e 4 si decidono con lui,** facendoglieli ascoltare prima. Dall'elenco abbiamo già tolto quelli dello stesso tipo di quelli che ha bocciato: ruote dei carrelli, spesa abbandonata, porta automatica, scopa e mocio, carrello di rifornimento, nodo aperto.
 
 ---
 
@@ -657,17 +644,25 @@ La licenza è stata letta sulla pagina di ognuno il 28 dicembre 2026. **I file l
 
 ## Il logo del gioco
 
-Lo fa `art/logo.py`, dopo che Manuel ha riconfermato il nome (decisione 21). I suoi file sono in [modelli.md](../tecnica/modelli.md), 1.
+Lo fanno i programmi in `art/`, dopo che Manuel ha riconfermato il nome (decisione 21). I suoi file sono in [modelli.md](../tecnica/modelli.md), 1.
 
-**AS-130 · 💡 Un oggetto, non un disegno piatto.** È un modello 3D fotografato in prospettiva, con spessore, luce e ombra veri. Riprende lo scaffale carico della copertina, tre volte (AS-133). Dentro non ci sono lettere. `fase 1 · guida 1`
+**AS-130 · Due oggetti, non un disegno piatto.** Sono due modelli 3D fotografati in prospettiva, con spessore, luce e ombra veri: un'insegna, che è il logo, e una busta della spesa, che è l'icona. Hanno la stessa luce, la stessa inclinazione e gli stessi colori. *Perché due:* l'insegna porta il nome, e piccola non si leggerebbe. `fase 1 · guida 1 · dec. 91`
 
-**AS-131 · 💡 I suoi colori.** Verde petrolio, arancio e crema. Funziona sia su fondo chiaro sia sul verde scuro della copertina. Il nome gli sta accanto, nel carattere del gioco: «Retail» chiaro o scuro, «Empire» arancio. `fase 1 · guida 1`
+**AS-131 · I loro colori.** Blu il pannello dell'insegna e la gemma della busta; gialli «Empire» e la busta; bianco «Retail»; la tenda è a righe rosa e bianche. **Il rosa è uno solo in tutto il gioco:** la tenda delle pagine grandi prende quello dell'insegna. Le righe bianche hanno un filo d'ombra azzurra, così non spariscono su un fondo bianco. `fase 1 · guida 1 · dec. 91`
 
-**AS-132 · 💡 Si riconosce anche piccolo.** Nella scheda del browser è grande 16 punti e si deve capire che cos'è. Le versioni piccole hanno meno merce e più grossa. Quella da 16 punti è fatta apposta: in ogni ripiano c'è un blocco arancio solo, e si vede quasi di fronte. *Perché: a 16 punti ogni gradino è largo cinque, e bottiglie e scatole diventano una macchia.* `fase 1 · guida 101`
+**AS-132 · Si riconosce anche piccolo.** L'icona da 16 punti, quella della scheda del browser, è fatta apposta: **solo la coroncina gialla con la gemma blu**, senza la busta. *Perché:* a 16 punti la corona sul bordo della busta non si vedeva, e a Manuel non piaceva. `fase 1 · guida 101 · dec. 91`
 
-**AS-133 · Gli scaffali a gradini.** Tre scaffali uno accanto all'altro, sempre più alti: uno, due e tre ripiani, con arance, scatole e bottiglie. L'ha scelto Manuel fra tre proposte. *Perché: racconta il gioco, dal primo negozio all'ipermercato, e si riconosce anche piccolo.* Non somiglia al gioco con lo stesso nome su Steam, che ha solo una scritta. `fase 1 · dec. 21 e 78`
+**AS-133 · L'insegna e la busta-corona.** L'insegna ha la tenda di un negozio, e sotto il nome su due righe, con lettere spesse disegnate apposta. La busta è gialla, con il bordo a corona e una gemma davanti; spuntano latte, pane e verdura. *Perché:* il negozio e l'impero in un oggetto solo. Manuel li ha scelti fra quattro proposte, al posto degli scaffali a gradini. `fase 1 · dec. 21 e 91`
 
-**AS-134 · 💡 Dove compare.** Nell'accesso, nel caricamento e nel menu, accanto al nome, che resta una scritta vera (AS-131). E come icona del sito, nella scheda del browser e sul telefono: lì il fondo è chiaro e pieno, perché dove è trasparente il telefono mette il nero. Durante la partita sta nell'angolo delle pagine grandi, sopra le sezioni (SC-70); il simbolo del negozio si rivede altrove (AS-48). `fase 1 · guida 3 e 107 · dec. 85`
+**AS-134 · Dove compare.** `fase 1 · guida 3 e 107 · dec. 85 e 91`
+
+| Dove | Che cosa |
+|---|---|
+| Menu, accesso e registrazione | L'insegna, a cavallo del bordo del vassoio, al posto della tenda. Sugli schermi bassi è più piccola |
+| Caricamento 💡 | L'insegna |
+| Angolo delle pagine grandi, sopra le sezioni (SC-70) | La busta-corona. Il simbolo del negozio si rivede altrove (AS-48) |
+| Scheda del browser | La coroncina a 16 punti, la busta-corona nelle misure più grandi |
+| Telefono e app | La busta-corona su fondo blu pieno. *Perché pieno:* dove è trasparente il telefono mette il nero |
 
 ---
 
@@ -750,5 +745,5 @@ Lo fa `art/logo.py`, dopo che Manuel ha riconfermato il nome (decisione 21). I s
 | 104 | AS-75, da AS-79 a AS-82, AS-87, AS-100, AS-E5, AS-E7. Le quantità del guardaroba e gli abbinamenti vietati sono in `modelli.md`, 8.2 e 8.3; il cambio di mansione è in SQ-117 |
 | 105 | AS-96, AS-99, AS-100. La scelta e il percorso sono nel cap. 4; chi decide quando il pezzo passa di mano è in `DECISIONI.md` |
 | Altre | 3, 8, 10, 13, 14, 17, 20, 21, 24, 37, 38, 40, 41, 42, 45, 46, 47, 54, 58, 70, 71, 73, 76, 78, 79, 80, 84, 95 e 107: regole singole, con la pagina scritta accanto |
-| Decisioni | 17 AS-09, AS-15; 18 AS-32; 20 AS-109, AS-120, AS-128; 21 AS-133; 33 AS-03, da AS-11 a AS-13; 35 AS-146; 39 AS-95, AS-141; 45 AS-34; 47 AS-26, AS-54, AS-142; 48 AS-50; 52 AS-147; 54 AS-95; 61 AS-12, AS-81; 62 AS-12; 66 AS-90, AS-103, AS-149; 78 AS-133; 85 AS-27, AS-28, AS-48, AS-134, AS-139; 82 AS-110, AS-112, AS-119; 84 AS-109; 88 AS-109 |
+| Decisioni | 17 AS-09, AS-15; 18 AS-32; 20 AS-120, AS-128; 21 AS-133; 33 AS-03, da AS-11 a AS-13; 35 AS-146; 39 AS-95, AS-141; 45 AS-34; 47 AS-26, AS-54, AS-142; 48 AS-50; 52 AS-147; 54 AS-95; 61 AS-12, AS-81; 62 AS-12; 66 AS-90, AS-103, AS-149; 82 AS-110; 85 AS-27, AS-28, AS-48, AS-134, AS-139; 91 da AS-130 a AS-134; 92 AS-109, AS-110, AS-112, AS-119; 93 AS-111, AS-112 |
 | Dal piano | AS-14, AS-60, AS-61, AS-63, AS-70, AS-108, AS-129 |

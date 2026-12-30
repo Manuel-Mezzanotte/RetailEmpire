@@ -57,14 +57,6 @@
 - **Con il Mac molto carico** qualche prova nel browser può scadere: prima di crederle si rifà da sola. Le ultime: in `tests/ui/walls.game.ts` SC-E11, in `tests/ui/game-screen.game.ts` quella della scheda grafica che torna libera.
 - **Mai provati:** l'immagine Docker sul mini PC, e Firefox, Safari e Windows, che guarda Manuel alla fine (decisione 60).
 
-## Da decidere
-
-Tre cose trovate dalle prove, che due regole vogliono in modo diverso o che nessuna dice. Le decide Manuel.
-
-- **La finestrella «Apertura» nella finestra più piccola:** a 1152 × 620 copre «Finanze» e parte di «Prodotti» (SC-28 contro SC-133).
-- **Un avviso che arriva mentre si ordina:** la sua riga copre per 5 secondi «Ordini inviati», in «Ordina» (SC-129).
-- **Ordinare con la tastiera:** dal primo prodotto a «Guarda e paga» servono 39 Tab (SC-167).
-
 ## Per riprendere
 
 **Le finestre nuove sono nel gioco.** Il modello resta [finestre/STILE-E.md](finestre/STILE-E.md), i pezzi pronti sono in [finestre/MATTONI.md](finestre/MATTONI.md).

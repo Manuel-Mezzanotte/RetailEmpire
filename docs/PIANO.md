@@ -47,7 +47,7 @@ Il contenuto dei giri scritto qui sotto si ricontrolla all'inizio di ogni fase, 
 Un negozietto a un piano, diciannove prodotti, nessun dipendente. Il proprietario fa tutto.
 
 **Prima di iniziare: le risposte di Manuel** (25 dicembre 2026)
-- Il nome resta Retail Empire (decisione 21). Logo e insegna si fanno durante la fase.
+- Il nome resta Retail Empire (decisione 21). Il logo si fa durante la fase: scelto il 30 dicembre (decisione 91).
 - Il carattere **Archivo**, gratuito e con licenza libera, si può scaricare. I file ci sono già, con la licenza, in `.bozze/carattere/`. Serve al gioco, alle etichette e all'insegna.
 - **Niente Firefox.** Il gioco si prova in Helium. Gli altri browser li prova lui alla fine, prima di andare online (decisione 60).
 
@@ -63,7 +63,7 @@ Intanto Regole e Sito e tablet cominciano il primo giro, perché lo stile dei mo
 |---|---|---|---|---|
 | **1. Il negozio vuoto** | Orologio, pausa, calendario; lotto, edificio e griglia; posa, acquisto, consegna | I dodici simboli dell'insegna, per primi; i pezzi della struttura e l'insegna; i dieci arredi della fase, da cinque kit, e la scatola del pacco; prato, strada, alberi e case intorno | Telecamera, edificio aperto dall'alto, luce del giorno, sagoma verde e rossa, selezione; l'insegna, anche in «Nuova partita»; ciò che sta intorno al lotto | Registrazione, accesso, menu, nuova partita, barre, tablet «Costruisci» |
 | **2. La merce** | Il proprietario cammina, monta gli arredi e porta la merce; ordini, trasporto, scarico, magazzino, ripiani; le buste di carta delle casse; spostare e vendere; gli avvisi; la partita salvata si riapre identica, da qui a ogni giro | Venti prodotti con le etichette, la pila delle buste, il collo, il camion, i due avatar con i loro movimenti e la chiave per montare | Il proprietario si muove con il clic destro; merce sui ripiani, in mano e allo scarico; la pila delle buste sulla cassa; il camion che arriva; un arredo che si sposta; le prime icone sopra gli arredi | Tablet «Prodotti», scheda del ripiano, primi avvisi; tre slot; «Salva qui», «Carica» ed «Esci» nelle impostazioni; salvataggio automatico, con la copia nel browser |
-| **3. Il primo scontrino** | Clienti con liste brevi, quanto accettano di pagare, fila, cassa, buste che finiscono, scontrino, esperienza; apertura, chiusura, salto alla prossima apertura; registro dei movimenti | Cinque clienti riconoscibili, e altri quindici con gli stessi pezzi (AS-81); i gesti alla cassa, la busta; il logo in tre proposte | Clienti che camminano, fanno la fila e prendono i prodotti; le miniature del catalogo; la targhetta «Aperto»; i suoni dei gesti, della merce e della cassa | Apri e chiudi, orari, prezzi, conto del giorno, il livello; le copie che il sito non ha ancora, quando manca la rete |
+| **3. Il primo scontrino** | Clienti con liste brevi, quanto accettano di pagare, fila, cassa, buste che finiscono, scontrino, esperienza; apertura, chiusura, salto alla prossima apertura; registro dei movimenti | Cinque clienti riconoscibili, e altri quindici con gli stessi pezzi (AS-81); i gesti alla cassa, la busta; il logo | Clienti che camminano, fanno la fila e prendono i prodotti; le miniature del catalogo; la targhetta «Aperto»; i suoni dei gesti, della merce e della cassa | Apri e chiudi, orari, prezzi, conto del giorno, il livello; le copie che il sito non ha ancora, quando manca la rete |
 | **4. Si riprende e si abbellisce** | Prime partite automatiche; cambiare un pezzo di muro; «Dipingi»; i due colori dall'insegna | Muro con finestra, finestra grande e vetrata; ciò che la scena di carico chiede di alleggerire | La scena di carico con 400 persone e migliaia di prodotti, nelle tre qualità; poi il pezzo di muro in mano, con la facciata che torna alta; la luce dalle finestre, le 24 tinte e la vista da fuori; gli altri suoni; l'immagine ferma del menu | Conflitti fra due computer, accesso scaduto, gioco aggiornato; le altre impostazioni e le cancellazioni; «Strutture» nel tablet, la scheda di un muro e dell'insegna; «Dipingi» per pareti e pavimenti; le prime pagine del manuale, con «Primi passi» |
 
 Quale regola finisce in quale giro, e chi la costruisce, è in [fasi/fase-1.md](fasi/fase-1.md).
@@ -86,7 +86,7 @@ Nel quarto giro la scena di carico viene per prima: vetri e colori si fanno solo
 - Si salva nello slot 2, si sbaglia qualcosa, si ricarica e si è tornati a prima dello sbaglio (decisione 57).
 - Lo stesso inizio e le stesse mosse danno sempre la stessa partita.
 - La scena di carico è stata misurata in Helium, il browser di Manuel, sul suo Mac, nelle tre qualità. Se non regge, si sistema prima della fase 2: è il rischio più grande del progetto.
-- Manuel ha approvato l'aspetto. Il logo l'ha già scelto (decisione 78).
+- Manuel ha approvato l'aspetto. Il logo, i suoni e i disegni di tutte le finestre li ha già scelti (decisioni 90-92).
 
 ---
 
@@ -209,7 +209,7 @@ In più ci sono i 36 pezzi dell'edificio, dal muro alla scala mobile, con insegn
 | Prima di ogni fase | Dire «inizia la fase N» e rispondere alle domande della fase |
 | All'inizio della fase 1 | Scegliere lo stile fra tre |
 | Ultimo giro della fase 1 | Lasciare Helium in vista per due minuti, mentre l'assistente ci misura la scena di carico |
-| Fase 1, il 28 dicembre 2026 | Scegliere il logo fra tre: **fatto**, sono gli scaffali a gradini (decisione 78) |
+| Fase 1, il 30 dicembre 2026 | Scegliere il logo e i suoni: **fatto**, l'insegna con la busta-corona (decisione 91) e i 16 suoni rifatti con Codex (decisione 92) |
 | Alla fine di ogni fase | Giocare, dire cosa sistemare, dare l'ok per `main` |
 | Fase 4 | Ascoltare e scegliere i brani dei diffusori |
 | Fase 5 | Approvare l'informativa; Cloudflare; i comandi sul mini PC; giocare una partita vera; provare il gioco in Firefox, in Safari e su un PC Windows |

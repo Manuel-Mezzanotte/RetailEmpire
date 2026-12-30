@@ -16,14 +16,20 @@
 | Carrello, con pochi o tanti prodotti; Prodotti › Prezzi | [e-tanti](e-tanti.webp) | approvata |
 | Prodotti › Ordina; scheda del prodotto, con gli scaffali che lo tengono; Prodotti › Magazzino, prodotti e scaffali | [e-prodotti](e-prodotti.webp) | approvata |
 | Scaffale, scegliere il prodotto, conferma di vendita, scaffale industriale, scarico, frigorifero | [e-negozio](e-negozio.webp) | approvata |
-| Costruisci, ingresso, insegna, Dipingi | [e-costruisci](e-costruisci.webp) | le ha appena ricevute |
-| Avvisi, manuale, Registro, Impostazioni › Suoni | [e-altro](e-altro.webp) | le ha appena ricevute |
+| Costruisci, ingresso, insegna, Dipingi | [e-costruisci](e-costruisci.webp) | approvata |
+| Avvisi, manuale, Registro, Impostazioni › Suoni; i nomi dei cursori sono quelli di AS-110 | [e-altro](e-altro.webp) | approvata |
+| Cassa, camion, «Tu», cliente | [e-schede](e-schede.webp) | approvata il 30 dicembre |
+| Ordini inviati; Impostazioni › Partita, Gioco, Comandi, Account | [e-tablet](e-tablet.webp) | approvata il 30 dicembre |
+| Menu, carica partita, accesso, registrazione, nuova partita | [e-pagine](e-pagine.webp) | approvata il 30 dicembre |
+| Il logo e l'icona, in ogni posto | [e-logo](e-logo.webp) | approvata il 30 dicembre, con le correzioni della decisione 91 |
+
+**Il logo vale come in `e-logo`.** In `e-pagine` ed `e-tablet` c'è ancora quello vecchio, a scaffali: sono state disegnate prima. In `e-logo` l'icona a 16 punti è la busta con il pane: al suo posto va la coroncina (AS-132).
 
 Il primo disegno dello stile E (`stile-e.png`, nelle bozze) aveva anche **un carrello e degli orari più vecchi: non valgono**, qui non ci sono. Valgono `e-tanti` ed `e-orari`.
 
-Le finestre che non hanno una tavola (cassa, ordini inviati, camion, tu, cliente, buste, menu e accesso, le altre Impostazioni) si fanno con le stesse regole, partendo dalla tavola più vicina.
+Ciò che non ha una tavola (una conferma, un avviso a tutto schermo, il caricamento) si fa con le stesse regole, partendo dalla tavola più vicina.
 
-Le misure al pixel sono nei file con cui le tavole sono state disegnate, sul Mac di Manuel: `.bozze/fase-1/finestre/stile-e.mjs` e `tavole-e.mjs`. Servono a leggere una misura, non a copiare il codice.
+Le misure al pixel sono nei file con cui le tavole sono state disegnate, sul Mac di Manuel: `.bozze/fase-1/finestre/stile-e.mjs`, `tavole-e.mjs` e `tavole-e2.mjs`; quello del logo è in `.bozze/fase-1/logo-nuovo/insieme/`. Servono a leggere una misura, non a copiare il codice.
 
 **L'idea.** Una finestra è un vassoio azzurro con sopra dei blocchetti bianchi, uno per cosa. Lo spessore dice se si preme, l'immagine dice che cos'è, il colore dice solo ciò che è scritto qui.
 
@@ -71,7 +77,7 @@ Il bordo sotto di una tessera prende colore **solo per i soldi**. Niente campi g
 
 ## Tenda e scorrimento
 
-- **Tenda** magenta e bianca, alta 34 (28), **solo sulle pagine grandi**. Le finestrelle non ce l'hanno.
+- **Tenda** rosa e bianca, alta 34 (28), **solo sulle pagine grandi**. Le finestrelle non ce l'hanno; nel menu, nell'accesso e nella registrazione al suo posto c'è l'insegna. Il rosa è uno solo in tutto il gioco, quello dell'insegna (decisione 91): nelle tavole è un po' più spento.
 - **Si scorre dentro la pagina**, con rotella, dito o barra larga 10 a destra. Titoli, totali e pulsante principale restano fermi. Una fila tagliata a metà fa capire che continua. Niente frecce di pagina.
 
 ## Ogni finestra a 1152×620
@@ -88,5 +94,7 @@ Il bordo sotto di una tessera prende colore **solo per i soldi**. Niente campi g
 | Conto | restano le stesse tessere, più basse |
 | Registro | righe più basse, ne restano cinque; i totali stanno fermi |
 | Manuale | foto larghe 96 invece di 200, domande vicine da 3 a 2 |
-| Suoni | otto cursori in fila, più bassi; «Scaffali e lavori» va su due righe |
-| Finestrelle e Avvisi | uguali. Se gli avvisi sono di più, scorre l'elenco |
+| Suoni | sette cursori in fila, più bassi |
+| Menu, accesso, registrazione | l'insegna è più piccola; si usa tutto senza che niente esca |
+| Apertura | si ferma sopra la barra in basso e scorre dentro (SC-133) |
+| Le altre finestrelle e Avvisi | uguali. Se gli avvisi sono di più, scorre l'elenco |

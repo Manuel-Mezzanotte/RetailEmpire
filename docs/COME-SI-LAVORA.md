@@ -133,13 +133,18 @@ L'ordine di unione: Regole, Modelli, Negozio 3D, Sito e tablet. Prima ciò su cu
 
 ## Le prove
 
+**Poche, veloci e semplici.** Lo ha chiesto Manuel il 30 dicembre 2026: «cerca di farli veloci». *Perché:* le prove lunghe consumano il limite settimanale e tengono ferme le officine.
+- **Chi scrive prova solo ciò che tocca:** una prova corta per ogni comportamento nuovo, non una per ogni caso immaginabile. Senza browser quando si può; nel browser solo il percorso principale. Alla fine un `npm run verify`.
+- **Il giro intero lo fa chi unisce:** tutte le prove nel browser e le partite a caso.
+- **Una prova vecchia che cade perché il gioco è cambiato apposta** si aggiorna o si toglie, senza aggiungerne altre intorno.
+
 Chi prova parte dalle regole scritte, non dal codice: legge la regola, immagina come può fallire, e poi guarda se fallisce. Lavora nella cartella dell'officina quando l'autore ha finito. Aggiunge solo prove.
 
 Cerca soprattutto:
 - i **casi scomodi**: chiudere, spostare, vendere, licenziare, salvare proprio in quel momento;
 - le **cose che non devono mai succedere**: un pezzo di merce che si crea o sparisce, un incasso doppio, una persona bloccata per sempre, un saldo che non corrisponde ai movimenti;
 - le regole che nessuno ha costruito e di cui nessuno ha parlato;
-- le prove che passano sempre, anche se il codice è sbagliato: si rompe il codice apposta e si guarda se la prova se ne accorge.
+- le prove che passano sempre, anche se il codice è sbagliato: si rompe il codice apposta e si guarda se la prova se ne accorge. Una o due volte, dove un errore farebbe perdere soldi o partite.
 
 Ogni difetto si scrive così:
 
@@ -151,7 +156,7 @@ Alla fine un giudizio solo: passa, oppure non passa.
 
 ### Prove che girano sempre
 
-Li esegue ogni autore prima di consegnare e chi unisce dopo ogni ramo:
+Sono quelle di `npm run verify`. Le lancia ogni autore, una volta, prima di consegnare, e chi unisce dopo ogni ramo:
 - controllo del codice e dei tipi, prove delle regole, del server e del database;
 - stesso inizio e stesse mosse danno la stessa partita;
 - nessuna parte usa di nascosto un'altra;
