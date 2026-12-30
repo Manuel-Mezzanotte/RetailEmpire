@@ -42,6 +42,10 @@ test('PA-16, SC-24, PA-87, PA-92: dal menu si vedono i tre slot, anche quelli vu
     assert.deepEqual(await read(page, 1), ['Slot 1', 'Via Roma', 'Giorno 1, lunedì 07:00', '1.500 €', 'Salvato', realDate(first?.savedAt), 'Carica'])
     await page.keyboard.press('Escape')
     await inMenu(page).waitFor()
+    // nel menu c'è quella di «Continua»: si guarda da una pagina che non ne ha
+    await button(page, 'Impostazioni').click()
+    await page.getByRole('heading', { name: 'Impostazioni', exact: true }).waitFor()
+    for (let tries = 0; tries < 50 && await imagesKept(page); tries++) await page.waitForTimeout(40)
     assert.equal(await imagesKept(page), 0)
 
     // una copia fatta a mano porta il suo nome, o il suo momento; lo slot 1 sempre quello del negozio
@@ -56,6 +60,28 @@ test('PA-16, SC-24, PA-87, PA-92: dal menu si vedono i tre slot, anche quelli vu
     assert.deepEqual(await read(page, 3), ['Slot 3', 'Giorno 28, 18:00', 'Via Milano', 'Giorno 28, domenica 18:00', '−12.500,50 €', 'Salvato', three, 'Carica'])
     await button(page, 'Menu').click()
     await inMenu(page).waitFor()
+  })
+})
+
+test('PA-87, SC-21: chi lascia il menu nell’istante in cui compare la foto di «Continua» non trova un errore', async () => {
+  // gli errori della pagina li conta `withNewGame`
+  await withNewGame(async (page) => {
+    await createGame(page, 'Via Roma')
+    for (let time = 0; time < 5; time++) {
+      await backToMenu(page)
+      await page.evaluate(() => new Promise<void>((done) => {
+        const watcher = new MutationObserver(leave)
+        function leave(): void {
+          if (!document.querySelector('nav img[src^="blob:"]')) return
+          watcher.disconnect()
+          for (const one of document.querySelectorAll('button')) if (one.innerText.trim() === 'Impostazioni') one.click()
+          done()
+        }
+        watcher.observe(document, { childList: true, subtree: true, attributes: true })
+        leave()
+      }))
+      await page.getByRole('heading', { name: 'Impostazioni', exact: true }).waitFor()
+    }
   })
 })
 

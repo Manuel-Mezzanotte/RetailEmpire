@@ -154,19 +154,33 @@ function Picture({ slot, copy, client }: Pick<SlotCardProps, 'slot' | 'client'> 
 }
 /** L'indirizzo dell'immagine di una copia; null finché non arriva. Quella di prima si tiene finché non c'è la nuova: lo slot 1 cambia da solo, e lampeggerebbe. */
 export function usePicture(client: SlotCardProps['client'], slot: SlotNumber, { save, picture }: ShownCopy): string | null {
-  const [address, setAddress] = useState<string | null>(null)
+  const [shown, setShown] = useState<HTMLImageElement | null>(null)
   useEffect(() => {
     let over = false
     const image = picture ? client.picture(slot, save) : Promise.resolve(null)
-    image.catch((error: unknown) => {
+    image.then((bytes) => (bytes && imageOf(bytes))).catch((error: unknown) => {
       if (!over) report(error)
       return null
-    }).then((bytes) => {
-      const type = bytes && pictureType(bytes)
-      if (!over) setAddress(bytes && type ? URL.createObjectURL(new Blob([bytes], { type })) : null)
+    }).then((ready) => {
+      if (!over) setShown(ready)
+      else if (ready) URL.revokeObjectURL(ready.src)
     }).catch(report)
     return () => { over = true }
   }, [client, slot, save, picture])
-  useEffect(() => () => { if (address) URL.revokeObjectURL(address) }, [address])
-  return address
+  useEffect(() => () => { if (shown) URL.revokeObjectURL(shown.src) }, [shown])
+  return shown?.src ?? null
+}
+/** L'immagine già letta: se la pagina si chiude appena compare, rilasciarne l'indirizzo non ferma il browser a metà. */
+async function imageOf(bytes: Uint8Array<ArrayBuffer>): Promise<HTMLImageElement | null> {
+  const type = pictureType(bytes)
+  if (!type) return null
+  const image = new Image()
+  image.src = URL.createObjectURL(new Blob([bytes], { type }))
+  try {
+    await image.decode()
+  } catch (error) {
+    URL.revokeObjectURL(image.src)
+    throw error
+  }
+  return image
 }

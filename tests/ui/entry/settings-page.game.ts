@@ -23,7 +23,7 @@ test('SC-150, SC-155, SC-156: dal menu «Impostazioni» comincia da «Gioco», i
     await till.focus()
     await page.keyboard.press('ArrowLeft')
     await till.blur()
-    await page.waitForFunction('window.loudest() > 0.01', undefined, { timeout: 5_000 })
+    await page.waitForFunction(() => (window as unknown as { loudest(): number }).loudest() > 0.01, undefined, { timeout: 5_000 })
 
     // Esc riporta al menu, e la volta dopo si ricomincia da «Gioco»
     await page.keyboard.press('Escape')

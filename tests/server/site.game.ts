@@ -12,7 +12,8 @@ const models = JSON.parse(readFileSync(path.resolve(import.meta.dirname, '../../
 test('la prima pagina si apre con il nome del gioco, e senza un errore', async () => {
   await withPage('/', async (page) => {
     assert.equal(await page.title(), GAME_NAME)
-    assert.equal(await page.locator('h1').innerText(), GAME_NAME)
+    // il titolo è l'insegna: il nome lo dice la sua descrizione
+    await page.getByRole('heading', { level: 1, name: GAME_NAME, exact: true }).waitFor()
   })
 })
 
@@ -41,7 +42,6 @@ test('AS-39: un carattere solo, con la versione stretta, che arriva dal sito; le
     })
     assert.deepEqual(seen.faces.map(({ name }) => name).sort(), ['Archivo 400', 'Archivo 600', 'Archivo Condensed 400', 'Archivo Condensed 600'])
     assert.match(seen.page, /^"?Archivo"?,/)
-    assert.match(await page.locator('h1').evaluate((title) => getComputedStyle(title).fontFamily), /^"?Archivo Condensed"?,/)
     assert.deepEqual(seen.from, [seen.site], 'qualcosa arriva da un altro sito')
     for (const { name, inThePage, byThemselves } of seen.faces) {
       assert.equal(inThePage, 1, `${name}: un numero che cambia balla`)
