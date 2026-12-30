@@ -135,6 +135,7 @@ export const entry: typeof italian = {
           all: 'Whole store',
           owner: 'Go to you',
           walls: 'Walls up or down',
+          outside: 'View from outside',
           grid: 'Floor grid',
           pause: 'Pause',
           main: 'Main button',

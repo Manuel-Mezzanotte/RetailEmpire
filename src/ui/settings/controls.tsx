@@ -8,7 +8,7 @@ import { useTexts } from '../language'
 import { Icon } from '../parts/icon'
 import { Tile } from '../parts/tile'
 
-/** «Comandi» (SC-164, SC-165): il mouse e i tasti, da rileggere. Non si cambiano. «V» arriva con la facciata chiusa. */
+/** «Comandi» (SC-164, SC-165): il mouse e i tasti, da rileggere. Non si cambiano. */
 export function ControlsPage() {
   const { groups, does, keys } = useTexts(entry).settings.controls, { mouse, view, shop } = groups.words, { words: say } = does, { shift, space, enter } = keys.words
   return (
@@ -29,6 +29,7 @@ export function ControlsPage() {
         <Line does={say.all}><Key>0</Key></Line>
         <Line does={say.owner}><Key>P</Key></Line>
         <Line does={say.walls}><Key>M</Key></Line>
+        <Line does={say.outside}><Key>V</Key></Line>
         <Line does={say.grid}><Key>G</Key></Line>
       </Group>
       <Group title={shop}>

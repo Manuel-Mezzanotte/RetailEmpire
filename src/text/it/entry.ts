@@ -154,6 +154,7 @@ export const entry = {
           all: 'Tutto il negozio',
           owner: 'Vai da te',
           walls: 'Muri alti o bassi',
+          outside: 'Vista da fuori',
           grid: 'Griglia sul pavimento',
           pause: 'Pausa',
           main: 'Pulsante principale',

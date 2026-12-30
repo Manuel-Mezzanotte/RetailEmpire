@@ -97,7 +97,8 @@ async function order(page: Page, product: string, crates: number, total: string)
   await products.getByRole('button', { name: 'Guarda e paga' }).click()
   await products.getByRole('button', { name: `Paga ${total}`, exact: true }).click()
   // pagato, si vede da solo che cosa sta arrivando
-  await products.getByRole('table', { name: 'Ordini inviati' }).getByText(`${product} · ${crates === 1 ? '1 collo' : `${crates} colli`}`).waitFor()
+  const truck = products.getByRole('list', { name: 'Ordini inviati' }).getByRole('listitem').filter({ hasText: product }).first()
+  await truck.getByText(crates === 1 ? '1 collo' : `${crates} colli`, { exact: true }).waitFor()
   return products
 }
 
