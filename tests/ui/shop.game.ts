@@ -386,6 +386,10 @@ test('SC-165: ogni tasto fa la sua cosa, la stessa del suo pulsante', async () =
     assert.equal(await walls.getAttribute('aria-pressed'), 'true')
     await walls.click()
     assert.equal(await walls.getAttribute('aria-pressed'), 'false')
+    await page.keyboard.press('v')
+    assert.equal(await button(page, 'Fuori').getAttribute('aria-pressed'), 'true')
+    await page.keyboard.press('v')
+    assert.equal(await button(page, 'Fuori').getAttribute('aria-pressed'), 'false')
     await page.keyboard.press('Space')
     await button(page, 'Metti in pausa').waitFor()
     // tenuto giù, Spazio vale una volta sola
@@ -397,7 +401,7 @@ test('SC-165: ogni tasto fa la sua cosa, la stessa del suo pulsante', async () =
     assert.ok(await isPaused(page))
     // i tasti di ciò che arriva dopo non fanno niente
     const now = await picture(page)
-    for (const key of ['v', 'c', '3', '4', '6', '7']) await page.keyboard.press(key)
+    for (const key of ['c', '3', '4', '6', '7']) await page.keyboard.press(key)
     assert.equal(await picture(page), now)
     assert.equal(await page.getByRole('dialog').count(), 0)
     await page.keyboard.press('1')

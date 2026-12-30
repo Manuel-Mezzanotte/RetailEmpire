@@ -25,6 +25,7 @@ import type { Around } from '../../src/world/pointing'
 import { cellUnder, thingUnder } from '../../src/world/pointing'
 import { Playback } from '../../src/world/playback'
 import { LEVELS } from '../../src/world/quality'
+import { Roof } from '../../src/world/roof'
 import { signPlaces } from '../../src/world/shop-front'
 import { buildSign } from '../../src/world/shop-sign'
 import { stillShop } from '../../src/stand-in/world'
@@ -396,4 +397,20 @@ test('SC-64, SC-59: cliccando l’insegna si sceglie l’insegna, alta sopra la 
   const gone = shopOf([], {}, { sign: { shape, spots: [{ ...place.lowered, size: 0 }], wide } })
   gone.look(11, 13)
   assert.equal('sign' in (gone.at(place.lowered.x, place.lowered.y, place.lowered.z) ?? {}), false)
+})
+
+test('AS-56: a edificio chiuso ciò che sta sotto il tetto non si prende e non ci si va; ciò che sta fuori sì', () => {
+  const looks = [piece(1, 'gondola-small', 1, [6, 6, 0]), piece(2, 'parking-space', 1, [5, 15, 0])], shop = shopOf(looks, {}, { wallsUp: true }), cell = lot(6, 6)
+  const palette = new Palette(), roof = new Roof(palette, new Wardrobe(LEVELS.low, palette), () => ({ band: '#00836b' })), closed = { ...shop.around, roof }
+  roof.show(startStructure(), 0)
+  roof.update(true, 1)
+  shop.look(6, 6, 20)
+  const on = shop.camera.toScreen(cell.col - 0.5, 0.8, cell.row - 0.5), gaze = shop.gaze(on.x, on.y)
+  assert.deepEqual(whole(thingUnder(gaze, 0, shop.around)), { furniture: 1 })
+  assert.equal('cell' in (thingUnder(gaze, 0, closed) ?? {}), true, 'sul tetto è come sul negozio vuoto')
+  assert.equal(cellUnder(gaze, 0, closed), null)
+  shop.look(5, 15, 20)
+  const out = shop.camera.toScreen(lot(5, 15).col - 0.5, 0, lot(5, 15).row - 0.5), there = shop.gaze(out.x, out.y)
+  assert.deepEqual([thingUnder(there, 0, closed), cellUnder(there, 0, closed)], [thingUnder(there, 0, shop.around), cellUnder(there, 0, shop.around)])
+  assert.ok(cellUnder(there, 0, closed))
 })

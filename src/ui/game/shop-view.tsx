@@ -120,7 +120,7 @@ export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopV
         </CameFrom>
         {/* sotto la campana: la finestrella, e sotto di lei la riga di ciò che è appena successo. Con il tablet aperto la riga sta in alto a destra, sotto la sua ✕ (SC-129) */}
         {bar && (
-          <div className={cn('pointer-events-none absolute flex flex-col gap-2', tablet ? cn(UNDER_THE_CLOSE, open.section === 'products' && inStockroom && BESIDE_THE_ROOM) : 'top-15 bottom-39 left-3.5 items-start low:top-13')}>
+          <div className={cn('pointer-events-none absolute flex flex-col gap-2', tablet ? cn(UNDER_THE_CLOSE, open.section === 'products' && inStockroom && BESIDE_THE_ROOM) : 'top-15 bottom-50 left-3.5 items-start low:top-13')}>
             {open.is === 'notices' && <NoticesWindow week={open.week} own={own} />}
             <PageGuard instead={() => null}><Arriving own={given} fresh={bar.bell.fresh} from={open.is === 'tablet' ? sections.buttons[open.section] : open.is === 'notices' ? notices : null} /></PageGuard>
           </div>

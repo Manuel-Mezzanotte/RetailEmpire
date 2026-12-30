@@ -67,6 +67,8 @@ interface Things {
 const DASH = 0.28, GAP = 0.22, DASH_WIDE = 0.13, RING = 0.92
 /** La macchia sotto una persona: quanto è larga e quanto è scura, con e senza la sua ombra vera. Sotto un arredo c'è solo se le ombre vere mancano. */
 const BLOB = 0.78, BLOB_DARK = { withShadow: 0.28, alone: 0.5 }, TRUCK_DARK = { withShadow: 0.35, alone: 0.6 }, FURNITURE_DARK = 0.6
+/** Da che distanza, in metri, dietro i vetri di un edificio chiuso si vede la merce semplice: è quella della qualità bassa (8). */
+const BEHIND_GLASS = 14
 
 export class Drawing implements Painter {
   readonly camera = new Camera()
@@ -238,7 +240,7 @@ export class Drawing implements Painter {
   draw(seconds: number, lived = seconds): boolean {
     const { scene, things } = this
     if (!scene || !things) return false
-    const { level, light, around, ground, furniture, parcels, building, front, goods, tags, truck, cargo, cast, inHand, brushwork } = things, { view } = this.camera
+    const { level, light, around, ground, furniture, parcels, building, front, goods, tags, truck, cargo, cast, inHand, brushwork, roof } = things, { view } = this.camera
     this.near = seesNear(level, view.distance, this.near)
     if (view.floor !== this.floor) this.showFloor(scene, things)
     cast?.update(lived, this.near)
@@ -252,7 +254,9 @@ export class Drawing implements Painter {
     if (parcels.update(scene.play, { floor: view.floor, near: this.near, seconds: lived, calm: this.now.calm })) light.stale = true
     if (truck.update(scene.play, this.near)) light.moved(truck.now?.x ?? 0, truck.now?.z ?? 0)
     cargo.update(truck)
-    if (goods.update(this.near, lived, this.now.calm)) light.stale = true
+    // a edificio chiuso la merce si vede solo dai vetri: da un po' lontano basta quella semplice. Appena si riapre è già quella di sempre
+    const shut = roof.seen === 1 && scene.look.from === 'outside'
+    if (goods.update(this.near && !(shut && view.distance > BEHIND_GLASS), lived, this.now.calm)) light.stale = true
     tags.update(view.floor)
     const hiding = around.update(this.camera.eye(), view, this.lands, this.near, seconds), moving = this.shut(scene, things, seconds) || hiding
     if (front.update((side) => building.highAt(side))) light.stale = true

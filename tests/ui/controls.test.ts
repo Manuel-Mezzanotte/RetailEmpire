@@ -563,6 +563,26 @@ test('i comandi della vista: all’inizio i muri sono bassi e la griglia è spen
   assert.deepEqual([controls.now().wallsUp, controls.now().grid], [false, true])
 })
 
+test('AS-56: «Fuori» chiude l’edificio e lo riapre; si riapre da solo per ciò che si fa o si guarda dentro, non per ciò che sta fuori', (t) => {
+  const { controls, drawn, open } = start(t), outside = (): boolean => controls.now().outside
+  controls.toggleOutside()
+  controls.toggleOutside()
+  assert.deepEqual(drawn(), ['view {"floor":0,"walls":"low","from":"outside","grid":false}', 'view {"floor":0,"walls":"low","from":"inside","grid":false}'])
+  const stays: Record<string, () => void> = {
+    'tutto il negozio': () => controls.flyTo('all'), 'la zona di scarico': () => controls.flyTo({ dock: true }), 'il camion': () => controls.flyTo({ truck: true }), 'l’insegna': () => controls.flyTo({ sign: true }), 'il tablet': () => controls.openTablet('build'),
+  }
+  const opens: Record<string, () => void> = {
+    '«Tu»': () => controls.flyTo('owner'), 'un arredo': () => controls.flyTo({ furniture: 7 }), 'un arredo in mano': () => controls.take('checkout-compact', 60_000), 'un avviso di dentro': () => controls.go({ to: 'card', of: 7 }, null), 'un avviso sul negozio': () => controls.go({ to: 'shop' }, null), '«Muri»': () => controls.toggleWalls(),
+  }
+  for (const [what, act] of [...Object.entries(stays), ...Object.entries(opens)]) {
+    if (!outside()) controls.toggleOutside()
+    act()
+    assert.equal(outside(), what in stays, what)
+    if (open().is !== 'nothing') controls.close()
+  }
+  assert.equal(controls.now().wallsUp, true, 'da fuori «Muri» riapre con i muri alti')
+})
+
 test('se le regole si rompono l’errore arriva a chi deve saperlo; chiusa la partita, non si aspetta e non si dice più niente', async (t) => {
   const { controls, reply, broken, walk, pages, beside, wait } = start(t)
   controls.pause(false)
