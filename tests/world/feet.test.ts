@@ -102,6 +102,18 @@ test('negozio-3d, 7.3: per tenere fermo il piede la gamba si allunga al massimo 
   assert.ok(most < 0.17 && most > 0.12, `${most.toFixed(3)} metri`)
 })
 
+test('negozio-3d, 7.3: chi si ferma girandosi verso uno scaffale non si trascina dietro una gamba tesa di traverso', () => {
+  let most = 0
+  for (let until = 0.8; until < 1.2; until += 0.05) for (const side of [-1, 1]) {
+    const tracts = [walk(0, 0, 0, until * 2.5, 0, until), still(0, until * 2.5, side, 0, until)]
+    for (let time = until; time < until + 0.8; time += 0.05) {
+      const { feet, row } = film(tracts, time)
+      for (const foot of [0, 1]) most = Math.max(most, Math.hypot(feet.shift[row * 4 + foot * 2], feet.shift[row * 4 + foot * 2 + 1]))
+    }
+  }
+  assert.ok(most < 0.23, `${most.toFixed(3)} metri`)
+})
+
 test('AS-100: chi si ferma posa i piedi e non scivola', () => {
   for (const until of [0.8, 0.9, 1, 1.1, 1.2]) {
     const tracts = [walk(0, 0, 0, until * 2.5, 0, until), still(0, until * 2.5, 0, 1, until)]

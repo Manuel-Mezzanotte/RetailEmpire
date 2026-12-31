@@ -5,7 +5,7 @@ import type { PeopleModel } from './model'
 import type { Motion } from './motion'
 import { turnBetween } from './motion'
 
-/** Quanto può allungarsi la gamba di chi cammina, in metri: di più il ginocchio si stacca. */
+/** Quanto può allungarsi la gamba, in metri: di più il ginocchio si stacca, e chi si gira fermandosi si trascina dietro un piede di traverso. */
 const REACH = 0.16
 /** Dopo quanta parte del ciclo un piede che si è alzato è tornato al posto che ha nel movimento. */
 const BACK = 0.4
@@ -86,16 +86,20 @@ export class Feet {
 
   /** `u`: a che punto del suo ciclo è questo piede; `way`: quanta parte di ciclo è passata in questo fotogramma. */
   private walk(foot: number, at: number, side: number, u: number, way: number, [from, until]: readonly [number, number]): void {
-    const { state, memory, here } = this, x = here[side * 2], z = here[side * 2 + 1]
+    const { state, here } = this, x = here[side * 2], z = here[side * 2 + 1]
     if (u >= from && u < until) {
       // si posa dove lo si vedeva: da lì la gamba arriva fino a un certo punto, oltre il piede la segue
       state[foot] = DOWN
-      const dx = memory[at] - x, dz = memory[at + 1] - z, far = Math.hypot(dx, dz), part = far > REACH ? REACH / far : 1
-      memory[at] = x + dx * part
-      memory[at + 1] = z + dz * part
+      this.within(at, x, z)
       return
     }
     this.follow(foot, at, x, z, way / BACK)
+  }
+  /** Il piede sta dove arriva la gamba: mai più lontano di così da dove lo mette il movimento, che è `x`, `z`. */
+  private within(at: number, x: number, z: number): void {
+    const { memory } = this, dx = memory[at] - x, dz = memory[at + 1] - z, far = Math.hypot(dx, dz), part = far > REACH ? REACH / far : 1
+    memory[at] = x + dx * part
+    memory[at + 1] = z + dz * part
   }
   /** Un piede per aria va dove dice il movimento; ciò che gli mancava lo perde per strada, `part` alla volta. */
   private follow(foot: number, at: number, x: number, z: number, part: number): void {
@@ -121,8 +125,9 @@ export class Feet {
       const yaw = motion.yaw[row], turn = Math.max(-MOST_TURN, Math.min(MOST_TURN, turnBetween(yaw, motion.restYaw(row))))
       const x = this.across(row, acting, side, height, 1, motion.standX(row), yaw + turn), z = this.along(row, acting, side, height, 1, motion.standZ(row), yaw + turn)
       const off = Math.hypot(memory[at] - x, memory[at + 1] - z), flying = state[foot] === FREE
-      // uno alla volta: l'altro intanto regge il corpo. Chi è per aria si posa comunque
-      if (!flying && (off <= OFF || state[foot ^ 1] !== DOWN)) return
+      // uno alla volta: l'altro intanto regge il corpo. Chi è per aria si posa comunque; e se l'altro si sta già posando, chi ha la gamba tesa non aspetta
+      const other = foot ^ 1, lands = state[other] === STEPPING && memory[other * EACH + HIGH] === 0 && Math.hypot(memory[at] - here[side * 2], memory[at + 1] - here[side * 2 + 1]) > REACH
+      if (!flying && (off <= OFF || (state[other] !== DOWN && !lands))) return
       state[foot] = STEPPING
       memory[at + FROM] = memory[at]; memory[at + FROM + 1] = memory[at + 1]
       memory[at + TO] = x; memory[at + TO + 1] = z
@@ -135,6 +140,7 @@ export class Feet {
     const near = high ? smooth(part) : 1 - (1 - part) * (1 - part)
     memory[at] = memory[at + FROM] + (memory[at + TO] - memory[at + FROM]) * near
     memory[at + 1] = memory[at + FROM + 1] + (memory[at + TO + 1] - memory[at + FROM + 1]) * near
+    this.within(at, here[side * 2], here[side * 2 + 1])
     this.lift[foot] = high * Math.sin(Math.PI * part)
     if (part >= 1) state[foot] = DOWN
   }
