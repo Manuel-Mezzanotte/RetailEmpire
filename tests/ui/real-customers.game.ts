@@ -46,7 +46,7 @@ async function financeSays(page: Page, { tally }: CrowdWatcher, moves: readonly 
 }
 /** In alto si leggono il saldo e gli XP che ci sono davvero: una barra, e fermandoci il mouse la cifra. */
 async function barSays(page: Page, { money, growth }: State, english = false): Promise<void> {
-  const read = await header(page), balance = english ? pounds(money.balance) : euro(money.balance), gained = await page.locator('header [title$=" XP"]').getAttribute('title')
+  const read = await header(page), balance = english ? pounds(money.balance, true) : euro(money.balance, true), gained = await page.locator('header [title$=" XP"]').getAttribute('title')
   assert.ok(read.split('\n').includes(balance) && plain(gained ?? '').startsWith(`${growth.xp} / `), `${read.replaceAll('\n', ' / ')}, ${gained}: ${balance}, ${growth.xp} XP`)
 }
 

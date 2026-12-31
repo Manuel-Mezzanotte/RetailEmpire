@@ -186,8 +186,8 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
   let refused: (Extract<Beside, { is: 'refusal' }> & { readonly at: Point }) | null = null
   let ghost: (Extract<Beside, { is: 'ghost' }> & { readonly at: Point }) | null = null
   let pointed: (Extract<Beside, { is: 'thing' }> & { readonly at: Point }) | null = null
-  // dov'è il puntatore da quando si legge quella cosa, e se è lì da troppo: finché non si muove o non indica altro, non si legge più
-  let rest: { readonly at: Point; readonly thing: string; readonly hide: ReturnType<typeof setTimeout>; over: boolean } | null = null
+  // dov'è il puntatore da quando si legge quella cosa, e se è lì da troppo: finché non si muove e non c'è niente di nuovo da dire, non si legge più
+  let rest: { readonly at: Point; readonly says: string; readonly hide: ReturnType<typeof setTimeout>; over: boolean } | null = null
   let point: Point = { x: 0, y: 0 }, covered = 0
   let quoted: Watched | null = null
   // cambia ogni volta che si prende in mano qualcosa: chi risponde tardi sa se si sta ancora parlando di quella
@@ -236,12 +236,12 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
     write()
   }
 
-  /** Se il puntatore è fermo da un po' sulla stessa cosa. Chi le passa davanti non fa ricominciare il conto. */
-  function isResting(at: Point, thing: Thing): boolean {
-    const name = JSON.stringify(thing)
-    if (rest && rest.thing === name && rest.at.x === at.x && rest.at.y === at.y) return rest.over
+  /** Se il puntatore è fermo da un po' su una cosa di cui si direbbe sempre lo stesso. Chi le passa davanti non fa ricominciare il conto; un numero che cambia sì. */
+  function isResting(at: Point, thing: Thing, about: About): boolean {
+    const says = JSON.stringify([thing, about])
+    if (rest && rest.says === says && rest.at.x === at.x && rest.at.y === at.y) return rest.over
     if (rest) clearTimeout(rest.hide)
-    rest = { at: { x: at.x, y: at.y }, thing: name, over: false, hide: setTimeout(() => {
+    rest = { at: { x: at.x, y: at.y }, says, over: false, hide: setTimeout(() => {
       if (rest) rest.over = true
       pointed = null
       write()
@@ -515,7 +515,7 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
       if (event.is === 'walkTo' && state.open.is === 'tablet') return
       switch (event.is) {
         case 'over':
-          pointed = event.about && event.thing && !isResting(event, event.thing) ? { is: 'thing', about: event.about, shelf: event.thing && 'furniture' in event.thing ? event.thing.shelf ?? null : null, at: event } : null
+          pointed = event.about && event.thing && !isResting(event, event.thing, event.about) ? { is: 'thing', about: event.about, shelf: event.thing && 'furniture' in event.thing ? event.thing.shelf ?? null : null, at: event } : null
           return write()
         case 'held': {
           const { open } = state

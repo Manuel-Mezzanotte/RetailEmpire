@@ -534,7 +534,7 @@ test('passando sopra si sa di che cosa si tratta, e su che ripiano; un rifiuto p
   assert.equal(beside(), null)
 })
 
-test('SC-35: con il mouse fermo il nome se ne va dopo cinque secondi, e non torna quando il cliente che passava si sposta; torna se il mouse si muove', (t) => {
+test('SC-35: con il mouse fermo il nome se ne va dopo cinque secondi, e non torna quando il cliente che passava si sposta; torna se il mouse si muove, o se c’è un numero nuovo', (t) => {
   const { beside, wait, hear } = start(t), about = { piece: 'wall-with-window' }, thing = { furniture: 7, shelf: 1 }
   const over = (x: number, on = true): void => hear({ is: 'over', thing: on ? thing : { person: 3 }, about: on ? about : null, x, y: 300 })
   over(500)
@@ -547,6 +547,10 @@ test('SC-35: con il mouse fermo il nome se ne va dopo cinque secondi, e non torn
   over(500)
   assert.equal(beside(), null)
   over(501)
+  assert.equal(beside()?.is, 'thing')
+  wait(5_000)
+  assert.equal(beside(), null)
+  hear({ is: 'over', thing, about: { crates: 2 }, x: 501, y: 300 })
   assert.equal(beside()?.is, 'thing')
 })
 

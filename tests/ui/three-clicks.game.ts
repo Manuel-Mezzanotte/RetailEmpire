@@ -36,7 +36,7 @@ test('SC-160: un prodotto finito in sala, o una fila alla cassa: un clic sull’
 })
 
 test('SC-160: un prodotto finito dappertutto: la campana, l’avviso, «Ordina»; in magazzino non c’è posto: la campana, l’avviso, «Aggiungi uno scaffale»', async () => {
-  await within(3, 'rules=real&game=full-plan', async (page, click) => {
+  await within(3, 'rules=real&game=tenth-day', async (page, click) => {
     await click(bell(page))
     await click(notice(page, 'Burro: finito in sala'))
     await click(orderIt(page))

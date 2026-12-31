@@ -166,7 +166,7 @@ test('SC-162: «Aggiungi uno scaffale» apre Costruisci già su «Magazzino», q
   /** La categoria aperta, e ciò che ci si trova. */
   const category = async (page: Page): Promise<string[]> => {
     await tablet(page).getByRole('listitem').first().waitFor()
-    return [...await categories(page).locator('[aria-current]').allInnerTexts(), (await tablet(page).getByRole('listitem').first().innerText()).split('\n')[0]]
+    return [...await categories(page).locator('[aria-current]').allInnerTexts(), await tablet(page).getByRole('listitem').first().getByRole('button').first().innerText()]
   }
   await inShop(async (page) => {
     await page.keyboard.press('1')
