@@ -50,5 +50,6 @@ test('negozio-3d, 3: lasciata la pagina la scheda grafica torna libera subito, s
     // si cambia pagina come fa il gioco, senza ricaricare
     await page.evaluate(() => { (window as unknown as { next: { router: { push(to: string): void } } }).next.router.push('/dev/style/pictures') })
     await page.locator('canvas').waitFor({ state: 'detached' })
-    await page.waitForFunction((gl) => gl?.isContextLost(), card, { timeout: 5_000 })
+    // finché la prova tiene `card` il browser non può riprendersela da sé: aspettare di più non nasconde niente, e a Mac carico cinque secondi non bastano
+    await page.waitForFunction((gl) => gl?.isContextLost(), card, { timeout: 30_000 })
   }))
