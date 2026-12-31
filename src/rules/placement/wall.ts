@@ -95,6 +95,18 @@ export function wallWork(plan: Plan, { piece, moving }: WallInHand, edge: Edge):
   }
 }
 
+/** Quanto torna al massimo mettendo quel pezzo al posto di altri, dove adesso ci può stare: con pochi soldi si compra anche solo per cambiare (SO-14). */
+export function bestTrade(plan: Plan, piece: CatalogId): Cents {
+  const width = getStructure(piece).width ?? 1
+  // un pezzo largo copre quel bordo anche cominciando prima
+  const starts = ({ col, row, floor, side }: Edge): Edge[] => Array.from({ length: width }, (_, i) => (side === 'north' ? { col: col - i, row, floor, side } : { col, row: row - i, floor, side }))
+  const trades = plan.structure.edges.filter(({ back }) => back > 0).flatMap(edgesOf).flatMap(starts).flatMap((edge) => {
+    const work = wallWork(plan, { piece }, edge)
+    return 'code' in work ? [] : [{ edge, back: work.back }]
+  })
+  return trades.sort((a, b) => b.back - a.back).find(({ edge }) => !checkWall(plan, { piece }, edge, Infinity))?.back ?? 0
+}
+
 /** Il pezzo che sta su quel bordo se ne va, tutto intero: il muro si richiude da solo, gratis (CO-30), e torna il suo 80% (CO-35). */
 export function removalWork(plan: Plan, edge: Edge): WallWork | Reason {
   if (!isEdge(edge)) return { code: 'impossible' }

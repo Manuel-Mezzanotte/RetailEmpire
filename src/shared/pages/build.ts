@@ -18,7 +18,7 @@ export interface BuildItem { readonly model: CatalogId; readonly price: Cents; r
  */
 export interface WallItem {
   readonly piece: CatalogId; readonly price: Cents
-  /** Perché i soldi non bastano. In mano si prende lo stesso: di ciò che copre torna l'80%, e se basta lo sa solo la sagoma (SC-44, SO-14). */
+  /** Quanto manca se i soldi non bastano nemmeno per la differenza più piccola, cioè al posto del muro che rende di più (SO-14). Su quello che si copre davvero lo dice la sagoma (SC-44). */
   readonly can: Can<'buy'>
 }
 /** Quello che si ha in mano: i numeri della barra finché la sagoma non è su un muro. Lì li dà lei, con ciò che torna: `held.replaces`, `held.after`. */

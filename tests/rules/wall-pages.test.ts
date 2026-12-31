@@ -37,17 +37,23 @@ test('CO-127: in «Strutture» ci sono i cinque pezzi della fase 1, nell’ordin
   for (const piece of ['structure-automatic-door', 'structure-partition']) assert.equal(build(state, piece), null)
 })
 
-test('SO-14: di ogni pezzo si legge quanto manca, senza contare ciò che tornerebbe; il muro pieno è gratis e c’è sempre', () => {
+test('SO-14: di ogni pezzo si legge quanto manca, contando ciò che torna dal muro che rende di più; il muro pieno è gratis e c’è sempre', () => {
   const short = (cents: number) => inHand(withBalance(cents)).map(({ after, can: { buy } }) => (buy?.code === 'money.short' ? -buy.missing : after))
   for (const cents of [COST[GLASS], COST[GLASS] - 1, 0]) assert.deepEqual(short(cents), [WALL, SMALL, LARGE, GLASS, DOOR].map((piece) => cents - COST[piece]), `${cents}`)
-  // SC-44: in mano si prende lo stesso. Il comando guarda la differenza: su un muro con finestra, una vetrata si compra con ciò che quello non rende
+  // con un muro che rende qualcosa basta la differenza, e quanto manca si conta da lì: la finestra comprata vale 64 € per una vetrata
   const enough = COST[SMALL] + COST[GLASS] - BACK[SMALL]
-  for (const [cents, ok] of [[enough - 1, false], [enough, true]] as const) {
+  for (const [cents, why] of [[enough - 1, { code: 'money.short', missing: 1 }], [enough, null]] as const) {
     const state = withBalance(cents)
     put1(state, SMALL, [4, 12, 'north'], COST[SMALL])
-    assert.notEqual(build(state).walls[3].can.buy, null)
-    assert.equal(order(state, { do: 'wall.put', piece: GLASS, at: edge([4, 12, 'north']), cost: COST[GLASS], value: BACK[SMALL] }).ok, ok)
+    assert.deepEqual(build(state).walls[3].can.buy, why)
+    assert.deepEqual(order(state, { do: 'wall.put', piece: GLASS, at: edge([4, 12, 'north']), cost: COST[GLASS], value: BACK[SMALL] }), why ? { ok: false, why } : { ok: true })
   }
+  // un pezzo largo che ne copre due prende da tutti e due, anche cominciando prima del bordo che rende
+  const wide = withBalance(2 * COST[SMALL] + COST[LARGE] - 2 * BACK[SMALL])
+  for (const col of [4, 5]) put1(wide, SMALL, [col, 12, 'north'], COST[SMALL])
+  assert.equal(build(wide).walls[2].can.buy, null)
+  must(wide, { do: 'wall.put', piece: LARGE, at: edge([4, 12, 'north']), cost: COST[LARGE], value: 2 * BACK[SMALL] })
+  assert.equal(wide.money.balance, 0)
 })
 
 test('SO-13: anche per un muro si legge se dopo non basterebbero i soldi per una cassa; per quello gratis mai', () => {

@@ -165,7 +165,7 @@ function Missing({ why }: { readonly why: NonNullable<BuildItem['can']['buy']> }
   )
 }
 
-/** Un pezzo di muro: non ha una pagina, e con «Metti» lo si ha in mano, con la barra dei muri (SC-44). Senza i soldi si legge quanto manca, come per gli arredi (SO-65). */
+/** Un pezzo di muro: non ha una pagina, e con «Metti» lo si ha in mano, con la barra dei muri (SC-44). Se i soldi non bastano nemmeno per cambiare un muro che c’è, si legge quanto manca (SO-14). */
 function WallTile({ item: { piece, price, can } }: { readonly item: WallItem }) {
   const { controls } = useShop(), language = useLanguage(), { buttons, words } = useTexts(tablet).build, { free } = useTexts(bars).placing.words
   return (

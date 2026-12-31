@@ -9,7 +9,8 @@ import { canBuy } from '../growth/open'
 import { shortAfter } from '../money/advice'
 import { tooPoor } from '../placement/furniture'
 import { roomFor } from '../placement/rooms'
-import { OUTER } from '../placement/wall'
+import { OUTER, bestTrade } from '../placement/wall'
+import { planOf } from '../plan/plan'
 import { waitingFor } from '../plan/waiting'
 import type { State } from '../state'
 
@@ -20,7 +21,7 @@ export function build(state: State, { of }: PageRequest): BuildPage | null {
   const page = 'build', at = state.now
   if (of === undefined) {
     const items = IN_ORDER.filter(({ id }) => canBuy(state, id)).map((model) => itemOf(model, state.money.balance))
-    return { page, at, items, walls: OUTER.filter((piece) => canBuy(state, piece)).map((piece) => wallItemOf(piece, state.money.balance)), quote: null, wall: null }
+    return { page, at, items, walls: OUTER.filter((piece) => canBuy(state, piece)).map((piece) => wallItemOf(state, piece)), quote: null, wall: null }
   }
   const piece = OUTER.find((id) => id === of)
   if (piece && canBuy(state, piece)) return { page, at, items: [], walls: [], quote: null, wall: wallQuoteOf(state, piece) }
@@ -30,13 +31,13 @@ export function build(state: State, { of }: PageRequest): BuildPage | null {
 
 const itemOf = ({ id, price }: FurnitureModel, balance: Cents): BuildItem => ({ model: id, price, can: { buy: tooPoor(price, balance) } })
 
-/** I soldi che bastano sempre, qualunque muro si copra. Di uno pagato torna l'80%, e prima del clic lo dice la sagoma (CO-128). */
-function wallItemOf(piece: CatalogId, balance: Cents): WallItem {
-  const { price } = getStructure(piece)
-  return { piece, price, can: { buy: tooPoor(price, balance) } }
+/** Con pochi soldi conta anche ciò che torna: basta poterlo mettere al posto di un muro che c'è (SO-14). Se quello che si copre basta, prima del clic lo dice la sagoma (CO-128). */
+function wallItemOf(state: State, piece: CatalogId): WallItem {
+  const { balance } = state.money, { price } = getStructure(piece)
+  return { piece, price, can: { buy: tooPoor(price, balance) && tooPoor(price - bestTrade(planOf(state), piece), balance) } }
 }
 function wallQuoteOf(state: State, piece: CatalogId): WallQuote {
-  const { balance } = state.money, item = wallItemOf(piece, balance), after = leftAfter(balance, item.price)
+  const { balance } = state.money, item = wallItemOf(state, piece), after = leftAfter(balance, item.price)
   // un muro pieno non è un acquisto: è gratis, e non toglie i soldi a niente
   return { ...item, after, short: after === null || item.price === 0 ? null : shortAfter(state, { goods: [] }, after) }
 }
