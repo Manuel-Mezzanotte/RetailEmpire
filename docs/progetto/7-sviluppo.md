@@ -419,7 +419,7 @@ I PS delle prime due tabelle partono da zero: contano tutti i nodi da attraversa
 
 **SV-101 · Nessun aiuto è obbligatorio.** Una squadra ben organizzata basta per l'autonomia. Le attrezzature accorciano i tempi e basta. `fase 3 · guida 93`
 
-**SV-102 · 💡 Quanto accorciano.** Conta quanti colli si portano per volta, perché il passo è uguale per tutti (SQ-04). A mano e con il carrello vale ME-58, per gli ingombranti ME-96; il transpallet (131) porta 12 colli per viaggio. Con che cosa si sale ai piani è in CO-104. `fase 3 · guida 93`
+**SV-102 · 💡 Quanto accorciano.** Conta quanti colli si portano per volta, perché il passo è uguale per tutti (SQ-04). A mano due e con il carrello di rifornimento quattro (ME-58), per gli ingombranti ME-96; il transpallet (131) porta 12 colli per viaggio. Con che cosa si sale ai piani è in CO-104. `fase 3 · guida 93`
 
 **SV-103 · 💡 Dove passa il transpallet.** Dovunque il passaggio sia largo almeno due caselle, anche in sala. Se lungo la strada ce n'è uno più stretto, si usa il carrello o si va a mano. *Perché: la guida lo dice scomodo solo nelle corsie strette, e il lavoro lungo è portare la merce in sala.* `fase 3 · guida 93`
 
@@ -514,7 +514,7 @@ I PS delle prime due tabelle partono da zero: contano tutti i nodi da attraversa
 
 | Con che cosa | Viaggi | Cammino |
 |---|---|---|
-| A mano | 12 | 288 minuti |
+| A mano, due per volta (ME-58) | 6 | 144 minuti |
 | Con il carrello di rifornimento | 3 | 72 minuti |
 | Con il transpallet | 1 | 24 minuti |
 

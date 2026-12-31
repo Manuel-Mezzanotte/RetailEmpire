@@ -329,7 +329,7 @@ Questi numeri vengono da partite simulate. Servono a controllare il gioco quando
 
 **SO-78 · 💡 Di quanto possono sbagliare.** I numeri simulati non contano le buste di carta, che tolgono all'utile circa il 2%, o meno. Valgono con uno scarto: il 10% per i negozi di SO-75 e le ore di SO-74, il 30% per le prime settimane, la metà in più o in meno per le rinunce. Se una partita automatica esce da questi limiti si toccano le leve di SO-76. `fase 2 · guida 66`
 
-**SO-71 · 💡 Le prime settimane.** Sono tre modi di giocare, tutti senza prestiti. L'esperto apre con tre scaffali, riordina quattro volte al giorno e tiene da parte poco; il normale apre con due; il tranquillo tiene sempre una riserva e compra una sera su due. I numeri vengono dalle regole vere, venti partite per giocatore, e il giorno è quello in cui ci è arrivata metà delle partite. *Perché così lenta: è voluto (decisione 83). Il primo frigo si deve guadagnare.* `fase 1 · guida 58, 66 · dec. 71, 72, 83`
+**SO-71 · 💡 Le prime settimane.** Sono tre modi di giocare, tutti senza prestiti. L'esperto apre con tre scaffali, riordina quattro volte al giorno e tiene da parte poco; il normale apre con due; il tranquillo tiene sempre una riserva e compra una sera su due. I numeri vengono dalle regole vere, venti partite per giocatore, e il giorno è quello in cui ci è arrivata metà delle partite. *Perché così lenta: è voluto (decisione 83). Il primo frigo si deve guadagnare.* **Da rimisurare:** qui il proprietario porta ancora un collo per viaggio. Con due (ME-58) la partenza è più svelta: quando la regola è nel gioco si rifanno le partite e si scrivono i numeri nuovi, senza compensare (decisione 94). `fase 1 · guida 58, 66 · dec. 71, 72, 83, 94`
 
 | | Esperto | Normale | Tranquillo |
 |---|---|---|---|

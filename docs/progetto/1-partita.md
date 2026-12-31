@@ -124,10 +124,10 @@ Come si entra nel gioco, come comincia una partita, come scorre il tempo e come 
 - **Lo stesso lavoro non entra due volte:** il pulsante dice «In lista» ed è spento.
 - **Al massimo dieci in attesa.** Oltre, il pulsante è spento e dice «La lista è piena». Un lavoro interrotto ci torna comunque.
 - **«Servi» si può fare subito anche con dei lavori in attesa.** È l'unico modo di averlo davanti a loro: finché serve aspettano, e ripartono quando si clicca un lavoro qualsiasi, che va per primo, o si toglie «Servi». *Perché: con la gente in fila si vuole servire adesso, senza perdere ciò che si era già scelto.*
-- **«Rimetti a posto» non aspetta:** passa davanti, e il lavoro che portava quella merce esce dalla lista. *Perché: parla di ciò che si ha in mano adesso.*
+- **«Rimetti a posto» non aspetta:** passa davanti, e il lavoro che portava quella merce esce dalla lista; se i colli sono di due lavori (ME-58), escono tutti e due. *Perché: parla di ciò che si ha in mano adesso.*
 - **È solo del proprietario.** I dipendenti hanno le loro regole (SQ-108).
 
-**PA-129 · 💡 Che cosa succede ai lavori in attesa.** Un lavoro in attesa non tiene da parte niente, né merce né posti: si guarda quando tocca a lui. Se allora non si può più fare si salta, ed esce dalla lista. Un oggetto venduto porta via i suoi lavori. «Fermati» e un clic destro sul pavimento la svuotano. In pausa si riempie e si riordina come sempre (PA-44), e si salva con la partita (PA-94). `fase 1 · dec. 75`
+**PA-129 · 💡 Che cosa succede ai lavori in attesa.** Un lavoro in attesa non tiene da parte niente, né merce né posti: si guarda quando tocca a lui. C'è una sola eccezione: il collo che il proprietario ha già preso per lui, con il posto dove andrà (ME-58). Se allora non si può più fare si salta, ed esce dalla lista. Un oggetto venduto porta via i suoi lavori. «Fermati» e un clic destro sul pavimento la svuotano. In pausa si riempie e si riordina come sempre (PA-44), e si salva con la partita (PA-94). `fase 1 · dec. 75`
 
 **PA-35 · Può fare tutto, sempre.** Fa ogni lavoro della squadra dal primo giorno all'ultimo, anche quelli già delegati. `fase 1 · guida 5, 91 e 96`
 

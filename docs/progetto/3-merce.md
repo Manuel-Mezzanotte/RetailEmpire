@@ -55,7 +55,7 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 **ME-05 · L'ultimo pezzo.** Un pezzo passa al cliente una volta sola, nel momento in cui lo prende. Se due clienti vogliono l'ultimo, è di chi comincia prima a prenderlo: davanti allo stesso ripiano prendono tutti insieme (CL-60). L'altro si comporta come se il prodotto mancasse (cap. 4). `fase 1 · guida 105 · dec. 77`
 
-**ME-06 · 💡 Riservare prima di partire.** Quando una persona parte per un carico, i pezzi da prendere in magazzino o allo scarico e il posto dove andranno sono già riservati: nessun altro può usarli. Se l'arredo da cui vanno presi viene venduto, i pezzi si spostano con gli altri (CO-72), restano riservati e la persona va a prenderli dove sono finiti. *Perché: così due persone non partono per la stessa merce.* `fase 1 · guida 41 e 92`
+**ME-06 · 💡 Riservare prima di partire.** Quando una persona parte per un carico, i pezzi da prendere in magazzino o allo scarico e il posto dove andranno sono già riservati: nessun altro può usarli. Per il secondo collo di un viaggio vale dal momento in cui lo si sceglie (ME-58). Se l'arredo da cui vanno presi viene venduto, i pezzi si spostano con gli altri (CO-72), restano riservati e la persona va a prenderli dove sono finiti. *Perché: così due persone non partono per la stessa merce.* `fase 1 · guida 41 e 92`
 
 **ME-07 · 💡 C'è sempre un posto dove tornare.** Finché la merce è in mano, il posto da cui è partita resta occupato. Se quell'arredo viene venduto, il posto si cerca altrove insieme a quello per il resto del contenuto (CO-72). `fase 1 · guida 54`
 
@@ -157,7 +157,7 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 **ME-45 · Senza magazzino.** Finché non c'è un arredo da deposito, tutta la merce resta allo scarico e da lì si porta in sala. `fase 1 · guida 54`
 
-**ME-46 · 💡 Dallo scarico non si muove da sola.** Se dopo la consegna si libera posto in magazzino, i colli restano allo scarico finché una persona non li porta dentro con «Porta in magazzino». Li porta tutti, uno per viaggio (ME-58): comincia dal primo posto dello scarico, e smette quando non entra più niente. *Perché: uno scarico pieno è un problema che si deve vedere.* Il pulsante c'è nella scheda dello scarico e, finché lì c'è della merce, in quella di ogni scaffale del retro, che dice anche quanti colli sono. Nel tablet, in Magazzino › Scaffali, non c'è: lì si sceglie solo che cosa va in ogni modulo, e cliccando il nome di uno scaffale si apre la sua scheda (SC-161). Appena si assegna un modulo a un prodotto che è allo scarico diventa quello principale. *Perché anche lì: chi dà un modulo all'olio, con l'olio lì fuori, si aspetta di mandare subito qualcuno a prenderlo (chiesto da Manuel il 26 dicembre 2026, giocando).* `fase 1 · guida 54, 67 e 79`
+**ME-46 · 💡 Dallo scarico non si muove da sola.** Se dopo la consegna si libera posto in magazzino, i colli restano allo scarico finché una persona non li porta dentro con «Porta in magazzino». Li porta tutti, due per viaggio (ME-58): comincia dal primo posto dello scarico, e smette quando non entra più niente. *Perché: uno scarico pieno è un problema che si deve vedere.* Il pulsante c'è nella scheda dello scarico e, finché lì c'è della merce, in quella di ogni scaffale del retro, che dice anche quanti colli sono. Nel tablet, in Magazzino › Scaffali, non c'è: lì si sceglie solo che cosa va in ogni modulo, e cliccando il nome di uno scaffale si apre la sua scheda (SC-161). Appena si assegna un modulo a un prodotto che è allo scarico diventa quello principale. *Perché anche lì: chi dà un modulo all'olio, con l'olio lì fuori, si aspetta di mandare subito qualcuno a prenderlo (chiesto da Manuel il 26 dicembre 2026, giocando).* `fase 1 · guida 54, 67 e 79`
 
 ---
 
@@ -189,15 +189,21 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 **ME-57 · 💡 Quale ripiano per primo.** Il più vuoto in proporzione; a parità il più vicino, poi quello più in alto e più a sinistra. Un ripiano si riempie del tutto prima di passare a quello dopo. `fase 1 · guida 24 e 116`
 
-**ME-58 · 💡 Quanta merce per viaggio.** A mano un collo. Con un attrezzo i colli scritti nel catalogo: quattro con il carrello di rifornimento (130). Transpallet e montacarichi sono nel cap. 7, gli ingombranti in ME-96. `fase 1 · guida 93`
+**ME-58 · Quanta merce per viaggio.** A mano due colli, anche di prodotti diversi. Possono finire in posti diversi: uno su un ripiano e uno in magazzino va bene. Con un attrezzo i colli scritti nel catalogo: quattro con il carrello di rifornimento (130). Transpallet e montacarichi sono nel cap. 7. Le buste di carta contano come un collo qualsiasi 💡. Un ingombrante si porta a mano da solo 💡 (ME-96). *Perché: Manuel, dopo aver giocato: «permettere di portare più pacchi insieme».* `fase 1 · guida 93 · dec. 94`
 
-**ME-59 · 💡 Come si contano i colli di un viaggio.** Per ogni prodotto, i pezzi divisi per quelli di un collo, arrotondati per eccesso: 8 bottiglie di latte e 10 yogurt contano due colli. A mano quindi si porta un prodotto alla volta. `fase 1 · guida 10 e 93`
+- **Il secondo ha già il suo posto.** Si prende solo se sul ripiano o in magazzino c'è posto per lui, libero adesso. Da quel momento quel posto e la merce sono suoi finché non arriva (ME-06). Se no si porta il primo e basta. *Perché, parole di Manuel: «altrimenti non ha senso che lo prenda».* Un ripiano da svuotare non è ancora libero: resta del prodotto vecchio finché quello non è stato posato (ME-07, ME-50).
+- **Si sceglie appena il primo è in mano** 💡, non alla partenza. *Perché: chi clicca «Rifornisci» su due scaffali vede partire il proprietario già al primo clic, e si aspetta lo stesso un viaggio solo.*
+- **Di quale incarico** 💡. Prima dello stesso. Se lì non c'è altro da portare, di quello subito dopo nella lista (PA-128), poi di quello dopo ancora, finché sono «Rifornisci», «Porta in magazzino» o «Riporta in magazzino». Al primo di un altro tipo, come «Monta» o «Servi», ci si ferma. *Perché: si porta solo ciò che il giocatore ha chiesto (decisione 51), e l'ordine della lista resta quello che ha scelto.* Un dipendente guarda i suoi incarichi nell'ordine in cui li farebbe, come in ME-60.
+- **Quale collo e quale ripiano** lo dicono ME-56 e ME-57, come per il primo; «vicino» si conta da dove si è preso il primo 💡.
+- **Prima si prendono tutti e due, poi si posano,** nello stesso ordine 💡. Se il secondo è di un altro incarico, quello comincia con il suo collo già in mano.
+
+**ME-59 · 💡 Come si contano i colli di un viaggio.** Per ogni prodotto, i pezzi divisi per quelli di un collo, arrotondati per eccesso: 8 bottiglie di latte e 10 yogurt contano due colli. A mano quindi si portano al massimo due prodotti, oppure due colli dello stesso. `fase 1 · guida 10 e 93 · dec. 94`
 
 **ME-60 · 💡 Riempire il carrello.** Chi ha il carrello comincia dal rifornimento più urgente. Se avanza posto aggiunge quelli dopo, nell'ordine in cui li farebbe (cap. 6), e consegna tutto nello stesso giro. `fase 3 · guida 93`
 
 **ME-61 · 💡 Dove sta il carrello.** Ha il suo posto nel retro, che resta occupato anche mentre il carrello è in giro. Lo scaffalista lo prende a inizio turno e lo riporta per la pausa e alla fine. `fase 3 · guida 67 e 93`
 
-**ME-62 · 💡 Un carrello che non usa nessuno.** Proprietario e magazziniere lo prendono quando hanno più di un collo da portare in sala, e poi lo riportano. Se intanto serve allo scaffalista che comincia il turno, finiscono il giro e lui aspetta. `fase 3 · guida 93`
+**ME-62 · 💡 Un carrello che non usa nessuno.** Proprietario e magazziniere lo prendono quando hanno più di due colli da portare in sala, e poi lo riportano. *Perché più di due: due si portano a mano (ME-58).* Se intanto serve allo scaffalista che comincia il turno, finiscono il giro e lui aspetta. `fase 3 · guida 93`
 
 **ME-63 · 💡 Quanto dura.** Si sommano i gesti della tabella, senza arrotondare il totale. Valgono per chi lavora al ritmo del 100%, come il proprietario; per gli altri cambiano tutti con il ritmo (cap. 6), tranne il cammino. Quali arredi hanno ante che girano lo dice il catalogo; gli ingombranti hanno i loro tempi (ME-96). *Perché quei minuti in più: con meno tempo la mano andrebbe a scatti, e Manuel vuole gesti naturali (decisione 65).* `fase 1 · guida 41, 53 e 105`
 
@@ -211,9 +217,9 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 **ME-64 · 💡 Intanto si vende.** Mentre una persona sistema un ripiano, i clienti possono prendere i pezzi che ci sono già. `fase 1 · guida 105`
 
-**ME-65 · 💡 Se il proprietario viene interrotto.** La merce resta in mano sua. Se il rifornimento è ancora in lista riprende quando tocca a lui (PA-33); se no serve un altro «Rifornisci». Se il lavoro dopo si fa sul posto, come montare o servire, appoggia il collo accanto a sé e alla fine lo riprende. Se invece chiede di portare altra merce, prima rimette quella dove l'ha presa, e il rifornimento interrotto la riprenderà. Con «Rimetti a posto» fa solo quello, poi passa al prossimo della lista (PA-128). *Perché: così non resta mai fermo ad aspettare un clic, e la merce non si perde.* Un dipendente invece finisce sempre il carico (cap. 6). `fase 1 · guida 5 e 92, dec. 75`
+**ME-65 · 💡 Se il proprietario viene interrotto.** La merce resta in mano sua, anche quando i colli sono due. Se il rifornimento è ancora in lista riprende quando tocca a lui (PA-33); se no serve un altro «Rifornisci». Se il lavoro dopo si fa sul posto, come montare o servire, appoggia ciò che ha accanto a sé e alla fine lo riprende. Se invece chiede di portare altra merce, prima rimette tutto dove l'ha preso, e i lavori interrotti lo riprenderanno. Il collo già preso per il lavoro dopo non è altra merce: quello si consegna (ME-58). Se uno dei due colli non serve più, perché il suo lavoro è uscito dalla lista, torna solo lui dov'era, prima di un altro viaggio; se il suo posto è sparito valgono ME-07 e ME-66. L'altro va avanti lo stesso. Con «Rimetti a posto» riporta tutto, un collo dopo l'altro, poi passa al prossimo della lista (PA-128). *Perché: così non resta mai fermo ad aspettare un clic, e la merce non si perde.* Un dipendente invece finisce sempre il carico (cap. 6). `fase 1 · guida 5 e 92, dec. 75 e 94`
 
-**ME-66 · 💡 Se intanto il ripiano è cambiato.** Se all'arrivo, o mentre la persona sta sistemando, il ripiano è stato venduto o ha un altro prodotto, il gesto si ferma senza spostare niente (ME-04) e la merce va negli altri ripiani di quel prodotto che hanno posto. Se non ce ne sono torna da dove è partita. Se il ripiano è stato solo spostato, la persona lo raggiunge nel posto nuovo e ricomincia il gesto. `fase 1 · guida 24 e 92`
+**ME-66 · 💡 Se intanto il ripiano è cambiato.** Se all'arrivo, o mentre la persona sta sistemando, il ripiano è stato venduto o ha un altro prodotto, il gesto si ferma senza spostare niente (ME-04) e la merce va negli altri ripiani di quel prodotto che hanno posto. Se non ce ne sono torna da dove è partita. Vale per quel collo solo: se in mano ce n'è un altro, si consegna. Se il ripiano è stato solo spostato, la persona lo raggiunge nel posto nuovo e ricomincia il gesto. `fase 1 · guida 24 e 92`
 
 ---
 
@@ -260,7 +266,7 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 **ME-110 · Il cliente lo porta via da solo.** Chi ne ha uno in lista viene in auto, e per prenderlo ha bisogno di un carrello (CL-71). Un ladro non ne ha mai in lista (SQ-175). Poi si paga, si abbandona, si liquida e si conta come ogni altro prodotto. `fase 4 · dec. 52`
 
-**ME-96 · 💡 Portare un ingombrante.** Prenderne uno richiede 5 minuti (5 secondi veri) e posarlo 1, in sala come in magazzino; cammino e ritmo di chi lavora contano come in ME-63. Se ne porta uno per viaggio, oppure due con il carrello per ingombranti (132): si prende quando ce ne sono almeno due da portare, poi si riporta. Sul carrello di rifornimento non stanno, quindi chi lo sta usando prima lo riporta al suo posto; su transpallet e montacarichi ognuno conta come un collo qualsiasi. `fase 4 · guida 31 e 40`
+**ME-96 · 💡 Portare un ingombrante.** Prenderne uno richiede 5 minuti (5 secondi veri) e posarlo 1, in sala come in magazzino; cammino e ritmo di chi lavora contano come in ME-63. A mano se ne porta uno per viaggio, senza altri colli (ME-58), oppure due con il carrello per ingombranti (132): si prende quando ce ne sono almeno due da portare, poi si riporta. Sul carrello di rifornimento non stanno, quindi chi lo sta usando prima lo riporta al suo posto; su transpallet e montacarichi ognuno conta come un collo qualsiasi. `fase 4 · guida 31 e 40`
 
 ---
 
@@ -374,8 +380,10 @@ La squadra parte quando gli esposti sono 7 (SQ-107): i 20 del collo ci stanno tu
 | 24 penne su un ripiano | Prendere 1 + andare 8 + sistemare 5,5 + tornare 8 | 22,5 |
 | 24 latte su tre ripiani dietro la stessa anta di un frigo 017 | 1 + 8 + 4 + 4 + 4 + 8 | 29 |
 | Lo stesso latte, ma un ripiano è dietro l'altra anta, una casella più in là (PA-124) | 1 + 8 + 4 + 4 + 0,4 + 4 + 8,4 | 29,8 |
-| Un collo di penne, uno di spaghetti, uno di riso, uno di farina, a mano | 22,5 + 21,5 + 19,5 + 20,5 | 84 |
-| Gli stessi quattro colli con un carrello, su quattro ripiani che si usano dalla stessa casella | 4 + 8 + 5,5 + 4,5 + 2,5 + 3,5 + 8 | 36 |
+| Un collo di penne, uno di spaghetti, uno di riso, uno di farina, a mano, su quattro ripiani che si usano dalla stessa casella: due viaggi | (2 + 8 + 5,5 + 4,5 + 8) + (2 + 8 + 2,5 + 3,5 + 8) | 52 |
+| Gli stessi quattro colli con un carrello | 4 + 8 + 5,5 + 4,5 + 2,5 + 3,5 + 8 | 36 |
+
+Con un collo per volta i quattro viaggi duravano 84 minuti. Nelle ultime due righe i colli si prendono da una casella sola, come davanti a uno scaffale del retro. Allo scarico ogni posto ha la sua (ME-104): si aggiungono i passi fra l'una e l'altra, 0,4 minuti a casella.
 
 **ME-E14 · Una lavatrice (guida 40).** Se ne sono comprate tre: una è sul ripiano, due sono in magazzino.
 
@@ -389,7 +397,15 @@ La squadra parte quando gli esposti sono 7 (SQ-107): i 20 del collo ci stanno tu
 
 La somma è sempre 3. Se dal magazzino al ripiano ci sono 20 caselle, dopo 14 minuti (14 secondi veri) la seconda lavatrice è esposta: 5 per prenderla, 8 di cammino, 1 per posarla.
 
-**ME-E15 · Il primo giorno, minuto per minuto.** Alle 07:00 si comprano una cassa compatta in (9, 9), uno scaffale piccolo in (2, 2), un collo di penne e uno di buste di carta. Il proprietario aspetta i due pacchi sul posto: lo scaffale in (2, 3), la cassa in (8, 9). Scaffale montato alle 08:15, cassa alle 09:30. Prende le penne dalla casella (16, 9), e alle 09:50 sono esposte; prende le buste dalla casella (18, 8), e alle 10:09 sono nella cassa. È già al suo posto: si preme «Servi» e si può aprire. Sono passati 3 minuti e 9 secondi veri.
+**ME-E15 · Il primo giorno, minuto per minuto.** Alle 07:00 si comprano una cassa compatta in (9, 9), uno scaffale piccolo in (2, 2), un collo di penne e uno di buste di carta. Il proprietario aspetta i due pacchi sul posto: lo scaffale in (2, 3), la cassa in (8, 9). Scaffale montato alle 08:15, cassa alle 09:30. Allora si preme «Rifornisci» sullo scaffale e subito dopo sulla cassa. Prende le penne dalla casella (16, 9) e le buste dalla (18, 8), in un viaggio solo (ME-58): alle 09:52 le penne sono esposte, alle 10:00 le buste sono nella cassa. È già al suo posto: si preme «Servi» e si può aprire. Sono passati 3 minuti veri.
+
+| Che cosa fa | Minuti |
+|---|---|
+| 14 caselle, e prende le penne | 5,6 + 1 |
+| 3 caselle, e prende le buste | 1,2 + 1 |
+| 21 caselle, e sistema le penne | 8,4 + 5,5 |
+| 12 caselle, e sistema le buste | 4,8 + 2,5 |
+| In tutto | 30 |
 
 ---
 

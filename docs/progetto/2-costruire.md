@@ -510,7 +510,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 
 **CO-103 · 💡 Scale mobili e ascensori arrivano come gli arredi.** La consegna segue il prezzo (CO-56), poi servono 240 minuti di montaggio (4 minuti veri). *Perché: sono macchine, non muri.* `fase 4 · guida 18`
 
-**CO-104 · 💡 Portare la merce ai piani.** Chi porta un collo a mano passa dalle scale. Il carrello di rifornimento e quello per ingombranti (132) salgono solo con un ascensore o un montacarichi, il transpallet solo con un montacarichi. Come cambiano piano i clienti con il carrello lo dice il cap. 4. `fase 4 · guida 17`
+**CO-104 · 💡 Portare la merce ai piani.** Chi porta dei colli a mano passa dalle scale. Il carrello di rifornimento e quello per ingombranti (132) salgono solo con un ascensore o un montacarichi, il transpallet solo con un montacarichi. Come cambiano piano i clienti con il carrello lo dice il cap. 4. `fase 4 · guida 17`
 
 **CO-105 · Il deposito sta al piano terra.** Ai piani superiori non si posano arredi da deposito né posti per i colli in arrivo. *Perché: la guida scrive «Un solo magazzino centrale serve tutti i piani», e lo scarico è al piano terra. Così la merce per i piani alti bisogna farla salire davvero.* `fase 4 · guida 17, 54 e 55`
 
