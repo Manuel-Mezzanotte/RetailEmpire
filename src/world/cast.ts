@@ -72,8 +72,8 @@ const BY_DOOR: readonly Place[] = [[0.48, 0.63], [-0.52, 0.84], [0, 0.9], [-1, 0
 const FLIES = [0.25, 0.4] as const, AT_LEAST = 0.2
 /** Metà del collo più grande, di lato e in avanti: dice quali caselle tocca. */
 const HALF_CRATE: Place = [0.26, 0.19]
-/** Ciò che si fa davanti a un ripiano: lì ci può essere già qualcuno. */
-const AT_SHELF: ReadonlySet<number> = new Set([ACTION.take, ACTION.stock, ACTION.miss, ACTION.idle])
+/** Ciò che si fa stando in un posto dove ci può essere già qualcuno. In cassa no: lì ognuno ha il suo. */
+const STANDS: ReadonlySet<number> = new Set([ACTION.take, ACTION.stock, ACTION.miss, ACTION.idle, ACTION.wait, ACTION.build, ACTION.crate])
 /** Mezzo corpo, in metri: quanto posto serve a chi sta in piedi. */
 const BODY = 0.22
 /** La chiave di chi monta: acciaio, e il manico arancione. Ce l'ha in mano solo mentre lavora. */
@@ -115,8 +115,8 @@ interface Person {
   /** Dove lo porta la sua strada; e di quanto si scosta per chi gli passa accanto (7.7). */
   pathX: number; pathZ: number
   readonly passer: Passer
-  /** Si è fermato davanti a un ripiano, e ha già il suo posto fra chi c'era. */
-  settled: boolean
+  /** Dove si ferma, o si è fermato, avendo già il suo posto fra chi c'era; `null` mentre non si sa. */
+  settled: At | null
   /** Il gesto è finito: fin quando si aspetta il numero delle regole. */
   waits: number | null
   readonly carried: Carried
@@ -157,8 +157,13 @@ export class Cast {
     this.feet = new Feet(model)
     drawFaces(this.faces)
     drawSymbol(this.faces, FACE_LAYERS, FACE, play.shop.symbol)
-    // chi c'è già all'apertura non cresce: è lì
+    // chi c'è già all'apertura non cresce: è lì, e se nella sua casella c'è un altro gli sta già accanto. La partita si apre in pausa
     for (const who of play.rows.keys()) this.enter(who, -Infinity)
+    for (const one of this.all.values()) {
+      this.settle(one)
+      one.passer.asideX = one.passer.stoodX = one.passer.placeX
+      one.passer.asideZ = one.passer.stoodZ = one.passer.placeZ
+    }
   }
   get group(): Group { return this.people.group }
   /** Come una persona si mette al suo posto, e la sua forma intera: per il contorno (6.3). */
@@ -194,7 +199,7 @@ export class Cast {
     if (before) this.leave(before)
     const { person, face } = shown, items = dress(person), look: Look = { height: 1, stout: stoutOf(items), face: faceOf(items, face) }
     const hands: Hands = { crate: () => this.crateAt(one), piece: (product) => this.pieceAt(one, product), stands: () => [this.play.motion.x[row], this.play.motion.z[row]], body: () => this.groundOf(row) }
-    const one: Person = { who, row, items, tall: tall(person) / 1000, look, since, until: Infinity, gesture: null, aside: STILL, settled: false, pathX: this.play.motion.x[row], pathZ: this.play.motion.z[row], passer: { x: this.play.motion.x[row], z: this.play.motion.z[row], speedX: 0, speedZ: 0, busy: false, holds: false, yaw: 0, laden: false, toX: 0, toZ: 0, asideX: 0, asideZ: 0, toChest: 0, toHead: 0, chest: 0, head: 0, placeX: 0, placeZ: 0, stoodX: 0, stoodZ: 0, sideX: 0, sideZ: 0, mates: new Map() }, waits: null, carried: new Carried(this.goods), hands }
+    const one: Person = { who, row, items, tall: tall(person) / 1000, look, since, until: Infinity, gesture: null, aside: STILL, settled: null, pathX: this.play.motion.x[row], pathZ: this.play.motion.z[row], passer: { x: this.play.motion.x[row], z: this.play.motion.z[row], speedX: 0, speedZ: 0, busy: false, holds: false, yaw: 0, laden: false, toX: 0, toZ: 0, asideX: 0, asideZ: 0, toChest: 0, toHead: 0, chest: 0, head: 0, placeX: 0, placeZ: 0, stoodX: 0, stoodZ: 0, sideX: 0, sideZ: 0, mates: new Map() }, waits: null, carried: new Carried(this.goods), hands }
     this.all.set(row, one)
     this.dress(one)
     this.acting.forget(row)
@@ -432,17 +437,21 @@ export class Cast {
     if (near) this.feet.update(row, motion, acting, look.height, walks ? motionOf('walk')?.footDown ?? null : null, seconds)
     else this.feet.forget(row)
   }
-  /** Chi si ferma davanti a un ripiano dove c'è già qualcuno gli sta intorno (AS-145, CL-60); quando riparte torna in mezzo alla sua strada. */
+  /** Chi si ferma dove c'è già qualcuno gli sta intorno (AS-145, CL-60); quando riparte torna in mezzo alla sua strada. */
   private settle(one: Person): void {
-    const { row, passer } = one, stop = this.play.motion.stop(row), at = stop && AT_SHELF.has(stop.action) && stop.furniture !== NONE ? stop : null
-    if (!!at === one.settled) return
-    one.settled = !!at
+    const { motion } = this.play, { row, passer, settled } = one, stop = motion.stop(row)
+    // allo scarico le mani devono arrivare al loro collo, e il posto è di uno solo
+    const at = stop && STANDS.has(stop.action) && (stop.action !== ACTION.crate || stop.furniture !== NONE) ? stop : null
+    if (at ? settled?.[0] === at.x && settled[1] === at.z : !settled) return
+    one.settled = at && [at.x, at.z]
     passer.placeX = passer.placeZ = 0
     if (!at) return
-    const here = cellAt(at.x, at.z, at.floor), others: At[] = [], { motion } = this.play
+    const here = cellAt(at.x, at.z, at.floor), others: At[] = []
     for (const other of this.all.values()) {
       const its = other === one ? null : motion.stop(other.row)
-      if (its && its.floor === at.floor && (other.settled || !AT_SHELF.has(its.action))) others.push([its.x + other.passer.placeX, its.z + other.passer.placeZ])
+      // in fila ognuno ha la sua casella: si scosta solo chi ne trova già uno nella propria, perché le caselle sono finite
+      if (at.action === ACTION.wait && !(its?.action === ACTION.wait && its.x === at.x && its.z === at.z)) continue
+      if (its && its.floor === at.floor && (other.settled || !STANDS.has(its.action))) others.push([its.x + other.passer.placeX, its.z + other.passer.placeZ])
     }
     [passer.placeX, passer.placeZ] = placeAmong(others, [at.x, at.z], at.yaw, [motion.x[row], motion.z[row]], (x, z) => this.fits(here, x, z))
   }
@@ -459,7 +468,7 @@ export class Cast {
       passer.x = x + passer.stoodX
       passer.z = z + passer.stoodZ
       passer.busy = gesture !== null
-      passer.holds = one.settled || motion.action(row) === ACTION.wait
+      passer.holds = one.settled !== null || motion.action(row) === ACTION.wait
       passer.yaw = motion.yaw[row]
       passer.laden = carried.loaded
     }

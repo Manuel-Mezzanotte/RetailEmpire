@@ -1,12 +1,13 @@
 // Le cose del negozio con cui si parla alla pagina (docs/tecnica/formati.md, 11): se sono la stessa, dove stanno, che cosa se ne dice.
 import { getFurniture, getStructure } from '../catalog'
-import type { Edge } from '../shared/basics'
+import type { Cell, Edge } from '../shared/basics'
+import { COLUMNS } from '../shared/basics'
 import { TRUCK } from '../shared/frame'
 import type { Thing, WorldEvent } from '../shared/world'
 import type { Driving } from './driving'
 import { SIZE, drivingOf } from './driving'
 import type { Area } from './grid'
-import { edgeKey, edgeLine, edgesOf, standing } from './grid'
+import { areaOf, edgeKey, edgeLine, edgesOf, landOf, standing } from './grid'
 import type { Playback } from './playback'
 import { CRATE } from './pointing'
 import { isEntrance } from './walls'
@@ -81,6 +82,16 @@ export function boxOf(play: Playback, thing: Thing): { area: Area; top: number }
   const look = 'furniture' in thing ? play.shop.furnitureById(thing.furniture)?.now : undefined, truck = 'truck' in thing ? truckOf(play) : null
   const { width, depth, top } = look ? { ...standing(look.place, getFurniture(look.model)), top: getFurniture(look.model).height / 1000 } : truck ? { ...spanOf(truck.turn), top: SIZE.high } : { width: 0.8, depth: 0.8, top: 1.8 }
   return { area: { minX: at.x - width / 2, maxX: at.x + width / 2, minZ: at.z - depth / 2, maxZ: at.z + depth / 2 }, top }
+}
+
+/** Ciò che prende «Tutto il negozio»: le stanze e lo scarico con un po' d'aria intorno, e il camion finché è fermo a scaricare. */
+export function wholeOf(play: Playback): Area {
+  const { rooms, lots } = play.shop.structure, cells: Cell[] = []
+  rooms[0]?.forEach((room, number) => { if (room) cells.push({ col: (number % COLUMNS) + 1, row: Math.floor(number / COLUMNS) + 1, floor: 0 }) })
+  const { minX, maxX, minZ, maxZ } = areaOf(cells) ?? landOf(lots), shop = { minX: minX - 1, maxX: maxX + 1, minZ: minZ - 1, maxZ: maxZ + 2 }
+  // con le porte aperte è fermo: in viaggio la vista gli correrebbe dietro lungo la strada
+  const truck = truckOf(play)?.open ? boxOf(play, { truck: true })?.area : null
+  return truck ? { minX: Math.min(shop.minX, truck.minX), maxX: Math.max(shop.maxX, truck.maxX), minZ: Math.min(shop.minZ, truck.minZ), maxZ: Math.max(shop.maxZ, truck.maxZ) } : shop
 }
 
 /** Quanto è largo da ovest a est, e profondo da nord a sud, il camion girato così. */

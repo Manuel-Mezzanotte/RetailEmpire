@@ -4,12 +4,15 @@ import { test } from 'node:test'
 import type { Mesh } from 'three'
 import type { Edge } from '../../src/shared/basics'
 import { Building, BUILDING_COLORS, heightsFrom, highestOf } from '../../src/world/building'
+import { OVER, risingWithWall } from '../../src/world/fitting'
 import { Wardrobe } from '../../src/world/materials'
+import { Library } from '../../src/world/models'
 import { Palette } from '../../src/world/palette'
 import { plainBuilding } from '../../src/world/plain'
 import { LEVELS } from '../../src/world/quality'
 import type { Arrival, Face } from '../../src/world/walls'
 import { postAt, wallSpot } from '../../src/world/walls'
+import { diskModels } from './disk'
 import { startStructure } from './shop'
 
 const NORTH = 0, EAST = 1, SOUTH = 2, WEST = 3, INNER = 4
@@ -32,6 +35,27 @@ test('AS-54: un muro sale o scende in un quarto di secondo, e poi sta fermo', ()
   while (building.update(0, false, 1 / 100)) frames++
   assert.ok(frames >= 25 && frames <= 27, `${frames} centesimi di secondo`)
   assert.equal(building.update(0, false, 1 / 100), false)
+})
+
+test('modelli, 3.4: ciò che sta sopra un’apertura compare quando il muro ci arriva, non prima, fino alla sua cima', async () => {
+  const library = new Library(diskModels(), () => {})
+  await library.want({ furniture: [], building: true })
+  /** Da che altezza c'è, in metri, ciò che arriva in cima al pezzo. */
+  const from = (name: string): number => {
+    const { at, data } = risingWithWall(library.building.pieces.get(name)?.near ?? assert.fail(name)).opaque ?? assert.fail(name)
+    let top = 0
+    for (let v = 0; v < at.length / 3; v++) {
+      const mark = data[v * 4 + 3]
+      if (mark === 0 || mark > OVER.most) continue
+      if (at[v * 3 + 1] > 3.19) top = Math.max(top, mark * OVER.step)
+    }
+    return top
+  }
+  // dove finisce sotto, misurato sui modelli: può comparire fino a un centimetro e mezzo dopo, mai prima
+  for (const [name, low] of [['door', 2.4], ['interior-door', 2.1], ['wall-with-window', 2.4], ['wall-with-large-window', 2.4], ['window', 3.12]] as const) {
+    const late = from(name) - low
+    assert.ok(late > -0.001 && late < 0.015, `${name}: ${from(name)}`)
+  }
 })
 
 test('negozio-3d, 5.1: ogni muro ha il fronte verso l’aperto, e la faccia di ogni stanza dalla sua parte', () => {

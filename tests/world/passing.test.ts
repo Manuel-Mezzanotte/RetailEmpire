@@ -294,6 +294,31 @@ test('AS-145, CL-60: sei clienti allo stesso ripiano si vedono tutti e sei: ognu
   }
 })
 
+test('AS-145: chi si ferma dove c’è già un altro gli sta accanto anche senza un ripiano: chi si accorge che manca qualcosa, chi aspetta, e chi è in fila quando le caselle sono finite', async () => {
+  for (const [first, second] of [[ACTION.idle, ACTION.miss], [ACTION.miss, ACTION.miss], [ACTION.miss, ACTION.build], [ACTION.wait, ACTION.wait]] as const) {
+    const { col, row } = lot(6, 6), x = col - 0.5, z = row - 0.5, people = [1, 2, 3].map((who) => ({ who, person: { id: who, kind: 'customer' as const, look: who, wardrobe: 1, companions: 0 }, holds: null, face: 'calm' as const, hurry: false }))
+    const segments = [
+      segment(1, { action: first, fromX: x, fromZ: z, toX: x, toZ: z - 0.5, start: 0, end: 9 }),
+      segment(2, { action: ACTION.walk, fromX: x - 2.5, fromZ: z, toX: x, toZ: z, start: 0, end: 1 }), segment(2, { action: second, fromX: x, fromZ: z, toX: x, toZ: z - 0.5, start: 1, end: 9 }),
+      // chi è in fila nella casella accanto, da solo, sta in mezzo alla sua
+      segment(3, { action: ACTION.wait, fromX: x + 1, fromZ: z, toX: x + 1, toZ: z - 0.5, start: 0, end: 9 }),
+    ]
+    const { play: { motion, rows }, run } = await runningShop(0, scripted(snapshot({ step: 0, furniture: [], people, ...blockOf(segments) }))), at = (who: number): readonly [number, number] => { const its = rows.get(who) ?? assert.fail(); return [motion.x[its] - x, motion.z[its] - z] }
+    let moved = 0
+    run(3, () => { moved = Math.max(moved, Math.hypot(...at(1)), Math.hypot(at(3)[0] - 1, at(3)[1])) })
+    assert.ok(moved < 0.01, `chi c’era già si sposta di ${moved.toFixed(2)} metri`)
+    assert.ok(Math.hypot(...at(2)) > 0.45 && at(2)[0] < 0, `il secondo sta a ${Math.hypot(...at(2)).toFixed(2)} metri`)
+  }
+})
+
+test('AS-145, PA-48: due fermi nella stessa casella stanno già uno accanto all’altro appena si apre la partita, in pausa', async () => {
+  const people = [1, 2].map((who) => ({ who, person: { id: who, kind: 'customer' as const, look: who, wardrobe: 1, companions: 0 }, holds: null, face: 'calm' as const, hurry: false }))
+  const { play: { motion, rows }, cast } = await runningShop(0, scripted(snapshot({ step: 0, furniture: [], people, ...blockOf(people.map(({ who }) => segment(who, { action: ACTION.wait, fromX: 55.5, fromZ: 72.5, toX: 55.5, toZ: 72, start: 0, end: 9 }))) })))
+  cast.update(0, true)
+  const [one, other] = [...rows.values()]
+  assert.ok(Math.hypot(motion.x[one] - motion.x[other], motion.z[one] - motion.z[other]) > 0.45)
+})
+
 test('AS-145: in due minuti di negozio pieno chi prende non si lascia spostare da chi passa, e nessuno finisce contro un arredo o un muro', async () => {
   const shop = await runningShop(), { play: { motion, plan, shop: { furniture } }, cast } = shop, still = new Map<number, number>()
   let taking = 0, beside = 0

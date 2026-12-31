@@ -340,7 +340,7 @@ Posti auto, corsie, curve, raccordi e attraversamenti sono strisce bianche stese
 
 ### 5.1 L'edificio aperto dall'alto
 
-- **Il tetto è nascosto** mentre si gioca. Si vede quando il giocatore sceglie «Fuori» (AS-56). ✅ `roof.ts` lo fa dalla pianta, senza modelli: una lastra sopra ogni stanza, una cornice del primo colore del negozio lungo ogni bordo, e una macchina dell'aria ogni 90 caselle. Se il negozio cresce, il tetto lo segue.
+- **Il tetto è nascosto** mentre si gioca. Si vede quando il giocatore sceglie «Fuori» (AS-56). ✅ `roof.ts` lo fa dalla pianta, senza modelli: una lastra sopra ogni stanza, una cornice del primo colore del negozio lungo ogni bordo (sporge un filo meno dell'insegna, per non coprirla), e una macchina dell'aria ogni 90 caselle. Se il negozio cresce, il tetto lo segue.
   - **Chiudere e aprire** dura mezzo secondo: salgono prima i muri e poi compare il tetto; per aprire, il contrario. Così fra i due non si vede mai un vuoto. Con «riduci movimento» succede in un fotogramma. ✅
   - **L'interno si disegna ancora**, perché si vede dai vetri. Il tetto si disegna per primo, e la scheda salta ciò che copre; oltre i 14 metri la merce è quella semplice. Con `full-plan` a 30 metri i triangoli in Alta scendono da 294.000 a 156.000; in Media e Bassa sono 2.000 in più, quelli del tetto. ✅
   - **Ciò che è sotto il tetto non si clicca:** un clic lì vale come sul negozio vuoto, e con il destro non ci si va. ✅
@@ -353,6 +353,8 @@ Posti auto, corsie, curve, raccordi e attraversamenti sono strisce bianche stese
 - **Sono fusi come gli arredi**, un piano alla volta: una forma opaca e una di vetro. Ogni vertice sa da che parte dell'edificio sta (nord, est, sud, ovest o dentro) e che tinta ha. Cambiando un pezzo si rifà tutto il piano: 0,7 ms con mille pezzi. ✅ La tinta è del bordo, non del pezzo: una vetrata messa al posto di un muro la tiene (CO-128).
 - **I muri esterni dalla parte della telecamera si abbassano** a 0,9 m, gli altri restano interi (AS-54). ✅ Se la telecamera gira, salgono e scendono in un quarto di secondo. 💡 Ogni lato dell'edificio ha un numero solo, l'altezza del taglio: lo shader schiaccia lì ciò che sta sopra. L'ombra resta sempre quella del muro intero. ✅
 - **Il bordo del taglio dice che cosa c'è sotto.** Di solito è scuro, e fa capire dov'è il muro. Dove c'è un vetro è azzurro chiaro. Non prende né luce né ombra. ✅ *Perché:* il vetro di una finestra comincia più in alto del taglio. Senza quel segno, sulla facciata, cioè dove si guarda sempre, le finestre non si vedrebbero mai.
+  - **Al taglio tutto finisce sullo stesso piano**, e due colori lì sfarfallano. ✅ Perciò il taglio scuro conta come più vicino all'occhio di 4 mm, quello azzurro di 2, e il resto di niente. Cambia solo chi sta davanti a chi: i punti sullo schermo non si spostano, e non si apre nessuna fessura. Ciò che sta sopra una porta o una finestra compare quando il taglio ci arriva ([modelli.md](modelli.md), 3.4).
+  - **Le teste dei pezzi non fanno ombra**, e colore, ombra e direzione di una faccia si leggono sempre dentro la faccia (`centroid`). ✅ *Perché:* senza, a ogni giuntura fra due pezzi e sulle cornici delle finestre uscivano file di puntini.
 - **I muri interni sono bassi**, a 0,9 m.
 - **Tutti i muri tornano alti, facciata compresa**, in due casi: 💡
   - mentre si ha in mano un pezzo di muro, o si dipingono le pareti. Si riabbassano con Esc;
@@ -579,7 +581,7 @@ tick(dt: number) {                              // dt: secondi dall'ultimo fotog
 3. Il corpo si gira verso dove va, al massimo di 9,5 radianti al secondo (un giro in due terzi di secondo). Chi arriva per fare un gesto si gira già durante l'ultimo passo. *Perché:* girandosi dopo, le mani toccavano la merce mentre il corpo ruotava ancora, e andavano a oltre 6 metri al secondo. ✅
 4. Il passo avanza con la **strada fatta**, non con il tempo, e chi è più basso fa passi più corti. Sul dritto i piedi non scivolano, a nessuna velocità. Proprietario e dipendenti fanno 2,5 metri al secondo (PA-37), i clienti da 1,75 a 3 secondo il profilo (CL-05). Solo chi insegue un ladro corre, a 5: il proprietario (SQ-141), o la guardia se è lontana dalla sua uscita (SQ-144). La vista usa `walk` fino a 3,5 e `run` oltre. ✅
 5. **Anche nelle curve il piede a terra resta dove si è posato** (AS-100). Da solo non lo farebbe: il corpo gira e se lo porta dietro, in media di 5 cm su un percorso a zig zag, anche di 20. La vista ricorda il punto in cui il piede si è posato e sposta la gamba di ciò che manca: niente all'anca, tutto alla suola, al massimo 16 cm. Quando il piede si alza, torna al suo posto. Lo scarto medio scende a 2 mm e la gamba resta naturale. ✅ Costa 0,01 ms ogni 100 persone e serve solo per chi si vede da vicino. Resta fuori il dietrofront, dove il piede gira con il corpo.
-6. **Chi si ferma finisce il passo.** Il movimento del cammino continua finché il corpo va a più di 0,6 metri al secondo. Poi il piede che è per aria si posa al suo posto, e l'altro lo raggiunge con un passetto di 0,2 secondi, alto 5 cm. Ognuno va dove il corpo **si fermerà**, non dove sta passando: così basta un passetto a testa. ✅ Prima, fermandosi, un piede scivolava anche di 23 cm; ora di uno.
+6. **Chi si ferma finisce il passo.** Il movimento del cammino continua finché il corpo va a più di 0,6 metri al secondo. Poi il piede che è per aria si posa al suo posto, e l'altro lo raggiunge con un passetto di 0,2 secondi, alto 5 cm. Ognuno va dove il corpo **si fermerà**, non dove sta passando: così basta un passetto a testa. ✅ Se fermandosi il corpo si gira, il piede rimasto indietro non aspetta che l'altro abbia finito di posarsi, e mentre torna la gamba non si allunga più di 16 cm. *Perché:* aspettando, restava tesa di traverso anche di mezzo metro, per un quarto di secondo. ✅ Prima, fermandosi, un piede scivolava anche di 23 cm; ora di uno.
 7. **Chi si gira da fermo fa dei passetti**, un piede alla volta, quando un piede è fuori posto di più di 4 cm. Con un passetto si gira al massimo di un quarto di giro. *Perché:* di più, i due piedi finirebbero uno sull'altro. ✅ Prima un mezzo giro li trascinava di 34 cm, ora di niente. Tutto questo è in `feet.ts`.
 
 ### 7.4 Cambiare movimento
@@ -699,13 +701,13 @@ Con il meno, i due corpi sono uno dentro l'altro. Con 400 persone che non si evi
 
 È un calcolo puro: 0,05 ms a fotogramma per 400 persone. ✅ Ombra, macchia sotto i piedi, contorno, clic e merce in mano usano il posto spostato, altrimenti restano indietro.
 
-**Chi è fermo davanti allo stesso ripiano si disegna un po' sparso** (AS-145), in `passing.ts`. 💡 Per le regole sono tutti in mezzo alla stessa casella (CL-60), e dieci persone sembrerebbero una.
+**Chi è fermo dove c'è già un altro si disegna un po' sparso** (AS-145), in `passing.ts`. 💡 Per le regole sono tutti in mezzo alla stessa casella (CL-60), e dieci persone sembrerebbero una. Vale davanti a un ripiano, per chi si accorge che manca un prodotto senza ripiano, e per il proprietario che aspetta o monta. ✅
 
 - **È solo disegno:** tempi, caselle e stato salvato non cambiano, e nel messaggio non si aggiunge niente.
 - **Chi è solo sta in mezzo.** Gli altri gli stanno intorno, girati verso l'arredo e mai dentro un arredo o un muro: due di lato, uno dietro, due di lato ancora più indietro. Fra due teste ci sono almeno 50 cm; dal settimo in poi ci si tocca, ma due non stanno mai nello stesso punto. ✅
 - **Ognuno va dalla parte da cui arriva,** e ci va già durante l'ultimo passo: così non attraversa chi sta prendendo.
 - **Chi arriva non fa saltare chi c'è già:** ognuno tiene il suo punto finché non riparte.
-- **Chi è in fila non si sparge mai:** ha già la sua casella.
+- **Chi è in fila resta nella sua casella.** Si sparge solo se la fila è più lunga delle sue caselle, e in una aspettano in due o più. ✅ Prima restavano nello stesso punto fino al loro turno.
 
 ### 7.8 Che cosa si potrebbe sentire
 

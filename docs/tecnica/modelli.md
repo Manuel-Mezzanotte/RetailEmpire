@@ -415,7 +415,7 @@ In un pezzo di muro, il quarto numero ([negozio-3d.md](negozio-3d.md), 5.1):
 
 - **0**: si schiaccia alla quota del taglio, e se guarda in su diventa scuro;
 - **1**: lo stesso, ma azzurro, perché lì c'è un vetro;
-- **0,4**: sparisce finché il muro è più basso di 2 metri. È ciò che sta sopra un'apertura: schiacciato, sarebbe una sbarra a mezz'aria in mezzo alla porta. 💡
+- **0,4**: è ciò che sta sopra un'apertura. Compare solo quando il muro, salendo, arriva a dove comincia: a 2,4 m una porta, a 2,1 una porta interna. Schiacciato più in basso, sarebbe una sbarra a mezz'aria in mezzo alla porta. ✅ La quota la ricava il gioco dalla forma (`risingWithWall`, in `fitting.ts`): nel file basta il segno.
 
 Le coordinate per l'etichetta ci sono solo dove c'è un'etichetta.
 

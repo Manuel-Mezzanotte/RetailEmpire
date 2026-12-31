@@ -20,8 +20,11 @@ import { roomsOf } from './walls'
 const TIME = 0.25
 /** A che altezza sta la lastra: un filo sopra i muri, e così copre il bordo scuro del loro taglio. */
 const SLAB = WALL.high + 0.05
-/** La cornice, in metri: fin dove sporge dalla faccia di dentro dei muri, quanto rientra sul tetto, fin dove è alta, e quanto sono tondi i suoi spigoli. */
-const RIM = { out: 0.28, back: 0.12, top: WALL.high + 0.26, round: 0.07 }
+/**
+ * La cornice, in metri: fin dove sporge dalla faccia di dentro dei muri, quanto rientra sul tetto, fin dove è alta, e quanto sono tondi i suoi spigoli.
+ * Sporge un filo meno dell'insegna, che arriva a 26 cm: più in fuori, dall'alto, le copriva la cima.
+ */
+const RIM = { out: 0.25, back: 0.12, top: WALL.high + 0.26, round: 0.07 }
 /** Quanta luce del cielo arriva ai piedi della cornice, da 0 a 1. */
 const FOOT = 0.72
 /** Le macchine dell'aria, in metri: la cassa e le sue due ventole, e fin dove le arriva intorno un'ombra morbida. */

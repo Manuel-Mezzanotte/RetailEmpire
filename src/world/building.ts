@@ -7,7 +7,7 @@ import type { CatalogId, Edge } from '../shared/basics'
 import type { StructureLook } from '../shared/frame'
 import type { Zone } from '../shared/models'
 import { TINTS } from '../shared/tints'
-import { corner, joined, withoutHeads } from './fitting'
+import { IS_HEAD, OVER, corner, joined, risingWithWall, withoutHeads } from './fitting'
 import type { Company } from './furniture'
 import { castFrom, GLASS_LAST, meshOf } from './furniture'
 import type { Gate } from './gates'
@@ -68,8 +68,12 @@ function leavesIn({ notes }: Pack, name: string): Leaves | null {
  */
 const CUT = { wall: 'vec3(0.032, 0.063, 0.06)', glass: 'vec3(0.38, 0.66, 0.78)' }
 
-/** Il quarto numero di un vertice: sopra questo il taglio è azzurro; intorno a questo il vertice sparisce finché il muro è più basso di così, in metri (modelli.md, 3.4). */
-const OVER_GLASS = 127.5, OVER_OPENING = 102, STANDS = 2
+/**
+ * Di quanto il taglio sta davanti a ciò che è schiacciato alla sua quota, in metri verso l'occhio: prima quello scuro, poi quello di un vetro, poi
+ * il resto. *Perché:* sono tutti sullo stesso piano, e senza un ordine la scheda ne sceglieva uno diverso a ogni fotogramma. Cambia solo la profondità:
+ * abbassare davvero una faccia lascerebbe una fessura fra il muro e il suo taglio.
+ */
+const AHEAD = { wall: 0.004, glass: 0.002 }
 
 /** Quanti insieme di lati ci sono. Il secondo numero di riga di un vertice è il suo insieme di lati, più la riga della sua anta per questo. */
 const SETS = 1 << SIDES.length
@@ -90,17 +94,18 @@ export function highestOf(heights: readonly number[], into: number[]): number[] 
 
 /**
  * `trims`: le zone del filo in alto. Un muro tagliato non ce l'ha più: schiacciato sul taglio sporgerebbe, e si vedrebbe come un graffio.
- * Ciò che sta sopra un'apertura sparisce allo stesso modo: sarebbe una sbarra a mezz'aria.
+ * Ciò che sta sopra un'apertura non c'è finché il muro non arriva alla sua quota: schiacciato più in basso sarebbe una sbarra a mezz'aria.
  */
 const recipeFor = (heights: { value: number[] }, trims: readonly number[], leaves: ThingTable): Recipe => ({
   name: `building ${trims.join()}`, uniforms: { uHeights: heights, uLeaves: { value: leaves.texture } },
   head: `attribute vec2 aRows; uniform float uHeights[${SETS}]; uniform highp sampler2D uLeaves;`,
   start: `int stands = int(aRows.y + 0.5), leaf = stands / ${SETS}; float row = aRows.x, high = uHeights[stands - leaf * ${SETS}];
     vec3 hinge = leaf > 0 ? texelFetch(uLeaves, ivec2(1, leaf), 0).xyz : vec3(0.0); bool cut = position.y > high - 0.002;
-    bool gone = (high < ${STANDS.toFixed(1)} && abs(aData.w - ${OVER_OPENING}.0) < 10.0) || (high < ${(WALL.high - 0.01).toFixed(3)} && (${trims.map((zone) => `abs(aData.x - ${zone}.0) < 0.5`).join(' || ') || 'false'}));`,
+    bool glassy = aData.w > ${OVER.most.toFixed(1)}, gone = (!glassy && high < aData.w * ${OVER.step}) || (high < ${(WALL.high - 0.01).toFixed(3)} && (${trims.map((zone) => `abs(aData.x - ${zone}.0) < 0.5`).join(' || ') || 'false'}));`,
   normal: 'if (leaf > 0) objectNormal.xz = turned(objectNormal.xz, hinge.z);',
   place: `if (gone) transformed.y = -1.0; else if (cut) transformed.y = high; ${TURN_LEAF}`,
-  after: `if (cut && normal.y > 0.5) { vPaint = aData.w > ${OVER_GLASS} ? ${CUT.glass} : ${CUT.wall}; vShade = -1.0; }`,
+  after: `if (cut && normal.y > 0.5) { vPaint = glassy ? ${CUT.glass} : ${CUT.wall}; vShade = -1.0; }`,
+  ahead: `cut && normal.y > 0.5 ? (glassy ? ${AHEAD.glass} : ${AHEAD.wall}) : 0.0`,
 })
 
 /** Dove `building.glb` dice che vanno le ante di una porta (modelli.md, 3.2): che pezzo sono, e i loro cardini. */
@@ -141,9 +146,9 @@ export class Building {
     this.turns.add(NOWHERE, [])
     this.opaque = wardrobe.opaque(recipe)
     this.glass = wardrobe.glass(recipe)
-    // l'ombra resta sempre quella del muro intero
-    this.shadow = wardrobe.shadow({ ...recipe, name: 'whole building', place: TURN_LEAF })
-    const fit = (name: string, form: Form): Form => (name === 'wall-corner' ? corner(form, WALL.thick / 2, false) : name === 'partition-corner' ? corner(form, WALL.inner / 2, true) : withoutHeads(form))
+    // l'ombra resta sempre quella del muro intero, senza le teste in mezzo
+    this.shadow = wardrobe.shadow({ ...recipe, name: 'whole building', place: `if (int(aData.y + 0.5) == ${IS_HEAD}) transformed = vec3(0.0, -1.0, 0.0); ${TURN_LEAF}` })
+    const fit = (name: string, form: Form): Form => risingWithWall(name === 'wall-corner' ? corner(form, WALL.thick / 2, false) : name === 'partition-corner' ? corner(form, WALL.inner / 2, true) : withoutHeads(form))
     this.pieces = new Map([...pack.pieces].map(([name, { near, far }]) => [name, { near: fit(name, near), far: fit(name, far) }]))
   }
 
