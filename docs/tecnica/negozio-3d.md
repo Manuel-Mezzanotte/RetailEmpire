@@ -339,7 +339,7 @@ Posti auto, corsie, curve, raccordi e attraversamenti sono strisce bianche stese
 
 ### 5.1 L'edificio aperto dall'alto
 
-- **Il tetto è nascosto** mentre si gioca. Si vede quando il giocatore sceglie «Fuori» (AS-56). ✅ `roof.ts` lo fa dalla pianta, senza modelli: una lastra sopra ogni stanza, una cornice del primo colore del negozio lungo ogni bordo, e una macchina dell'aria ogni 90 caselle. Se il negozio cresce, il tetto lo segue.
+- **Il tetto è nascosto** mentre si gioca. Si vede quando il giocatore sceglie «Fuori» (AS-56). ✅ `roof.ts` lo fa dalla pianta, senza modelli: una lastra sopra ogni stanza, una cornice del primo colore del negozio lungo ogni bordo (sporge un filo meno dell'insegna, per non coprirla), e una macchina dell'aria ogni 90 caselle. Se il negozio cresce, il tetto lo segue.
   - **Chiudere e aprire** dura mezzo secondo: salgono prima i muri e poi compare il tetto; per aprire, il contrario. Così fra i due non si vede mai un vuoto. Con «riduci movimento» succede in un fotogramma. ✅
   - **L'interno si disegna ancora**, perché si vede dai vetri. Il tetto si disegna per primo, e la scheda salta ciò che copre; oltre i 14 metri la merce è quella semplice. Con `full-plan` a 30 metri i triangoli in Alta scendono da 294.000 a 156.000; in Media e Bassa sono 2.000 in più, quelli del tetto. ✅
   - **Ciò che è sotto il tetto non si clicca:** un clic lì vale come sul negozio vuoto, e con il destro non ci si va. ✅
@@ -352,6 +352,8 @@ Posti auto, corsie, curve, raccordi e attraversamenti sono strisce bianche stese
 - **Sono fusi come gli arredi**, un piano alla volta: una forma opaca e una di vetro. Ogni vertice sa da che parte dell'edificio sta (nord, est, sud, ovest o dentro) e che tinta ha. Cambiando un pezzo si rifà tutto il piano: 0,7 ms con mille pezzi. ✅ La tinta è del bordo, non del pezzo: una vetrata messa al posto di un muro la tiene (CO-128).
 - **I muri esterni dalla parte della telecamera si abbassano** a 0,9 m, gli altri restano interi (AS-54). ✅ Se la telecamera gira, salgono e scendono in un quarto di secondo. 💡 Ogni lato dell'edificio ha un numero solo, l'altezza del taglio: lo shader schiaccia lì ciò che sta sopra. L'ombra resta sempre quella del muro intero. ✅
 - **Il bordo del taglio dice che cosa c'è sotto.** Di solito è scuro, e fa capire dov'è il muro. Dove c'è un vetro è azzurro chiaro. Non prende né luce né ombra. ✅ *Perché:* il vetro di una finestra comincia più in alto del taglio. Senza quel segno, sulla facciata, cioè dove si guarda sempre, le finestre non si vedrebbero mai.
+  - **Al taglio tutto finisce sullo stesso piano**, e due colori lì sfarfallano. ✅ Perciò il taglio scuro conta come più vicino all'occhio di 4 mm, quello azzurro di 2, e il resto di niente. Cambia solo chi sta davanti a chi: i punti sullo schermo non si spostano, e non si apre nessuna fessura. Ciò che sta sopra una porta o una finestra compare quando il taglio ci arriva ([modelli.md](modelli.md), 3.4).
+  - **Le teste dei pezzi non fanno ombra**, e colore, ombra e direzione di una faccia si leggono sempre dentro la faccia (`centroid`). ✅ *Perché:* senza, a ogni giuntura fra due pezzi e sulle cornici delle finestre uscivano file di puntini.
 - **I muri interni sono bassi**, a 0,9 m.
 - **Tutti i muri tornano alti, facciata compresa**, in due casi: 💡
   - mentre si ha in mano un pezzo di muro, o si dipingono le pareti. Si riabbassano con Esc;

@@ -31,6 +31,14 @@ function slabOf(structure: StructureLook): number {
   return area
 }
 
+test('AS-45, AS-56: la cornice sporge meno dell’insegna, così dall’alto non le copre la cima', () => {
+  // il negozio di partenza finisce a z = 77; il muro è spesso 16 cm, l'insegna 10, e ci sta davanti di 4 mm
+  const { at } = (roofShape(startStructure(), 0) ?? assert.fail()).shape
+  let south = 0
+  for (let i = 2; i < at.length; i += 3) south = Math.max(south, at[i])
+  assert.ok(south > 77 + 0.16 && south < 77 + 0.16 + 0.004 + 0.1, `fino a ${south}`)
+})
+
 test('AS-56: il tetto copre tutte le stanze e solo quelle, la zona di scarico no, e se il negozio cresce lo segue', () => {
   const before = startStructure(), rooms = 12 * 10 + 7 * 5
   assert.ok(Math.abs(slabOf(before) - rooms) < 0.01, `${slabOf(before)} caselle`)
