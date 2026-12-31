@@ -252,8 +252,9 @@ test('SC-03: si chiude con la ✕, con Esc e con un clic sul negozio vuoto, e di
 
 test('ciò che si legge accanto al puntatore non passa sopra la scheda: se fra i due non c’è posto si gira dall’altra parte', async () => {
   await inShop(async (page) => {
-    const { x, y } = await point(page, 16, 2), said = page.locator('.pointer-events-none.absolute.w-max')
-    await said.getByText('Scaffale industriale piccolo 1').waitFor()
+    // un frigorifero che la scheda non arriva a coprire: se lo coprisse la vista scivolerebbe (AS-59), e sotto il mouse fermo ci sarebbe altro
+    const { x, y } = await point(page, 11, 2), said = page.locator('.pointer-events-none.absolute.w-max')
+    await said.getByText('Frigorifero a due porte 2').waitFor()
     assert.ok((await where(said)).x > x, 'senza scheda sta a destra del puntatore')
     // il mouse resta fermo dov'è: si sposta la scritta, appena la scheda le toglie il posto
     await page.mouse.click(x, y)
