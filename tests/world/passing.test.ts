@@ -311,6 +311,14 @@ test('AS-145: chi si ferma dove c’è già un altro gli sta accanto anche senza
   }
 })
 
+test('AS-145, PA-48: due fermi nella stessa casella stanno già uno accanto all’altro appena si apre la partita, in pausa', async () => {
+  const people = [1, 2].map((who) => ({ who, person: { id: who, kind: 'customer' as const, look: who, wardrobe: 1, companions: 0 }, holds: null, face: 'calm' as const, hurry: false }))
+  const { play: { motion, rows }, cast } = await runningShop(0, scripted(snapshot({ step: 0, furniture: [], people, ...blockOf(people.map(({ who }) => segment(who, { action: ACTION.wait, fromX: 55.5, fromZ: 72.5, toX: 55.5, toZ: 72, start: 0, end: 9 }))) })))
+  cast.update(0, true)
+  const [one, other] = [...rows.values()]
+  assert.ok(Math.hypot(motion.x[one] - motion.x[other], motion.z[one] - motion.z[other]) > 0.45)
+})
+
 test('AS-145: in due minuti di negozio pieno chi prende non si lascia spostare da chi passa, e nessuno finisce contro un arredo o un muro', async () => {
   const shop = await runningShop(), { play: { motion, plan, shop: { furniture } }, cast } = shop, still = new Map<number, number>()
   let taking = 0, beside = 0

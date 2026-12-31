@@ -157,8 +157,13 @@ export class Cast {
     this.feet = new Feet(model)
     drawFaces(this.faces)
     drawSymbol(this.faces, FACE_LAYERS, FACE, play.shop.symbol)
-    // chi c'è già all'apertura non cresce: è lì
+    // chi c'è già all'apertura non cresce: è lì, e se nella sua casella c'è un altro gli sta già accanto. La partita si apre in pausa
     for (const who of play.rows.keys()) this.enter(who, -Infinity)
+    for (const one of this.all.values()) {
+      this.settle(one)
+      one.passer.asideX = one.passer.stoodX = one.passer.placeX
+      one.passer.asideZ = one.passer.stoodZ = one.passer.placeZ
+    }
   }
   get group(): Group { return this.people.group }
   /** Come una persona si mette al suo posto, e la sua forma intera: per il contorno (6.3). */
