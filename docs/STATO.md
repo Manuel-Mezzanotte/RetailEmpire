@@ -2,9 +2,9 @@
 
 **Ripresi il 30 dicembre 2026 alle 22:10**, con il via di Manuel, dopo che ha scelto i suoni, il logo e gli ultimi disegni. Questa pagina la aggiorna chi unisce, a ogni unione.
 
-- **La vetrina** è la ventiseiesima unione, `73988e7d`, su http://localhost:3060. In più ha i suoni scelti da Manuel, il logo nuovo, le pagine d'ingresso e le ultime finestre sui loro disegni, «Fuori» e la partita protetta quando si gioca da due finestre. Passano `verify` e le partite a caso (45 prima degli ultimi rami, e le 8 dei salvataggi dopo). Il giro intero nel browser, una volta sola: 449 prove su 456; delle 7 cadute, tre erano prove da aggiornare, una un difetto piccolo, corretto, e tre non sono ricadute da sole. Rilanciati da soli, i loro sei file passano tutti: 72 su 72. Le partite di Manuel, dei formati 2, 3 e 4, si aprono, vanno avanti di un'ora, si salvano e si riaprono, provate su una copia del database.
+- **La vetrina** è la ventisettesima unione, `cdef7905`, su http://localhost:3060. In più ha le correzioni nate da una partita di prova di tre giorni (31 dicembre): «Servi» che finisce da solo a negozio chiuso e vuoto, gli avvisi che aspettano il primo «Apri ora», il muro che non sfarfalla più quando si gira la vista, le persone che non stanno più una dentro l'altra, quanti pezzi tiene un arredo già in «Costruisci», «Il computer fa fatica», e un pezzo di muro caro che si può prendere quando basta la differenza. Passano `verify` e le partite a caso (45). Il giro intero nel browser, una volta sola: 442 prove su 460. Delle 18 cadute, 16 erano prove da aggiornare alle regole nuove, e due, quelle della scheda grafica che torna libera, da sole passano. Rilanciati da soli, i loro file passano tutti. Le quattro partite di Manuel, dei formati 2, 3 e 4, si aprono su una copia del database, vanno avanti di un'ora, si salvano e si riaprono uguali.
 - **Il ramo `first-store`** in più ha solo questa pagina.
-- **L'immagine Docker:** `verify:image` passa tutto con questa unione, provata su questo Mac.
+- **L'immagine Docker:** `verify:image` passava tutto con la ventiseiesima unione, provata su questo Mac. Da allora nessun pacchetto è cambiato, e non è stato rilanciato.
 
 **Fase 1, «Il primo negozio»**, cominciata il 25 dicembre 2026 con l'ok di Manuel.
 
@@ -37,9 +37,8 @@
 ## Che cosa manca
 
 - **Nessuno ha ascoltato i suoni nel gioco:** sono solo misurati. Lo fa Manuel, giocando e da `/dev/sounds`.
-- **«Il computer fa fatica» (SC-154):** l'avviso è scritto, ma nessuno lo manda ancora. Si fa insieme alle prove con 400 persone nel gioco vero; la scena di carico c'è.
-- **Il manuale** non parla ancora di «Fuori», dei suoni e di chi gioca su due computer. Il tasto V è in Impostazioni › Comandi.
-- **La prova della fase:** le 25 regole che si giudicano a occhio (`by-eye.json`, le elenca `npm run rules:missing -- --phase 1`), poi Manuel gioca.
+- **La prova della fase:** delle 25 regole che si giudicano a occhio (`by-eye.json`, le elenca `npm run rules:missing -- --phase 1`) 19 vanno; sei le decide Manuel, giocando: AS-11, AS-13, AS-14, AS-47, AS-113 e AS-118.
+- **Le misure in Helium** ci sono, con 400 persone finte e con il gioco vero ([negozio-3d.md](tecnica/negozio-3d.md), 9). Manca l'isolato con 1.500 arredi (CO-109).
 
 **Le regole.** Tutte le 578 della fase hanno la loro prova, o stanno fra quelle che si guardano a occhio. Gli esempi dei capitoli hanno tutti la loro prova, o la fase in cui arrivano.
 
@@ -56,8 +55,9 @@
 - **Le partite salvate prima della sedicesima unione non si aprono:** nello stato manca la fila alle casse (`lines`). Il gioco lo dice («La versione nuova non apre questa partita. È al sicuro: riprova più avanti.») e la copia non si perde.
   - **Quelle fatte dopo si devono aprire sempre:** dal 27 dicembre ogni cambiamento dello stato porta la sua conversione ([salvataggi.md](tecnica/salvataggi.md), 3). Il formato adesso è il 4. Le partite dei formati 1, 2, 3 e 4 sono in `tests/saves/`, e `tests/rules/old-saves.test.ts` le riapre tutte a ogni `verify`. La stessa prova si ferma se cambiano le misure di un arredo, o i pezzi per collo e l'ingombro di un prodotto.
 - **Una prova nel browser da rifare:** SC-54, in `tests/ui/cards.game.ts`, misura le distanze mentre la scheda si sta ancora disponendo. Con il Mac carico può cadere, da sola passa. Nei giri interi della ventitreesima e della ventiquattresima è passata sempre.
-- **Con il Mac molto carico** qualche prova nel browser può scadere: prima di crederle si rifà da sola. Le ultime: in `tests/ui/walls.game.ts` SC-E11; in `tests/ui/game-screen.game.ts` e in `tests/world/graphics-card.game.ts` quelle della scheda grafica che torna libera; in `tests/ui/shop.game.ts` quella di ciò che si legge accanto al puntatore.
-- **Il suono del camion che riparte** finisce verso i 7,5 secondi, quando il camion è ancora in retromarcia: lui se ne va a 8,3.
+- **Con il Mac molto carico** qualche prova nel browser può scadere: prima di crederle si rifà da sola. Le ultime: in `tests/ui/walls.game.ts` SC-E11; in `tests/ui/game-screen.game.ts` e in `tests/world/graphics-card.game.ts` quelle della scheda grafica che torna libera.
+- **Chi rifornisce ha un piede per aria** quando si allunga: è il gesto disegnato in Blender (`take_…`), non un errore di calcolo. Si cambia solo se a Manuel non piace.
+- **Chi cammina verso il suo posto** attraversa ancora per circa mezzo secondo chi è fermo o in fila (decisione 77); oltre una decina di persone nella stessa casella ci si tocca di nuovo.
 - **Mai provati:** l'immagine Docker sul mini PC, e Firefox, Safari e Windows, che guarda Manuel alla fine (decisione 60).
 
 ## Per riprendere
@@ -65,9 +65,9 @@
 **Le finestre nuove sono nel gioco.** Il modello resta [finestre/STILE-E.md](finestre/STILE-E.md), i pezzi pronti sono in [finestre/MATTONI.md](finestre/MATTONI.md).
 
 1. Si leggono questa pagina, [DECISIONI.md](DECISIONI.md) e [COME-SI-LAVORA.md](COME-SI-LAVORA.md). Il percorso intero di prova, dalla registrazione al primo scontrino, è `tests/journey.game.ts`.
-2. Dentro `first-store` c'è tutto fino alla ventiseiesima unione, con tutte le finestre della fase 1 sui disegni approvati.
-   - **Rami che non servono più,** perché sono già dentro: `first-store-ui-bricks`, `first-store-ui-cards`, `first-store-ui-tablet`, `first-store-ui-pages`, `first-store-ui-test-a`, `first-store-ui-test-b`, `first-store-ui-test-c`, `first-store-ui-test-d`, `first-store-finish`, `first-store-missing-rules`, `first-store-hard-cases`, quelli della ventitreesima, e gli otto della ventiseiesima: `first-store-new-choices`, `first-store-account-check` (con dentro `first-store-account-games` e `first-store-account-net`), `first-store-last-tablet`, `first-store-new-sounds`, `first-store-new-entry`, `first-store-last-cards`, `first-store-outside-view`, `first-store-examples`.
-   - **A metà, da non unire** finché chi lo ha non dice che è verde: `first-store-world-pending`.
+2. Dentro `first-store` c'è tutto fino alla ventisettesima unione, con tutte le finestre della fase 1 sui disegni approvati.
+   - **Rami che non servono più,** perché sono già dentro: `first-store-ui-bricks`, `first-store-ui-cards`, `first-store-ui-tablet`, `first-store-ui-pages`, `first-store-ui-test-a`, `first-store-ui-test-b`, `first-store-ui-test-c`, `first-store-ui-test-d`, `first-store-finish`, `first-store-missing-rules`, `first-store-hard-cases`, quelli della ventitreesima, e gli otto della ventiseiesima: `first-store-new-choices`, `first-store-account-check` (con dentro `first-store-account-games` e `first-store-account-net`), `first-store-last-tablet`, `first-store-new-sounds`, `first-store-new-entry`, `first-store-last-cards`, `first-store-outside-view`, `first-store-examples`; e i quattro della ventisettesima: `first-store-last-touches`, `first-store-awkward-cases`, `first-store-player-windows`, `first-store-player-view`.
+   - **Non serve più** nemmeno `first-store-world-pending`: le sue due prove dei cartellini sono dentro, il resto non si unisce.
 3. **Che cosa resta delle decisioni 70-81:**
    - **I due pezzi interni della decisione 80**, divisorio con finestra e ingresso interno a due ante, sono nel catalogo ma sono della fase 2.
    - **Niente da costruire per la decisione 73:** si controlla solo che «Ordina» non dica a quanto si vende, e che nessuna pagina dica quanti accettano un prezzo.
