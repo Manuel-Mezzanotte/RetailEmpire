@@ -36,6 +36,13 @@ export function moveTask(state: State, person: PersonState, id: Id, before: Id |
 }
 /** La ✕: esce uno solo. Se era quello in corso, si passa al prossimo. */
 export const dropTask = (state: State, person: PersonState, id: Id): void => setList(state, person, tasksOf(state, person).filter((task) => task.id !== id))
+/** Il negozio è chiuso e vuoto: «Servi» è finito, anche quello che aspettava, e la lista va avanti. Alla riapertura non torna da solo (PA-34). */
+export function endServing(state: State): void {
+  for (const person of state.people) {
+    const list = tasksOf(state, person), left = list.filter(({ work }) => work.kind !== 'serve')
+    if (left.length < list.length) setList(state, person, left)
+  }
+}
 /** Smette subito, anche a metà di un gesto, e la lista si svuota (PA-129). Dove va dopo lo dice chi la chiama: se stava camminando cammina ancora. */
 export function dropAll(state: State, person: PersonState): void {
   leaveGesture(state, person)

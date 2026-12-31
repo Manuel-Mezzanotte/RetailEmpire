@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
 import { furnishedShop } from '../rules/crowds'
+import { advance } from '../../src/rules'
+import { openedBefore } from '../rules/stock'
 import { hardToRead, resize, where, whereStill } from './looking'
 import { addButton, orderIt } from './products-page'
 import { playing } from './real-shop'
@@ -324,6 +326,9 @@ test('SC-127, SC-129: un avviso che aggiunge la pagina passa davanti a quelli de
 
 test('SC-124, SC-131: «Non c’è niente in vendita» ha accanto uno scaffale vuoto, lo stesso di «Costruisci»', async () => {
   const { state } = furnishedShop(3, ['checkout-compact', 9, 9, 0, ['paper-bags', 300]], ['wall-shelf-small', 2, 2, 2, ['rice', 0]])
+  // prima del primo «Apri ora» non si dice
+  openedBefore(state)
+  advance(state, state.now + 60_000)
   await playing(state, async (page) => {
     const picture = (row: Locator): Promise<string> => row.locator('[data-picture] > span:not([data-waiting])').first().evaluate((image) => getComputedStyle(image).backgroundImage)
     await bell(page).click()

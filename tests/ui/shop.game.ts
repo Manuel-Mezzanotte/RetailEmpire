@@ -78,14 +78,14 @@ test('SC-01, SC-28: lo schermo è il negozio, con i numeri in alto, i pulsanti i
 test('SC-29: le voci della barra in alto stanno sempre nello stesso ordine, e alla fine c’è il «?»', async () => {
   await inShop(async (page) => {
     // SC-28: la campana con quanti avvisi sono da leggere e il segno del più grave, livello, punti sviluppo, saldo, ora, stato
-    assert.deepEqual(await words(top(page)), ['3', '!', 'Livello 12', '4 PS', '36.480 €', 'Sabato 11:24', 'Aperto'])
+    assert.deepEqual(await words(top(page)), ['3', '!', 'Livello 12', '4 PS', '36.480,00 €', 'Sabato 11:24', 'Aperto'])
     const help = await where(button(page, 'Manuale'))
     assert.ok(help.x + help.width > 1260, JSON.stringify(help))
     assert.ok((await where(button(page, 'Avvisi: 3 da leggere'))).x < 20)
   }, 'show=full')
   // il primo minuto di una partita nuova: senza punti sviluppo la voce non c'è
   await inShop(async (page) => {
-    assert.deepEqual(await words(top(page)), ['Livello 1', '1.500 €', 'Lunedì 07:00', 'In pausa', 'Chiuso'])
+    assert.deepEqual(await words(top(page)), ['Livello 1', '1.500,00 €', 'Lunedì 07:00', 'In pausa', 'Chiuso'])
   }, 'show=empty')
 })
 
@@ -116,7 +116,7 @@ test('SC-194, SC-167: gli XP, il giorno e l’anno non sono in vista: si leggono
 test('SC-29: accanto ai punti sviluppo una ⓘ dice che cosa sono; senza punti non c’è nemmeno lei', async () => {
   const info = (page: Page): Locator => button(page, 'Che cosa vuol dire: Punti sviluppo')
   await inShop(async (page) => {
-    const points = await where(top(page).getByText('4 PS')), sign = await where(info(page)), balance = await where(top(page).getByText('36.480 €'))
+    const points = await where(top(page).getByText('4 PS')), sign = await where(info(page)), balance = await where(top(page).getByText('36.480,00 €'))
     assert.ok(sign.x >= points.x + 30 && sign.x + sign.width <= balance.x, JSON.stringify({ points, sign, balance }))
     await info(page).click()
     await page.getByText('Ne arrivano a ogni livello, e si mettono da parte per l’albero dello sviluppo.', { exact: true }).waitFor()
@@ -205,7 +205,7 @@ test('SC-15, SC-32, SC-71: nel negozio si vede solo ciò che funziona già, e i 
     const names = (within: Locator): Promise<string[]> => within.getByRole('button').evaluateAll((all) => all.map((node) => (node.getAttribute('aria-label') ?? node.textContent ?? '').replaceAll('\u00a0', ' ')))
     const screen = page.locator('.fixed.inset-0').first()
     // niente voci grigie, niente «presto»: l'ingranaggio c'è solo se ha che cosa aprire
-    assert.deepEqual(await names(screen), ['Avvisi: 1 da leggere', 'Che cosa vuol dire: Punti sviluppo', '2.450 €', 'Aperto', 'Fai ripartire', 'Manuale', 'Muri', 'Fuori', 'Tu', 'Tutto il negozio', 'Costruisci', 'Prodotti', 'Finanze'])
+    assert.deepEqual(await names(screen), ['Avvisi: 1 da leggere', 'Che cosa vuol dire: Punti sviluppo', '2.450,00 €', 'Aperto', 'Fai ripartire', 'Manuale', 'Muri', 'Fuori', 'Tu', 'Tutto il negozio', 'Costruisci', 'Prodotti', 'Finanze'])
     assert.equal(await screen.locator('[aria-disabled=true], [disabled]').count(), 0)
     await build(page).click()
     const sections = await names(tablet(page).getByRole('navigation').first())
@@ -531,7 +531,7 @@ test('SC-185: la lingua cambia subito, anche a partita aperta, e ciò che era ap
     await english.waitFor()
     assert.equal(await english.getByRole('button', { name: 'Fridges' }).getAttribute('aria-current'), 'page')
     await english.getByRole('button', { name: 'Double-door fridge' }).waitFor()
-    assert.deepEqual((await words(top(page))).slice(0, 7), ['1', '!', 'Level 12', '4 DP', '€2,450', 'Wednesday 10:00', 'Paused'])
+    assert.deepEqual((await words(top(page))).slice(0, 7), ['1', '!', 'Level 12', '4 DP', '€2,450.00', 'Wednesday 10:00', 'Paused'])
     // anche ciò che non si vede: gli XP con la virgola delle migliaia, e il giorno
     assert.deepEqual([await top(page).getByTitle(/^1,450\s\/\s2,000\sXP$/).count(), await top(page).getByTitle(/^day\s3$/).count()], [1, 1])
     await page.keyboard.press('Escape')

@@ -129,14 +129,14 @@ function Opens({ isOpen, onClick, label, className, children }: OpensProps) {
   )
 }
 
-/** Quanti avvisi sono da leggere, e accanto il segno del più grave ancora da sistemare, anche se è già letto. */
+/** Quanti avvisi sono da leggere, e accanto il segno del più grave ancora da sistemare, anche se è già letto. Uno solo da sapere, una volta letto, non lascia il segno. */
 function BellButton({ unread, worst, isOpen, onClick }: Pick<BarPage['bell'], 'unread' | 'worst'> & { readonly isOpen: boolean; readonly onClick: () => void }) {
   const { words } = useTexts(bellTexts), { count } = format[useLanguage()]
   return (
     <Opens isOpen={isOpen} onClick={onClick} label={unread > 0 ? words.unread({ unread }) : words.notices} className="min-w-10 shrink-0 justify-center gap-2">
       <Icon of={Bell} />
       {unread > 0 && <span>{count(unread)}</span>}
-      {worst && <NoticeMark small level={worst} />}
+      {worst && (unread > 0 || worst !== 'info') && <NoticeMark small level={worst} />}
     </Opens>
   )
 }
@@ -146,9 +146,9 @@ function StateButton({ children, ...opens }: { readonly children: string; readon
   return <Opens {...opens}><span>{children}</span><Icon of={ChevronDown} size={18} bold /></Opens>
 }
 
-/** Il saldo, uguale nella barra e in cima al tablet. Sotto zero accanto al colore c'è il segno meno (AS-30). */
+/** Il saldo, uguale nella barra e in cima al tablet, sempre con i centesimi: se no cambierebbe forma da uno scontrino all'altro. Sotto zero accanto al colore c'è il segno meno (AS-30). */
 export function Balance({ balance, className }: { readonly balance: Cents; readonly className?: string }) {
-  return <b className={cn('strong text-lg', balance < 0 ? 'text-loss' : 'text-gain', className)}>{format[useLanguage()].money(balance)}</b>
+  return <b className={cn('strong text-lg', balance < 0 ? 'text-loss' : 'text-gain', className)}>{format[useLanguage()].fullMoney(balance)}</b>
 }
 
 /** Nella barra il saldo si clicca (SC-29). */

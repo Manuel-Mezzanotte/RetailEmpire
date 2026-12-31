@@ -1,19 +1,15 @@
 'use client'
 
-import { useEffect, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { entry } from '@/text'
 import { useShop } from '../game/shop'
 import { useTexts } from '../language'
-import { useMemory } from '../memory'
+import { SETTINGS_PAGES, useMemory, type SettingsPage } from '../memory'
 import { PageGuard } from '../parts/page-guard'
 import { Tabs } from '../parts/tabs'
 import { ControlsPage } from './controls'
 import { GeneralPage } from './general'
 import { SoundsPage } from './sounds'
-
-/** Le pagine di «Impostazioni» (SC-150), nel loro ordine: «Partita», «Gioco», «Suoni», «Comandi», «Account». */
-export const SETTINGS_PAGES = ['game', 'general', 'sounds', 'controls', 'account'] as const
-export type SettingsPage = (typeof SETTINGS_PAGES)[number]
 
 interface SettingsSectionProps {
   /** «Partita» e «Account» le fa chi apre il gioco: qui dentro non si sa né dei salvataggi né di chi gioca. */
@@ -23,8 +19,6 @@ interface SettingsSectionProps {
 /** «Impostazioni» mentre si gioca: la pagina scelta nella cornice. */
 export function SettingsSection({ game, account }: SettingsSectionProps) {
   const { memory, sounds } = useShop(), [{ page }] = useMemory(memory, 'settings')
-  // l'ingranaggio apre sempre «Partita», qualunque pagina si fosse vista prima: è la strada per salvare e per tornare indietro
-  useEffect(() => () => memory.keep('settings', { page: 'game' }), [memory])
   return <PageGuard key={page}>{{ game, general: <GeneralPage />, sounds: <SoundsPage sounds={sounds} />, controls: <ControlsPage />, account }[page]}</PageGuard>
 }
 

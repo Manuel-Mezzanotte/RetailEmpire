@@ -35,6 +35,8 @@ export function nearness(at: Spot, { x, z, distance }: Pick<Ears, 'x' | 'z' | 'd
 
 /** A che secondo di `truckArrive` finisce la frenata: il suono parte in modo che cada quando il camion si ferma. */
 export const TRUCK_BRAKES = 7.2
+/** A che secondo di `truckLeave` il motore non si sente più: il suono parte in modo che cada quando il camion ha finito la retromarcia e se ne va. */
+export const TRUCK_FADES = 7.5
 
 /**
  * Gli avvisi `sound` ed `ears` li manda la vista (negozio-3d.md, 7.8). `warning`, `urgent` e `levelUp` li manda la pagina.

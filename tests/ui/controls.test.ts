@@ -50,6 +50,7 @@ function start(t: TestContext) {
     /** Ciò che si è chiesto al negozio dall'ultima volta. */
     drawn: () => drawn.splice(0),
     quote: (quote: Quote) => { for (const show of pages.values()) show({ page: 'build', at: 0, items: [], quote } as PageBase) },
+    answer: (page: PageBase) => { for (const show of pages.values()) show(page) },
     async reply(answer: Reply | Error) {
       const next = waiting.shift() ?? assert.fail('nessuno aspetta una risposta')
       if (answer instanceof Error) next.fail(answer)
@@ -285,6 +286,20 @@ test('SC-126, SC-127, SC-04: un clic su un avviso lo legge e porta lì; dalla fi
   assert.deepEqual([open(), back(), sent], [{ is: 'tablet', section: 'settings' }, 'Avvisi', []])
 })
 
+test('SC-154, SC-131: «Il computer fa fatica» porta a «Gioco», e scelta un’altra qualità non c’è più; l’ingranaggio apre sempre «Partita»', (t) => {
+  const { controls, hear, memory } = start(t), page = (): string => memory.now().settings.page
+  assert.equal(controls.now().slow, false)
+  hear({ is: 'slow', fps: 14 })
+  assert.equal(controls.now().slow, true)
+  controls.goToNotice({ id: -3, since: 0, goTo: { page: { page: 'settings', show: 'general' } } }, null)
+  assert.equal(page(), 'general')
+  controls.newQuality()
+  assert.equal(controls.now().slow, false)
+  controls.close()
+  controls.openTablet('settings')
+  assert.equal(page(), 'game')
+})
+
 test('un avviso che aggiunge la pagina si segna letto qui, quando si chiude la finestrella o ci si clicca, e alle regole non arriva', (t) => {
   const { controls, sent } = start(t), failing = { id: -1, since: 500, goTo: { page: { page: 'settings' } } }
   controls.openNotices()
@@ -517,6 +532,36 @@ test('passando sopra si sa di che cosa si tratta, e su che ripiano; un rifiuto p
   assert.equal(beside()?.is, 'thing')
   hear({ is: 'over', thing: null, about: null, x: 10, y: 20 })
   assert.equal(beside(), null)
+})
+
+test('SC-35: con il mouse fermo il nome se ne va dopo cinque secondi, e non torna quando il cliente che passava si sposta; torna se il mouse si muove, o se c’è un numero nuovo', (t) => {
+  const { beside, wait, hear } = start(t), about = { piece: 'wall-with-window' }, thing = { furniture: 7, shelf: 1 }
+  const over = (x: number, on = true): void => hear({ is: 'over', thing: on ? thing : { person: 3 }, about: on ? about : null, x, y: 300 })
+  over(500)
+  wait(4_000)
+  over(500)
+  assert.equal(beside()?.is, 'thing')
+  wait(1_000)
+  assert.equal(beside(), null)
+  over(500, false)
+  over(500)
+  assert.equal(beside(), null)
+  over(501)
+  assert.equal(beside()?.is, 'thing')
+  wait(5_000)
+  assert.equal(beside(), null)
+  hear({ is: 'over', thing, about: { crates: 2 }, x: 501, y: 300 })
+  assert.equal(beside()?.is, 'thing')
+})
+
+test('SC-14: «Prodotti» si riapre su «Ordini inviati» se ce n’è ancora uno; se sono arrivati tutti, su «Ordina»', (t) => {
+  const { controls, memory, answer } = start(t), reopened = (sent: number): unknown => {
+    memory.keep('products', { page: 'sent' })
+    controls.openTablet('products')
+    answer({ page: 'order', at: 0, items: [], sent } as PageBase)
+    return memory.now().products.page
+  }
+  assert.deepEqual([reopened(1), reopened(0)], ['sent', 'order'])
 })
 
 test('il negozio sa quanto coprono le due barre prima ancora di aprirsi, e poi quanto copre la scheda', (t) => {

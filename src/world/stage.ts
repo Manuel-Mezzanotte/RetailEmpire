@@ -11,6 +11,7 @@ import type { Snapshot } from '../shared/snapshot'
 import type { Held, Preview, Thing, World, WorldEvent } from '../shared/world'
 import type { Camera } from './camera'
 import { NORMAL_DISTANCE } from './camera'
+import { FrameRate } from './frame-rate'
 import { areaOf, cellAt, edgeKey, edgeLine, landOf, onGrid, standing } from './grid'
 import { Hand } from './hand'
 import type { Button, Gestures, Spot } from './mouse'
@@ -143,12 +144,15 @@ class Stage implements Staged, Gestures {
   private last = 0
   /** Il prossimo fotogramma, già chiesto al browser; 0 finché il negozio non è pronto. */
   private request = 0
+  /** Quanti fotogrammi si fanno davvero. `null`: si è già detto che sono pochi, e in questa partita non si ripete (SC-154). */
+  private rate: FrameRate | null = new FrameRate()
   private readonly unlisten: () => void
   private readonly watcher: ResizeObserver
 
   constructor(private readonly canvas: HTMLCanvasElement, private readonly tell: (event: WorldEvent) => void, private readonly painter: Painter) {
     this.camera = painter.camera
     this.unlisten = listenToMouse(canvas, this)
+    canvas.ownerDocument.addEventListener('visibilitychange', this.looked)
     this.watcher = new ResizeObserver(() => this.resize())
     this.watcher.observe(canvas)
     this.resize()
@@ -199,6 +203,7 @@ class Stage implements Staged, Gestures {
   close(): void {
     cancelAnimationFrame(this.request)
     this.unlisten()
+    this.canvas.ownerDocument.removeEventListener('visibilitychange', this.looked)
     this.watcher.disconnect()
     this.painter.close()
     this.scene = null
@@ -206,6 +211,7 @@ class Stage implements Staged, Gestures {
 
   // ------------------------------------------------------------ come si guarda
   settings(s: Settings): void {
+    if (s.quality !== this.now.quality) this.rate?.restart()
     this.now = s
     if (this.scene) this.scene.settings = s
     this.painter.settings(s)
@@ -297,6 +303,7 @@ class Stage implements Staged, Gestures {
     this.request = requestAnimationFrame(this.next)
     const seconds = Math.min(LONGEST_FRAME, Math.max(0, (now - this.last) / 1000))
     this.last = now
+    this.watchRate(now)
     try {
       this.advance(this.scene, seconds)
     } catch (error) {
@@ -304,6 +311,16 @@ class Stage implements Staged, Gestures {
       report(error)
       this.tell({ is: 'broken', message: inWords(error) })
     }
+  }
+
+  /** La pagina è sparita, o è tornata davanti: a pagina nascosta il browser non disegna, e il computer non c'entra. */
+  private readonly looked = (): void => this.rate?.restart()
+  /** Il computer fa fatica: si dice una volta sola. In «Bassa» no, perché più in giù non si va. */
+  private watchRate(now: number): void {
+    const fps = this.now.quality === 'low' ? null : this.rate?.frame(now) ?? null
+    if (fps === null) return
+    this.rate = null
+    this.tell({ is: 'slow', fps })
   }
 
   run(frames: number, each: (frame: number) => void): void {

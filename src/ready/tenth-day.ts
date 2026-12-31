@@ -32,7 +32,8 @@ export const tenthDay: ReadyGame = {
       ['storage-rack-small', 16, 2, 2],
     ]),
     on(1, 7, { do: 'shop.open' }),
-    on(1, 7, { do: 'owner.work', work: { kind: 'serve', station: CHECKOUT } }),
+    // «Servi» finisce quando il negozio chiude (PA-34): ogni mattina va premuto di nuovo
+    ...Array.from({ length: 9 }, (_, day) => on(day + 1, 7, { do: 'owner.work', work: { kind: 'serve', station: CHECKOUT } })),
     // il giorno prima si ordinano latte e uova: il latte resta allo scarico, le uova stamattina vanno nel frigo e si vendono. Poi si vende lo
     // scaffale delle penne, vuoto, e se ne compra uno
     on(9, 10, { do: 'goods.order', lines: [{ product: MILK.id, crates: 2 }, { product: EGGS.id, crates: 2 }], cost: 2 * (priceOf(MILK) + priceOf(EGGS)) + TRANSPORT.order }),

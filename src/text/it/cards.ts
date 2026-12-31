@@ -60,6 +60,8 @@ export const cards = {
       paid: ({ paid }: { paid: Cents }) => `Pagato ${money(paid)}`,
       // sotto i pezzi di quel prodotto che sono nel retro
       inStockroom: 'in magazzino',
+      // sotto, se ce ne sono ancora da portare dentro
+      atDock: ({ units }: { units: number }) => `${count(units)} allo scarico`,
     },
   },
   /** I ripiani al loro posto (SC-60), e ciò che se ne è scelto. */

@@ -133,6 +133,26 @@ test('PA-34: serve un cliente dopo l’altro, e resta alla cassa anche a fila vu
   until(state, () => sales(state).length === 4)
 })
 
+test('PA-34: chiuso il negozio e uscito l’ultimo cliente «Servi» finisce da solo, e la lista va avanti; alla riapertura non riparte, nemmeno dopo un salto', () => {
+  const { state, fridge, till } = shop(), owner = ownerOf(state), shelf = put(state, ['wall-shelf-small', 5, 2, S]), kinds = (): string[] => state.tasks.map(({ work }) => work.kind)
+  label(state, shelf, 'rice')
+  toDock(state, 0, 'rice', 10)
+  openNow(state)
+  const customer = shopper(state, fridge)
+  must(state, restock(shelf, 1))
+  serve(state, till)
+  must(state, { do: 'owner.sort', task: state.tasks[1].id, before: state.tasks[0].id })
+  assert.deepEqual(kinds(), ['serve', 'restock'], 'cliccato nella lista, passa davanti')
+  must(state, { do: 'shop.close' })
+  until(state, () => sales(state).length === 1)
+  assert.deepEqual([kinds(), state.shop.state], [['serve', 'restock'], 'closing'], 'finché c’è qualcuno dentro resta alla cassa')
+  until(state, () => state.shop.state === 'closed')
+  assert.deepEqual([kinds(), customer.visit!.leaving], [['restock'], true])
+  must(state, { do: 'time.skip', before: 0 })
+  while (state.shop.state !== 'open') pass(state, 1)
+  assert.deepEqual([kinds(), getById(state.furniture, shelf, 'lo scaffale').shelves[0].units, owner.gesture], [[], 10, null])
+})
+
 test('PA-35: il proprietario fa ogni lavoro da solo, il primo giorno come dopo un mese', () => {
   for (const day of [1, 31]) {
     const { state, fridge, till } = shop(20), owner = ownerOf(state)

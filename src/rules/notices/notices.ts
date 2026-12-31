@@ -4,6 +4,7 @@ import { NOTICE_DAYS, SAME_NOTICE, getFurniture } from '../../catalog'
 import type { CatalogId, Id } from '../../shared/basics'
 import type { NoticeData, NoticeLevel } from '../../shared/notices'
 import { isStorage } from '../goods/storage'
+import { cratesAboard } from '../goods/truck'
 import { isCheckout, isDisplay } from '../plan/kinds'
 import { newId, type NoticeCode, type NoticeState, type State } from '../state'
 import { dayOf } from '../time/clock'
@@ -49,10 +50,12 @@ export function compare(state: State, troubles: readonly Fact[]): void {
   }
   for (const notice of notices) if (isOpen(notice) && (isEvent(notice) ? isOver(state, notice) : !still.has(subjectOf(notice)))) notice.until = now
 }
-/** Un arredo pronto non lo è più se non c'è più, o se aspettava un prodotto e adesso ne ha uno. */
-function isOver({ furniture }: State, notice: NoticeState): boolean {
+/** I colli arrivati non sono più una notizia quando allo scarico, e sul camion, non ne resta uno. Un arredo pronto non lo è più se non c'è più, o se aspettava un prodotto e adesso ne ha uno. */
+function isOver(state: State, notice: NoticeState): boolean {
+  // se erano andati tutti in magazzino allo scarico non ce ne sono mai stati: allora basta leggerlo
+  if (notice.code === 'delivery.arrived') return notice.data.dock > 0 && state.dock.every((spot) => spot === null) && cratesAboard(state) === 0
   if (notice.code !== 'furniture.ready') return false
-  const piece = furniture.find(({ id }) => id === notice.about)
+  const piece = state.furniture.find(({ id }) => id === notice.about)
   return !piece || (!isJustNews(notice) && piece.shelves.some(({ label }) => label !== null))
 }
 

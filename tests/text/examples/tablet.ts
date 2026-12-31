@@ -9,6 +9,7 @@ export const tablet: Examples<typeof texts.it> = {
       cells: [{ cells: 1 }, { cells: 2 }],
       tints: [{ tints: 26 }],
       products: [{ products: 1 }, { products: 10 }],
+      upTo: [{ units: 100 }],
       shelf: [{ product: 'fresh-milk', units: 30 }],
       shelves: [{ shelves: 5, product: 'fresh-milk', units: 8 }],
       modules: [{ shelves: 2, product: 'fresh-milk', units: 80 }],
@@ -32,6 +33,7 @@ export const tablet: Examples<typeof texts.it> = {
       // lo stesso giorno, e il giorno dopo
       arrives: [{ at: 640_000, now: 520_000 }, { at: 1_520_000, now: 1_400_000 }],
       arrivesPart: [{ crates: 2, at: 640_000, now: 520_000 }, { crates: 1, at: 1_520_000, now: 1_400_000 }],
+      goesPart: [{ crates: 7, fit: 6 }, { crates: 7, fit: 1 }],
       goes: [{ stockroom: 2, dock: 0 }, { stockroom: 1, dock: 0 }, { stockroom: 0, dock: 2 }, { stockroom: 0, dock: 1 }, { stockroom: 12, dock: 2 }],
       lacking: [{ product: 'fresh-milk', category: 'refrigeration' }, { product: 'rice', category: 'shelving' }, { product: 'paper-bags', category: 'checkouts' }, { product: 'rice', category: 'counters' }],
       lackingMany: [{ products: 7, category: 'shelving' }, { products: 2, category: 'refrigeration' }, { products: 12, category: 'counters' }],

@@ -52,6 +52,8 @@ export const tablet = {
       tints: ({ tints }: { tints: number }) => `${count(tints)} colori`,
       // quanti ne tiene, accanto alle misure (SC-74): su un ripiano ce ne sta uno
       products: ({ products }: { products: number }) => plural(products, 'un prodotto', `fino a ${count(products)} prodotti`),
+      // sull’immagine: quanti pezzi al massimo, su tutti i ripiani (SC-74)
+      upTo: ({ units }: { units: number }) => `fino a ${unitCount(units)}`,
       // quanto contiene (SC-75), con un prodotto che ci va: «5 ripiani · Latte fresco 8 l’uno»
       shelf: ({ product, units }: { product: CatalogId; units: number }) => `1 ripiano · ${nameOf(product).it} ${count(units)}`,
       shelves: ({ shelves, product, units }: { shelves: number; product: CatalogId; units: number }) => `${count(shelves)} ripiani · ${nameOf(product).it} ${count(units)} l’uno`,
@@ -122,6 +124,8 @@ export const tablet = {
         if (stockroom === 0) return `${crateCount(dock)}, allo scarico`
         return `${count(stockroom)} in magazzino, ${count(dock)} allo scarico`
       },
+      // non ci stanno tutti: accanto c’è un ordine più piccolo
+      goesPart: ({ crates, fit }: { crates: number; fit: number }) => `${crateCount(crates)}, ${plural(fit, 'ce ne sta 1', `ce ne stanno ${count(fit)}`)}`,
       fits: 'Ci sta un ordine più piccolo:',
       lacking: ({ product, category }: { product: CatalogId; category: string }) => `${nameOf(product).it}: manca ${LACKING[category] ?? 'l’arredo adatto'}`,
       // lo stesso arredo per più prodotti: una riga sola

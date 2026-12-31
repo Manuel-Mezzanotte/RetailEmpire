@@ -14,6 +14,7 @@ import { usePage, useShop } from '../game/shop'
 import { useKeys } from '../keys'
 import { useLanguage, useTexts } from '../language'
 import { BUILD_CATEGORIES, useMemory, type BuildCategory } from '../memory'
+import { Badge } from '../parts/amount'
 import { Back, PageName, usePageName, type WayBack } from '../parts/back'
 import { Button, leaveAfterClick } from '../parts/button'
 import { enterPresses } from '../parts/choice'
@@ -133,9 +134,9 @@ function BuildTile({ model, picture, name, about, price, isShort = false, childr
 
 /** Un arredo. «Compra» lo mette subito in mano (CO-40); senza i soldi, al suo posto si legge quanto manca (SO-65). */
 function ItemTile({ item: { model, price, can }, onOpen }: { readonly item: BuildItem; readonly onOpen: () => void }) {
-  const { controls } = useShop(), language = useLanguage(), { buttons } = useTexts(tablet).build
+  const { controls } = useShop(), language = useLanguage(), { buttons, words } = useTexts(tablet).build, most = mostIn(getFurniture(model))
   return (
-    <BuildTile model={model} picture={<Miniature model={model} />} name={nameOf(model)[language]} about={aboutOf(getFurniture(model), language)} price={format[language].money(price)} isShort={!!can.buy} onOpen={onOpen}>
+    <BuildTile model={model} picture={<Miniature model={model}>{most > 0 && <Badge className="absolute top-0 right-0 py-0.75 tabular-nums">{words.upTo({ units: most })}</Badge>}</Miniature>} name={nameOf(model)[language]} about={aboutOf(getFurniture(model), language)} price={format[language].money(price)} isShort={!!can.buy} onOpen={onOpen}>
       {can.buy ? <Missing why={can.buy} /> : <Button onClick={() => controls.take(model, price)}>{buttons.buy}</Button>}
     </BuildTile>
   )
@@ -145,6 +146,13 @@ function aboutOf({ width, depth, category, shelves }: FurnitureModel, language: 
   const { words } = tablet[language].build, size = format[language].measures(width, depth)
   return category === 'checkouts' ? words.oneLine : shelves > 0 ? `${size}, ${words.products({ products: shelves })}` : size
 }
+
+/** Quanti pezzi tiene al massimo, su tutti i suoi ripiani, con il prodotto che ingombra meno. Una cassa tiene solo le buste, e non lo dice. */
+function mostIn(model: FurnitureModel): number {
+  return model.shelves * Math.max(0, ...goodsFor(model).map((product) => holds(model, product)))
+}
+/** I prodotti che ci vanno, fra quelli che ci sono già. */
+const goodsFor = (model: FurnitureModel): readonly ProductModel[] => PRODUCTS.filter((product) => product.phase <= BUILT_PHASE && fits(model, product))
 
 /** «ti mancano 360 €». Se il motivo è un altro, si legge quello. */
 function Missing({ why }: { readonly why: NonNullable<BuildItem['can']['buy']> }) {
@@ -157,12 +165,12 @@ function Missing({ why }: { readonly why: NonNullable<BuildItem['can']['buy']> }
   )
 }
 
-/** Un pezzo di muro: non ha una pagina, e con «Metti» lo si ha in mano, con la barra dei muri (SC-44). Anche con pochi soldi: di ciò che copre ne torna l’80%. */
+/** Un pezzo di muro: non ha una pagina, e con «Metti» lo si ha in mano, con la barra dei muri (SC-44). Senza i soldi si legge quanto manca, come per gli arredi (SO-65). */
 function WallTile({ item: { piece, price, can } }: { readonly item: WallItem }) {
   const { controls } = useShop(), language = useLanguage(), { buttons, words } = useTexts(tablet).build, { free } = useTexts(bars).placing.words
   return (
     <BuildTile picture={<Miniature model={piece} />} name={nameOf(piece)[language]} about={words.cells({ cells: getStructure(piece).width ?? 1 })} price={price === 0 ? free : format[language].money(price)} isShort={!!can.buy}>
-      <Button onClick={() => controls.buildWall(piece, price)}>{buttons.place}</Button>
+      {can.buy ? <Missing why={can.buy} /> : <Button onClick={() => controls.buildWall(piece, price)}>{buttons.place}</Button>}
     </BuildTile>
   )
 }
@@ -235,7 +243,7 @@ function Purchase({ quote: { price, after, can }, onBuy }: { readonly quote: Quo
 function contentsOf(model: FurnitureModel, language: Language): { readonly text: string; readonly product: CatalogId } | null {
   const { words } = tablet[language].build, { shelves, category } = model, bags = getGoods(PAPER_BAGS)
   if (category === 'checkouts' && fits(model, bags)) return { text: words.bags({ units: shelves * holds(model, bags) }), product: PAPER_BAGS }
-  const example = PRODUCTS.filter((product) => product.phase <= BUILT_PHASE && fits(model, product)).toSorted(byDemand)[0]
+  const example = goodsFor(model).toSorted(byDemand)[0]
   if (!example) return null
   const amount = { product: example.id, units: holds(model, example) }
   return { text: category === 'stockroom' ? words.modules({ shelves, ...amount }) : shelves === 1 ? words.shelf(amount) : words.shelves({ shelves, ...amount }), product: example.id }

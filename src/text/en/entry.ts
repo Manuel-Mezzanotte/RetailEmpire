@@ -142,7 +142,7 @@ export const entry: typeof italian = {
           close: 'Close',
           opening: 'Opening',
           rotate: 'Rotate the item',
-          sections: 'Build, Products, Finances',
+          sections: 'Build, Products, Finance',
           notices: 'Notices',
           manual: 'Manual',
         },

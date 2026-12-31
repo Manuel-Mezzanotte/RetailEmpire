@@ -5,6 +5,7 @@ import type { CatalogId, Cents, Edge, Id, Named, Tint, Time } from '@/shared/bas
 import type { Command, PaintSpot } from '@/shared/commands'
 import type { Notice } from '@/shared/notices'
 import type { BuildPage, Quote, WallQuote } from '@/shared/pages/build'
+import type { OrderPage } from '@/shared/pages/order'
 import type { Reason } from '@/shared/reasons'
 import type { Thing, World, WorldEvent } from '@/shared/world'
 import type { Memory, Remembered } from '../memory'
@@ -50,7 +51,7 @@ type HeldEvent = Extract<WorldEvent, { is: 'held' }>
 /** Dove porta un salto (SC-04): a una cosa nel negozio, che si va a vedere e apre la sua scheda, o a una pagina del tablet, già nel punto giusto. */
 export type Goal = Readonly<
   | { to: 'card'; of: Subject; shelf?: number }
-  | { to: 'settings' }
+  | { to: 'settings'; page?: Remembered['settings']['page'] }      // senza, «Partita»
   | { to: 'opening' }
   | { to: 'shop' }                                                  // il negozio, tutto: ciò che si cerca è lì da cliccare
   | { [Name in 'build' | 'products' | 'finance' | 'manual']: { to: Name; at: Partial<Remembered[Name]> } }['build' | 'products' | 'finance' | 'manual']
@@ -78,6 +79,8 @@ export interface Now {
   readonly skipping: Skipping | null
   /** Quali avvisi della pagina si sono già letti: alle regole non si dice, perché non li conoscono. */
   readonly readHere: ReadHere
+  /** Con questa qualità il computer fa fatica (SC-154). Appena chi gioca ne sceglie un'altra non più: ha già deciso. */
+  readonly slow: boolean
 }
 
 export interface Controls {
@@ -147,7 +150,9 @@ export interface Controls {
   skipping(now: Time, until: Time): void
   /** C'è di nuovo il negozio intero: se si stava saltando si è arrivati, e si legge che cosa è successo intanto. */
   skipped(): void
-  /** Ciò che il negozio dice del mouse. */
+  /** Chi gioca ha cambiato qualità. */
+  newQuality(): void
+  /** Ciò che il negozio dice del mouse, o che il computer fa fatica. */
   hear(event: WorldEvent): void
   /** Si chiude la partita. */
   end(): void
@@ -157,6 +162,8 @@ export interface Controls {
 const BARS = { top: 44, bottom: 56, left: 0 }
 /** Quanto resta un rifiuto nel negozio, in millesimi di secondo veri (SC-39). */
 const REFUSAL = 4_000
+/** Dopo quanto se ne va ciò che si legge accanto a un puntatore fermo: se no resta sopra ai clienti che passano lì (SC-35). Più di un rifiuto: passato quello, il nome si rilegge. */
+const RESTING = 5_000
 /** Quando due clic sono uno doppio: in millesimi di secondo veri, e in punti. Come per «Compra», dove li conta il negozio 3D. */
 const DOUBLE = { within: 500, near: 10 }
 
@@ -167,7 +174,7 @@ interface Step { readonly name: string; readonly open: Open; readonly kept: Reme
 
 /** `memory`: dov'è rimasto il tablet, sezione per sezione. `report`: a chi dire che qualcosa si è rotto. */
 export function createControls(rules: RulesClient, world: World, memory: Memory, report: (error: unknown) => void): Controls {
-  let state: Now = { open: { is: 'nothing' }, back: null, beside: null, wallsUp: false, outside: false, grid: false, skipping: null, readHere: {} }
+  let state: Now = { open: { is: 'nothing' }, back: null, beside: null, wallsUp: false, outside: false, grid: false, skipping: null, readHere: {}, slow: false }
   // le pagine da cui si è saltati, una dietro l'altra. Chi apre qualcosa da sé comincia una strada nuova
   let way: readonly Step[] = []
   // gli avvisi che la finestrella ha fatto vedere, ognuno con la sua ora
@@ -179,6 +186,8 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
   let refused: (Extract<Beside, { is: 'refusal' }> & { readonly at: Point }) | null = null
   let ghost: (Extract<Beside, { is: 'ghost' }> & { readonly at: Point }) | null = null
   let pointed: (Extract<Beside, { is: 'thing' }> & { readonly at: Point }) | null = null
+  // dov'è il puntatore da quando si legge quella cosa, e se è lì da troppo: finché non si muove e non c'è niente di nuovo da dire, non si legge più
+  let rest: { readonly at: Point; readonly says: string; readonly hide: ReturnType<typeof setTimeout>; over: boolean } | null = null
   let point: Point = { x: 0, y: 0 }, covered = 0
   let quoted: Watched | null = null
   // cambia ogni volta che si prende in mano qualcosa: chi risponde tardi sa se si sta ancora parlando di quella
@@ -227,6 +236,19 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
     write()
   }
 
+  /** Se il puntatore è fermo da un po' su una cosa di cui si direbbe sempre lo stesso. Chi le passa davanti non fa ricominciare il conto; un numero che cambia sì. */
+  function isResting(at: Point, thing: Thing, about: About): boolean {
+    const says = JSON.stringify([thing, about])
+    if (rest && rest.says === says && rest.at.x === at.x && rest.at.y === at.y) return rest.over
+    if (rest) clearTimeout(rest.hide)
+    rest = { at: { x: at.x, y: at.y }, says, over: false, hide: setTimeout(() => {
+      if (rest) rest.over = true
+      pointed = null
+      write()
+    }, RESTING) }
+    return false
+  }
+
   /** Apre una cosa, e quella di prima si chiude da sé. `along`: la strada fatta per arrivarci. */
   function show(open: Open, along: readonly Step[] = []): void {
     if (state.skipping) return
@@ -263,6 +285,16 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
     world.flyTo(where)
   }
 
+  /** «Prodotti» si riapre dov'era, ma non su «Ordini inviati» se intanto sono arrivati tutti: lì non c'è più niente. */
+  function leaveNoOrders(): void {
+    const isThere = (): boolean => memory.now().products.page === 'sent'
+    if (!isThere()) return
+    const asked = rules.watch<OrderPage>({ page: 'order' }, (page) => {
+      asked.stop()
+      if (page?.sent === 0 && isThere()) memory.keep('products', { page: 'order' })
+    })
+  }
+
   function openNotices(): void {
     memory.point('notices').top = 0
     show({ is: 'notices', week: false })
@@ -280,7 +312,8 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
     } else if (goal.to === 'opening') {
       show({ is: 'opening', show: 'now' }, along)
     } else {
-      if (goal.to !== 'settings') memory.keep(goal.to, goal.at)
+      if (goal.to === 'settings') memory.keep('settings', { page: goal.page ?? 'game' })
+      else memory.keep(goal.to, goal.at)
       show({ is: 'tablet', section: goal.to }, along)
     }
   }
@@ -339,7 +372,12 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
       return () => followers.delete(move)
     },
 
-    openTablet(section) { show({ is: 'tablet', section }) },
+    openTablet(section) {
+      // l'ingranaggio apre sempre «Partita», qualunque pagina si fosse vista prima: è la strada per salvare e per tornare indietro
+      if (section === 'settings') memory.keep('settings', { page: 'game' })
+      show({ is: 'tablet', section })
+      if (section === 'products') leaveNoOrders()
+    },
     openManual(from) {
       // chi lo sta già leggendo resta dov'è
       if (state.open.is !== 'tablet' || state.open.section !== 'manual') go({ to: 'manual', at: entryFor(state.open, memory.now()) }, from)
@@ -363,7 +401,7 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
       const last = way.at(-1)
       if (!last) return
       const { open, kept } = last
-      if (open.is === 'tablet' && open.section !== 'settings') memory.keep(open.section, kept[open.section])
+      if (open.is === 'tablet') memory.keep(open.section, kept[open.section])
       show(open, way.slice(0, -1))
     },
     take(model, price) {
@@ -469,6 +507,7 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
       show({ is: 'opening', show: 'skipped' })
     },
 
+    newQuality() { if (state.slow) set({ slow: false }) },
     hear(event) {
       if (state.skipping && (event.is === 'pick' || event.is === 'walkTo')) return
       // sopra il negozio c'è il tablet: un clic che arriva adesso è cominciato prima che si aprisse, e non conta (SC-03)
@@ -476,7 +515,7 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
       if (event.is === 'walkTo' && state.open.is === 'tablet') return
       switch (event.is) {
         case 'over':
-          pointed = event.about && { is: 'thing', about: event.about, shelf: event.thing && 'furniture' in event.thing ? event.thing.shelf ?? null : null, at: event }
+          pointed = event.about && event.thing && !isResting(event, event.thing, event.about) ? { is: 'thing', about: event.about, shelf: event.thing && 'furniture' in event.thing ? event.thing.shelf ?? null : null, at: event } : null
           return write()
         case 'held': {
           const { open } = state
@@ -508,11 +547,13 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
           settle()
           rules.send({ do: 'owner.go', to: event.cell }).then((reply) => { if (!reply.ok) refuse(reply.why, event) }).catch(report)
           return
+        case 'slow': return set({ slow: true })
       }
     },
     end() {
       if (forget) clearTimeout(forget)
       if (clicked) clearTimeout(clicked.forget)
+      if (rest) clearTimeout(rest.hide)
       quoted?.stop()
       watchers.clear()
       followers.clear()

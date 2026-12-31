@@ -109,7 +109,7 @@ export const manual: readonly ManualEntry[] = [
       { text: 'Click your balance, at the top. In the day’s statement, look at the profit.', goTo: { page: 'account' } },
       { text: 'Only items you sold count. Goods you still have aren’t lost.', goTo: { page: 'account' } },
       { text: 'Furniture isn’t in the statement. Every sale and every expense, one by one, is in the Ledger.', goTo: { page: 'ledger' } },
-      { text: 'Further down you see who left without buying, and why.', goTo: { page: 'account' } },
+      { text: 'Further down are your missed sales: who left empty-handed, what they would have spent, and why.', goTo: { page: 'account' } },
     ],
   },
   {
@@ -131,7 +131,7 @@ export const manual: readonly ManualEntry[] = [
     id: 'tasks', section: 'Game and controls', question: 'Can I line up several jobs?', lines: [
       { text: 'Yes. If you’re already busy, the job you click goes on your list. Up to ten can wait.', goTo: { page: 'owner' } },
       { text: 'The list is above the bottom bar. Click a job to do it now; drag it to change the order.', goTo: { page: 'shop' } },
-      { text: '“Serve” always comes last: you stay at the checkout until you click another job.', goTo: { page: 'checkout' } },
+      { text: '“Serve” always comes last: you stay at the checkout until you click another job, or the store closes.', goTo: { page: 'checkout' } },
       { text: '“Stop”, on your card, clears the list. So does a right click on the floor.', goTo: { page: 'owner' } },
     ],
   },
@@ -144,10 +144,31 @@ export const manual: readonly ManualEntry[] = [
     ],
   },
   {
+    id: 'outside', section: 'Game and controls', question: 'How do I see the store from outside?', lines: [
+      { text: 'Press “Outside”, at the bottom left, or the V key. The building closes, and you see the roof and the front.', goTo: { page: 'shop' } },
+      { text: 'From there, click the sign: you can change the store’s name and its two colors.', goTo: { page: 'sign' } },
+      { text: 'Press “Outside” again to go back in. Pick up a piece of furniture and you’re back in by yourself.', goTo: { page: 'shop' } },
+    ],
+  },
+  {
+    id: 'sounds', section: 'Game and controls', question: 'Why can’t I hear any sounds?', lines: [
+      { text: 'From high up the store is silent. Move closer with the wheel: you’ll hear the checkout, the door, the truck.', goTo: { page: 'shop' } },
+      { text: 'You hear voices only where there’s a crowd. Notices you hear from anywhere.', goTo: { page: 'shop' } },
+      { text: 'There are seven volumes: a master one, and one for each kind of sound. You choose them.', goTo: { page: 'settings', show: 'sounds' } },
+    ],
+  },
+  {
     id: 'save', section: 'Game and controls', question: 'How do I save my game?', lines: [
       { text: 'It saves itself in slot 1, every 2 minutes and when you leave.', goTo: { page: 'settings' } },
       { text: 'Want to try something? Save in slot 2 first, with “Save here”.', goTo: { page: 'settings' } },
       { text: 'To go back, press “Load” on that slot.', goTo: { page: 'settings' } },
+    ],
+  },
+  {
+    id: 'computers', section: 'Game and controls', question: 'Can I play on two computers?', lines: [
+      { text: 'Yes, one at a time. Sign in with the same account, and you’ll find the same game.', goTo: { page: 'settings', show: 'account' } },
+      { text: 'Still open on the other one? Press “Continue here”: you start from the last save, and the other one stops.', goTo: { page: 'settings' } },
+      { text: 'Before you switch computers, press “Exit”: that way everything is saved.', goTo: { page: 'settings' } },
     ],
   },
 ]

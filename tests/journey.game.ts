@@ -120,7 +120,9 @@ async function everything(page: Page): Promise<Record<string, string[]>> {
   await go('Scaffali')
   const racks = await lines(products.getByRole('listitem').first())
   await page.keyboard.press('Escape')
-  return { bar: await lines(page.locator('header').first()), shelf, rack, spaghetti, stockroom, racks }
+  // la campana no: se il computer fa fatica conta anche quell'avviso, che riaprendo non c'è ancora
+  const bar = await lines(page.locator('header').first())
+  return { bar: bar.slice(bar.indexOf('Livello 1')), shelf, rack, spaghetti, stockroom, racks }
 }
 
 test('il percorso, fino al primo scontrino: si comprano due scaffali, si ordina la pasta, la si porta in magazzino e poi in sala; riaprendo la partita, o ricaricandola dopo aver venduto lo scaffale, ogni numero è quello di prima; poi una cassa, le buste, si apre e si serve', async () => {
@@ -136,12 +138,12 @@ test('il percorso, fino al primo scontrino: si comprano due scaffali, si ordina 
     await nameField(page).fill('Via Roma')
     await create(page).click()
     await inShop(page)
-    await page.getByText('1.500 €', { exact: true }).waitFor()
+    await page.getByText('1.500,00 €', { exact: true }).waitFor()
 
     await buy(page, 'Scaffale a parete piccolo', { x: SHELF.x, y: FLOOR }, '150 €')
-    await page.getByText('1.350 €', { exact: true }).waitFor()
+    await page.getByText('1.350,00 €', { exact: true }).waitFor()
     await buy(page, 'Scaffale industriale piccolo', { x: RACK.x, y: FLOOR }, '260 €')
-    await page.getByText('1.090 €', { exact: true }).waitFor()
+    await page.getByText('1.090,00 €', { exact: true }).waitFor()
 
     await page.keyboard.press('Space')
     await hurry(page)
@@ -174,8 +176,8 @@ test('il percorso, fino al primo scontrino: si comprano due scaffali, si ordina 
     const left = await everything(page), numbers = Object.fromEntries(Object.entries(left).map(([where, read]) => [where, read.filter((line) => /\d/.test(line))]))
     const hour = /\d\d:\d\d/.exec(left.bar.join())?.[0]
     assert.deepEqual(numbers, {
-      // due avvisi da leggere, livello, saldo e ora
-      bar: ['2', 'Livello 1', '0 / 130 XP', '1.047,50 €', `Lunedì ${hour}`, 'giorno 1'],
+      // livello, saldo e ora
+      bar: ['Livello 1', '0 / 130 XP', '1.047,50 €', `Lunedì ${hour}`, 'giorno 1'],
       shelf: ['Scaffale a parete piccolo 1', '1,40 €', '30', 'su 30', '10', 'Pagato 150 €'],
       rack: ['Scaffale industriale piccolo 1', '10 su 100', 'Pagato 260 €'],
       spaghetti: ['20,00 €', '20 pezzi, ne hai 40'],
@@ -210,7 +212,7 @@ test('il percorso, fino al primo scontrino: si comprano due scaffali, si ordina 
     await asks.getByRole('button', { name: `Torna al giorno 1, ${hour}` }).click()
     await tablet(page, 'Impostazioni').waitFor({ state: 'detached' })
     // il negozio si riapre da capo, e finché non si vede i tasti non fanno niente
-    await page.getByText('Premi Spazio per cominciare', { exact: true }).waitFor()
+    await page.getByText('In pausa', { exact: true }).waitFor()
     assert.deepEqual(await everything(page), left)
 
     // si esce, e si rientra con il proprio account

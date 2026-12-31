@@ -39,6 +39,7 @@ export const tablet: typeof italian = {
       surfaces: 'Walls and floors',
       tints: ({ tints }) => `${count(tints)} colors`,
       products: ({ products }) => plural(products, 'one product', `up to ${count(products)} products`),
+      upTo: ({ units }) => `up to ${unitCount(units)}`,
       shelf: ({ product, units }) => `1 shelf · ${nameOf(product).en} ${count(units)}`,
       shelves: ({ shelves, product, units }) => `${count(shelves)} shelves · ${nameOf(product).en} ${count(units)} each`,
       modules: ({ shelves, product, units }) => `${count(shelves)} modules · ${nameOf(product).en} ${count(units)} each`,
@@ -96,6 +97,7 @@ export const tablet: typeof italian = {
         if (stockroom === 0) return `${crateCount(dock)}, to the loading dock`
         return `${count(stockroom)} to the stockroom, ${count(dock)} to the loading dock`
       },
+      goesPart: ({ crates, fit }) => `${crateCount(crates)}, ${plural(fit, '1 fits', `${count(fit)} fit`)}`,
       fits: 'A smaller order fits:',
       lacking: ({ product, category }) => `${nameOf(product).en}: you need ${LACKING[category] ?? 'the right furniture'}`,
       lackingMany: ({ products, category }) => `You need ${LACKING[category] ?? 'the right furniture'} for ${count(products)} products`,

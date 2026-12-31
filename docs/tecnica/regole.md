@@ -439,7 +439,7 @@ Un incarico è una riga: `{ id, work, who, trip, toFill }`. `work` è il lavoro,
 - **Un lavoro finito esce nello stesso istante in cui comincia il prossimo** 💡: niente lo fa aspettare, nemmeno un minuto.
 - **La merce in mano è di un lavoro solo**, quello con `carries`: l'ultimo che l'ha portata verso un posto che non fosse il suo di partenza (ME-65). Serve a «Rimetti a posto», che fa uscire quello e non gli altri (PA-128). *Perché scritto e non ricavato:* chi viene interrotto non ha più un viaggio, e dopo non si saprebbe di chi era.
   - *Quando il primo finisce*, o esce, si guarda il secondo con la stessa domanda di sempre, `next`. Se la risposta è «niente» esce e si passa a quello dopo, nello stesso istante. In pausa e durante il salto è uguale: nessuna regola a parte.
-  - *«Servi» non finisce*, quindi: un lavoro nuovo, cliccato mentre serve, va per primo e lui esce; uno in attesa resta in fondo. Davanti ad altri può stare solo se il giocatore lo ha chiesto subito.
+  - *«Servi» non finisce finché il negozio è aperto*, quindi: un lavoro nuovo, cliccato mentre serve, va per primo e lui esce; uno in attesa resta in fondo. Davanti ad altri può stare solo se il giocatore lo ha chiesto subito.
   - *Gli avvisi guardano solo il lavoro in corso:* `product.missing` non dice `coming`, e `checkout.unserved` non si chiude, per un lavoro che aspetta. *Perché:* finché aspetta non ci sta andando nessuno.
 - **Un ordine che passa davanti interrompe subito** (PA-33), anche a metà di un gesto, e non si perde niente: è un clic destro, «Fermati», un lavoro messo per primo nella lista o, dalla fase 3, «Fermalo». Di un montaggio resta il lavoro fatto (CO-62), ogni altro gesto non ha ancora spostato niente e si rifà (ME-04). Solo uno scontrino cominciato si finisce sempre (PA-33). *Perché:* un frigo si monta in 40 minuti, e chi clicca altrove non può aspettarli.
 - **Che cosa fare adesso lo dice una funzione sola** per ogni lavoro, `next`: andare in una casella, cominciare un gesto lì dov'è, aspettare lì (solo «Servi»), o niente, se ha finito o non si può più fare (PA-38). Si chiede quando suona la sveglia della persona e ogni volta che cambia la pianta. Se la risposta è il gesto che sta già facendo non smette: così chi monta un pacco spostato lo raggiunge e continua, e se è ancora lì accanto non se ne accorge nemmeno (CO-64). *Perché una sola:* a che punto è si ricava da dove sta, da che cosa ha in mano e da ciò che manca al viaggio, quindi non può essere sbagliato; e la stessa domanda la fa il controllo della sezione 12, che scopre chi lavora a vuoto.
@@ -450,7 +450,7 @@ Un incarico è una riga: `{ id, work, who, trip, toFill }`. `work` è il lavoro,
 - **Chi lo prende:** l'ordine di SQ-103, poi la richiesta più vecchia, poi la più vicina (SQ-104). Fra più persone la più vicina, poi quella assunta prima (SQ-105).
 - **Prima di partire si ricontrolla** (SQ-109). Un incarico che non si può più fare si chiude da solo, o aspetta la merce (SQ-112), e libera ciò che aveva riservato.
 
-**«Servi» è un incarico che non finisce da solo** (PA-34): resta aperto anche senza clienti, senza buste (CL-160) e a negozio chiuso. Lo chiudono un altro incarico, la ✕ nella lista, «Fermati», la vendita di quella cassa, una strada che si chiude (PA-38) e, dalla fase 3, il cassiere di turno che arriva. Dopo ogni altro lavoro il proprietario passa al prossimo della lista (PA-128); se non ce n'è resta dov'è.
+**«Servi» è un incarico che non finisce da solo** (PA-34): resta aperto anche senza clienti e senza buste (CL-160). Lo chiudono il negozio, quando diventa «Chiuso», cioè uscito l'ultimo cliente (`endServing`) 💡, un altro incarico, la ✕ nella lista, «Fermati», la vendita di quella cassa, una strada che si chiude (PA-38) e, dalla fase 3, il cassiere di turno che arriva. Dopo ogni altro lavoro il proprietario passa al prossimo della lista (PA-128); se non ce n'è resta dov'è.
 
 - **Uno scontrino è un gesto solo di chi serve**, `scan`: passa i pezzi e aspetta che il cliente paghi (CL-86). Comincia quando il primo della fila è davanti alla cassa e c'è almeno una busta. *Perché uno solo:* a metà non deve esserci niente da interrompere (PA-33), e alla fine tutto cambia insieme (CL-92). Se intanto arriva un altro ordine, il gesto resta com'è e l'incarico è già quello nuovo.
 - **Il cliente ha il suo**, `pay`, dal momento in cui i pezzi sono passati: serve alla vista. Finisce nello stesso istante.
@@ -482,7 +482,7 @@ Quasi ogni codice di avviso ha una funzione che dice **che cosa non va adesso**.
 
 ✅ Guardare tutto costa 0,4 millesimi di secondo in un negozio con 1.000 ripiani, 1,3 in uno con 5.000.
 
-**Le icone si guardano insieme agli avvisi**, con gli stessi conti, e alla vista si dice solo ciò che cambia. La scatola vuota sta su ogni arredo che ha un ripiano di un prodotto finito, con il numero del primo di quei ripiani. L'avviso, che è uno solo, porta al primo di quegli arredi.
+**Le icone si guardano insieme agli avvisi**, con gli stessi conti, e alla vista si dice solo ciò che cambia. La scatola vuota sta su ogni arredo che ha un ripiano di un prodotto finito, con il numero del primo di quei ripiani. «Finito» è un prodotto che in sala c'è già stato: se ne è venduto almeno un pezzo, o un cliente ne ha uno in mano (`wasOnSale`). *Perché:* uno appena scelto non è finito, non è ancora arrivato. «Non c'è niente in vendita» aspetta il primo «Apri ora». L'avviso, che è uno solo, porta al primo di quegli arredi.
 
 **Quanto è grave, dove porta un clic, che cosa fare con un arredo pronto** non si salvano: si ricavano quando qualcuno legge l'avviso 💡. *Perché:* intanto quell'arredo può essere stato venduto, e il primo ripiano può essere un altro.
 
@@ -491,7 +491,7 @@ Quasi ogni codice di avviso ha una funzione che dice **che cosa non va adesso**.
 | Avviso | Quando nasce | Quando si chiude |
 |---|---|---|
 | `day.closed` | A mezzanotte, quando si chiude il conto del giorno | Quando lo si legge |
-| `delivery.arrived` | Uno al giorno, alla prima consegna di merce. Ogni altra lo aggiorna: torna da leggere, con la sua ora | Quando lo si legge |
+| `delivery.arrived` | Uno al giorno, alla prima consegna di merce. Ogni altra lo aggiorna: torna da leggere, con la sua ora | Quando lo si legge, o quando allo scarico e sul camion non resta più un collo. Se erano andati tutti in magazzino, solo leggendolo |
 | `furniture.ready` | A fine montaggio, uno per arredo; non per ciò che è pronto appena pagato (CO-20) | Se c'è un prodotto da scegliere, appena un suo ripiano ne ha uno. Altrimenti quando lo si legge. In ogni caso se l'arredo si vende |
 
 Se nessuno li legge spariscono dopo sette giorni (SC-130). *Perché questi si possono accendere quando la cosa succede:* non c'è un guaio che può finire altrove. E un arredo svuotato mesi dopo non è «pronto» un'altra volta. Nella fase 2 è così anche quello dei clienti che non hanno trovato niente (CL-145).

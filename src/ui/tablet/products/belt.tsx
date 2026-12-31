@@ -28,7 +28,8 @@ export function Belt({ lines, columns, half, children }: BeltProps) {
         <Picture className={cn('h-full', half ? '[--belt:44px] low:[--belt:30px]' : '[--belt:64px] low:[--belt:44px]')}>
           <span aria-hidden className="absolute inset-x-3 bottom-3 h-(--belt) rounded-full bg-[linear-gradient(180deg,#4c5a70_0_46%,#2b374b_46%)] shadow-[0_5px_0_#16202f]">
             <span className="absolute inset-x-6.5 top-0 h-[46%] bg-[repeating-linear-gradient(100deg,transparent_0_34px,rgb(255_255_255/10%)_34px_38px)]" />
-            <span className={cn('absolute inset-x-5 h-4.5 bg-[radial-gradient(circle_at_9px_9px,#8f9db3_0_4.5px,#5b6a82_4.5px_7px,transparent_7.5px)] bg-size-[40px_18px]', half ? 'top-[48%] bg-size-[34px_18px] low:hidden' : 'top-[56%] low:top-[48%]')} />
+            {/* i rulli si stringono o si allargano appena, per finire con uno intero */}
+            <span className={cn('absolute inset-x-5 h-4.5 bg-[radial-gradient(circle_at_50%_9px,#8f9db3_0_4.5px,#5b6a82_4.5px_7px,transparent_7.5px)] bg-size-[40px_18px] [background-repeat:round_no-repeat]', half ? 'top-[48%] bg-size-[34px_18px] low:hidden' : 'top-[56%] low:top-[48%]')} />
           </span>
           <div className={cn('absolute inset-y-0 -inset-x-2 grid gap-3 low:gap-2', COLUMNS[columns])}>
             {lines.map(({ product }) => (

@@ -20,7 +20,7 @@ test('SC-127: un avviso porta alla scheda di un arredo o dello scarico, alla pag
     [{ page: { page: 'prices', of: 'rice' } }, { to: 'products', at: { page: 'prices', price: 'rice' } }],
     // Costruisci si apre sull'elenco intero, non sulla pagina di un arredo o su una ricerca rimasta lì
     [{ page: { page: 'build' } }, { to: 'build', at: { category: 'all', search: '', first: 0, of: null } }],
-    [{ page: { page: 'settings' } }, { to: 'settings' }],
+    [{ page: { page: 'settings' } }, { to: 'settings' }], [{ page: { page: 'settings', show: 'general' } }, { to: 'settings', page: 'general' }],
     // senza un giorno, il conto è quello di oggi
     [{ page: { page: 'account', of: 33 } }, { to: 'finance', at: { page: 'account', day: 33 } }], [{ page: { page: 'account' } }, { to: 'finance', at: { page: 'account', day: null } }],
     // un arredo che non c'è più, e una pagina che arriva più avanti

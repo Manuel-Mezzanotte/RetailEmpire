@@ -46,6 +46,16 @@ export function onDisplay(state: State): ReadonlySet<CatalogId> {
   return products
 }
 
+/**
+ * Se un prodotto in sala c'è già stato: qualcuno l'ha comprato, o ne ha in mano. Dei pezzi portati in sala e poi tolti dal giocatore, senza
+ * venderne uno, non resta traccia: valgono come mai arrivati.
+ */
+export function wasOnSale(state: State): (product: CatalogId) => boolean {
+  const products = new Set(state.history.goods.filter(({ sold }) => sold > 0).map(({ product }) => product))
+  for (const { at, product } of everyStack(state)) if (at === 'withCustomer') products.add(product)
+  return (product) => products.has(product)
+}
+
 /** In quanti colli stanno tanti pezzi: uno cominciato conta intero (ME-59). */
 export const cratesFor = (product: CatalogId, units: number): number => Math.ceil(units / getGoods(product).crate)
 

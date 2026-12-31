@@ -99,6 +99,7 @@ src/world/                  ci scrive solo l'officina Negozio 3D
   renderer, quality, light, materials, palette, series, merge, layers      gli attrezzi del disegno
   models, model, fetching, shaper, plain       i .glb, anche a partita aperta, e le scatole al posto di ciò che manca
   network.ts                quanto si aspetta la rete quando tace
+  frame-rate.ts             se il computer ce la fa: quanti fotogrammi si fanno davvero
   ground, building, walls, roof      pavimento e terreno, muri tagliati, dove sta ogni muro, il tetto visto da fuori
   window-light                       la striscia di luce davanti ai vetri, vista dall'alto
   gardens, surroundings              che cosa c'è intorno all'isolato, e dove; alberi e case che si nascondono, e la loro ombra
@@ -717,7 +718,7 @@ La vista avvisa a ogni bip, colpo e scontrino (`sound`), e dice in che punto del
 | `sale`, `ready` | Quando compare «+13,00 €»; quando il pacco diventa un arredo |
 | `entranceDoor` | Quando un cliente mette piede dentro, non più di una volta ogni venti secondi veri 💡, e mai nei tre secondi dopo l'apertura, che ha già la sua porta. Se si guarda da lontano non conta: avvicinandosi suona al primo che entra |
 | `truckArrive` | Circa cinque secondi dopo che il viaggio è cominciato: così la frenata cade quando si ferma |
-| `truckLeave` | Quando chiude le porte |
+| `truckLeave` | Mentre si chiudono le porte, 0,8 secondi dopo che il viaggio è cominciato: così il motore si spegne (a 7,5 secondi) proprio quando ha finito la retromarcia e se ne va (a 8,3) |
 | `place`, `denied` | Quando le regole accettano un arredo; con un clic su una sagoma rossa, o quando le regole rispondono di no. Un pezzo di muro messo resta muto |
 | `shopOpen`, `shopClose` | Quando il negozio apre, e quando è uscito l'ultimo cliente: non nascono in nessun punto |
 
@@ -746,7 +747,10 @@ La vista avvisa a ogni bip, colpo e scontrino (`sound`), e dice in che punto del
 - **Le informazioni sono le stesse in tutte e tre:** stesse persone, stessa merce, stesse icone, stessi cartellini. Cambiano ombre, distanza e dettagli (guida 97).
 - «Solo quando serve»: è cambiato qualcosa, oppure il sole è girato di 0,0028 radianti, come in AI Giants.
 - Da vicino a lontano cambiano tutti i modelli insieme, secondo la distanza della telecamera. Si torna indietro solo dopo il 10% in meno, così non oscillano. 💡
-- **Al primo avvio** si parte da Media. Il gioco non cambia mai qualità da solo: se per 30 secondi tre misure su quattro stanno sotto i 25 fotogrammi al secondo, il mondo avvisa (`slow`) e la pagina propone di scendere (SC-154). 💡 È la regola di AI Giants (`fps.ts`).
+- **Al primo avvio** si parte da Media. Il gioco non cambia mai qualità da solo: se per 30 secondi tre misure su quattro stanno sotto i 25 fotogrammi al secondo, il mondo avvisa (`slow`) e la pagina propone di scendere (SC-154). 💡 È la regola di AI Giants (`fps.ts`). Le misure sono una al secondo, sui fotogrammi veri (`frame-rate.ts`). ✅
+  - **Una volta sola per partita aperta,** e mai in Bassa: più in giù non si va.
+  - **Si ricomincia a contare** quando la pagina sparisce o torna davanti, quando il computer si risveglia e quando si cambia qualità. *Perché:* a pagina nascosta il browser non disegna, e il computer non c'entra.
+  - **L'avviso se ne va appena chi gioca sceglie un'altra qualità,** e non torna: ha già deciso.
 
 ---
 
@@ -780,6 +784,22 @@ Limite, e fra parentesi la misura di oggi nel punto peggiore ✅:
 | 400, clienti finti | 6,8 · 4,1 · 3,6 | 238 · 172 · 122 | 3,7 · 2,6 · 0,7 M | 170 · 66 · 29 MB |
 
 - **Con 400 persone** si sta a 60 fotogrammi al secondo in tutte e tre le qualità, e il più lungo dura 33 ms. Il browser delle prove non va oltre 60. La luce delle finestre era accesa anche in Media: ci resta.
+- **In Helium, il 31 dicembre 2026** (gioco costruito 73988e7d, MacBook M4 Pro, finestra da 1465 × 910, schermo a 120 al secondo, Mac scarico, scheda in primo piano; clienti finti che camminano): ✅
+
+  | Scena | Al secondo, da vicino · normale · da lontano | Il fotogramma più lungo |
+  |---|---|---|
+  | 400, Alta | 119 · 120 · 120 | 25 ms |
+  | 400, Media | 110 · 116 · 118 | 167 ms, da vicino |
+  | 400, Bassa | 120 · 105 · 120 | 159 ms, dalla distanza normale |
+  | Peggiore (600), Alta | 102 · 99 · 91 | 117 ms, il più lungo delle tre qualità |
+  | Peggiore (600), Media | 86 · 104 · 101 | |
+  | Peggiore (600), Bassa | 91 · 79 · 71 | |
+
+  - Con 400 persone le chiamate al massimo sono 235 · 171 · 121 (Alta, Media, Bassa), i triangoli 3,7 · 2,6 · 0,7 milioni, la scheda 170 · 66 · 29 MB, JavaScript 193 MB. Con 600: 240 · 177 · 126, 4,6 · 3,0 · 0,9 milioni, JavaScript 296 MB.
+  - **Il ritmo c'è, i fotogrammi lunghi no:** si sta sempre sopra i 60, ma in Media e in Bassa qualcuno passa i 50 ms della sezione 10. Sopra i 20 ms sono 1, 6 e 5 (Alta, Media, Bassa). In Alta, guardata a parte per otto secondi senza toccare niente, il più lungo dura 18 ms. ❓ Da rimisurare così anche in Media e in Bassa.
+  - **JavaScript passa i 150 MB della tabella qui sotto.** ❓ Il browser conta anche ciò che non ha ancora buttato via: con gli stessi 600 clienti il browser delle prove ne dice 131.
+  - **Con 600 persone in Bassa va più piano che in Alta,** e il perché non si sa ancora. ❓ Non è il calcolo delle persone: nel browser delle prove un fotogramma intero costa 2,5 ms in Bassa e da 5,4 a 7 in Alta, anche misurando Bassa per prima e per ultima. Quindi ogni fotogramma sta largo nel suo tempo; resta da guardare come Helium e il Mac si danno il ritmo quando la scheda ha poco da fare.
+  - L'isolato con 1.500 arredi (CO-109) lì non è ancora misurato: la pagina non ha quella scena.
 - **Le chiamate della scena «50» erano 110,** pensate per 8 forme di merce. In `full-plan` ce n'è una ventina, e ogni forma costa una chiamata per sé e una per la sua ombra: il limite è salito a 130. Il tempo sta nel suo.
 - **Di riserva,** se in una fase dopo il tempo stringe: una scatola sola, uguale per tutte le confezioni, come loro *ombra*. Toglie circa 21 chiamate a `full-plan`. *Perché non adesso:* da vicino l'ombra potrebbe non somigliare alla confezione, e oggi non serve.
 

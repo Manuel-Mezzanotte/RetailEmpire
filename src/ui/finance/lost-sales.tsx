@@ -64,7 +64,7 @@ interface WhyProps {
   readonly isOpen: boolean
   readonly onOpen: (isOpen: boolean) => void
 }
-/** Un motivo: il prodotto sul suo scaffale, con quanto valevano le spese perse, e quanti clienti. Cliccandolo si apre la fotografia dell'ultimo caso (CL-99), se c'è ancora. */
+/** Un motivo: il prodotto sul suo scaffale, e accanto quanto valevano le spese perse e quanti clienti. Cliccandolo si apre la fotografia dell'ultimo caso (CL-99), se c'è ancora. */
 function Why({ cause: one, isOpen, onOpen }: WhyProps) {
   const { controls } = useShop(), { buttons, words } = useTexts(finance).account, language = useLanguage(), from = usePageName(), { cause, product, customers, lost, moment, goTo } = one, goal = goalOf(goTo)
   return (
@@ -84,10 +84,11 @@ function Why({ cause: one, isOpen, onOpen }: WhyProps) {
         <Shelf />
         {/* poggia sul bianco del ripiano, larga o alta che sia l'immagine */}
         <span className="absolute inset-x-1.5 top-2 bottom-6 flex justify-center low:top-1 narrow:top-1"><Cutout model={product} className="h-full max-w-full bg-bottom" /></span>
-        {lost !== null && <b className="strong absolute bottom-1.5 rounded-[7px] bg-white px-2 py-1 text-[17px] leading-none text-missed low:px-1.5 low:text-base narrow:px-1.5 narrow:text-base">{format[language].fullMoney(lost)}</b>}
       </Picture>
       <div className="pointer-events-none relative flex min-w-0 flex-col justify-center gap-1.25 leading-tight low:gap-0.75 narrow:gap-0.75">
         <ProductName product={product} className="strong pointer-events-auto self-start text-xl leading-tight low:text-lg narrow:text-lg" />
+        {/* accanto al nome, e non sulla mensola: lì sembrerebbe il prezzo del prodotto */}
+        {lost !== null && <b className="strong text-[22px] leading-none tracking-[-0.02em] whitespace-nowrap text-missed low:text-lg low:leading-none narrow:text-lg narrow:leading-none">{format[language].fullMoney(lost)}</b>}
         <p className="flex items-center gap-1 text-muted-foreground">
           <span>{cause === 'price' ? words.price[endingOf(product)] : words.missing}<br />{words.customerCount({ customers })}</span>
           {moment !== null && <span className="ml-auto"><Icon of={isOpen ? X : ChevronRight} size={20} bold /></span>}

@@ -125,6 +125,8 @@ export function openPage(camera = new Camera(() => 0)) {
     resize(width: number, height: number): void { Object.assign(canvas, { clientWidth: width, clientHeight: height }); watched?.() },
     /** Il browser si blocca, o la pagina resta nascosta. */
     freeze(seconds: number): void { now += seconds * 1000 },
+    /** La pagina sparisce, o torna davanti. */
+    look(): void { fire('visibilitychange', {}, true) },
     /** Il mouse va su un punto del pavimento, in metri. */
     pointAt(x: number, z: number): void {
       Object.assign(mouse, painter.camera.toScreen(x, 0, z))

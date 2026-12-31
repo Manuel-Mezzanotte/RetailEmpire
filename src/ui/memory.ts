@@ -13,6 +13,10 @@ export const BUILD_CATEGORIES = ['shelving', 'refrigeration', 'checkouts', 'stoc
 /** Una pagina di «Prodotti». `cart` e `sent` stanno dentro «Ordina», al posto dei riquadri (SC-78, SC-79); `racks` è «Magazzino», scaffale per scaffale (SC-81); `of`: quella di un prodotto (SC-84). */
 export type ProductsPage = 'order' | 'cart' | 'sent' | 'stockroom' | 'racks' | 'prices' | { readonly of: CatalogId }
 
+/** Le pagine di «Impostazioni» (SC-150), nel loro ordine: «Partita», «Gioco», «Suoni», «Comandi», «Account». */
+export const SETTINGS_PAGES = ['game', 'general', 'sounds', 'controls', 'account'] as const
+export type SettingsPage = (typeof SETTINGS_PAGES)[number]
+
 export interface Remembered {
   readonly build: {
     readonly category: BuildCategory
@@ -40,8 +44,8 @@ export interface Remembered {
     /** Il reparto che si guarda nel registro, o `supplies` (SC-89). `null` è tutto. */
     readonly show: string | null
   }
-  /** Le impostazioni. Chiudendole si torna a «Partita» (SC-150). */
-  readonly settings: { readonly page: 'game' | 'general' | 'sounds' | 'controls' | 'account' }
+  /** Le impostazioni. L'ingranaggio riparte da «Partita» (SC-150). */
+  readonly settings: { readonly page: SettingsPage }
   readonly manual: {
     /** La voce che si legge. La prima volta è «Primi passi» (SC-157). */
     readonly entry: string

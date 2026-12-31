@@ -7,6 +7,7 @@ import { applyDev } from '../../src/rules/commands/dev'
 import { billOf } from '../../src/rules/goods/order'
 import { moveUnits, type Where } from '../../src/rules/goods/move'
 import { closeNow, openNow } from '../../src/rules/hours/opening'
+import { watch } from '../../src/rules/notices/watch'
 import { ownerOf } from '../../src/rules/people/owner'
 import { enter } from '../../src/rules/people/people'
 import { isYard } from '../../src/rules/plan/kinds'
@@ -21,7 +22,7 @@ import { sayNotice } from '../../src/text'
 import { assign, doNow, restock, work } from './errands'
 import { E, S, put } from './placing'
 import { at, go, must, newShop, order, pass, sound } from './shop'
-import { onTheWay, toDock, toHand, toShelf } from './stock'
+import { onTheWay, openedBefore, soldBefore, toDock, toHand, toShelf } from './stock'
 import { Viewer } from './viewer'
 
 const HOUR = 3_600_000 / 60, DAY = 24 * HOUR
@@ -48,8 +49,9 @@ const buyGoods = (state: State, ...goods: readonly (readonly [product: CatalogId
   const lines = goods.map(([product, crates]) => ({ product, crates }))
   return must(state, { do: 'goods.order', lines, cost: billOf(lines).total })
 }
-/** Uno scaffale con un cartellino, e niente sopra. */
+/** Uno scaffale con un cartellino, e più niente sopra. */
 function emptyShelf(state: State, product: CatalogId, col = 4): Id {
+  soldBefore(state, product)
   const furniture = put(state, ['wall-shelf-small', col, 2, S])
   label(state, furniture, product)
   return furniture
@@ -131,6 +133,7 @@ test('SQ-156 e SC-131: se un prodotto ha due ripiani conta tutta la sala: finch�
   pass(state, 1)
   assert.deepEqual(open(state).filter(({ code }) => code === 'product.missing').map(({ goTo }) => goTo), [{ furniture: empty }], 'porta al primo dei suoi')
   // con un cartellino nuovo e ancora la merce di prima, manca quella nuova (ME-50)
+  soldBefore(state, 'salt')
   label(state, full, 'salt')
   move(state, 'rice', 5, hand(state), onShelf(empty))
   pass(state, 1)
@@ -174,6 +177,7 @@ test('SC-132: ciò che cambia un’icona si vede nell’istante in cui succede, 
   // un cartellino nuovo cambia avviso e icona con il suo comando, anche se il tempo è fermo
   const still = newShop(), bare = put(still, ['wall-shelf-small', 4, 2, S]), viewer = new Viewer(still)
   const looks = (): unknown => { viewer.next(); return [all(still, 'product.missing').filter(({ until }) => until === null).map((one) => one.about), viewer.iconOf(bare)] }
+  soldBefore(still, 'salt')
   must(still, assign(bare, [1], 'salt'))
   assert.deepEqual(looks(), [['salt'], ['empty', 1]])
   must(still, assign(bare, [1], null))
@@ -204,8 +208,38 @@ test('ME-112 e SC-131: ogni cassa avverte per le sue buste, da 50 in giù; senza
   assert.deepEqual(all(state, 'shop.nothingToSell'), [])
 })
 
+test('SC-131: un prodotto appena assegnato non è «finito»: lo è quando la sala l’ha avuto, e non ce n’è più. Prima del primo «Apri ora» non si legge nemmeno che non c’è niente in vendita', () => {
+  const state = newShop(), furniture = put(state, ['wall-shelf-small', 4, 2, S]), viewer = new Viewer(state)
+  must(state, assign(furniture, [1], 'rice'))
+  pass(state, 1)
+  viewer.next()
+  assert.deepEqual([open(state), viewer.iconOf(furniture)], [[], null])
+  openNow(state)
+  pass(state, 1)
+  assert.deepEqual(codes(open(state)), ['shop.nothingToSell'])
+  // l'ultimo pezzo lo ha in mano un cliente, che non ha ancora pagato
+  const customer = enter(state, { kind: 'customer', look: 0, wardrobe: 1, cell: cellNumber(at(8, 8)), facing: 0 })
+  toShelf(state, furniture, 1, 'rice', 1)
+  move(state, 'rice', 1, onShelf(furniture), { at: 'withCustomer', person: customer.id })
+  watch(state)
+  assert.deepEqual(codes(open(state)).sort(), ['product.missing', 'shop.nothingToSell'])
+})
+
+test('SC-131: «Sono arrivati … colli» se ne va da solo quando allo scarico non ce ne sono più', () => {
+  const state = newShop(), arrived = (): number => open(state).filter(({ code }) => code === 'delivery.arrived').length
+  advance(state, onTheWay(state, 30, [['rice', 20]]).arrives)
+  move(state, 'rice', 10, { at: 'atDock', crate: 0 }, hand(state))
+  pass(state, 1)
+  assert.equal(arrived(), 1, 'uno è ancora lì')
+  move(state, 'rice', 10, hand(state), onShelf(put(state, ['wall-shelf-large', 4, 2, S])))
+  move(state, 'rice', 10, { at: 'atDock', crate: 1 }, hand(state))
+  pass(state, 1)
+  assert.equal(arrived(), 0)
+})
+
 test('SC-131: «Non c’è niente in vendita» tace se di un prodotto assegnato la merce è in viaggio, o la sta portando: resta l’avviso di quel prodotto', () => {
   const state = newShop(), shelf = emptyShelf(state, 'rice')
+  openedBefore(state)
   const says = (): unknown => { pass(state, 1); return open(state).filter(({ code }) => code !== 'delivery.arrived').map(({ code, data }) => [code, data.then]).sort() }
   const both = (then: string): unknown => [['product.missing', then], ['shop.nothingToSell', undefined]], one = (then: string): unknown => [['product.missing', then]]
   assert.deepEqual(says(), both('order'))
@@ -220,6 +254,7 @@ test('SC-131: «Non c’è niente in vendita» tace se di un prodotto assegnato 
   assert.deepEqual(open(state).filter(({ code }) => code !== 'delivery.arrived'), [])
   // arrivata ma ancora sul camion: l'avviso di quel prodotto dice già di fare posto
   const full = newShop()
+  openedBefore(full)
   emptyShelf(full, 'rice')
   for (let crate = 0; crate < 6; crate++) toDock(full, crate, 'penne', 24)
   const { arrives } = onTheWay(full, 30, [['rice', 10]])
@@ -227,6 +262,7 @@ test('SC-131: «Non c’è niente in vendita» tace se di un prodotto assegnato 
   assert.deepEqual(open(full).filter(({ code }) => code === 'product.missing' || code === 'shop.nothingToSell').map(({ code, data }) => [code, data.then]), one('aboard'))
   // la merce in viaggio di un prodotto che in sala non ha un ripiano non conta: c'è da assegnarlo
   const other = newShop()
+  openedBefore(other)
   put(other, ['wall-shelf-small', 4, 2, S])
   buyGoods(other, ['rice', 1])
   pass(other, 1)
@@ -458,6 +494,7 @@ test('SC-130: quelli finiti, e quelli che nessuno ha letto, si ritrovano per set
 
 test('SC-124: la finestrella va dal più grave, poi dal più recente; «sette giorni» mostra anche quelli finiti', () => {
   const state = newShop(), rice = emptyShelf(state, 'rice')
+  openedBefore(state)
   put(state, ['storage-rack-small', 15, 2, S], 'parcel')
   pass(state, 1)
   emptyShelf(state, 'salt', 6)
@@ -563,6 +600,7 @@ test('SC-132: l’icona e l’avviso compaiono e spariscono insieme: scatola vuo
   toShelf(state, fridge, 3, 'fresh-milk', 2)
   toShelf(state, checkout, 1, 'paper-bags', 40)
   toShelf(state, other, 1, 'butter', 1)
+  soldBefore(state, 'butter', 'fresh-milk')
   const viewer = new Viewer(state), look = (): unknown => { viewer.next(); viewer.same(); return icons() }
   pass(state, 1)
   assert.deepEqual([look(), codes(open(state))], [[null, null, null], ['checkout.bags']], 'con quaranta buste l’avviso c’è, l’icona no')

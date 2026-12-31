@@ -1,5 +1,5 @@
 // Che cosa si vede accanto a ogni riga del manuale (SC-158): una cosa del catalogo o una foto del gioco; un'icona solo per ciò che non si può fotografare.
-import { Brush, CirclePlay, Clock, Flag, Hammer, Hand, Keyboard, ListOrdered, MousePointerClick, Move, PaintRoller, PiggyBank, ReceiptText, Rotate3d, Save, ScrollText, ShoppingBasket, SkipForward, Tag, Undo2, Users, Wallet, type LucideIcon } from 'lucide-react'
+import { Brush, CirclePlay, Clock, Flag, Hammer, Hand, Keyboard, ListOrdered, MonitorSmartphone, MousePointerClick, Move, PaintRoller, PiggyBank, ReceiptText, Rotate3d, Save, ScrollText, ShoppingBasket, SkipForward, SlidersHorizontal, Store, Tag, Undo2, UserRound, Users, Wallet, ZoomIn, type LucideIcon } from 'lucide-react'
 import { PAPER_BAGS } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
 import { Cutout } from '../game/miniature'
@@ -27,7 +27,10 @@ const PICTURES: Readonly<Record<string, readonly Shown[]>> = {
   bags: [model(PAPER_BAGS), crate(PAPER_BAGS), photo('owner'), icon(Wallet)],
   tasks: [icon(ListOrdered), icon(MousePointerClick), model('checkout-compact'), icon(Hand)],
   keys: [icon(CirclePlay), icon(Keyboard), photo('floor'), model('gondola-small')],
+  outside: [icon(Store), photo('sign'), model('gondola-small')],
+  sounds: [icon(ZoomIn), photo('line'), icon(SlidersHorizontal)],
   save: [icon(Save), icon(Flag), icon(Undo2)],
+  computers: [icon(UserRound), icon(MonitorSmartphone), icon(Save)],
 }
 
 /** L'immagine della riga numero `line`, contando da zero. Una voce nuova senza immagini ne ha una sua, uguale per tutte: un riquadro vuoto sembrerebbe un guasto. */

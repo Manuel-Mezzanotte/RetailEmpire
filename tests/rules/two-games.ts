@@ -18,6 +18,7 @@ import { dayOf, type Part } from './by-hand-goods'
 import { Workbook, told } from './by-hand-work'
 import { buyFrom } from './errands'
 import { clock, newShop } from './shop'
+import { openedBefore, soldBefore } from './stock'
 
 /** I marciapiedi, il vialetto e i quattro posti auto (CO-07) hanno i primi 52 numeri. */
 const YARD = 52
@@ -107,6 +108,8 @@ export class TwoGames {
       return
     }
     [this.state, this.open] = [newShop({ seed: from }), newShop({ seed: from })]
+    // un negozio che ha già aperto e venduto di tutto: così un ripiano senza merce è «finito», e ne parla la campana (SC-131)
+    for (const state of [this.state, this.open]) { openedBefore(state); soldBefore(state, ...Object.keys(PRODUCTS)) }
     this.each((state) => applyDev(state, { do: 'dev.money', more }))
     this.book = new Workbook(150_000 + more)
     this.same()

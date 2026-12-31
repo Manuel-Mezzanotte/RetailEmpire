@@ -2,7 +2,7 @@
 import { DAY, MINUTE, hours, minutes } from '../../../catalog'
 import type { Time } from '../../../shared/basics'
 import type { BarPage } from '../../../shared/pages/bar'
-import { XP } from '../shop'
+import { SHOP_START, XP } from '../shop'
 import type { FakePage } from './index'
 import { MILK_MISSING } from './notices'
 
@@ -24,10 +24,10 @@ export const bar: FakePage<BarPage> = {
     bell: { unread: 3, worst: 'warning', fresh: [MILK_MISSING] },
   },
   /** Il primo minuto di una partita (PA-28, SC-E1). */
-  empty: { page, ...clockOf(hours(7)), paused: true, state: 'closed', balance: 150_000, level: 1, xp: 0, xpNeeded: 130, points: 0, avatar: 1, bell: { unread: 0, worst: null, fresh: [] } },
+  empty: { page, ...clockOf(hours(7)), paused: true, isNew: true, state: 'closed', balance: 150_000, level: 1, xp: 0, xpNeeded: 130, points: 0, avatar: 1, bell: { unread: 0, worst: null, fresh: [] } },
 
   read({ now, paused, balance, xp: before, receipts, bell, state, game: { avatar } }) {
     const xp = before + receipts * RECEIPT_XP, levels = Math.floor(xp / XP_NEEDED), clock = clockOf(now)
-    return { page, ...clock, paused, state, balance, level: LEVEL + levels, xp: xp % XP_NEEDED, xpNeeded: XP_NEEDED, points: POINTS + levels, avatar, bell: bell.inBar(clock.minute) }
+    return { page, ...clock, paused, ...(now === SHOP_START ? { isNew: true } : {}), state, balance, level: LEVEL + levels, xp: xp % XP_NEEDED, xpNeeded: XP_NEEDED, points: POINTS + levels, avatar, bell: bell.inBar(clock.minute) }
   },
 }

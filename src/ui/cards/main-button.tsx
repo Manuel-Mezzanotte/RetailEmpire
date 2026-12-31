@@ -2,7 +2,7 @@
 
 import { cn } from 'cn'
 import type { LucideIcon } from 'lucide-react'
-import { useId } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import type { Command } from '@/shared/commands'
 import type { Reason } from '@/shared/reasons'
 import { CommandButton } from '../game/command-button'
@@ -42,9 +42,11 @@ export function OwnerButton({ children, command, can }: OwnerButtonProps) {
 }
 
 /** Quando la mossa che ci si aspetta non è un lavoro: apre un elenco, o porta altrove. Lo preme anche Invio (SC-165). */
-export function NextStep({ children, icon, onClick }: { readonly children: string; readonly icon: LucideIcon; readonly onClick: () => void }) {
+export function NextStep({ children, icon, onClick, takesFocus }: { readonly children: string; readonly icon: LucideIcon; readonly onClick: () => void; readonly takesFocus: boolean }) {
+  const place = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (takesFocus) place.current?.querySelector('button')?.focus({ preventScroll: true }) }, [takesFocus])
   useKeys('panel', (event) => enterPresses(event, { text: children, onClick }))
-  return <Button tone="main" size="large" wide icon={icon} onClick={onClick} className="mb-1 low:min-h-13">{children}</Button>
+  return <div ref={place} className="mb-1 grid"><Button tone="main" size="large" wide icon={icon} onClick={onClick} className="low:min-h-13">{children}</Button></div>
 }
 
 /** Ci stai già pensando tu: la riga che lo dice prende il posto del pulsante blu, ed è alta come lui (SC-57). */
