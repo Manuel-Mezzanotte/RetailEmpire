@@ -104,25 +104,27 @@ La tabella dice quanto cambia l'utile di una giornata. Stesso negozio e stessi a
 
 ## Che cosa si paga, e quando
 
-**SO-16 · Saldo e utile sono due numeri diversi.** Il saldo è il denaro che si può spendere. L'utile dice quanto si è guadagnato o perso in un giorno, anche se i soldi si muovono prima o dopo. `fase 1 · guida 62`
+**SO-16 · Saldo e utile sono due numeri diversi.** Il saldo è il denaro che si può spendere. L'utile dice quanto si è guadagnato o perso in un giorno, anche se i soldi si muovono prima o dopo. Il Conto dice i soldi (SO-34). L'utile il gioco lo calcola ogni giorno, ma nella fase 1 non lo mostra: serve dalla 2, per tasse, XP, prestiti e statistiche. *Perché: Manuel vuole leggere ciò che vede succedere al saldo (decisione 95).* `fase 1 · guida 62 · dec. 95`
 
-**SO-17 · Che cosa muove il saldo e che cosa l'utile.** `fase 1 · guida 61, 62, 65`
+L'utile di un giorno: incassi − costo dei pezzi venduti − costo delle buste uscite con la spesa − trasporto degli ordini del giorno; dalla fase 2 − utenze, − merce persa, − interessi; dalla 3 − detergenti, − un settimo delle paghe e le penali. È quello che dice la colonna «Utile» di SO-17.
 
-| Che cosa succede | Saldo | Utile | Quando | Fase |
-|---|---|---|---|---|
-| Un cliente paga | + incasso | + incasso, − costo dei pezzi e delle buste (CL-159) | Al pagamento | 1 |
-| Ordine di merce, buste comprese | − merce e trasporto | − solo il trasporto | Alla conferma (ME-29) | 1 |
-| Arredo, lavoro, terreno | − prezzo | niente | Alla conferma | 1 |
-| Vendita di un arredo, o di un pezzo di edificio o piazzale | + rimborso (CO-70, CO-35) | niente | Subito | 1 |
-| Liquidazione di merce | + incasso (ME-97) | + incasso, − costo dei pezzi | Subito | 2 |
-| Utenze | − | − | A mezzanotte | 2 |
-| Detergenti | − | − | A mezzanotte | 3 |
-| Stipendi | − la settimana intera, o la parte di chi è arrivato a metà (SQ-90) | − un settimo al giorno (SO-20) | Saldo: lunedì alle 09:00 (SQ-89) | 3 |
-| Licenziamento | − tutto ciò che è dovuto | − la penale | Subito (SQ-96) | 3 |
-| Merce rubata o non battuta | niente | − costo dei pezzi | Rubata: quando il ladro sparisce (SQ-183). Non battuta: quando il cliente paga (SQ-82) | 3 |
-| Tasse | − | niente: hanno una riga a parte | Lunedì alle 09:00 | 2 |
-| Prestito ricevuto | + | niente | Subito | 2 |
-| Rata | − | − solo gli interessi | Lunedì alle 09:00 | 2 |
+**SO-17 · Che cosa muove il saldo e che cosa l'utile.** L'ultima colonna dice in quale casella del Conto va ogni movimento (SO-34). `fase 1 · guida 61, 62, 65 · dec. 95`
+
+| Che cosa succede | Saldo | Utile | Quando | Fase | Casella del Conto |
+|---|---|---|---|---|---|
+| Un cliente paga | + incasso | + incasso, − costo dei pezzi e delle buste (CL-159) | Al pagamento | 1 | Incassi |
+| Ordine di merce, buste comprese | − merce e trasporto | − solo il trasporto | Alla conferma (ME-29) | 1 | Merce comprata; il trasporto in Trasporto |
+| Arredo, lavoro, terreno | − prezzo | niente | Alla conferma | 1 | Costruzioni |
+| Vendita di un arredo, o di un pezzo di edificio o piazzale | + rimborso (CO-70, CO-35) | niente | Subito | 1 | Costruzioni, in meno |
+| Liquidazione di merce | + incasso (ME-97) | + incasso, − costo dei pezzi | Subito | 2 | Incassi 💡 |
+| Utenze | − | − | A mezzanotte | 2 | Spese fisse |
+| Detergenti | − | − | A mezzanotte | 3 | Spese fisse |
+| Stipendi | − la settimana intera, o la parte di chi è arrivato a metà (SQ-90) | − un settimo al giorno (SO-20) | Saldo: lunedì alle 09:00 (SQ-89) | 3 | Personale |
+| Licenziamento | − tutto ciò che è dovuto | − la penale | Subito (SQ-96) | 3 | Personale |
+| Merce rubata o non battuta | niente | − costo dei pezzi | Rubata: quando il ladro sparisce (SQ-183). Non battuta: quando il cliente paga (SQ-82) | 3 | Nessuna: il saldo non cambia |
+| Tasse | − | niente: hanno una riga a parte | Lunedì alle 09:00 | 2 | Tasse |
+| Prestito ricevuto | + | niente | Subito | 2 | Prestiti, in più |
+| Rata | − | − solo gli interessi | Lunedì alle 09:00 | 2 | Prestiti |
 
 **SO-18 · 💡 L'ordine del lunedì.** Alle 09:00 si pagano prima gli stipendi, poi le tasse, poi le rate. `fase 2 · guida 61, 69`
 
@@ -186,7 +188,8 @@ La prova riesce se la merce rubata è quella della tabella, con uno scarto del 2
 | Utenze | Orari di apertura |
 | Detergenti | Le macchie, zona per zona |
 | Merce e trasporto | Gli ordini: quanti sono e quanti colli hanno |
-| Merce persa | La merce liquidata, rubata o non battuta |
+| Costruzioni 💡 | Il Registro di quel giorno, sugli arredi e sui lavori |
+| Merce persa, che non sta nel Conto ma nel riepilogo della sera | La merce liquidata, rubata o non battuta |
 | Tasse, rate | Le scadenze |
 
 **SO-31 · Rispetto alla settimana prima.** Ogni voce si confronta con la settimana precedente. Le tre che sono cresciute di più in euro sono in cima. `fase 2 · guida 61`
@@ -199,26 +202,31 @@ La prova riesce se la merce rubata è quella della tabella, con uno scarto del 2
 
 ## Il conto del giorno e le statistiche
 
-**SO-34 · Il conto del giorno.** Si chiude a mezzanotte, anche se il negozio è aperto, e un incasso conta nel giorno in cui il cliente paga. Le righe sono queste; la fase dice quando arrivano. `fase 1 · guida 51, 52, 53, 62`
+**SO-34 · Il conto del giorno.** Dice dove sono andati i soldi: Incassi − Merce comprata − Costruzioni − Trasporto = **Soldi di oggi**, cioè di quanto è cambiato il saldo. Ogni movimento conta nel giorno in cui i soldi si muovono: un incasso quando il cliente paga, un ordine quando lo si conferma, anche se arriva domani. Si chiude a mezzanotte, anche se il negozio è aperto; ciò che si paga a mezzanotte è del giorno che finisce. Le caselle sono queste; la fase dice quando arrivano. *Perché: parole di Manuel, «al posto di merce venduta mettere merce comprata, quindi acquisti fatti; togliere poi il margine, e metterei al posto costruzioni comprate».* `fase 1 · guida 51, 52, 53, 62 · dec. 95`
 
-| Riga | Che cosa contiene | Fase |
+| Casella | Che cosa contiene | Fase |
 |---|---|---|
-| Incassi | Tutto ciò che i clienti hanno pagato | 1 |
-| − Merce venduta | Il costo dei pezzi venduti | 1 |
-| = Margine | | 1 |
-| − Buste | Quanto erano costate quelle uscite con la spesa. Non contano nel margine dei prodotti | 1 |
-| − Trasporto | Quello degli ordini del giorno | 1 |
-| − Personale | Un settimo delle paghe, più le penali | 3 |
-| − Spese fisse | Utenze e detergenti | 2 |
-| − Merce persa | Furti, errori di cassa e perdite delle liquidazioni | 2 |
-| − Interessi | Quelli delle rate pagate oggi | 2 |
-| = Utile | Prima delle tasse (SO-35) | 1 |
+| Incassi | Tutto ciò che i clienti hanno pagato; dalla fase 2 anche la merce liquidata 💡 | 1 |
+| − Merce comprata | Gli ordini pagati oggi, buste di carta comprese, senza il trasporto | 1 |
+| − Costruzioni | Tutto ciò che si paga in «Costruisci»: arredi, muri, finestre, vetrate e porte; dalla fase 2 anche porzioni di edificio, piazzale e terreni, dalla 4 i rivestimenti (CO-112). Ciò che torna vendendo un arredo o togliendo un pezzo si toglie da qui 💡 | 1 |
+| − Trasporto | Quello degli ordini pagati oggi | 1 |
+| − Spese fisse | Utenze e, dalla fase 3, detergenti | 2 |
+| − Tasse | Quelle pagate oggi | 2 |
+| − Prestiti 💡 | Le rate, intere. Un prestito ricevuto entra qui, con il «+» | 2 |
+| − Personale | Le paghe e i licenziamenti pagati oggi | 3 |
+| = Soldi di oggi | Di quanto è cambiato il saldo | 1 |
 
-**SO-35 · 💡 L'utile è sempre prima delle tasse.** Sotto, in una riga a parte, si legge quanto se ne mette da parte per le tasse. Vale ovunque si parli di utile, anche per gli XP (SV-04). `fase 2 · guida 61, 62`
+- **Tutto ha una casella, e una sola** 💡: quale, lo dice l'ultima colonna di SO-17. Il capitale di partenza più i soldi di tutti i giorni fa sempre il saldo, in ogni momento, anche in rosso. Un controllo lo guarda in ogni partita automatica.
+- **Una casella può andare al contrario** 💡. Se vendendo arredi torna più di quanto si è speso, «Costruzioni» è verde con il «+», e davanti ha un «+» al posto del «−».
+- **Un giorno in cui si compra tanto è rosso, ed è normale.** Dalla fase 3 lo è anche il lunedì delle paghe.
+- **Un ordine confermato non si annulla** (ME-29). Se un giorno si potrà, ciò che torna si toglierà da «Merce comprata» e da «Trasporto» 💡.
+- **Merce venduta, margine, buste usate, merce persa e interessi** non sono soldi che si muovono oggi, o non in quella cifra: riguardano l'utile (SO-16), e nel Conto non ci sono.
+
+**SO-35 · 💡 L'utile è sempre prima delle tasse.** Nel Conto, in una riga a parte, si legge quanto si mette da parte per le tasse (SO-25). «Prima delle tasse» vale ovunque si parli di utile, anche per gli XP (SV-04). **Dove si legge l'utile lo sceglie Manuel prima della fase 2:** la domanda è in [DECISIONI.md](../DECISIONI.md), «Ancora aperte». `fase 2 · guida 61, 62 · dec. 95`
 
 **SO-77 · 💡 Quanto si conserva.** Le vendite di ogni prodotto restano giorno per giorno per 56 giorni, cioè un anno di gioco, poi settimana per settimana. I numeri ora per ora, cioè gente, fila e voci del conto, restano 28 giorni; quelli di un solo piano, reparto o prodotto 7. I totali di ogni giorno restano per sempre. *Perché: un salvataggio con ogni riga di un anno sarebbe troppo grande.* `fase 2 · guida 12, 50, 51`
 
-**SO-36 · 💡 Giorno, settimana, stagione.** Per ognuno si leggono incassi, margine, utile, scontrini e scontrino medio, cioè incassi ÷ scontrini. La settimana va da lunedì a domenica; la stagione dura 14 giorni (PA-51). `fase 2 · guida 51`
+**SO-36 · 💡 Giorno, settimana, stagione.** Per ognuno si leggono le caselle di SO-34, scontrini e scontrino medio, cioè incassi ÷ scontrini. Margine e utile ci sono per tutti e tre, calcolati come in SO-16; dove si leggono dipende dalla risposta di SO-35. La settimana va da lunedì a domenica; la stagione dura 14 giorni (PA-51). `fase 2 · guida 51`
 
 **SO-37 · Confrontare due periodi.** Si confrontano solo periodi della stessa durata. `fase 2 · guida 51`
 
@@ -236,7 +244,7 @@ La prova riesce se la merce rubata è quella della tabella, con uno scarto del 2
 
 **SO-44 · 💡 Perché un ripiano è rimasto vuoto.** Per ogni prodotto si leggono le ore senza merce esposta, divise in due. Se nel retro ce n'era, mancava chi la portasse; se non ce n'era, mancava un ordine. *Perché: nel primo caso si guardano i turni, nel secondo gli ordini. Se il ripiano si svuota anche fra due rifornimenti puntuali, serve un arredo più grande.* `fase 2 · guida 22, 59`
 
-**SO-45 · Il risultato di ogni reparto.** Incassi, merce venduta, personale e ciò che resta. Spese fisse, merce persa e personale comune stanno sotto, in righe loro: non si dividono fra i reparti. `fase 3 · guida 52`
+**SO-45 · Il risultato di ogni reparto.** Incassi, merce venduta, personale e ciò che resta. Qui si giudica il reparto, non il saldo: conta ciò che è costata la merce venduta, non quella comprata oggi. Spese fisse, merce persa e personale comune stanno sotto, in righe loro: non si dividono fra i reparti. `fase 3 · guida 52`
 
 **SO-46 · 💡 Di quale reparto è una paga.** Le paghe di cassieri e assistenti alle casse automatiche si dividono secondo i pezzi venduti, quelle di scaffalisti e magazzinieri secondo i minuti di lavoro. Pulizie, guardie, uffici e capi sono personale comune. `fase 3 · guida 52`
 
@@ -471,7 +479,7 @@ Lo stesso vale per i reparti di tutti i giorni, provati insieme a quelli che l'a
 
 **SO-E2 · Il latte in un giorno (guida 51).** 26 bottiglie vendute: incasso 41,60 €, costo 15,60 €, margine 26,00 €, 1,00 € a bottiglia, redditività 62,5%. Lo cercavano 34 clienti: 8 casi persi.
 
-**SO-E3 · Una settimana di incassi (guida 51).** 720 + 810 + 780 + 930 + 1.050 + 1.200 + 990 = 6.480 €. Scegliendo il sabato si apre un conto con 480 € di margine e 100 € di utile.
+**SO-E3 · Una settimana di incassi (guida 51).** 720 + 810 + 780 + 930 + 1.050 + 1.200 + 990 = 6.480 €. Il sabato ha 480 € di margine e 100 € di utile: i conti sono in SO-E5. Scegliendolo si apre il suo Conto, che dice i soldi (SO-34).
 
 **SO-E4 · Perché il 40% di margine non basta (guida 51, 52).** La settimana di pag. 51 con i costi di pag. 52 tutti i giorni: margine 6.480 × 40% = 2.592 €; meno personale 1.680 €, spese comuni 700 € e perdite 280 €. Restano −68 €: sono in utile solo venerdì (40 €), sabato (100 €) e domenica (16 €). Con il 50% di margine la stessa settimana chiude a +580 €.
 
@@ -501,6 +509,8 @@ Lo stesso vale per i reparti di tutti i giorni, provati insieme a quelli che l'a
 
 Con ciò che resta si compra un terzo scaffale con la sua merce, dalla fase 2 anche un portacestini (90 €), oppure si tiene da parte.
 
+Il Conto di quel giorno, prima di aprire (SO-34): Incassi 0 − Merce comprata 77 − Costruzioni 900 − Trasporto 4 = −981 €. E 1.500 − 981 = 519 €, il saldo.
+
 **SO-E8 · Un avviso alla prima spesa (guida 58).** Con 1.500 €, sette scaffali piccoli lasciano 450 €: l'avviso dice che non bastano per una cassa da 600 €. Confermando lo stesso, il saldo è 450 €.
 
 **SO-E9 · Utile di 100 €, ma meno soldi (guida 53, 62).** È lunedì, il saldo è 2.000 €. La squadra costa 1.680 € a settimana. È stata assunta il giorno prima e la domenica non ha lavorato: alle 09:00 se ne paga un settimo, cioè 240 €. La settimana prima è finita in perdita, quindi niente tasse.
@@ -516,6 +526,8 @@ Con ciò che resta si compra un terzo scaffale con la sua merce, dalla fase 2 an
 | Totale | +100 € | −140 € |
 
 Il saldo finale è 1.860 €. La merce in negozio vale 240 € in più: 1.000 comprati − 760 usciti. Per le tasse si mettono da parte 10 €.
+
+Nel Conto di quel giorno si legge la colonna del saldo: Incassi 1.200 − Merce comprata 1.000 − Spese fisse 100 − Personale 240 = −140 €. I 100 € di utile restano calcolati (SO-16).
 
 **SO-E11 · Quanto ci vuole (guida 63).** Mancano 10.000 € e l'utile medio è 200 € al giorno: 50 giorni.
 
@@ -533,7 +545,9 @@ Il saldo finale è 1.860 €. La merce in negozio vale 240 € in più: 1.000 co
 
 Utile del giorno: 30 − 20 − 2 − 3 e dieci buste, 0,50 €: 4,50 €. Le buste erano già pagate, quindi il saldo non le conta. Lo scaffale ha perso 266 € di valore, che nell'utile non compaiono. Nella fase 2, senza ancora la pulizia, il saldo finale è 29,20 €.
 
-**SO-E14 · Un prestito di 1.000 € (guida 65).** Dieci rate da 110 €: 1.100 € in tutto, 100 € di interessi. Alla firma il saldo sale di 1.000 € e l'utile non cambia. Ogni rata toglie 110 € dal saldo, 10 € dall'utile e 100 € dal debito. Servono almeno 330 € di utile a settimana, perché la rata non deve superare un terzo.
+Nel Conto: Incassi 30 − Merce comprata 20 + Costruzioni 114 − Trasporto 2 − Spese fisse 3 = +119 €, da −90 a 29. «Costruzioni» è positiva perché si è solo venduto.
+
+**SO-E14 · Un prestito di 1.000 € (guida 65).** Dieci rate da 110 €: 1.100 € in tutto, 100 € di interessi. Alla firma il saldo sale di 1.000 €, che nel Conto sono in «Prestiti» con il «+», e l'utile non cambia. Ogni rata toglie 110 € dal saldo, 10 € dall'utile e 100 € dal debito. Servono almeno 330 € di utile a settimana, perché la rata non deve superare un terzo.
 
 **SO-E15 · Quanto può chiedere il giocatore normale.** Dopo due settimane ha guadagnato in media 212,50 € al giorno, cioè 1.487,50 € a settimana. Un terzo è 495,83 €: con rate da 110 € ogni 1.000 €, il massimo è 4.500 €.
 

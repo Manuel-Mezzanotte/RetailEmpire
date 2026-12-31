@@ -553,15 +553,20 @@ Ordina, la scheda di un prodotto e Magazzino sono in [e-prodotti](../finestre/e-
 
 ### Finanze
 
-**SC-86 · Conto.** È il conto di un giorno, con le voci di SO-34: tessere in fila, con «−» e «=» in mezzo, come un'operazione ([e-conto](../finestre/e-conto.webp)). In alto l'utile, grande, e una colonna per ognuno degli ultimi sette giorni: cliccandola si apre il conto di quel giorno 💡. Quello di oggi porta scritto «Utile di oggi». Sotto ci sono gli scontrini e quanti sono usciti senza comprare, con le cause (CL-98) e «Portami lì». Ogni causa dice quanti clienti e quanto valeva la vendita persa (CL-55): «Prodotto mancante · 5 clienti · 14,20 € persi». Cliccandola si apre la fotografia dell'ultimo caso (CL-99); dopo sette giorni la fotografia non c'è più, e la riga non si apre. `fase 1 · guida 51 e 52`
+**SC-86 · Conto.** È il conto di un giorno, con le caselle di SO-34: tessere in fila, con «−» e «=» in mezzo, come un'operazione ([e-conto](../finestre/e-conto.webp)). In alto i soldi del giorno, grandi, con il segno, e una colonna per ognuno degli ultimi sette giorni, verde o rossa: cliccandola si apre il conto di quel giorno 💡. Quello di oggi porta scritto «Soldi di oggi, lunedì», uno passato «Soldi di sabato, giorno 34»; l'ultima casella dice «Soldi di oggi» o «Soldi di sabato» 💡. Sotto ci sono gli scontrini e quanti sono usciti senza comprare, con le cause (CL-98) e «Portami lì». Ogni causa dice quanti clienti e quanto valeva la vendita persa (CL-55): «Prodotto mancante · 5 clienti · 14,20 € persi». Cliccandola si apre la fotografia dell'ultimo caso (CL-99); dopo sette giorni la fotografia non c'è più, e la riga non si apre. `fase 1 · guida 51 e 52 · dec. 95`
 
-**SC-87 · Conto, dalla fase 2.** Si sceglie il periodo, giorno, settimana o stagione, e con che cosa confrontarlo (SO-36, SO-37). In cima ci sono le tre voci cresciute di più (SO-31), in fondo le tasse messe da parte (SO-35). Ogni riga apre il posto di SO-30; «Merce persa» apre i prodotti liquidati e, dalla fase 3, quelli rubati o non battuti (SC-143). Da un giorno passato si apre anche il suo riepilogo. `fase 2 · guida 51 e 61`
+- **Le caselle della fase 1 sono cinque.** La tavola `e-conto` ha ancora quelle di prima: finché non è rifatta, per le caselle vale SO-34, per tutto il resto la tavola.
+- **Che cosa mostra ognuna** 💡: «Incassi» la cassa; «Merce comprata» due prodotti e un mazzo di buste di carta; «Costruzioni» uno scaffale accanto a un pezzo di muro con la finestra; «Trasporto» il camion; «Soldi di oggi» il salvadanaio. Il cerchio del margine non c'è più.
+- **Il segno segue i soldi** 💡: le uscite sono rosse con «−», le entrate verdi con «+». Una casella che per una volta fa entrare soldi ha davanti il «+» (SO-34). A zero non ha colore.
+- **Una ⓘ su «Costruzioni»** 💡: «Arredi, muri e porte. Ciò che torna vendendoli si toglie da qui.» *Perché lì: è l'unica che può essere verde.* Quella sulla merce non serve più.
+
+**SC-87 · Conto, dalla fase 2.** Si sceglie il periodo, giorno, settimana o stagione, e con che cosa confrontarlo (SO-36, SO-37). In cima ci sono le tre voci cresciute di più (SO-31), in fondo le tasse messe da parte (SO-35). Ogni casella apre il posto di SO-30. La merce persa non è una casella (SO-34): i prodotti liquidati e, dalla fase 3, quelli rubati o non battuti si leggono nel riepilogo (SC-143), che si apre da ogni giorno passato. `fase 2 · guida 51 e 61`
 
 **SC-88 · Quando il saldo è sotto zero.** In cima al Conto compaiono le cose da guardare di SO-52, tre nella fase 2 e quattro dalla 3, ognuna con la sua cifra e il pulsante che ci porta. Per la merce si apre Prodotti › Magazzino, per gli arredi l'elenco di SC-208; dalla fase 3, sotto, si ricorda che accorciare i turni non fa risparmiare (SO-53). Se nemmeno vendendo tutto si riparte, c'è scritto, e si ricorda che si può cominciare una partita nuova. Restano finché il saldo non torna sopra lo zero. `fase 2 · guida 64 e 65`
 
 **SC-208 · 💡 Gli arredi da rivendere.** Una riga per arredo, da quello che rende di più: nome, quanto si recupera (CO-70), se è vuoto o in uso. Cliccandolo la telecamera va lì e si apre la sua scheda. *Perché: uno scaffale che non serve può pagare il prossimo ordine.* `fase 2 · guida 64 e 65`
 
-**SC-89 · Registro.** Una tessera per movimento: immagine, voce, ora, importo, saldo dopo (SO-29), sotto il nome del giorno. Di un ordine si legge quanta merce è: «Ordine · 3 prodotti, 4 colli». Le entrate sono verdi con «+», le uscite rosse con «−». In alto, fermi, entrate, uscite e differenza di oggi. Ci sono gli ultimi sette giorni; di quelli prima resta, giorno per giorno, il totale di ogni voce. Con «Mostra» si guarda un reparto solo: 💡 allora anche le tre cifre in alto sono solo sue, e sotto c'è scritto di quale. L'aspetto è in [e-altro](../finestre/e-altro.webp). `fase 1 · guida 62 · dec. 85`
+**SC-89 · Registro.** Una tessera per movimento: immagine, voce, ora, importo, saldo dopo (SO-29), sotto il nome del giorno. Di un ordine si legge quanta merce è: «Ordine · 3 prodotti, 4 colli». Le entrate sono verdi con «+», le uscite rosse con «−». In alto, fermi, entrate, uscite e differenza di oggi, che è lo stesso numero dei «Soldi di oggi» del Conto (SO-34). Ci sono gli ultimi sette giorni; di quelli prima resta, giorno per giorno, il totale di ogni voce. Con «Mostra» si guarda un reparto solo: 💡 allora anche le tre cifre in alto sono solo sue, e sotto c'è scritto di quale. L'aspetto è in [e-altro](../finestre/e-altro.webp). `fase 1 · guida 62 · dec. 85`
 
 - **Gli scontrini vicini sono una riga sola** 💡: «9 scontrini, dalle 16:10, +18,40 €». Cliccandola si apre e si vedono uno per uno. Il gruppo finisce quando in mezzo c'è un altro movimento, o cambia il giorno. *Perché:* in una giornata sono decine, tutti uguali, e nascondono le spese. Niente si perde: SO-29 vale ancora per ogni movimento.
 
@@ -774,7 +779,7 @@ Ordina, la scheda di un prodotto e Magazzino sono in [e-prodotti](../finestre/e-
 | i | Sono arrivati 14 colli | «12 sono in magazzino, 2 allo scarico.»; se per loro non c'è ancora posto, «Sono ancora sul camion.» | Magazzino | ME-35, ME-36, ME-41 | 1 |
 | i | Il computer fa fatica | Con la qualità Bassa il negozio scorre meglio. | Impostazioni › Gioco | SC-154 | 1 |
 | i | Il gioco è stato aggiornato | Ricarica quando vuoi: la partita si salva prima. | «Ricarica» | SC-128 | 1 |
-| i | Il conto di sabato è pronto | Utile 43,20 €. | Conto; dalla fase 2 Riepilogo | SO-34, CL-136 | 1 |
+| i | Il conto di sabato è pronto | Soldi di sabato: +43,20 €. | Conto; dalla fase 2 Riepilogo | SO-34, CL-136 | 1 |
 | i | 14 clienti non hanno trovato niente | Il prodotto più cercato: Latte fresco. | Rinunce | CL-145 | 2 |
 | i | Marta non ha turni questa settimana | La paga resta intera. | Turni | SQ-88 | 3 |
 | i | C'è una proposta di turni | È per la settimana prossima: guarda e conferma. | Deleghe | SV-36, SV-52 | 5 |
@@ -820,13 +825,13 @@ L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè
 
 **SC-140 · Il riepilogo non si apre da solo.** A mezzanotte arriva un avviso: il negozio può essere ancora aperto, e il gioco non interrompe mai. Si apre da lì, o dal Conto di quel giorno. `fase 2 · guida 49 · dec. 43`
 
-**SC-141 · Che cosa si legge.** Una pagina sola, dall'alto: i numeri che contano, chi è arrivato e chi si è perso, le ore, la tappa. Ogni causa apre le sue visite, ogni numero la sua pagina. Per la tappa dopo si legge tutto ciò che manca, con il punto a cui si è arrivati (SV-125, SV-126). `fase 2 · guida 49`
+**SC-141 · Che cosa si legge.** Una pagina sola, dall'alto: i numeri che contano, chi è arrivato e chi si è perso, le ore, la tappa. Ogni causa apre le sue visite, ogni numero la sua pagina. Per la tappa dopo si legge tutto ciò che manca, con il punto a cui si è arrivati (SV-125, SV-126). Il primo numero è quello del Conto (SO-34) e dell'avviso che lo apre. `fase 2 · guida 49`
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
 │ Sabato, giorno 34                                                              ‹ venerdì     ✕ │
 │                                                                                                │
-│ Utile 640 €          Stelle 4,3          Tornerebbero 87%          Vendite perse 3.850 €       │
+│ Soldi +640 €         Stelle 4,3          Tornerebbero 87%          Vendite perse 3.850 €       │
 │                                                                                                │
 │ Arrivati 580  ───────────▶  Entrati 480  ───────────▶  Con acquisto 420 (87,5%)                │
 │    100 non sono entrati                60 sono usciti senza comprare                           │
