@@ -2,13 +2,14 @@
 // leggere la partita che c'è sotto, com'è nel processo delle regole: così ciò che si legge sullo schermo si confronta con ciò che c'è davvero.
 import assert from 'node:assert/strict'
 import type { Page, Worker as Behind } from 'playwright-core'
-import { getFurniture, nameOf } from '../../src/catalog'
+import { TRUCK_STOP, getFurniture, minutes, nameOf } from '../../src/catalog'
 import { advance, apply, pack, unpack, type SavedGame, type State } from '../../src/rules'
 import type { FurnitureState } from '../../src/rules/state'
 import { cellFrom, lot } from '../../src/shared/basics'
 import type { Command } from '../../src/shared/commands'
 import type { Reply } from '../../src/shared/reasons'
 import { Camera } from '../../src/world/camera'
+import { SIZE } from '../../src/world/driving'
 import { withPage } from '../setup/browser'
 import { process } from './entry/entry-page'
 import { lines, open } from './shop-page'
@@ -16,6 +17,8 @@ import { card } from './states'
 
 /** Il negozio di partenza, che la prima inquadratura prende tutto (AS-53): dalla casella 2, 2 alla 20, 11, con un metro d'aria e due davanti. */
 const SHOP = { minX: 48, maxX: 69, minZ: 66, maxZ: 79 }
+/** Le pagine in cui adesso c'è un camion fermo allo scarico: l'inquadratura comprende anche lui (AS-50). */
+const unloading = new WeakSet<Page>()
 /** Quanto coprono le due barre, e la distanza più vicina di quell'inquadratura. */
 const BARS = { top: 44, bottom: 56, left: 0, right: 0 }, NEAREST = 16.8
 
@@ -24,7 +27,7 @@ export function seenAt(page: Page, col: number, row: number, up = 0): { x: numbe
   const camera = new Camera(), { width, height } = page.viewportSize() ?? assert.fail('la pagina non ha una misura')
   camera.resize(width, height)
   camera.covered(BARS)
-  camera.place(camera.framing(SHOP, 0, 2, NEAREST))
+  camera.place(camera.framing(unloading.has(page) ? { ...SHOP, maxX: TRUCK_STOP.x + SIZE.width / 2 } : SHOP, 0, 2, NEAREST))
   const cell = lot(col, row)
   return camera.toScreen(cell.col - 0.5, up, cell.row - 0.5)
 }
@@ -72,7 +75,13 @@ export const titleOf = ({ model, number }: FurnitureState, english = false): str
  * essere identiche, pezzo per pezzo; così un pulsante non può fare altro da ciò che c'è scritto sopra.
  */
 export class Twins {
-  private constructor(readonly page: Page, readonly here: State, private readonly behind: Behind, private readonly fast: number, private readonly on: Following) {}
+  private constructor(readonly page: Page, readonly here: State, private readonly behind: Behind, private readonly fast: number, private readonly on: Following) { this.looks() }
+  /** Il camion è fermo, o ha appena cominciato a chiudere le porte: ci mette un secondo, che nel gioco è un minuto. */
+  private looks(): void {
+    const { now, truck: { doing, since } } = this.here
+    if (doing === 'here' || (doing === 'leaving' && now < since + minutes(1))) unloading.add(this.page)
+    else unloading.delete(this.page)
+  }
 
   /** `fast`: quante volte più svelto dell'orologio va il gioco. */
   static async of(page: Page, here: State, fast: number, on: Following = { pass: (to) => advance(here, to), did: () => undefined }): Promise<Twins> {
@@ -100,6 +109,7 @@ export class Twins {
       assert.ok(apply(this.here, { do: 'time.pause', on: true }).ok)
     }
     assert.deepEqual(rulesOf(saved), rulesOf(JSON.parse(JSON.stringify(pack(this.here))) as SavedGame), `${what}: nel browser è un’altra partita`)
+    this.looks()
     return this.here
   }
   async pause(on: boolean): Promise<void> {

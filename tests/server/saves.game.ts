@@ -35,7 +35,7 @@ test('PA-86, PA-15, PA-99: una partita si gioca, si salva uscendo e si riapre da
     assert.ok(await picture.evaluate((image: HTMLImageElement) => image.decode().then(() => image.naturalWidth)) > 0)
     await slot(page, 1).getByRole('button', { name: 'Carica', exact: true }).click()
     await page.getByText(`Lunedì ${left}`, { exact: true }).waitFor()
-    await page.getByText('1.500 €', { exact: true }).waitFor()
+    await page.getByText('1.500,00 €', { exact: true }).waitFor()
 
     // chi entra dopo, nello stesso browser, ha i suoi tre slot
     await page.reload()

@@ -31,9 +31,11 @@ export const lines = async (thing: Locator): Promise<string[]> => (await thing.i
 export const balance = (page: Page, wanted: string): Promise<void> => page.locator('header').first().getByText(wanted.replace(/^([^,]+?)(\s€)$/, '$1,00$2'), { exact: true }).waitFor({ timeout: 5_000 })
 /** Il centro di una casella del lotto sulla mappa piatta: la prima inquadratura, in una finestra da 1280 × 720. La sala comincia alla casella 2, 2. */
 export const cell = (col: number, row: number): { x: number; y: number } => ({ x: 241 + 42 * (col - 1.5), y: 123 + 42 * (row - 1.5) })
+/** Le pagine aperte con il camion fermo allo scarico, e di quanto sta più a sinistra la mappa: la prima inquadratura comprende anche lui (AS-50). */
+const withTruck = new WeakSet<Page>(), ASIDE = 43
 /** Porta il puntatore su una casella, in due mosse come una mano: il negozio risponde a un puntatore che si muove. */
 export async function point(page: Page, col: number, row: number): Promise<{ x: number; y: number }> {
-  const { x, y } = cell(col, row)
+  const { x: alone, y } = cell(col, row), x = withTruck.has(page) ? alone - ASIDE : alone
   await page.mouse.move(x + 6, y + 6)
   await page.mouse.move(x, y)
   return { x, y }
@@ -50,6 +52,7 @@ export const status = (page: Page): Locator => page.getByTestId('status')
 /** Il negozio in `/dev/ui/shop`, già aperto. `how`: le aggiunte all'indirizzo, come `show=full`; `media`: che cosa si è scelto sul computer. */
 export const inShop = (run: (page: Page) => Promise<void>, how = '', media: Parameters<Page['emulateMedia']>[0] = {}): Promise<void> => withShopPage(`/dev/ui/shop${how && `?${how}`}`, async (page) => {
   await page.emulateMedia(media)
+  if (how.includes('game=first-delivery')) withTruck.add(page)
   await open(page)
   await run(page)
 })

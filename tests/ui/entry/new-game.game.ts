@@ -51,7 +51,7 @@ test('PA-18, SC-22: è già tutto scelto tranne il nome; scritto quello, «Crea 
 
     await create(page).click()
     await inShop(page)
-    for (const text of ['Chiuso', 'In pausa', '1.500 €']) await page.getByText(text, { exact: true }).waitFor()
+    for (const text of ['Chiuso', 'In pausa', '1.500,00 €']) await page.getByText(text, { exact: true }).waitFor()
     const { seed, game, ...rest } = await startOf(page)
     assert.deepEqual(rest, { shop: "Mercato di Sant'Anna", symbol: 3, main: 26, second: 28, avatar: 0, difficulty: 'normal' })
     assert.ok(Number.isInteger(seed) && seed >= 0 && seed < 2 ** 32)

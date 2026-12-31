@@ -19,7 +19,7 @@ test('PA-30, PA-15: chi ricarica la pagina ritrova il suo negozio con «Continua
     assert.equal(await underContinue(page), 'Via Roma, giorno 1, lunedì 07:00')
     await button(page, 'Continua').click()
     await inShop(page)
-    for (const text of ['Chiuso', 'In pausa', '1.500 €']) await page.getByText(text, { exact: true }).waitFor()
+    for (const text of ['Chiuso', 'In pausa', '1.500,00 €']) await page.getByText(text, { exact: true }).waitFor()
   })
 })
 

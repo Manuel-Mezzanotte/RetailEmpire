@@ -5,7 +5,8 @@ import { test } from 'node:test'
 import type { Page } from 'playwright-core'
 import { Camera } from '../../src/world/camera'
 import { withPage } from '../setup/browser'
-import { open } from '../ui/shop-page'
+import { furnishedShop } from '../rules/crowds'
+import { playing } from '../ui/real-shop'
 import type { Blob } from './pictures'
 import { blobsOf, photo, still, stillShop } from './pictures'
 
@@ -22,16 +23,14 @@ function cameraAt(view: { x: number; z: number; distance: number; turn: number }
 }
 const address = (game: string, view: object, more = ''): string => `/dev/style?game=${game}&quality=medium&${Object.entries(view).map(([name, value]) => `${name}=${value}`).join('&')}${more}`
 
-test('AS-103: sullo scaffale vuoto e sulla cassa senza buste si vede una scatola vuota, sui pacchi una chiave, e in pausa sono ferme', async () => {
-  // in `first-bags` lo scaffale è nella casella 50 × 68 e la cassa nella 57 × 75
+test('AS-103: sulla cassa senza buste si vede una scatola vuota, sui pacchi una chiave, e in pausa sono ferme; uno scaffale che aspetta ancora la prima merce non ha niente', async () => {
+  // in `first-bags` la cassa è nella casella 57 × 75. Lo scaffale, vuoto, è nella 50 × 68: il suo riso non si è ancora mai venduto
   const view = { x: 54, z: 72, distance: 18, turn: 0 }, camera = cameraAt(view)
   await withPage(address('first-bags', view), async (page) => {
     const picture = await stillShop(page), seen = await icons(page, picture, MISSING)
-    assert.deepEqual([seen.length, (await icons(page, picture, NEW)).length], [2, 0])
-    for (const [i, [x, high, z]] of ([[49.5, 2, 67.5], [56.5, 1.2, 74.14]] as const).entries()) {
-      const at = camera.toScreen(x, high, z), icon = middle(seen[i])
-      assert.ok(Math.abs(icon.x - at.x) < 8 && at.y - icon.y > 20 && at.y - icon.y < 40, `è in ${icon.x}, ${icon.y}; l’arredo in ${at.x.toFixed(0)}, ${at.y.toFixed(0)}`)
-    }
+    assert.deepEqual([seen.length, (await icons(page, picture, NEW)).length], [1, 0])
+    const at = camera.toScreen(56.5, 1.2, 74.14), icon = middle(seen[0])
+    assert.ok(Math.abs(icon.x - at.x) < 8 && at.y - icon.y > 20 && at.y - icon.y < 40, `è in ${icon.x}, ${icon.y}; la cassa in ${at.x.toFixed(0)}, ${at.y.toFixed(0)}`)
   })
   await withPage(address('first-furniture', { x: 53, z: 71, distance: 28, turn: 0 }), async (page) => {
     const picture = await stillShop(page)
@@ -39,9 +38,11 @@ test('AS-103: sullo scaffale vuoto e sulla cassa senza buste si vede una scatola
   })
 })
 
-test('AS-103: cliccando l’icona sopra uno scaffale vuoto si apre la sua scheda; quella sopra la cassa apre la cassa', async () => {
-  for (const [first, name] of [[true, /Scaffale a parete piccolo/], [false, /Cassa/]] as const) await withPage('/dev/ui/shop?world=real&rules=real&game=first-bags', async (page) => {
-    await open(page)
+test('AS-103: cliccando l’icona sopra uno scaffale rimasto vuoto si apre la sua scheda; quella sopra la cassa apre la cassa', async () => {
+  const { state } = furnishedShop(8, ['wall-shelf-small', 2, 7, 1, ['rice', 0]], ['checkout-compact', 9, 9, 1])
+  // il riso c'era, e si è venduto tutto
+  state.history.goods.push({ product: 'rice', bought: 25, sold: 25, today: 25, billed: 25 })
+  for (const [first, name] of [[true, /Scaffale a parete piccolo/], [false, /Cassa/]] as const) await playing(state, async (page) => {
     const all = await icons(page, await still(page), MISSING)
     assert.equal(all.length, 2)
     const { x, y } = middle(all[first ? 0 : 1])

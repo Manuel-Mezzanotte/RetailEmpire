@@ -58,7 +58,7 @@ test('PA-18, SC-25: con «Crea partita» si leggono «Scarico i modelli» e «Pr
     await network.send('Network.emulateNetworkConditions', { offline: false, latency: 100, downloadThroughput: 250_000, uploadThroughput: 250_000 })
     await start(page)
     await inShop(page)
-    for (const text of ['Chiuso', 'In pausa', '1.500 €']) await page.getByText(text, { exact: true }).waitFor()
+    for (const text of ['Chiuso', 'In pausa', '1.500,00 €']) await page.getByText(text, { exact: true }).waitFor()
 
     const frames = await page.evaluate(() => window.__loading), [first] = frames
     assert.deepEqual([...new Set(frames.map(({ words }) => words))], ['Scarico i modelli', 'Preparo il negozio'])
