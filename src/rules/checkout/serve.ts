@@ -30,7 +30,7 @@ export const serve = job<'serve'>({
   },
   toFill: () => [],
   trip: () => null,
-  /** Senza clienti, senza buste o a negozio chiuso resta lì e aspetta (PA-34, CL-160). */
+  /** Senza clienti o senza buste resta lì e aspetta (CL-160). Quando il negozio ha chiuso e si è svuotato lo toglie `endServing` (PA-34). */
   next(state, person, { station }) {
     const piece = findById(state.furniture, station)
     if (piece?.state !== 'ready') return null

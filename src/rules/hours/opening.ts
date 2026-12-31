@@ -6,6 +6,7 @@ import { closing, opened } from '../customers/arrivals'
 import { checkoutsOf, hasBags, remedyFor } from '../notices/troubles'
 import { planOf, roomUse } from '../plan/plan'
 import type { PersonState, ShopState, State } from '../state'
+import { endServing } from '../tasks/tasks'
 import { setWake } from '../time/wakes'
 import { tell } from '../view/news'
 import { isWithin, nextEnd, nextStart, type Week } from './week'
@@ -92,6 +93,7 @@ function close(state: State, byHand: boolean): void {
 }
 function become(state: State, now: ShopState['state']): void {
   state.shop.state = now
+  if (now === 'closed') endServing(state)
   tell(state, { is: 'shop', at: state.now, state: now })
   beside(state).watchNow = true
   beside(state).toBuild = null
