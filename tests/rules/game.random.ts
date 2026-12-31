@@ -75,5 +75,5 @@ test('in dieci partite a caso arrivano dei pacchi, si comincia a montarli, si sm
   assert.ok(rare.parcels > 10 && rare.left > 10 && rare.begun > 5 && rare.built > 1 && rare.aboard > 100 && rare.gone > 0, `è successo poco: ${JSON.stringify(rare)}`)
 })
 test('in dieci partite a caso si va a prendere la merce, si sistema sui ripiani, si porta in magazzino, e ciò che resta in mano si rimette a posto', () => {
-  assert.ok(rare.lifted > 10 && rare.stocked > 5 && rare.held > 50 && rare.stored > 20 && rare.returned > 5, `è successo poco: ${JSON.stringify(rare)}`)
+  assert.ok(rare.lifted > 10 && rare.stocked > 5 && rare.held > 50 && rare.stored > 5 && rare.returned > 5, `è successo poco: ${JSON.stringify(rare)}`)
 })

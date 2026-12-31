@@ -25,10 +25,13 @@ test('PA-79, PA-80, PA-82, PA-83: da un momento qualsiasi il salto dà la partit
     for (let move = 0; move < MOVES; move++) {
       game.play(1)
       if (game.roll(12) > 0) continue
-      const { skips, tasks } = readPage(game.state, { page: 'opening' }) as OpeningPage
+      // le partite a caso non hanno orari, e senza un'apertura non c'è niente a cui saltare: qui valgono quelli di una partita nuova
+      const from = copyOf(game.state), { week, started } = newShop().shop
+      Object.assign(from.shop, { week, started })
+      const { skips, tasks } = readPage(from, { page: 'opening' }) as OpeningPage
       assert.equal(tasks, game.state.tasks.length)
       for (const { before, at, crates, parcels: arriving, toBuild } of skips.filter(({ passed }) => !passed)) {
-        const jumped = copyOf(game.state), waited = copyOf(game.state), where = `partita ${seed}, mossa ${move}, ${before} minuti prima`
+        const jumped = copyOf(from), waited = copyOf(from), where = `partita ${seed}, mossa ${move}, ${before} minuti prima`
         assert.deepEqual(apply(jumped, { do: 'time.skip', before }), { ok: true }, where)
         assert.equal(skippingTo(jumped), at)
         advance(jumped, at)
