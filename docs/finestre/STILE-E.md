@@ -27,6 +27,8 @@
 
 **Nel Conto le caselle sono quelle di SO-34 (decisione 95).** In `e-conto` ci sono ancora «Utile di oggi», «Merce venduta», «Margine» e «Buste»: non valgono più. Adesso sono cinque: Incassi − Merce comprata − Costruzioni − Trasporto = Soldi di oggi. Che cosa mostra ognuna lo dice [SC-86](../progetto/8-schermate.md). Dalla tavola restano l'aspetto, l'ordine delle file, il grafico dei sette giorni e le vendite perse. Quando chi costruisce rifà la tavola, questa nota si toglie.
 
+**«Tu» con due colli in mano (decisione 94).** In `e-schede` ce n'è uno: il secondo ha una tessera uguale, accanto o sotto alla prima 💡.
+
 Il primo disegno dello stile E (`stile-e.png`, nelle bozze) aveva anche **un carrello e degli orari più vecchi: non valgono**, qui non ci sono. Valgono `e-tanti` ed `e-orari`.
 
 Ciò che non ha una tavola (una conferma, un avviso a tutto schermo, il caricamento) si fa con le stesse regole, partendo dalla tavola più vicina.
