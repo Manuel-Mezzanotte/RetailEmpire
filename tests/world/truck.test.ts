@@ -21,7 +21,7 @@ import { Library } from '../../src/world/models'
 import { Palette } from '../../src/world/palette'
 import { Playback } from '../../src/world/playback'
 import { LEVELS } from '../../src/world/quality'
-import { aboutOf, boxOf, whereIs } from '../../src/world/things'
+import { aboutOf, boxOf, whereIs, wholeOf } from '../../src/world/things'
 import { Truck } from '../../src/world/truck'
 import { newShop } from '../rules/shop'
 import { onTheWay } from '../rules/stock'
@@ -345,4 +345,19 @@ test('AS-59: aprendo la scheda dello scarico la vista si sposta per tutti e sei 
   assert.ok(top > 0.3 && top < 0.4, `un collo è alto ${top} metri`)
   const bare = allOfShop()
   assert.equal(boxOf(new Playback({ ...bare, structure: { ...bare.structure, dockCells: [] } }), { dock: true }), null)
+})
+
+test('AS-50: «Tutto il negozio» prende anche il camion finché è fermo allo scarico, e quando non c’è resta com’era', () => {
+  const { play, arrives, run } = delivery(), before = wholeOf(play)
+  // le stanze di partenza vanno da 49 a 68 e da 67 a 77 metri
+  assert.deepEqual(before, { minX: 48, maxX: 69, minZ: 66, maxZ: 79 })
+  run(arrives - 4)
+  assert.ok(poseOf(play))
+  assert.deepEqual(wholeOf(play), before, 'mentre arriva')
+  run(arrives + 1)
+  const truck = boxOf(play, { truck: true })?.area ?? assert.fail('il camion non c’è'), all = wholeOf(play)
+  assert.ok(truck.maxX > before.maxX, 'sta oltre le stanze')
+  assert.ok(all.minX <= truck.minX && all.maxX >= truck.maxX && all.minZ <= truck.minZ && all.maxZ >= truck.maxZ)
+  run(arrives + STAY + GOES + 2)
+  assert.deepEqual(wholeOf(play), before, 'quando se n’è andato')
 })

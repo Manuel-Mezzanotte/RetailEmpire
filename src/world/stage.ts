@@ -2,7 +2,7 @@
 // mouse, la mano, gli avvisi alla pagina. Chi disegna sta dietro a `Painter`, e legge tutto da `Scene`.
 import { getFurniture, getStructure } from '../catalog'
 import type { Cell, Edge, Facing, PerMille, Place } from '../shared/basics'
-import { COLUMNS, cellFrom } from '../shared/basics'
+import { cellFrom } from '../shared/basics'
 import type { PaintSpot } from '../shared/commands'
 import type { PageState } from '../shared/envelopes'
 import type { Change, Frame } from '../shared/frame'
@@ -11,7 +11,7 @@ import type { Snapshot } from '../shared/snapshot'
 import type { Held, Preview, Thing, World, WorldEvent } from '../shared/world'
 import type { Camera } from './camera'
 import { NORMAL_DISTANCE } from './camera'
-import { areaOf, cellAt, edgeKey, edgeLine, landOf, onGrid, standing } from './grid'
+import { cellAt, edgeKey, edgeLine, landOf, onGrid, standing } from './grid'
 import { Hand } from './hand'
 import type { Button, Gestures, Spot } from './mouse'
 import { listenToMouse } from './mouse'
@@ -23,7 +23,7 @@ import { byWall, judge } from './placing'
 import { Playback } from './playback'
 import { inWords, report } from './report'
 import type { About } from './things'
-import { aboutOf, boxOf, pieceAt, sameAbout, sameThing, whereIs } from './things'
+import { aboutOf, boxOf, pieceAt, sameAbout, sameThing, whereIs, wholeOf } from './things'
 
 export type Settings = Parameters<World['settings']>[0]
 export type Look = Parameters<World['view']>[0]
@@ -562,12 +562,7 @@ class Stage implements Staged, Gestures {
 
   // ------------------------------------------------------------ di suo
   private say(at: { readonly clientX: number; readonly clientY: number }, event: Spoken): void { this.tell({ x: at.clientX, y: at.clientY, ...event }) }
-  private wholeShop(scene: Scene, turn: number): ReturnType<Camera['framing']> {
-    const { rooms, lots } = scene.play.shop.structure, cells: Cell[] = []
-    rooms[0]?.forEach((room, number) => { if (room) cells.push({ col: (number % COLUMNS) + 1, row: Math.floor(number / COLUMNS) + 1, floor: 0 }) })
-    const area = areaOf(cells) ?? landOf(lots)
-    return this.camera.framing({ minX: area.minX - 1, maxX: area.maxX + 1, minZ: area.minZ - 1, maxZ: area.maxZ + 2 }, turn, 2, NORMAL_DISTANCE * 0.6)
-  }
+  private wholeShop({ play }: Scene, turn: number): ReturnType<Camera['framing']> { return this.camera.framing(wholeOf(play), turn, 2, NORMAL_DISTANCE * 0.6) }
   private resize(): void {
     const { clientWidth, clientHeight } = this.canvas
     this.camera.resize(clientWidth, clientHeight)
