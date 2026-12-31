@@ -269,7 +269,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 ## La telecamera
 
-**AS-50 · Dall'alto, in diagonale.** La prima inquadratura prende tutto il negozio, con l'ingresso verso chi gioca. La prospettiva è leggera: i muri restano diritti. Non si scende mai a camminare nel negozio ad altezza d'occhi. `fase 1 · guida 5 e 6 · dec. 48`
+**AS-50 · Dall'alto, in diagonale.** La prima inquadratura prende tutto il negozio, con l'ingresso verso chi gioca. La prospettiva è leggera: i muri restano diritti. Non si scende mai a camminare nel negozio ad altezza d'occhi. «Tutto il negozio» comprende il camion finché è fermo allo scarico. `fase 1 · guida 5 e 6 · dec. 48`
 
 **AS-51 · 💡 Che cosa si vede a ogni distanza.** Le misure della telecamera sono in `negozio-3d.md`, 6.1. `fase 1 · guida 100`
 
@@ -485,7 +485,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-98 · 💡 Si vede chi si stufa.** Quando resta meno di un terzo della pazienza, chi aspetta guarda l'ora ogni pochi secondi. `fase 2 · guida 38`
 
-**AS-145 · 💡 Ci si lascia passare.** Due persone che si incrociano si scostano un poco e si mettono di profilo: così non sembrano attraversarsi, anche se per le regole lo fanno (CL-78). Con il carrello ci si scosta e basta, con le mani sul manico. Chi è in fila non si sposta. Chi è fermo davanti allo stesso ripiano si disegna un po' sparso. *Perché: se no dieci persone sembrerebbero una.* È solo aspetto: non cambiano né i tempi né le caselle. `fase 1 · guida 42 · dec. 77`
+**AS-145 · 💡 Ci si lascia passare.** Due persone che si incrociano si scostano un poco e si mettono di profilo: così non sembrano attraversarsi, anche se per le regole lo fanno (CL-78). Con il carrello ci si scosta e basta, con le mani sul manico. Chi è in fila non si sposta, se la casella è solo sua. Chi si ferma dove c'è già un altro si disegna un po' sparso. *Perché: se no dieci persone sembrerebbero una.* È solo aspetto: non cambiano né i tempi né le caselle. `fase 1 · guida 42 · dec. 77`
 
 **AS-99 · Ogni gesto si può interrompere.** Se si vende, si chiude o arriva un altro ordine, il movimento passa al successivo senza scatti. L'oggetto resta in mano o torna al suo posto: niente resta a mezz'aria. `fase 1 · guida 105`
 
@@ -522,7 +522,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Campana | È scattato l'allarme di un varco, e nessuna guardia ha riconosciuto il ladro (SQ-140) | 3 |
 | Sagoma di persona | Qualcuno aspetta, e nessuno lo serve o sta andando a servirlo: a una cassa; dalla fase 3 alle casse automatiche ferme (SQ-46) | 1 |
 | Numero | Quante persone aspettano a quella cassa, da quattro in su | 2 |
-| Scatola vuota | Un prodotto è finito: non ne resta un pezzo su nessuno dei suoi ripiani (SQ-156). Sopra una cassa pronta: non ha nemmeno una busta (CL-160), e allora vince sulla sagoma e sul numero | 1 |
+| Scatola vuota | Un prodotto è finito: non ne resta un pezzo su nessuno dei suoi ripiani, e in sala c'è già stato (SQ-156). Sopra una cassa pronta: non ha nemmeno una busta (CL-160), e allora vince sulla sagoma e sul numero | 1 |
 | Chiave | Un pacco aspetta di essere montato | 1 |
 
 **AS-104 · 💡 Da lontano le icone si raccolgono.** Oltre la distanza normale quelle vicine diventano una sola, con il loro numero. Avvicinandosi si dividono di nuovo. `fase 2 · guida 6`
@@ -602,7 +602,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Urgente | Arriva quell'avviso | Diversa dall'altra, ma senza insistere | 1 |
 | Livello nuovo | Si sale di livello | Un premio ampio e brillante, che dura un po' di più | 1 |
 | Camion che arriva | Arriva allo scarico; la frenata cade quando si ferma | Un furgone vero | 1 |
-| Camion che riparte | Lascia lo scarico | Lo stesso furgone, che si allontana | 1 |
+| Camion che riparte | Mentre chiude le porte; il motore si spegne quando finisce la retromarcia | Lo stesso furgone, che si allontana | 1 |
 | Posa | Un arredo è comprato e messo al suo posto | Il peso di un mobile, su legno morbido | 1 |
 | Non si può | Clic su una sagoma rossa | Una discesa bassa e breve | 1 |
 | Montaggio | Qualcuno monta: un gesto ogni 0,8 secondi | Avvitatore e colpetti sul legno, alternati | 1 |

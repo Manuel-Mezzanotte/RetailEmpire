@@ -360,7 +360,7 @@ Chi decide al posto del giocatore e le regole automatiche sono nel cap. 7. La fi
 | Guardia | I ladri alla sua uscita, poi il suo giro (SQ-185) |
 | Posto fisso: cassa, casse automatiche | Resta al suo posto anche quando non c'è nessuno. Lo lascia solo se viene chiamato (SQ-106, SV-80) o con «Rifornimento» (SV-86) |
 
-**SQ-156 · 💡 Che cos'è un ripiano vuoto.** Per chi rifornisce, un prodotto ha il ripiano vuoto quando non ne resta nemmeno un pezzo esposto, contando tutti i suoi ripiani. Se ne ha due e uno è ancora pieno, nessuno dei due conta come vuoto. Le buste di carta invece si contano cassa per cassa (ME-112). *Perché: un prodotto il cliente lo trova sull'altro ripiano, le buste servono lì.* `fase 1 · guida 90, 91 · dec. 66`
+**SQ-156 · 💡 Che cos'è un ripiano vuoto.** Per chi rifornisce, un prodotto ha il ripiano vuoto quando non ne resta nemmeno un pezzo esposto, contando tutti i suoi ripiani. Se ne ha due e uno è ancora pieno, nessuno dei due conta come vuoto. Un prodotto mai stato in sala, cioè mai venduto e mai in mano a un cliente, ha il ripiano vuoto ma non è «finito»: avviso e icona non ci sono (SC-131, SC-132) 💡. Le buste di carta invece si contano cassa per cassa (ME-112). *Perché: un prodotto il cliente lo trova sull'altro ripiano, le buste servono lì.* `fase 1 · guida 90, 91 · dec. 66`
 
 **SQ-104 · A parità di importanza.** Viene prima la richiesta più vecchia, poi la più vicina. Per lo sporco vale SQ-127. `fase 3 · guida 92`
 

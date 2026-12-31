@@ -644,7 +644,7 @@ Se nessun articolo della lista ha un ripiano in sala la causa è sempre «Niente
 
 **CL-134 · 💡 Chi non è una rinuncia.** Chi esce senza niente perché il negozio chiude (PA-69) si conta fra le uscite senza acquisti, in una riga a parte, e non vota. Chi aspettava ancora fuori non si conta fra gli arrivati. I dipendenti (SQ-53) e i ladri (SQ-132) non sono visite: non si contano e non votano. `fase 1 · guida 49, 70 · dec. 54`
 
-**CL-135 · Le vendite perse.** Il riepilogo somma il valore delle rinunce (CL-55), causa per causa. Gli articoli persi di chi ha comprato altro sono in una riga separata. `fase 2 · guida 49`
+**CL-135 · Le vendite perse.** Il riepilogo somma il valore delle rinunce (CL-55), causa per causa. L'importo sta accanto al nome, in viola, e non sullo scaffale: lì sembrerebbe un prezzo 💡. Gli articoli persi di chi ha comprato altro sono in una riga separata. `fase 2 · guida 49`
 
 **CL-136 · Ogni sera, anche a negozio aperto.** Il conto si chiude a mezzanotte. Mostra anche le stelle, quanti degli entrati hanno comprato e quanti tornerebbero. `fase 2 · guida 48, 49`
 
