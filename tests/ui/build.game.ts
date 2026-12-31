@@ -15,7 +15,8 @@ const inTablet = (run: (page: Page) => Promise<void>, how = ''): Promise<void> =
 const boxes = (page: Page): Locator => tablet(page).getByRole('listitem')
 const box = (page: Page, name: string): Locator => boxes(page).filter({ has: page.getByText(name, { exact: true }) })
 /** I nomi delle tessere, nell'ordine in cui si leggono: anche di quelle che si vedono solo scorrendo. */
-const shown = async (page: Page): Promise<string[]> => Promise.all((await boxes(page).all()).map(async (one) => (await lines(one))[0]))
+/** I nomi delle tessere. Sull'immagine, prima del nome, può esserci quanti pezzi tiene. */
+const shown = async (page: Page): Promise<string[]> => Promise.all((await boxes(page).all()).map(async (one) => (await lines(one)).filter((line) => !/^fino a .* pezzi$/.test(line))[0]))
 const categories = (page: Page): Locator => tablet(page).getByRole('navigation', { name: 'Categorie' })
 const choose = (page: Page, category: string): Promise<void> => categories(page).getByRole('button', { name: category, exact: true }).click()
 const buy = (page: Page, name: string): Locator => box(page, name).getByRole('button', { name: 'Compra' })

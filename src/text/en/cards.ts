@@ -45,7 +45,7 @@ export const cards: typeof italian = {
       bringing: 'You’re already restocking it.',
       paid: ({ paid }) => `You paid ${money(paid)}`,
       inStockroom: 'in the stockroom',
-      atDock: ({ units }) => `${count(units)} at the loading dock`,
+      atDock: ({ units }) => `${count(units)} at the dock`,
     },
   },
   shelves: {

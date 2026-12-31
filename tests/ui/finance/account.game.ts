@@ -40,7 +40,7 @@ test('SC-86: il conto di un giorno è un’operazione, dagli incassi all’utile
     // 14,20 + 9 + 7,80 = 31 €; i motivi, con chi è uscito perché si chiudeva, fanno gli undici di sopra
     assert.deepEqual(await lines(part(page, 'Vendite perse')), [
       'Vendite perse', '31,00 €', 'Il negozio chiudeva: 1 cliente',
-      '14,20 €', 'Latte fresco', 'Mancava', '5 clienti', 'Portami lì', '9,00 €', 'Riso', 'Troppo caro', '3 clienti', 'Portami lì', '7,80 €', 'Pasta fresca', 'Mancava', '2 clienti', 'Portami lì',
+      'Latte fresco', '14,20 €', 'Mancava', '5 clienti', 'Portami lì', 'Riso', '9,00 €', 'Troppo caro', '3 clienti', 'Portami lì', 'Pasta fresca', '7,80 €', 'Mancava', '2 clienti', 'Portami lì',
     ])
     // il bordo sotto dice che soldi sono (AS-28): anche la tessera con la somma è di vendite mancate, e il margine non è né entrato né uscito
     assert.deepEqual(await tablet(page).locator('section .tile').evaluateAll((all) => all.map((tile) => tile.getAttribute('data-money'))), ['gain', 'loss', null, 'loss', 'loss', 'gain', 'missed', 'missed', 'missed', 'missed'])
@@ -77,7 +77,7 @@ test('SC-86, SO-34: cliccando una colonna si apre il conto di quel giorno, e con
       // chi non ha comprato è nei motivi, o usciva perché si chiudeva; e la somma in viola è quella dei motivi
       const said = await Promise.all((await causes(page).all()).map(lines)), [, all, closing] = await lines(part(page, 'Vendite perse'))
       const counts = [...said.map(([, , , many]) => many), /^Il negozio chiudeva: /.test(closing) ? closing : '0'].map((text) => Number(/\d+/.exec(text)?.[0]))
-      assert.deepEqual([sum(counts), sum(said.map(([lost]) => cents(lost)))], [without, cents(all)], `chi non ha comprato il giorno ${number}`)
+      assert.deepEqual([sum(counts), sum(said.map(([, lost]) => cents(lost)))], [without, cents(all)], `chi non ha comprato il giorno ${number}`)
     }
     assert.deepEqual([names[0], names[1], names[9]], ['Utile di oggi, mercoledì', 'Utile di martedì, giorno 9', 'Utile di lunedì, giorno 1'])
     // il nono ha solo il trasporto: l'utile è sotto zero, e di mostrato c'è il segno meno
@@ -118,7 +118,7 @@ test('SC-86, CL-99: cliccando un motivo si apre la fotografia dell’ultimo caso
     const open = await whereStill(cause(page, 'Latte fresco'))
     assert.deepEqual([await causes(page).count(), open.x, open.y, open.height], [1, before.x, before.y, before.height])
     await click('L’ultima volta che mancava: Latte fresco')
-    assert.deepEqual(await lines(cause(page, 'Latte fresco')), ['14,20 €', 'Latte fresco', 'Mancava', '5 clienti', 'Portami lì'])
+    assert.deepEqual(await lines(cause(page, 'Latte fresco')), ['Latte fresco', '14,20 €', 'Mancava', '5 clienti', 'Portami lì'])
     assert.equal(await causes(page).count(), 3)
     await click('L’ultima volta che costava troppo: Riso')
     assert.deepEqual(await moment(page, 'Riso'), ['L’ultimo caso, alle 11:05', 'Costava 3,00 €: avrebbe pagato fino a 2,80 €.'])
@@ -149,7 +149,7 @@ test('SC-86, CL-99: con le regole vere la fotografia c’è per i giorni recenti
     await turn(page, 'Il giorno prima')
     await dayIs(page, 2)
     assert.equal(await opens.count(), 0)
-    assert.match((await lines(causes(page).first()))[0], /^\d+,\d\d €$/)
+    assert.match((await lines(causes(page).first()))[1], /^\d+,\d\d €$/)
   })
 })
 

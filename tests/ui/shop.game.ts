@@ -531,7 +531,7 @@ test('SC-185: la lingua cambia subito, anche a partita aperta, e ciò che era ap
     await english.waitFor()
     assert.equal(await english.getByRole('button', { name: 'Fridges' }).getAttribute('aria-current'), 'page')
     await english.getByRole('button', { name: 'Double-door fridge' }).waitFor()
-    assert.deepEqual((await words(top(page))).slice(0, 7), ['1', '!', 'Level 12', '4 DP', '€2,450', 'Wednesday 10:00', 'Paused'])
+    assert.deepEqual((await words(top(page))).slice(0, 7), ['1', '!', 'Level 12', '4 DP', '€2,450.00', 'Wednesday 10:00', 'Paused'])
     // anche ciò che non si vede: gli XP con la virgola delle migliaia, e il giorno
     assert.deepEqual([await top(page).getByTitle(/^1,450\s\/\s2,000\sXP$/).count(), await top(page).getByTitle(/^day\s3$/).count()], [1, 1])
     await page.keyboard.press('Escape')

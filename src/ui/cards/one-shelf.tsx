@@ -45,9 +45,9 @@ export function OneShelf({ page: { model, shelves: [{ product, label, units, hol
       </Tile>
       {/* finito è uno zero rosso su fondo rosa: non serve una frase (SC-56) */}
       <Fact picture={<Cutout model={model} />} isMissing={units === 0} number={count(units)} words={shelves.words.outOf({ holds })}>{units > 0 && <FillBar value={units} of={holds} className="mt-1.5" />}</Fact>
-      <Fact picture={<Photo of="stockroom" at="38% 50%" />} number={mine ? count(mine.stockroom) : ''} words={words.inStockroom}>
+      <Fact picture={<Photo of="stockroom" at="38% 50%" />} number={mine ? count(mine.stockroom) : ''} words={words.inStockroom} isTight={!!mine?.dock}>
         {/* con i colli ancora sul piazzale uno zero da solo sembrerebbe «non ne hai» */}
-        {!!mine?.dock && <span className="mt-1 block font-normal text-muted-foreground">{words.atDock({ units: mine.dock })}</span>}
+        {!!mine?.dock && <span className="block font-condensed whitespace-nowrap text-muted-foreground">{words.atDock({ units: mine.dock })}</span>}
       </Fact>
     </>
   )
