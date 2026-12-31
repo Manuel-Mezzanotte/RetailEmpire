@@ -31,6 +31,11 @@ test('SC-09: senza cercare si vedono le domande dell’argomento aperto; cercand
   assert.deepEqual(names(listed(ALL, MILK, 'aeroplano')), [])
 })
 
+test('SC-09: cercando «vendite perse» e «mani vuote» si trova la voce del conto', () => {
+  const found = (language: 'it' | 'en', search: string): string[] => names(listed(manual[language], manual[language][0], search))
+  assert.deepEqual([found('it', 'vendite perse'), found('it', 'mani vuote'), found('en', 'missed sales'), found('en', 'empty-handed')], [['account'], ['account'], ['account'], ['account']])
+})
+
 test('SC-157: da ogni schermata si apre la sua voce; dal negozio, e da dove una sua non c’è, il manuale resta dov’era', () => {
   const kept = createMemory().now(), from = (open: Open, now: Partial<Remembered> = {}): unknown => entryFor(open, { ...kept, ...now }).entry
   assert.equal(kept.manual.entry, FIRST_STEPS)

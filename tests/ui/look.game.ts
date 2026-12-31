@@ -94,7 +94,7 @@ test('AS-30, SC-56: accanto a ogni colore c’è un segno: lo zero, la spunta, l
 
 test('AS-139, AS-21: sopra il negozio il saldo è verde su una tessera bianca e i punti hanno la loro etichetta gialla; in ogni schermata ogni scritta si legge sul suo fondo', async () => {
   await withPage('/dev/ui', async (page) => {
-    const usual = page.getByTestId('bar-usual'), balance = usual.getByText('36.480 €'), points = usual.getByText('4 PS')
+    const usual = page.getByTestId('bar-usual'), balance = usual.getByText('36.480,00 €'), points = usual.getByText('4 PS')
     assert.deepEqual([await color(balance), await ground(balance)], ['rgb(12, 135, 82)', WHITE])
     assert.deepEqual([await color(points), await ground(points)], ['rgb(61, 42, 0)', 'rgb(255, 211, 78)'])
     assert.deepEqual(await hardToRead(page), [])

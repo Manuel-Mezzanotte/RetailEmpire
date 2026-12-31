@@ -48,9 +48,9 @@ export function Checkout({ bill, isNew, onKeep, onPaid }: CheckoutProps) {
 /** Da quante lettere «12 in magazzino, 2 allo scarico» si scrive più stretto, per restare su una riga. */
 const LONG = 28
 
-/** A che ora, quanti colli, e dove andranno. Un ordine grande arriva in più volte, e ognuna ha la sua riga. */
-function Arriving({ bill: { arrivals, stockroom, dock, at: now } }: Pick<CheckoutProps, 'bill'>) {
-  const { words } = useTexts(tablet).products, goes = words.goes({ stockroom, dock })
+/** A che ora, quanti colli, e dove andranno; se non ci stanno tutti, quanti ce ne stanno: il numero dell'ordine resta quello del carrello. Un ordine grande arriva in più volte, e ognuna ha la sua riga. */
+function Arriving({ bill: { arrivals, crates, stockroom, dock, at: now } }: Pick<CheckoutProps, 'bill'>) {
+  const { words } = useTexts(tablet).products, fit = stockroom + dock, goes = fit < crates ? words.goesPart({ crates, fit }) : words.goes({ stockroom, dock })
   if (arrivals.length === 0) return null
   return (
     <Tile className="grid shrink-0 grid-cols-[100px_minmax(0,1fr)] items-center gap-3.5 p-2 leading-tight">
@@ -59,7 +59,7 @@ function Arriving({ bill: { arrivals, stockroom, dock, at: now } }: Pick<Checkou
         <ul className="scrolls max-h-16.5">
           {arrivals.map(({ at, crates }) => <li key={at} className={cn('strong', arrivals.length === 1 && 'text-[19px]')}>{arrivals.length === 1 ? words.arrives({ at, now }) : words.arrivesPart({ at, crates, now })}</li>)}
         </ul>
-        {stockroom + dock > 0 && <p className={cn('text-muted-foreground', goes.length > LONG && 'font-condensed')}>{goes}</p>}
+        {fit > 0 && <p className={cn('text-muted-foreground', goes.length > LONG && 'font-condensed')}>{goes}</p>}
       </div>
     </Tile>
   )

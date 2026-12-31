@@ -86,14 +86,14 @@ test('SC-44: un pezzo per clic, e resta in mano: la barra dice quanto costa e qu
   }, NEW)
 })
 
-test('SC-44, SO-14: il pezzo si prende in mano anche con pochi soldi, e che non bastano lo dice la sagoma', async () => {
+test('SC-73, SO-65: un pezzo di muro che costa più di quanto si ha dice quanto manca, e «Metti» non c’è; quello gratis si prende', async () => {
   await inShop(async (page) => {
-    await take(page, 'Ingresso o portone')
-    const { x, y } = await front(page, 5)
-    await beside(page).getByText(`Ti mancano ${said(cost('door') - 10_000)}`).waitFor()
-    await page.mouse.click(x, y)
-    await balance(page, '100 €')
-    assert.equal(await bar(page).getByText(/^Mess/).count(), 0)
+    await button(page, 'Costruisci').click()
+    await tablet(page).getByRole('button', { name: 'Strutture' }).click()
+    const piece = (name: string): Locator => tablet(page).getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) })
+    await piece('Ingresso o portone').getByText('ti mancano').waitFor()
+    assert.deepEqual(await lines(piece('Ingresso o portone')), ['Ingresso o portone', '2 caselle', said(cost('door')), 'ti mancano', said(cost('door') - 10_000)])
+    assert.equal(await piece('Muro').getByRole('button', { name: 'Metti' }).count(), 1)
   }, 'rules=real&game=first-furniture')
 })
 

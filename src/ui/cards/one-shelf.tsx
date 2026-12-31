@@ -18,7 +18,7 @@ interface OneShelfProps {
   /** La pagina del prodotto che c'è sopra: ne vengono il prezzo e quanti ce ne sono in magazzino. `null` se non c'è un prodotto. */
   readonly goods: ProductPage | null
 }
-/** Un arredo che tiene un prodotto solo (e-negozio): il prodotto sulla sua mensola con il prezzo, quanti pezzi ha, e quanti ce ne sono in magazzino. */
+/** Un arredo che tiene un prodotto solo (e-negozio): il prodotto sulla sua mensola con il prezzo, quanti pezzi ha, e quanti ce ne sono in magazzino e allo scarico. */
 export function OneShelf({ page: { model, shelves: [{ product, label, units, holds }] }, goods }: OneShelfProps) {
   const { thing: { words }, shelves } = useTexts(cards), { count, fullMoney } = format[useLanguage()]
   if (!product) {
@@ -45,7 +45,10 @@ export function OneShelf({ page: { model, shelves: [{ product, label, units, hol
       </Tile>
       {/* finito è uno zero rosso su fondo rosa: non serve una frase (SC-56) */}
       <Fact picture={<Cutout model={model} />} isMissing={units === 0} number={count(units)} words={shelves.words.outOf({ holds })}>{units > 0 && <FillBar value={units} of={holds} className="mt-1.5" />}</Fact>
-      <Fact picture={<Photo of="stockroom" at="38% 50%" />} number={mine ? count(mine.stockroom) : ''} words={words.inStockroom} />
+      <Fact picture={<Photo of="stockroom" at="38% 50%" />} number={mine ? count(mine.stockroom) : ''} words={words.inStockroom}>
+        {/* con i colli ancora sul piazzale uno zero da solo sembrerebbe «non ne hai» */}
+        {!!mine?.dock && <span className="mt-1 block font-normal text-muted-foreground">{words.atDock({ units: mine.dock })}</span>}
+      </Fact>
     </>
   )
 }

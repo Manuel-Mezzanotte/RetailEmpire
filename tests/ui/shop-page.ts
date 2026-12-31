@@ -27,8 +27,8 @@ export const button = (page: Page, name: string | RegExp): Locator => page.getBy
 export const tablet = (page: Page, section = 'Costruisci'): Locator => page.getByRole('dialog', { name: section })
 /** Le scritte di una cosa, una riga per volta, con gli spazi normali. */
 export const lines = async (thing: Locator): Promise<string[]> => (await thing.innerText()).replaceAll('\u00a0', ' ').split('\n').map((line) => line.trim()).filter(Boolean)
-/** Aspetta di leggere un saldo nella barra in alto: dopo un acquisto cambia un attimo dopo. */
-export const balance = (page: Page, wanted: string): Promise<void> => page.locator('header').first().getByText(wanted, { exact: true }).waitFor({ timeout: 5_000 })
+/** Aspetta di leggere un saldo nella barra in alto: dopo un acquisto cambia un attimo dopo. Lì i centesimi ci sono sempre: «900 €» vale «900,00 €». */
+export const balance = (page: Page, wanted: string): Promise<void> => page.locator('header').first().getByText(wanted.replace(/^([^,]+?)(\s€)$/, '$1,00$2'), { exact: true }).waitFor({ timeout: 5_000 })
 /** Il centro di una casella del lotto sulla mappa piatta: la prima inquadratura, in una finestra da 1280 × 720. La sala comincia alla casella 2, 2. */
 export const cell = (col: number, row: number): { x: number; y: number } => ({ x: 241 + 42 * (col - 1.5), y: 123 + 42 * (row - 1.5) })
 /** Porta il puntatore su una casella, in due mosse come una mano: il negozio risponde a un puntatore che si muove. */

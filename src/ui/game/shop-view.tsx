@@ -2,7 +2,7 @@
 
 import { cn } from 'cn'
 import { BrickWall, Hammer, Maximize, ShoppingBasket, Store, UserRound, Wallet } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import type { Notice } from '@/shared/notices'
 import type { BarPage } from '@/shared/pages/bar'
 import { bars, bell } from '@/text'
@@ -81,7 +81,7 @@ export function ShopView({ shop, gamePage, accountPage, notices: given = NONE, o
               />
             </div>
           )}
-          {bar && <Begin paused={bar.paused} behind={WINDOWS.includes(open.is)} />}
+          {bar?.isNew && <Begin paused={bar.paused} behind={WINDOWS.includes(open.is)} />}
           {!tablet && <NewLevel reached={reached} />}
           <ViewButtons wallsUp={now.wallsUp} outside={now.outside} />
           {/* in mezzo (SC-28); la barra della posa è più larga, e nelle finestre strette si sposta un poco per lasciare liberi i comandi della vista. Compare già al suo posto, e una scheda che si apre o si chiude non la muove: i tasti restano sotto il puntatore */}
@@ -130,11 +130,10 @@ export function ShopView({ shop, gamePage, accountPage, notices: given = NONE, o
 
 /** Le finestre: ciò che si apre sopra il negozio. Con una cosa in mano invece il negozio è ancora lì, da guardare. */
 const WINDOWS: readonly Open['is'][] = ['tablet', 'card', 'notices', 'opening', 'painting']
-/** In una partita appena aperta, sotto la barra (SC-30). Fatto partire il tempo una volta, non si legge più. Con una finestra aperta aspetta che si chiuda. */
+/** In una partita mai cominciata, sotto la barra (SC-30): dopo «Continua» basta «In pausa». Con una finestra aperta aspetta che si chiuda. */
 function Begin({ paused, behind }: { readonly paused: boolean; readonly behind: boolean }) {
-  const { begin } = useTexts(bars).top.words, [begun, setBegun] = useState(false)
-  if (!paused && !begun) setBegun(true)
-  return paused && !begun && !behind && (
+  const { begin } = useTexts(bars).top.words
+  return paused && !behind && (
     // in mezzo; in una finestra stretta un poco più a destra, dove finisce la riga di ciò che è appena successo (SC-129)
     <div className="pointer-events-none! absolute inset-x-0 top-15 flex before:min-w-[calc(var(--spacing-notices)+26px)] before:flex-1 after:flex-1 low:top-13">
       <p className="on-bar shrink-0 rounded-[13px] px-4 py-1.5 font-semibold">{begin}</p>

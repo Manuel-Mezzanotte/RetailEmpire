@@ -109,7 +109,7 @@ export const manual: readonly ManualEntry[] = [
       { text: 'Click your balance, at the top. In the day’s statement, look at the profit.', goTo: { page: 'account' } },
       { text: 'Only items you sold count. Goods you still have aren’t lost.', goTo: { page: 'account' } },
       { text: 'Furniture isn’t in the statement. Every sale and every expense, one by one, is in the Ledger.', goTo: { page: 'ledger' } },
-      { text: 'Further down you see who left without buying, and why.', goTo: { page: 'account' } },
+      { text: 'Further down are your missed sales: who left empty-handed, what they would have spent, and why.', goTo: { page: 'account' } },
     ],
   },
   {
@@ -131,7 +131,7 @@ export const manual: readonly ManualEntry[] = [
     id: 'tasks', section: 'Game and controls', question: 'Can I line up several jobs?', lines: [
       { text: 'Yes. If you’re already busy, the job you click goes on your list. Up to ten can wait.', goTo: { page: 'owner' } },
       { text: 'The list is above the bottom bar. Click a job to do it now; drag it to change the order.', goTo: { page: 'shop' } },
-      { text: '“Serve” always comes last: you stay at the checkout until you click another job.', goTo: { page: 'checkout' } },
+      { text: '“Serve” always comes last: you stay at the checkout until you click another job, or the store closes.', goTo: { page: 'checkout' } },
       { text: '“Stop”, on your card, clears the list. So does a right click on the floor.', goTo: { page: 'owner' } },
     ],
   },

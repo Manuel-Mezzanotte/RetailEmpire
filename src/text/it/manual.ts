@@ -110,7 +110,7 @@ export const manual: readonly ManualEntry[] = [
       { text: 'Clicca il saldo, in alto. Nel conto del giorno guarda l’utile.', goTo: { page: 'account' } },
       { text: 'Contano solo i pezzi venduti. La merce che hai ancora non è persa.', goTo: { page: 'account' } },
       { text: 'Gli arredi non sono nel conto. Ogni entrata e ogni spesa, una per una, sta nel Registro.', goTo: { page: 'ledger' } },
-      { text: 'Più in basso c’è chi è uscito senza comprare, e perché.', goTo: { page: 'account' } },
+      { text: 'Più in basso ci sono le vendite perse: chi è uscito a mani vuote, quanto avrebbe speso, e perché.', goTo: { page: 'account' } },
     ],
   },
   {
@@ -132,7 +132,7 @@ export const manual: readonly ManualEntry[] = [
     id: 'tasks', section: 'Partita e comandi', question: 'Posso dare più lavori di fila?', lines: [
       { text: 'Sì. Se stai già facendo qualcosa, il lavoro che clicchi va in lista. Ne aspettano al massimo dieci.', goTo: { page: 'owner' } },
       { text: 'La lista è sopra la barra in basso. Un clic su un lavoro e lo fai subito; trascinalo per cambiare l’ordine.', goTo: { page: 'shop' } },
-      { text: '«Servi» sta sempre per ultimo: alla cassa ci resti finché non clicchi un altro lavoro.', goTo: { page: 'checkout' } },
+      { text: '«Servi» sta sempre per ultimo: alla cassa ci resti finché non clicchi un altro lavoro, o il negozio chiude.', goTo: { page: 'checkout' } },
       { text: '«Fermati», nella tua scheda, svuota la lista. Anche un clic destro sul pavimento.', goTo: { page: 'owner' } },
     ],
   },

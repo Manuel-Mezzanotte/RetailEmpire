@@ -8,6 +8,7 @@ export interface BarPage extends PageBase {
   // «Sabato 11:24 · giorno 34»: `minute` è l'inizio del minuto che si legge. Cambia una volta al secondo, e con lui torna la pagina
   readonly minute: Time; readonly day: number; readonly year: number
   readonly paused: boolean                                     // l'ha chiesta il giocatore (PA-43)
+  readonly isNew?: true                                        // il tempo non è mai partito: si legge «Premi Spazio per cominciare» (SC-30)
   readonly state: 'open' | 'closing' | 'closed'
   readonly balance: Cents
   readonly level: number

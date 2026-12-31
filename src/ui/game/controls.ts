@@ -5,6 +5,7 @@ import type { CatalogId, Cents, Edge, Id, Named, Tint, Time } from '@/shared/bas
 import type { Command, PaintSpot } from '@/shared/commands'
 import type { Notice } from '@/shared/notices'
 import type { BuildPage, Quote, WallQuote } from '@/shared/pages/build'
+import type { OrderPage } from '@/shared/pages/order'
 import type { Reason } from '@/shared/reasons'
 import type { Thing, World, WorldEvent } from '@/shared/world'
 import type { Memory, Remembered } from '../memory'
@@ -161,6 +162,8 @@ export interface Controls {
 const BARS = { top: 44, bottom: 56, left: 0 }
 /** Quanto resta un rifiuto nel negozio, in millesimi di secondo veri (SC-39). */
 const REFUSAL = 4_000
+/** Dopo quanto se ne va ciò che si legge accanto a un puntatore fermo: se no resta sopra ai clienti che passano lì (SC-35). Più di un rifiuto: passato quello, il nome si rilegge. */
+const RESTING = 5_000
 /** Quando due clic sono uno doppio: in millesimi di secondo veri, e in punti. Come per «Compra», dove li conta il negozio 3D. */
 const DOUBLE = { within: 500, near: 10 }
 
@@ -183,6 +186,8 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
   let refused: (Extract<Beside, { is: 'refusal' }> & { readonly at: Point }) | null = null
   let ghost: (Extract<Beside, { is: 'ghost' }> & { readonly at: Point }) | null = null
   let pointed: (Extract<Beside, { is: 'thing' }> & { readonly at: Point }) | null = null
+  // dov'è il puntatore da quando si legge quella cosa, e se è lì da troppo: finché non si muove o non indica altro, non si legge più
+  let rest: { readonly at: Point; readonly thing: string; readonly hide: ReturnType<typeof setTimeout>; over: boolean } | null = null
   let point: Point = { x: 0, y: 0 }, covered = 0
   let quoted: Watched | null = null
   // cambia ogni volta che si prende in mano qualcosa: chi risponde tardi sa se si sta ancora parlando di quella
@@ -231,6 +236,19 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
     write()
   }
 
+  /** Se il puntatore è fermo da un po' sulla stessa cosa. Chi le passa davanti non fa ricominciare il conto. */
+  function isResting(at: Point, thing: Thing): boolean {
+    const name = JSON.stringify(thing)
+    if (rest && rest.thing === name && rest.at.x === at.x && rest.at.y === at.y) return rest.over
+    if (rest) clearTimeout(rest.hide)
+    rest = { at: { x: at.x, y: at.y }, thing: name, over: false, hide: setTimeout(() => {
+      if (rest) rest.over = true
+      pointed = null
+      write()
+    }, RESTING) }
+    return false
+  }
+
   /** Apre una cosa, e quella di prima si chiude da sé. `along`: la strada fatta per arrivarci. */
   function show(open: Open, along: readonly Step[] = []): void {
     if (state.skipping) return
@@ -265,6 +283,16 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
   function flyTo(where: Parameters<World['flyTo']>[0]): void {
     if (where === 'owner' || (where !== 'all' && !('dock' in where || 'truck' in where || 'sign' in where))) comeIn()
     world.flyTo(where)
+  }
+
+  /** «Prodotti» si riapre dov'era, ma non su «Ordini inviati» se intanto sono arrivati tutti: lì non c'è più niente. */
+  function leaveNoOrders(): void {
+    const isThere = (): boolean => memory.now().products.page === 'sent'
+    if (!isThere()) return
+    const asked = rules.watch<OrderPage>({ page: 'order' }, (page) => {
+      asked.stop()
+      if (page?.sent === 0 && isThere()) memory.keep('products', { page: 'order' })
+    })
   }
 
   function openNotices(): void {
@@ -348,6 +376,7 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
       // l'ingranaggio apre sempre «Partita», qualunque pagina si fosse vista prima: è la strada per salvare e per tornare indietro
       if (section === 'settings') memory.keep('settings', { page: 'game' })
       show({ is: 'tablet', section })
+      if (section === 'products') leaveNoOrders()
     },
     openManual(from) {
       // chi lo sta già leggendo resta dov'è
@@ -486,7 +515,7 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
       if (event.is === 'walkTo' && state.open.is === 'tablet') return
       switch (event.is) {
         case 'over':
-          pointed = event.about && { is: 'thing', about: event.about, shelf: event.thing && 'furniture' in event.thing ? event.thing.shelf ?? null : null, at: event }
+          pointed = event.about && event.thing && !isResting(event, event.thing) ? { is: 'thing', about: event.about, shelf: event.thing && 'furniture' in event.thing ? event.thing.shelf ?? null : null, at: event } : null
           return write()
         case 'held': {
           const { open } = state
@@ -524,6 +553,7 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
     end() {
       if (forget) clearTimeout(forget)
       if (clicked) clearTimeout(clicked.forget)
+      if (rest) clearTimeout(rest.hide)
       quoted?.stop()
       watchers.clear()
       followers.clear()

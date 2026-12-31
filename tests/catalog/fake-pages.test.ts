@@ -35,7 +35,7 @@ test('formati.md, 6: la barra è quella disegnata in SC-28, e quella vuota è il
     },
   })
   assert.deepEqual(PAGES.bar.empty, {
-    page: 'bar', at: 7 * HOUR, minute: 7 * HOUR, day: 1, year: 1, paused: true, state: 'closed', balance: 150_000, level: 1, xp: 0, xpNeeded: 130, points: 0, avatar: 1,
+    page: 'bar', at: 7 * HOUR, minute: 7 * HOUR, day: 1, year: 1, paused: true, isNew: true, state: 'closed', balance: 150_000, level: 1, xp: 0, xpNeeded: 130, points: 0, avatar: 1,
     bell: { unread: 0, worst: null, fresh: [] },
   })
 })

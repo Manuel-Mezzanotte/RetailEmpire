@@ -36,7 +36,7 @@ const EACH: Readonly<Record<string, readonly string[]>> = {
 test('SC-70, SC-71, AS-134, SC-E8: a sinistra la busta del gioco e le sezioni, in alto le categorie, il saldo, l’ora, la pausa e la ✕; le due barre restano dietro, sfocate, e non si usano', async () => {
   await inTablet(async (page) => {
     const head = tablet(page).locator('header').first(), rail = tablet(page).getByRole('navigation').first()
-    const across = await Promise.all([rail, categories(page), head.getByText('2.450 €'), head.getByText('Mercoledì 10:00'), head.getByRole('button', { name: 'Fai ripartire' }), head.getByRole('button', { name: 'Chiudi' })].map(where))
+    const across = await Promise.all([rail, categories(page), head.getByText('2.450,00 €'), head.getByText('Mercoledì 10:00'), head.getByRole('button', { name: 'Fai ripartire' }), head.getByRole('button', { name: 'Chiudi' })].map(where))
     across.slice(1).forEach(({ x }, at) => assert.ok(x >= across[at].x + across[at].width, `${at + 2}ª voce fuori posto: ${JSON.stringify(across)}`))
     // la busta sta sopra le sezioni, che sono una sotto l'altra; ognuna ha un'icona e il nome
     const logo = tablet(page).locator('[class*="/logo/bag.webp"]'), down = await Promise.all([logo, ...await rail.getByRole('button').all()].map(where))
@@ -114,16 +114,16 @@ test('SC-170, SC-E6: quante tessere per fila in «Costruisci»', async () => {
   })
 })
 
-test('SC-74: in una tessera si leggono immagine, nome, misure, quanti prodotti tiene e, sulla stessa riga, prezzo e «Compra»', async () => {
+test('SC-74: in una tessera si leggono immagine, quanti pezzi al massimo, nome, misure, quanti prodotti tiene e, sulla stessa riga, prezzo e «Compra»', async () => {
   await inTablet(async (page) => {
-    const wanted: Readonly<Record<string, readonly [about: string, price: string]>> = {
-      'Scaffale a parete piccolo': ['1 × 1, un prodotto', '150 €'], 'Scaffale a parete grande': ['2 × 1, un prodotto', '380 €'], 'Gondola doppia piccola': ['2 × 1, fino a 2 prodotti', '350 €'],
-      'Frigorifero a una porta': ['1 × 1, fino a 5 prodotti', '1.000 €'], 'Frigorifero a due porte': ['2 × 1, fino a 10 prodotti', '1.250 €'], 'Cassa compatta': ['una fila', '600 €'],
-      'Scaffale industriale piccolo': ['1 × 1, fino a 2 prodotti', '260 €'], 'Scaffale refrigerato': ['2 × 1, fino a 2 prodotti', '900 €'],
+    const wanted: Readonly<Record<string, readonly [most: string | null, about: string, price: string]>> = {
+      'Scaffale a parete piccolo': ['fino a 37 pezzi', '1 × 1, un prodotto', '150 €'], 'Scaffale a parete grande': ['fino a 100 pezzi', '2 × 1, un prodotto', '380 €'], 'Gondola doppia piccola': ['fino a 86 pezzi', '2 × 1, fino a 2 prodotti', '350 €'],
+      'Frigorifero a una porta': ['fino a 125 pezzi', '1 × 1, fino a 5 prodotti', '1.000 €'], 'Frigorifero a due porte': ['fino a 250 pezzi', '2 × 1, fino a 10 prodotti', '1.250 €'], 'Cassa compatta': [null, 'una fila', '600 €'],
+      'Scaffale industriale piccolo': ['fino a 250 pezzi', '1 × 1, fino a 2 prodotti', '260 €'], 'Scaffale refrigerato': ['fino a 500 pezzi', '2 × 1, fino a 2 prodotti', '900 €'],
     }
-    for (const [name, [about, price]] of Object.entries(wanted)) {
+    for (const [name, [most, about, price]] of Object.entries(wanted)) {
       const one = box(page, name)
-      assert.deepEqual(await lines(one), [name, about, price, 'Compra'])
+      assert.deepEqual(await lines(one), [...(most ? [most] : []), name, about, price, 'Compra'])
       const picture = one.locator('[data-picture]')
       await picture.locator('[style*="url("]').waitFor({ state: 'attached' })
       const [around, image, cost, key] = await Promise.all([one, picture, one.getByText(price, { exact: true }), buy(page, name)].map(where))
@@ -142,7 +142,7 @@ test('SC-74, SC-10, SO-65: se i soldi non bastano, al posto di «Compra» si leg
     await page.mouse.click(650, 260)
     await button(page, 'Costruisci').click()
     await box(page, big).getByText('ti mancano').waitFor()
-    assert.deepEqual(await lines(box(page, big)), [big, '2 × 1, fino a 10 prodotti', '1.250 €', 'ti mancano', '50 €'])
+    assert.deepEqual(await lines(box(page, big)), ['fino a 250 pezzi', big, '2 × 1, fino a 10 prodotti', '1.250 €', 'ti mancano', '50 €'])
     assert.notEqual(await price.evaluate((node) => getComputedStyle(node).color), black)
     assert.equal(await buy(page, 'Frigorifero a una porta').count(), 1)
     // anche nella sua pagina il prezzo c'è e «Compra» no; Invio non lo compra

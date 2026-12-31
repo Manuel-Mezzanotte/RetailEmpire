@@ -87,8 +87,11 @@ export interface Beginning { readonly bags?: number; readonly xp?: number; reado
 /** Le scelte del modulo iniziale, e da dove si comincia. */
 export interface FakeGame extends NewGame, Beginning {}
 
+/** A che ora si apre il negozio finto. */
+export const SHOP_START: Time = 2 * DAY + hours(10)
+
 export class FakeShop {
-  now: Time = 2 * DAY + hours(10)
+  now: Time = SHOP_START
   /** Una partita si apre in pausa (PA-48). */
   paused = true
   /** La pagina si sta guardando (PA-46): se no il tempo è fermo, e per la vista è una pausa come le altre. */

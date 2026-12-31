@@ -10,6 +10,7 @@ export const cards: Examples<typeof texts.it> = {
   thing: {
     words: {
       paid: [{ paid: 125_000 }],
+      atDock: [{ units: 24 }],
     },
   },
   shelves: {

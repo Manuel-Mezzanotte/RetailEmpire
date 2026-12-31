@@ -33,7 +33,9 @@ test('la barra arriva una volta al minuto di gioco, e l’elenco di «Costruisci
   assert.equal((watch('build', { page: 'build' }) as BuildPage).items.length, 8)
   // togliere la pausa cambia la barra, e basta
   assert.deepEqual(order(pause(false)).map(([key]) => key), ['bar'])
-  const pages = run(103)
+  // appena il tempo parte la partita non è più nuova (SC-30)
+  assert.deepEqual(run(3).map(([key, page]) => [key, (page as BarPage).isNew]), [['bar', undefined]])
+  const pages = run(100)
   assert.deepEqual(pages.map(([key]) => key), Array.from({ length: 10 }, () => 'bar'), 'dieci minuti e un pezzetto, dieci volte')
   assert.deepEqual(pages.map(([, page]) => (page as BarPage).minute - SEVEN), Array.from({ length: 10 }, (_, i) => (i + 1) * 1_000))
   // e quando cambia, arriva al più un terzo di secondo dopo

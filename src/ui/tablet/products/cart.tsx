@@ -3,6 +3,7 @@
 import { cn } from 'cn'
 import { Plus, Truck } from 'lucide-react'
 import { useRef } from 'react'
+import { nameOf } from '@/catalog'
 import type { OrderLine } from '@/shared/commands'
 import type { CartLine } from '@/shared/pages/cart'
 import type { OrderPage } from '@/shared/pages/order'
@@ -101,13 +102,15 @@ const LOOKS = {
   five: { tile: 'gap-1.5 px-2.25 pt-2 pb-2.75 low:gap-0.75 low:px-2 low:pt-1.25 low:pb-2', name: 'text-base', size: 'small' },
 } as const satisfies Record<string, { tile: string; name: string; size: StepperSize }>
 
+/** Quante lettere hanno insieme un nome e il suo costo, quando il nome si scrive più stretto. */
+const ONE_ROW = 17
 /** Un prodotto sotto la sua confezione: quanto costa, e quanti colli. */
 function BeltTile({ line, cost, onChange, look }: LineProps & { readonly look: keyof typeof LOOKS }) {
-  const { tile, name, size } = LOOKS[look]
+  const { tile, name, size } = LOOKS[look], language = useLanguage(), isTight = !!cost && nameOf(line.product)[language].length + format[language].fullMoney(cost.cost).length > ONE_ROW
   return (
     <li className={cn('tile grid grid-cols-[minmax(0,1fr)] content-between leading-[1.15]', tile)}>
-      {/* «Latte senza lattosio» e «809,40 €» insieme non ci stanno: il costo va sotto, e il nome si legge intero (SC-183) */}
-      <div className={cn('flex flex-wrap items-baseline justify-between gap-x-1.5', name)}><ShownName product={line.product} /><span className="ml-auto"><Cost of={cost} /></span></div>
+      {/* il costo resta sulla riga del nome, che se serve si stringe. «Latte senza lattosio» e «809,40 €» insieme non ci stanno: lì il costo va sotto, e il nome si legge intero (SC-183) */}
+      <div className={cn('flex flex-wrap items-baseline justify-between gap-x-1.5', name)}><ShownName product={line.product} className={isTight ? 'font-condensed' : undefined} /><span className="ml-auto"><Cost of={cost} /></span></div>
       <Crates size={size} line={line} cost={cost} onChange={onChange} />
     </li>
   )
