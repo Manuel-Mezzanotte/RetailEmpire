@@ -1,6 +1,6 @@
 // I materiali (docs/tecnica/negozio-3d.md, 4.1 e 8): sono quelli di three.js, a cui si insegna a leggere la zona di colore, l'ombra cotta
 // e il posto di ogni cosa. Luce, ombre e colori finali restano quelli di three.js.
-import { DoubleSide, GreaterDepth, MeshDepthMaterial, MeshLambertMaterial, MeshStandardMaterial, NotEqualStencilFunc, ReplaceStencilOp } from 'three'
+import { DoubleSide, GreaterDepth, MeshDepthMaterial, MeshLambertMaterial, MeshStandardMaterial, NotEqualStencilFunc, ReplaceStencilOp, ShaderChunk } from 'three'
 import type { IUniform, Material, Texture } from 'three'
 import type { Level } from './quality'
 
@@ -23,6 +23,8 @@ export interface Recipe {
   readonly column?: string
   /** Per ultimo, letti i colori: può cambiare `vPaint`, `vFinish` e `vShade`. Con `vShade` sotto zero il colore resta così, senza luci né ombre. */
   readonly after?: string
+  /** Di quanti metri sembra più vicino, solo per chi sta davanti a chi: sullo schermo il punto non si sposta. */
+  readonly ahead?: string
   /** Ciò che il vertice passa al punto, dichiarato in tutti e due. */
   readonly passes?: string
   /** Le funzioni che servono a `drawn`. */
@@ -39,10 +41,20 @@ export interface Colors { readonly colors: Texture; readonly finish: Texture }
 /** Gira un punto o una direzione intorno alla verticale, come three.js. */
 export const TURNED = 'vec2 turned(vec2 p, float angle) { float c = cos(angle), s = sin(angle); return vec2(c * p.x + s * p.y, c * p.y - s * p.x); }'
 
+/**
+ * Il colore e l'ombra cotta di un punto. `centroid`: dove una faccia copre solo l'orlo di un pixel si leggono dentro la faccia. *Perché:* al centro del
+ * pixel la faccia non c'è, e il conto va oltre i suoi bordi: su una cornice larga pochi millimetri uscivano puntini scuri. Vale anche per ciò che
+ * three.js dichiara di suo, cioè la direzione della faccia e il punto in cui le arriva l'ombra: sono i pezzi di `INSIDE`.
+ */
+const PASSED = 'centroid varying vec3 vPaint; centroid varying vec4 vFinish; centroid varying float vShade;'
+
+const INSIDE = ['normal_pars_vertex', 'shadowmap_pars_vertex', 'normal_pars_fragment', 'shadowmap_pars_fragment'] as const
+const inside = (shader: string): string => INSIDE.reduce((text, name) => text.replace(`#include <${name}>`, ShaderChunk[name].replace(/\bvarying /g, 'centroid varying ')), shader)
+
 const HEAD = /* glsl */ `
 attribute vec4 aData;
 uniform sampler2D uColors; uniform sampler2D uFinish;
-varying vec3 vPaint; varying vec4 vFinish; varying float vShade;
+${PASSED}
 ${TURNED}`
 
 /** Il disegno sta sopra il colore: un'etichetta lo copre, un viso solo dove ci sono occhi e bocca. Fuori dall'`if` la sfumatura è giusta. */
@@ -100,7 +112,7 @@ export class Wardrobe {
     const written = !!labels && !!recipe.label, passes = recipe.passes ?? ''
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, recipe.uniforms, { uColors: { value: this.palette.colors }, uFinish: { value: this.palette.finish }, ...(written ? { uLabels: { value: labels } } : {}) })
-      shader.vertexShader = shader.vertexShader
+      shader.vertexShader = inside(shader.vertexShader)
         .replace('#include <common>', `#include <common>\n${HEAD}\n${passes}\n${written ? 'varying vec3 vLabel;' : ''}\n${recipe.head}`)
         .replace('#include <beginnormal_vertex>', `vec3 objectNormal = normal;
           ${recipe.start}
@@ -110,9 +122,11 @@ export class Wardrobe {
           ${recipe.after ?? ''}
           ${written ? `vLabel = ${recipe.label};` : ''}`)
         .replace('#include <begin_vertex>', `vec3 transformed = position;\n${recipe.place}`)
-      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <project_vertex>', `#include <project_vertex>
+          ${recipe.ahead ? `float closer = mvPosition.z + (${recipe.ahead}); gl_Position.z = (projectionMatrix[2][2] * closer + projectionMatrix[3][2]) / -closer * gl_Position.w;` : ''}`)
+      shader.fragmentShader = inside(shader.fragmentShader)
         .replace('#include <common>', `#include <common>
-          varying vec3 vPaint; varying vec4 vFinish; varying float vShade; ${passes}
+          ${PASSED} ${passes}
           ${recipe.helpers ?? ''}
           ${written ? 'varying vec3 vLabel; uniform mediump sampler2DArray uLabels;' : ''}`)
         .replace('#include <color_fragment>', `diffuseColor.rgb = vPaint;
