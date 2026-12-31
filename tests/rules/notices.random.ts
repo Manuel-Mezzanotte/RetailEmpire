@@ -2,7 +2,7 @@
 // (SC-131, SC-132). Poi si guarda la storia: uno stesso problema non ha due avvisi a meno di un'ora (SC-125), e i colli di un giorno tornano.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { fits, getFurniture, getGoods, holds, NOT_SOLD_YET } from '../../src/catalog'
+import { fits, getFurniture, getGoods, holds, NOT_SOLD_YET, PRODUCTS } from '../../src/catalog'
 import { advance, apply, check, readPage, type State } from '../../src/rules'
 import { applyDev } from '../../src/rules/commands/dev'
 import { keyOf } from '../../src/rules/goods/stay'
@@ -14,7 +14,7 @@ import type { NoticesPage } from '../../src/shared/pages/notices'
 import { BusyShop } from './busy'
 import { E, put } from './placing'
 import { clock, newShop } from './shop'
-import { toShelf } from './stock'
+import { soldBefore, toShelf } from './stock'
 import { Viewer } from './viewer'
 
 const GAMES = 12, STEPS = 4_000
@@ -28,11 +28,14 @@ const ready = (state: State) => known(state).filter((piece) => piece.state === '
 const displays = (state: State) => ready(state).filter(({ model }) => DISPLAYS.includes(model))
 const crates = (product: CatalogId, units: number): number => Math.ceil(units / getGoods(product).crate)
 
-/** I prodotti di un cartellino in sala di cui in sala non c'è più un pezzo, in ordine di ripiano. */
-function finished(state: State): CatalogId[] {
+/** I prodotti di un cartellino di cui in sala non c'è un pezzo, in ordine di ripiano. */
+function empty(state: State): CatalogId[] {
   const shelves = displays(state).flatMap((piece) => piece.shelves)
   return [...new Set(shelves.flatMap(({ label }) => (label !== null && !shelves.some(({ product, units }) => product === label && units > 0) ? [label] : [])))]
 }
+/** Quelli finiti: in sala ce n'è già stato, cioè se n'è venduto uno, o un cliente ne ha in mano. */
+const finished = (state: State): CatalogId[] => empty(state).filter((product) =>
+  state.history.goods.some((one) => one.product === product && one.sold > 0) || state.people.some(({ kind, goods }) => kind === 'customer' && goods.some((one) => one.product === product)))
 /** Se al proprietario resta da riempire un ripiano con quel cartellino (ME-54); per le buste, solo quello di quella cassa. */
 function isStocking({ tasks, furniture }: State, product: CatalogId, checkout: Id | null): boolean {
   // solo il lavoro in corso: di uno che aspetta non si occupa ancora nessuno (PA-129)
@@ -110,7 +113,7 @@ function troubles(state: State): Trouble[] {
   }
   return [
     ...tills.filter(({ shelves }) => shelves[0].units <= 50).map((piece): Trouble => ['checkout.bags', piece.id, { furniture: named(piece), units: piece.shelves[0].units, ...bagsFor(piece) }]),
-    ...(shown.every(({ shelves }) => shelves.every(({ units }) => units === 0)) && (shown.length > 0 || state.shop.state === 'open') && finished(state).every((product) => ['restock', 'order'].includes(String(Object(remedy(state, product)).then))) ? [['shop.nothingToSell', null, {}] as const] : []),
+    ...(state.shop.started && shown.every(({ shelves }) => shelves.every(({ units }) => units === 0)) && (shown.length > 0 || state.shop.state === 'open') && empty(state).every((product) => ['restock', 'order'].includes(String(Object(remedy(state, product)).then))) ? [['shop.nothingToSell', null, {}] as const] : []),
     ...missing(state).map((product): Trouble => ['product.missing', product, remedy(state, product)]),
     ...(full > 0 ? [['stockroom.full', null, { crates: full }] as const] : []),
     ...(held > 0 ? [['truck.holding', null, { crates: held }] as const] : []),
@@ -144,6 +147,8 @@ test('a caso: gli avvisi aperti sono ciò che non va, le icone cambiano nello st
       busy.leaveBags = busy.noMoreBags = true
     }
     applyDev(state, { do: 'dev.money', more: 5_000_000 })
+    // un prodotto su due si è già venduto, l'altro in sala non è mai arrivato
+    soldBefore(state, ...PRODUCTS.filter(({ phase }) => phase === 1).map(({ id }) => id).filter((_, index) => index % 2 === 0))
     advance(state, (20 * 60 + 30) * 1_000)
     const viewer = new Viewer(state)
     for (let step = 1; step <= STEPS; step++) {

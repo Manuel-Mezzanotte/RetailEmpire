@@ -2,7 +2,7 @@
 import { getFurniture, getGoods } from '../../src/catalog'
 import type { State } from '../../src/rules'
 import { addDelivery } from '../../src/rules/goods/deliveries'
-import { moveUnits, type Where } from '../../src/rules/goods/move'
+import { countOf, moveUnits, type Where } from '../../src/rules/goods/move'
 import { isStorage } from '../../src/rules/goods/storage'
 import { awaitNext } from '../../src/rules/goods/truck'
 import { ownerOf } from '../../src/rules/people/owner'
@@ -45,6 +45,15 @@ export function onTheWay(state: State, minutes: number, goods: readonly (readonl
   for (const [product, units] of goods) moveUnits(state, { product, units, from: { at: 'supplier' }, to: { at: 'inTransit', delivery: delivery.id } })
   awaitNext(state)
   return delivery
+}
+/** Di questi prodotti se n'è già venduto uno, prima della prova: da adesso senza un pezzo in sala sono «finiti» (SC-131). */
+export function soldBefore(state: State, ...products: readonly CatalogId[]): void {
+  for (const product of products) for (const what of ['bought', 'sold', 'billed'] as const) countOf(state, product)[what]++
+}
+/** Il primo «Apri ora» c'è già stato. Senza un orario, così il negozio non apre da solo. */
+export function openedBefore(state: State): void {
+  state.shop.started = true
+  state.shop.week = state.shop.week.map(() => [])
 }
 /** Che cosa c'è su ogni ripiano: prodotto e pezzi, o `null`. */
 export const onShelves = (state: State, furniture: Id): readonly (readonly [CatalogId, number] | null)[] =>

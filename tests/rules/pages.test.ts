@@ -27,7 +27,7 @@ import { E, N, S, W, put, type Piece } from './placing'
 import { assign, customerAt, doNow, inHand, instead, label, restock, restockProduct, standAt, takeBack, work } from './errands'
 import { line, receipt } from './sales'
 import { go, must, newShop, pass } from './shop'
-import { atDock, onShelves, onTheWay, toDock, toHand, toShelf } from './stock'
+import { atDock, onShelves, onTheWay, soldBefore, toDock, toHand, toShelf } from './stock'
 import { come } from './visits'
 
 /** Le pagine finte, con quelle che per ora hanno solo gli esempi. */
@@ -93,6 +93,7 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
   toShelf(state, fridge, 1, 'butter', 1)
   toShelf(state, rack, 1, 'rice', 1)
   must(state, assign(rack, [1], 'rice'))
+  soldBefore(state, 'fresh-milk')
   must(state, assign(fridge, [2], 'fresh-milk'))
   toHand(state, 'spaghetti', 20)
   toDock(state, 0, 'flour', 12)
@@ -153,6 +154,7 @@ test('la barra: il primo minuto di una partita, e quella disegnata in SC-28 (SC-
 test('la campana di SC-28 e la sua finestrella: alle 11:24 del giorno 34 manca il latte, e i colli delle 10:40 non sono entrati tutti (SC-124)', () => {
   const state = shopWithBalance(1_000_000), today = 33 * 1_440_000, clock = (hour: number, minute: number): number => today + (hour * 60 + minute) * 1_000
   const fridge = owned(state, ['fridge-single-door', 4, 2, S]), rack = owned(state, ['storage-rack-small', 15, 2, S])
+  soldBefore(state, 'fresh-milk')
   toShelf(state, fridge, 1, 'fresh-milk', 1)
   toShelf(state, fridge, 2, 'butter', 1)
   // posto per dodici colli di riso, e per nient'altro

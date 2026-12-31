@@ -22,7 +22,7 @@ import { sayReason } from '../../src/text'
 import { assign, buyFrom, doNow, helper, inHand, instead, label, restock, restockProduct, standAt, story, takeBack, whole, work } from './errands'
 import { E, N, S, W, put, shopWith, type Piece } from './placing'
 import { at, go, inLot, must, newShop, order, pass, sound } from './shop'
-import { atDock, onShelves, onTheWay, toDock, toShelf } from './stock'
+import { atDock, onShelves, onTheWay, soldBefore, toDock, toShelf } from './stock'
 import { Viewer } from './viewer'
 
 const SHELF = 'wall-shelf-small', LARGE = 'wall-shelf-large', FRIDGE = 'fridge-double-door', RACK = 'storage-rack-small', COLD = 'cold-storage-rack'
@@ -798,6 +798,7 @@ test('perché non si può rifornire: il primo motivo della tabella di ME-102, e 
 
 test('ME-102 e ME-35: se è rimasta tutta sul camion il motivo dice di fare posto, come l’avviso; anche se dell’altra arriva dopo', () => {
   const { state, shelf } = pantry('penne')
+  soldBefore(state, 'penne')
   for (const crate of [0, 1, 2, 3, 4, 5]) toDock(state, crate, 'rice', 10)
   advance(state, onTheWay(state, 30, [['penne', 24]]).arrives)
   assert.equal(state.truck.doing, 'here')

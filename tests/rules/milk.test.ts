@@ -9,7 +9,7 @@ import { getById, type PersonState } from '../../src/rules/state'
 import { S } from './placing'
 import { at, inLot } from './shop'
 
-const MILK = 'fresh-milk', TILL = 54, FRIDGE = 59
+const MILK = 'fresh-milk', TILL = 54, FRIDGE = 58
 const milk = (state: State): number => getById(state.furniture, FRIDGE, 'il frigo').shelves.reduce((sum, { units }) => sum + units, 0)
 const bags = (state: State): number => getById(state.furniture, TILL, 'la cassa').shelves[0].units
 const sales = (state: State) => state.money.rows.filter(({ kind }) => kind === 'sale')

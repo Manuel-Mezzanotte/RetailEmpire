@@ -4,7 +4,7 @@ import type { CatalogId, Id } from '../../shared/basics'
 import { isServed, peopleAt } from '../checkout/line'
 import { isUnserved } from '../checkout/serve'
 import { nextWith } from '../goods/arrivals'
-import { onDisplay, whereIs } from '../goods/count'
+import { onDisplay, wasOnSale, whereIs } from '../goods/count'
 import { billOf, planOrder, whyNotPay } from '../goods/order'
 import { canBuy } from '../growth/open'
 import { reservesOf, unitsFree } from '../goods/reserved'
@@ -21,13 +21,13 @@ export type Fact = { readonly [Code in NoticeCode]: { readonly code: Code } & No
 
 /** `finished`: i prodotti finiti, che servono anche alle icone. */
 export function troublesOf(state: State, finished: ReadonlySet<CatalogId>): readonly Fact[] {
-  const remedy = remedyFor(state), crowded = cratesLeft(state), aboard = cratesAboard(state), missing = [...finished].map((product) => ({ product, then: remedy(product) }))
+  const remedy = remedyFor(state), awaited = [...emptyOf(state)].some((product) => isComing(remedy(product))), crowded = cratesLeft(state), aboard = cratesAboard(state), missing = [...finished].map((product) => ({ product, then: remedy(product) }))
     // di ciò che non si può più ordinare non manca niente: è finito, e il ripiano aspetta un altro prodotto (decisione 83)
     .filter(({ product, then }) => then.then !== 'order' || canBuy(state, product))
   return [
     ...state.furniture.filter((piece) => isUnserved(state, piece)).map((piece): Fact => ({ code: 'checkout.unserved', about: piece.id, data: { furniture: named(piece), waiting: peopleAt(state, piece.id) } })),
     ...fewBags(state).map((piece): Fact => ({ code: 'checkout.bags', about: piece.id, data: { furniture: named(piece), units: bagsIn(piece), ...bagsFor(state, piece, remedy(PAPER_BAGS, piece.id)) } })),
-    ...(hasNothingToSell(state) && !missing.some(({ then }) => isComing(then)) ? [{ code: 'shop.nothingToSell', about: null, data: {} } as const] : []),
+    ...(hasNothingToSell(state) && !awaited ? [{ code: 'shop.nothingToSell', about: null, data: {} } as const] : []),
     ...missing.map(({ product, then }): Fact => ({ code: 'product.missing', about: product, data: then })),
     ...(crowded > 0 ? [{ code: 'stockroom.full', about: null, data: { crates: crowded } } as const] : []),
     ...(aboard > 0 ? [{ code: 'truck.holding', about: null, data: { crates: aboard } } as const] : []),
@@ -91,17 +91,22 @@ function stopsOf(state: State, piece: FurnitureState): StopsState {
 
 /** La merce ha già un prodotto assegnato e sta arrivando, o qualcuno la sta portando: da assegnare e da portare non c'è niente. */
 const isComing = ({ then }: RemedyState): boolean => then === 'coming' || then === 'aboard' || then === 'arrives'
-/** Finché è chiuso e non c'è nemmeno un ripiano lo sa già chi gioca: non c'è ancora un negozio. */
+/** Prima del primo «Apri ora» il negozio si sta ancora preparando. Dopo, finché è chiuso e non c'è nemmeno un ripiano, lo sa già chi gioca. */
 function hasNothingToSell(state: State): boolean {
   const displays = displaysOf(state)
-  return displays.every(({ shelves }) => shelves.every(({ units }) => units === 0)) && (displays.length > 0 || state.shop.state !== 'closed')
+  return state.shop.started && displays.every(({ shelves }) => shelves.every(({ units }) => units === 0)) && (displays.length > 0 || state.shop.state !== 'closed')
 }
 
-/** I prodotti finiti: un ripiano in sala ce l'hanno, e su nessuno c'è più un pezzo (SQ-156). */
+/** I prodotti con un ripiano in sala, e su nessuno c'è un pezzo (SQ-156). */
+function emptyOf(state: State): ReadonlySet<CatalogId> {
+  const shown = onDisplay(state), empty = new Set<CatalogId>()
+  for (const { shelves } of displaysOf(state)) for (const { label } of shelves) if (label !== null && !shown.has(label)) empty.add(label)
+  return empty
+}
+/** Quelli finiti. Uno che in sala non c'è mai stato non è finito: il suo ripiano aspetta ancora la prima merce (SC-131). */
 export function finishedOf(state: State): ReadonlySet<CatalogId> {
-  const shown = onDisplay(state), finished = new Set<CatalogId>()
-  for (const { shelves } of displaysOf(state)) for (const { label } of shelves) if (label !== null && !shown.has(label)) finished.add(label)
-  return finished
+  const wasThere = wasOnSale(state)
+  return new Set([...emptyOf(state)].filter(wasThere))
 }
 
 /**

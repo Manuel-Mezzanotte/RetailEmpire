@@ -147,6 +147,7 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
   // il negozio qui è sempre chiuso: se nessuna cassa ha una busta, per quello non può aprire (PA-127)
   const tills = show.filter(({ model }) => model === CHECKOUT), noBags = tills.every(({ shelves }) => shelves[0].units === 0)
   const aboardCrates = waiting.reduce((total, { product, units }) => total + cratesOf(product, units), 0)
+  const isTold = (day: number): boolean => read<NoticesPage>({ page: 'notices' }).notices.some(({ code, since }) => code === 'delivery.arrived' && dayOf(since) === day)
   const troubles: readonly { readonly code: string; readonly about: Id | CatalogId | null; readonly data: object; readonly goTo: object; readonly level?: string }[] = [
     ...tills.filter(({ shelves }) => shelves[0].units <= 50).map((piece) => {
       const first = remedy(BAGS, piece.id), how = first.then === 'order' ? bagsOrder() : first, data = { furniture: named(piece), units: piece.shelves[0].units, ...how }, goTo = waysOut(how, BAGS) ?? { furniture: piece.id }
@@ -160,8 +161,9 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
     ...book.pieces.filter(({ id }) => book.fresh.has(id)).map((piece) => ({
       code: 'furniture.ready', about: piece.id, data: { furniture: named(piece), then: isRack(piece) ? 'store' : piece.model === CHECKOUT ? 'serve' : 'product' }, goTo: { furniture: piece.id }, level: 'info',
     })),
-    // dopo sette giorni una consegna non è più una notizia, nemmeno se nessuno l'ha letta (SC-130)
-    ...[...book.arrived].filter(([day]) => day >= dayOf(now) - 7).map(([, data]) => ({ code: 'delivery.arrived', about: null, data, goTo: { page: { page: 'stockroom' } }, level: 'info' })),
+    // dopo sette giorni una consegna non è più una notizia, nemmeno se nessuno l'ha letta (SC-130). Nemmeno quando allo scarico non ne resta un
+    // collo; e se poi ne torna uno dal magazzino resta finita: allora vale ciò che dice il gioco
+    ...[...book.arrived].filter(([day, { dock }]) => day >= dayOf(now) - 7 && (dock === 0 || ((waiting.length > 0 || book.dock.some((spot) => spot !== null)) && isTold(day)))).map(([, data]) => ({ code: 'delivery.arrived', about: null, data, goTo: { page: { page: 'stockroom' } }, level: 'info' })),
   ]
   // i campi in ordine: il gioco e il quaderno non li scrivono nello stesso, e due consegne con gli stessi colli si scambierebbero
   const key = (one: { readonly code: string; readonly about: Id | CatalogId | null; readonly data: object }): string => `${one.code} ${one.about} ${JSON.stringify(Object.entries(one.data).sort(([a], [b]) => (a < b ? -1 : 1)))}`
