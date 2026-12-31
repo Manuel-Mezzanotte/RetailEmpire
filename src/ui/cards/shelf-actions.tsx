@@ -68,7 +68,7 @@ function OnShow(props: AboutProps) {
       {page.shelves.length > 1 && <Chosen {...props} />}
       {/* senza un cartellino non c'è niente da rifornire: la prima cosa da fare è scegliere il prodotto, e allora il pulsante blu è quello */}
       {isMissing(restock)
-        ? !isMissing(assign) && <NextStep icon={Plus} onClick={() => onAssign(chosen)}>{buttons.assign}</NextStep>
+        ? !isMissing(assign) && <NextStep icon={Plus} onClick={() => onAssign(chosen)} takesFocus={takesFocus}>{buttons.assign}</NextStep>
         : page.coming
         ? <OnIt>{words.bringing}</OnIt>
         : <OwnerButton command={{ do: 'owner.work', work: { kind: 'restock', furniture: page.id, shelves: chosen } }} can={restock}>{buttons.restock}</OwnerButton>}
@@ -95,7 +95,7 @@ function Modules({ page, dock, chosen, onAssign, takesFocus, spotsOpen = false, 
   return (
     <>
       {waits && dock && <AtDock page={dock} />}
-      {waits && dock ? <Store page={dock} /> : !spotsOpen && used.length === 0 && !assign && <NextStep icon={Plus} onClick={() => onAssign(chosen)}>{buttons.assign}</NextStep>}
+      {waits && dock ? <Store page={dock} /> : !spotsOpen && used.length === 0 && !assign && <NextStep icon={Plus} onClick={() => onAssign(chosen)} takesFocus={takesFocus}>{buttons.assign}</NextStep>}
       {/* «Cambia prodotto» compare da sola, quando nei moduli vuoti entra la prima merce */}
       <Actions growing all={[change, ...(move ? [move] : [])]} />
     </>

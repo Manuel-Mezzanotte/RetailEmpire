@@ -555,6 +555,30 @@ test('SC-61: con il «‹» o con Esc si torna alla scheda com’era, e di un do
   }, FULL)
 })
 
+test('SC-167: la tastiera entra nella scheda appena si apre; riempito un posto vuoto si riparte da lì, e uscendo dall’elenco dal pulsante che lo aveva aperto', async () => {
+  await inShop(async (page) => {
+    await openCard(page, 'Frigorifero a due porte 1', 8, 2)
+    // il primo Tab è già nella scheda, e non nella barra in alto
+    await tabTo(page, 'Porta la vista qui', 1)
+    const empty = shelf(page, 5), name = await heard(page, 5) ?? ''
+    assert.match(name, /^Metti un prodotto/)
+    await tabTo(page, name)
+    await page.keyboard.press('Enter')
+    await list(page).getByRole('button', { name: /^Burro/ }).press('Enter')
+    await list(page).waitFor({ state: 'detached' })
+    await becomes(async () => (await chosen(page)).startsWith('Burro') && await empty.locator(':focus').count(), 1)
+    await page.keyboard.press('Escape')
+    // uno scaffale senza niente: il pulsante che apre l'elenco è quello blu
+    await openCard(page, 'Scaffale a parete piccolo 1', 2, 2)
+    await tabTo(page, 'Metti un prodotto')
+    await page.keyboard.press('Enter')
+    await list(page).waitFor()
+    await page.keyboard.press('Escape')
+    await list(page).waitFor({ state: 'detached' })
+    assert.equal(await chosen(page), 'Metti un prodotto')
+  }, FRIDGE)
+})
+
 test('SC-13 e SC-04: nelle schede ogni nome si clicca, anche nel motivo di un pulsante spento: quello di un prodotto apre la sua pagina, quello di un arredo la sua scheda; tornando con il «‹» è ancora scelto lo stesso ripiano', async () => {
   /** Il «‹»: dice il nome della pagina da cui si è venuti. */
   const back = (page: Page, to: string): Locator => button(page, `Indietro: ${to}`)

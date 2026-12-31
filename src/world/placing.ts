@@ -26,7 +26,9 @@ export function judge({ plan, shop: { balance } }: Playback, what: Held, at: Pla
   if ('code' in work) return { why }
   // un pezzo largo può coprirne due: si nomina quello che vale di più
   const [first] = [...work.covers].sort((a, b) => b.back - a.back)
-  return { why, replaces: first && { piece: first.piece, back: work.back }, after: balance + work.back - work.price, edges: work.edges }
+  const replaces = first && { piece: first.piece, back: work.back }, { edges } = work
+  // se i soldi non bastano si legge quanti ne mancano: un saldo dopo, che non ci sarà mai, direbbe il contrario
+  return why?.code === 'money.short' ? { why, replaces, edges } : { why, replaces, after: balance + work.back - work.price, edges }
 }
 
 /** Ha le spalle: è appeso a un muro, oppure ci si affaccia solo da davanti. */
