@@ -41,6 +41,12 @@ def ring_pull(steel='#dfe6e8', dark='#8d9a9f'):
     return [(dark, [circle(0, 13.6, 12.6)]), (steel, [circle(0, 12.9, 12.6)]), (dark, [circle(0, 15.2, 8)]), (steel, [rect(-5, -4, 10, 9, 4)]), (dark, [circle(0, 0, 2.2)]), (steel, [circle(-.3, -.4, 1.5)])]
 
 
+def pull_tab(steel='#f4f7f8', shade='#aebabf', hole='#d5dde0'):
+    """L'anello d'acciaio chiaro di un barattolo che si apre a strappo, largo 24 e visto da sopra: il perno è nell'origine, l'anello va in giù."""
+    ring = free('M-6 -3C-6 -7 6 -7 6 -3C6 1 12 6 12 15C12 22.6 6.6 27 0 27C-6.6 27 -12 22.6 -12 15C-12 6 -6 1 -6 -3Z')
+    return [(shade, move([ring], (.6, 1.4), 1.05)), (steel, [ring]), (shade, [circle(0, 15.6, 7.8, 7.2)]), (hole, [circle(0, 16.2, 7.2, 6.4)]), (shade, [circle(0, -.6, 2.6)]), (steel, [circle(-.3, -1, 1.7)])]
+
+
 def berries(ink='#3c1a63', body='#6a3aa0', light='#b48fdd', green='#5f9a3c'):
     """Un mucchietto di more e mirtilli con due foglie, largo 54: il centro è nell'origine."""
     out = P.leaf(24, 14, green, '#c9e29a', -64, (-8, 2)) + P.leaf(24, 14, '#4b8231', '#c9e29a', 60, (8, 1)) + P.leaf(18, 11, '#7bb155', '#c9e29a', -8, (0, -6))

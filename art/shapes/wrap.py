@@ -24,10 +24,12 @@ def outline(a, b, r, corners):
     return out
 
 
-def wrap(m, rings, sheet, zone='label', corners=2, hard=45, flat=False):
+def wrap(m, rings, sheet, zone='label', corners=2, hard=45, flat=False, soft=0, oval=False):
     """Una pelle stampata attorno a sezioni una sopra l'altra: (z, a, b, r, y sul foglio), dal basso in alto. sheet: (largo, alto).
 
-    Il primo anello dà le misure del foglio: gli altri si stringono e la stampa li segue. `flat`: facce piane, con gli spigoli vivi."""
+    Il primo anello dà le misure del foglio: gli altri si stringono e la stampa li segue. `flat`: facce piane, con gli spigoli vivi.
+    `soft`: di quanti gradi guardano già in su le normali dell'ultimo anello, per un orlo che alla luce sembra smussato.
+    `oval`: le normali sono quelle di un ovale grande uguale: davanti la luce gira piano, senza una riga dove comincia l'angolo."""
     wide, tall = sheet
     big = max(rings, key=lambda q: q[1] + q[2])
     marks = [p[4] for p in outline(big[1], big[2], big[3], corners)]
@@ -40,11 +42,14 @@ def wrap(m, rings, sheet, zone='label', corners=2, hard=45, flat=False):
 
     def normal(ring, i, band):
         x, y = spots[ring][i][2:4]
+        if oval:
+            x, y = spots[ring][i][0] / rings[ring][1] ** 2, spots[ring][i][1] / rings[ring][2] ** 2
+            x, y = x / math.hypot(x, y), y / math.hypot(x, y)
         near = [lean[band]]
         for other in (ring - 1, ring):                                      # l'altra fascia che tocca questo anello, se la piega è dolce
             if 0 <= other < len(lean) and other != band and max(abs(p - q) for p, q in zip(lean[other], lean[band])) < math.radians(hard):
                 near.append(lean[other])
-        up = sum(q[0] for q in near) / len(near) * abs(x) + sum(q[1] for q in near) / len(near) * abs(y)
+        up = sum(q[0] for q in near) / len(near) * abs(x) + sum(q[1] for q in near) / len(near) * abs(y) + (math.radians(soft) if ring == len(rings) - 1 else 0)
         return x * math.cos(up), y * math.cos(up), math.sin(up)
     for band in range(len(rings) - 1):
         verts, norms, uvs = [], [], []

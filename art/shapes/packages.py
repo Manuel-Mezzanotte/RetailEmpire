@@ -591,32 +591,31 @@ def squeeze_bottle(m, item):
     """Un flacone di plastica morbida, ovale, con le spalle tonde e un tappo largo che si apre a scatto. Foglio: davanti e fianco, dal fondo al collo."""
     printed(m, rough=0.24)
     w, d, h = mm(item)
-    sheet, corners = paper(m, w + d, .86 * h), 1 if m.lod else 4
-    at = lambda z, a, b: (z * h, a * w / 2, b * d / 2, (.55 if m.lod else .94) * b * d / 2, (.86 - z) * h)
+    sheet, corners = paper(m, w + d, .86 * h), 1 if m.lod else 5
+    at = lambda z, a, b: (z * h, a * w / 2, b * d / 2, (.55 if m.lod else .96) * b * d / 2, (.86 - z) * h)
     body, cap = ([at(0, .97, .95), at(.66, 1, .97), at(.86, .60, .70)], [at(.85, .58, .74), at(1, .54, .66)]) if m.lod else \
-        ([at(0, .94, .92), at(.56, 1, 1), at(.77, .88, .92), at(.865, .54, .68)], [at(.85, .58, .76), at(.975, .55, .72), at(1, .50, .62)])
-    wrap.wrap(m, body, sheet, corners=corners, hard=60)
-    wrap.wrap(m, cap, sheet, 'cap', corners)
+        ([at(0, .95, .93), at(.58, 1, 1), at(.775, .87, .92), at(.865, .54, .70)], [at(.85, .58, .77), at(1, .53, .69)])
+    wrap.wrap(m, body, sheet, corners=corners, hard=75, oval=True)
+    wrap.wrap(m, cap, sheet, 'cap', corners, soft=40, oval=True)
     wrap.lid(m, cap[-1], sheet, None, 'cap', corners)
 
 
 def sauce_bottle(m, item):
-    """La bottiglia della passata: lo stesso foglio di `glass_bottle`, ma il collo è corto e largo, e il tappo basso."""
+    """La bottiglia della passata: lo stesso foglio di `glass_bottle`, ma il collo è corto e largo, e il tappo basso. Sedici lati fino in cima: tappo e
+    spalle sono ciò che si vede di più dall'alto."""
     printed(m, 'main', rough=0.18)
     w, _, h = mm(item)
     k, low, high, seg = w / 2, .075, .555, 8 if m.lod else 16
     sheet = paper(m, math.pi * k, (high - low) * h)
-    wrap.band(m, [(k, 0 if m.lod else low * h, sheet[1]), (k, high * h, 0)], sheet, seg)
+    wrap.band(m, [(k, 0, sheet[1]), (k, high * h, 0)], sheet, seg)
     if m.lod:
         turned(m, k, h, [(1, high), (.56, .81)], 'body', seg=seg)
         turned(m, k, h, [(.66, .775), (.62, .92)], 'body', seg=6)
         turned(m, k, h, [(.70, .92), (.67, 1)], 'cap', (False, True), 6)
         return
-    turned(m, k, h, [(.93, 0), (1, low)], 'body', seg=seg)
-    turned(m, k, h, [(1, high), (.93, .69), (.60, .81)], 'body', seg=seg, smooth=60)
-    turned(m, k, h, [(.62, .80), (.58, .93)], 'body', seg=10)
-    rim(m, k * wrap.MM, (.68, .92 * h * wrap.MM), (.65, h * wrap.MM), seg=10)
-    wrap.disc(m, .65 * k, h, sheet, (0, 0), 10, 'cap')
+    turned(m, k, h, [(1, high), (.94, .70), (.60, .815), (.58, .93)], 'body', seg=seg, smooth=75)
+    rim(m, k * wrap.MM, (.69, .92 * h * wrap.MM), (.66, h * wrap.MM), seg=seg)
+    wrap.disc(m, .66 * k, h, sheet, (0, 0), seg, 'cap')
 
 
 def wine_bottle(m, item, glass='#22382a'):

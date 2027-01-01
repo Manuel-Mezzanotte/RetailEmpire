@@ -24,7 +24,7 @@ def easy_open(p, x, y, r):
     """Il coperchio che si apre a strappo, visto da sopra."""
     lid(p, x, y, r)
     p.line('#c3cdd0', 1, [circle(x, y, r * .6)], True)
-    p.put(F.ring_pull(), (x, y + r * .66), .66, 180)
+    p.put(F.pull_tab(), (x, y + r * .68), .84, 180)
 
 
 def vegetables(part, ink, sun, second, steps, k=1.0):
@@ -126,11 +126,10 @@ def pesto():
     return p
 
 
-def sauce(second, deep, ink, edge, badge, text):
-    """Il flacone di Tuffella: davanti 80 e fianco 50, dal fondo al collo 189. Il flacone è del colore della salsa, con una luce di lato; il nome sta
-    su un nastro, e sotto c'è un posto per il disegno."""
+def sauce(second, ink, edge, badge, text):
+    """Il flacone di Tuffella: davanti 80 e fianco 50, dal fondo al collo 189. È tutto del colore della salsa: con il fianco più scuro sembrava
+    avere uno spigolo. Il nome sta su un nastro, e sotto c'è un posto per il disegno."""
     p = Page(130, 189, second)
-    p.fill(deep, [rect(80, -1, 52, 191)])
     p.origin(0, 10)
     p.use('tuffella', (39.6, 64), .84, ink=ink, edge=edge)
     p.fill(badge, [free('M4 104C4 84 76 84 76 104V160C76 167 72 170 66 170H14C8 170 4 167 4 160Z')])
@@ -145,7 +144,7 @@ def sauce(second, deep, ink, edge, badge, text):
 
 def ketchup():
     """Ketchup, flacone rosso con il tappo verde, come un pomodoro: le patatine si tuffano nella salsa."""
-    p = sauce('#2c8340', '#b3211f', WHITE, '#8a1f30', '#fff3d6', WHITE)
+    p = sauce('#2c8340', WHITE, '#8a1f30', '#fff3d6', WHITE)
     with p.inside([free('M4 104C4 84 76 84 76 104V160C76 167 72 170 66 170H14C8 170 4 167 4 160Z')]):
         for x, y, turn, long in ((47, 146, -16, 40), (55, 148, 4, 44), (63, 150, 20, 38)):
             p.put(F.fry(long=long), (x, y), 1, turn)
@@ -157,7 +156,7 @@ def ketchup():
 
 def mayonnaise():
     """Maionese, flacone color crema con il tappo blu: l'uovo, il limone e il ricciolo di salsa."""
-    p = sauce('#1f58b5', '#ead9a6', WHITE, '#1f58b5', '#ffd75e', WHITE)
+    p = sauce('#1f58b5', WHITE, '#1f58b5', '#ffd75e', WHITE)
     with p.inside([free('M4 104C4 84 76 84 76 104V160C76 167 72 170 66 170H14C8 170 4 167 4 160Z')]):
         p.put(P.egg(), (22, 127), 1.6, -12)
         p.put(F.lemon(), (56, 131), .92, -10)
