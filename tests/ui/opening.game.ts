@@ -321,7 +321,9 @@ test('SC-136, PA-78: se l’ora che si era scelta passa mentre si guarda, si tor
     await day(page, 'Mercoledì').click()
     await pick(page, 'Apre', '08:00', '11:00')
     await page.keyboard.press('Escape')
-    // sono le 10:00: si sceglie mezz'ora prima di aprire, e poi si lascia correre il tempo
+    // sono le 10:00: si sceglie mezz'ora prima di aprire, e poi si lascia correre il tempo. Prima si aspetta che le ore siano quelle nuove: finché
+    // l'ultimo «+» non è arrivato alle regole si apre alle 10:30, e cliccando le ore si sposterebbero sotto il mouse
+    await button(page, '11:00').waitFor()
     await button(page, '10:30').click()
     await button(page, 'Salta alle 10:30').waitFor()
     await page.keyboard.press('Space')
