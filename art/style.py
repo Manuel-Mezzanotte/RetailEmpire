@@ -110,7 +110,7 @@ class people:
     backpack = dict(rows=[(0.596, 0.216, 0.100), (0.622, 0.270, 0.136), (0.710, 0.288, 0.148), (0.810, 0.284, 0.142), (0.880, 0.262, 0.122), (0.920, 0.218, 0.092), (0.938, 0.130, 0.046)], off=-0.006, pocket=(0.618, 0.752, 0.200, 0.046), strap=0.021)
     # la tracolla: il suo centro sulla schiena, larga alta e spessa, di quanto è storta; la borsetta; la macchina fotografica
     satchel = dict(at=(-0.002, 0.606), size=(0.232, 0.180, 0.080), roll=5, strap=0.019)
-    purse = dict(at=(0.042, 0.668), size=(0.180, 0.134, 0.056), strap=0.0135)
+    purse = dict(at=(0.028, 0.668), size=(0.168, 0.126, 0.054), strap=0.0135)
     camera = dict(high=0.800, size=(0.150, 0.086, 0.046), lens=(0.036, 0.050), strap=0.0135)
     # il cestino: il bordo e il fondo (largo, lungo), quant'è alto, quanto pende sotto il palmo e quanto sta in fuori, perché la gamba lo scosta; di
     # quanto lo scosta di più quella di una persona molto robusta; il disco
