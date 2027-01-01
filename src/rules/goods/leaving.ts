@@ -2,6 +2,7 @@
 import { getFurniture } from '../../catalog'
 import type { Id } from '../../shared/basics'
 import type { FurnitureState, Part, State, Stay } from '../state'
+import { onlyHeld } from './hands'
 import { pickUp, type Move } from './move'
 import { merged } from './parts'
 import { isIn, keyOf } from './stay'
@@ -25,7 +26,7 @@ export function leavingOf(state: State, { id, model, shelves }: FurnitureState):
 
 /**
  * Chi ha in mano della merce partita da lì, e chi stava andando a prenderne in un modulo, la ritrova nel posto nuovo (ME-06, ME-07). Chi
- * la stava togliendo da un ripiano in sala non ha più niente da fare lì: ci ha già pensato la vendita.
+ * la stava togliendo da un ripiano in sala non ha più niente da fare lì: ci ha già pensato la vendita, e di quel viaggio resta ciò che ha in mano.
  */
 export function follow(state: State, furniture: Id, moves: readonly Move<Stay>[]): void {
   const moved = moves.map(({ product, units, from, to }) => ({ from: from.at === 'carried' ? `${from.person} ${product}` : from.at === 'inStockroom' ? keyOf(from) : '', to, units }))
@@ -43,8 +44,10 @@ export function follow(state: State, furniture: Id, moves: readonly Move<Stay>[]
     if (!isIn(home, furniture)) pickUp(goods, product, units, home)
     else for (const part of whereNow(`${id} ${product}`, units)) pickUp(goods, product, part.units, part.place)
   }
-  for (const task of state.tasks) if (task.trip?.take.some(({ place }) => isIn(place, furniture))) {
-    const { product, take, put } = task.trip
-    task.trip = { product, take: merged(take.flatMap((part) => (isIn(part.place, furniture) ? whereNow(keyOf(part.place), part.units) : [part]))), put }
+  for (const task of state.tasks) if (task.trips.some(({ take }) => take.some(({ place }) => isIn(place, furniture)))) {
+    task.trips = task.trips.flatMap((trip) => {
+      if (trip.take.some(({ place }) => place.at === 'onShelf' && isIn(place, furniture))) return onlyHeld(trip) ?? []
+      return [{ ...trip, take: merged(trip.take.flatMap((part) => (isIn(part.place, furniture) ? whereNow(keyOf(part.place), part.units) : [part]))) }]
+    })
   }
 }

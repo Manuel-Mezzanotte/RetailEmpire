@@ -15,7 +15,7 @@ export const build = job<'build'>({
     return cellFor(state, person, furniture) === null ? { code: 'walk.noWay' } : null
   },
   toFill: () => [],
-  trip: () => null,
+  carrying: null,
   next(state, person, { furniture: id }) {
     const furniture = findById(state.furniture, id)
     if (furniture?.state !== 'parcel') return null

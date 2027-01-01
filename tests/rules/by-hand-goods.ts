@@ -50,7 +50,7 @@ export function settle(board: Board, product: CatalogId, units: number, dock = t
   return { parts, left }
 }
 
-export class Storebook extends Notebook {
+export abstract class Storebook extends Notebook {
   readonly deliveries: Coming[] = []
   hands: Held[] = []
   /** Quanti pezzi si sono pagati di ogni prodotto. */
@@ -60,8 +60,10 @@ export class Storebook extends Notebook {
   /** Gli arredi appena montati, finché ai ripiani non si dà un prodotto (CO-63, SC-131). */
   readonly fresh = new Set<Id>()
 
-  /** I posti promessi al viaggio che si sta facendo (ME-06). */
-  protected promised(): readonly (Part & { readonly product: CatalogId })[] { return [] }
+  /** I posti promessi ai viaggi che si stanno facendo, oltre a quelli di ciò che è in mano (ME-06). `without`: un arredo che se ne va. */
+  protected abstract promised(without?: Written): readonly (Part & { readonly product: CatalogId })[]
+  /** Un arredo se n'è andato; `now` dice dove sono finiti dei pezzi che erano su un suo ripiano. */
+  protected abstract gone(sold: Written, now: (shelf: number, units: number) => readonly Part[]): void
   /** Qualcosa è cambiato: chi porta la merce ci ripensa. */
   protected changed(): void { this.unload() }
 
@@ -92,10 +94,7 @@ export class Storebook extends Notebook {
       // il settimo è solo del collo di buste che non aveva posto (ME-113)
       ...this.dock.slice(0, SPOTS).map((spot, index): Slot => ({ where: `d${index}`, label: null, product: spot?.product ?? null, units: spot?.units ?? 0, most: (product) => PRODUCTS[product].crate })),
     ]
-    const homes = this.hands.map(({ home, ...rest }) => ({ where: home, ...rest })), isMoving = without !== undefined && homes.some(({ where }) => where.startsWith(`${without.id}.`))
-    const at = (where: Where): number => sum(homes.filter((home) => home.where === where))
-    const promised = isMoving ? [] : this.promised().map((part) => ({ ...part, units: Math.max(0, part.units - at(part.where)) }))
-    for (const { where, product, units } of [...homes, ...promised]) {
+    for (const { where, product, units } of [...this.hands.map(({ home, ...rest }) => ({ where: home, ...rest })), ...this.promised(without)]) {
       const slot = board.find((one) => one.where === where)
       if (!slot || units === 0) continue
       slot.product = product
@@ -275,7 +274,21 @@ export class Storebook extends Notebook {
     this.fresh.delete(id)
     this.pieces.splice(this.pieces.indexOf(piece), 1)
     this.balance += MODELS[piece.model].resale
+    /** Dei pezzi che erano su un suo ripiano, dove sono finiti: chi chiede per primo ha i primi. */
+    const now = new Map<number, Part[]>()
+    const some = (from: Part[], units: number): Part[] => {
+      let left = units
+      return from.flatMap((part) => {
+        const its = Math.min(part.units, left)
+        part.units -= its
+        left -= its
+        return its > 0 ? [{ where: part.where, units: its }] : []
+      })
+    }
     for (const [product, parts] of moves) {
+      const rest = parts.map((part) => ({ ...part }))
+      some(rest, sum(this.hands.filter((one) => one.product === product && one.home.startsWith(`${id}.`))))
+      piece.shelves.forEach((shelf, index) => { if (shelf.product === product) now.set(index + 1, some(rest, shelf.units)) })
       // i primi posti sono di ciò che è in mano: finché non lo posa restano suoi. Negli altri vanno i pezzi che c'erano
       const isHeld = ({ product: held, home }: Held): boolean => held === product && home.startsWith(`${id}.`), homes: Held[] = []
       let held = sum(this.hands.filter(isHeld))
@@ -287,6 +300,7 @@ export class Storebook extends Notebook {
       }
       this.hands = this.hands.flatMap((one) => (isHeld(one) ? homes.splice(0) : [one]))
     }
+    this.gone(piece, (shelf, units) => some(now.get(shelf) ?? [], units))
     this.pushOwner()
     this.changed()
   }

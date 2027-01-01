@@ -285,7 +285,7 @@ test('a caso: «Porta in magazzino» sceglie collo e moduli come chi rifà i con
     count(why ? why.code : 'comincia')
     if (why) continue
     if (owner.goods.length > 0) {
-      const { put: places } = state.tasks[0].trip!, inside = places.filter(({ place }) => place.at === 'inStockroom')
+      const { put: places } = state.tasks[0].trips[0], inside = places.filter(({ place }) => place.at === 'inStockroom')
       const sorted = (parts: Iterable<Part>): string[] => [...parts].map((part) => JSON.stringify(part)).sort()
       assert.deepEqual(sorted(inside), sorted(first.values()), where())
       assert.equal(places.reduce((sum, { units }) => sum + units, 0), unitsOf(owner.goods, owner.goods[0].product), where())
@@ -293,7 +293,8 @@ test('a caso: «Porta in magazzino» sceglie collo e moduli come chi rifà i con
     }
     let known = null as Trip | null, before = JSON.stringify(state.deliveries)
     while (state.tasks.length > 0) {
-      const [{ trip }] = state.tasks, hasLanded = JSON.stringify(state.deliveries) !== before
+      // il secondo collo, che conta anche il posto promesso al primo, lo rifà il quaderno (by-hand-work.ts)
+      const trip = state.tasks[0].trips.at(0) ?? null, hasLanded = JSON.stringify(state.deliveries) !== before
       if (hasLanded) count('intanto è arrivato qualcosa')
       // presa la merce da un posto si va al prossimo, che ha un'altra casella accanto (ME-104): il viaggio è lo stesso, meno ciò che è già in mano
       if (trip && known && trip !== known && trip.take.length > 0 && known.product === trip.product && owner.goods.length > 0) {

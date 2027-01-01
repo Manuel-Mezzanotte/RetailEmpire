@@ -205,27 +205,31 @@ export type OnShelf = Readonly<{ at: 'onShelf'; furniture: Id; shelf: number }>
 
 /**
  * Un incarico (regole.md, 10): il lavoro, com'era nel comando, e chi lo fa. Di una persona il primo è quello in corso (PA-32); gli altri
- * aspettano, in quest'ordine (PA-128), e non tengono da parte niente (PA-129).
+ * aspettano, in quest'ordine (PA-128), e non tengono da parte niente (PA-129), tranne il collo già preso per loro (ME-58).
  */
 export interface TaskState {
   readonly id: Id
   readonly work: OwnerWork
   readonly who: Id
-  /** Il viaggio che sta facendo; `null` per un lavoro in cui non si porta niente, e per uno che aspetta. */
-  trip: Trip | null
+  /**
+   * I suoi viaggi, uno per collo, dal primo preso: due al massimo, contando quelli di tutti gli incarichi della stessa persona (ME-58). Uno che
+   * aspetta ne ha se il suo collo è già in mano, o se è il secondo che si sta andando a prendere. Vuoto per un lavoro in cui non si porta niente.
+   */
+  trips: readonly Trip[]
   /**
    * Di «Rifornisci»: i ripiani che restano da riempire, dal primo (ME-57). Sono quelli a cui mancava qualcosa quando è nato; uno arrivato in
    * cima si toglie, e in quest'ordine non ci si torna più (ME-54). Per gli altri lavori è vuoto. `null`: non è ancora cominciato, e si decide allora.
    */
   toFill: readonly Stay[] | null
-  /** La merce che ha in mano chi lo fa è per questo lavoro, anche se intanto aspetta: «Rimetti a posto» lo toglie dalla lista (PA-128). */
-  carries: boolean
 }
 /**
- * Un viaggio con la merce: da dove prenderla e dove portarla, nell'ordine in cui lo si fa. Ciò che è scritto qui è riservato (ME-06): i
- * pezzi di `take` e il posto di `put`. Ciò che è già fatto si toglie, quindi i pezzi di `put` sono quelli in mano più quelli di `take`.
+ * Il viaggio di un collo: da dove prenderlo e dove portarlo, nell'ordine in cui lo si fa. Ciò che è scritto qui è riservato (ME-06): i
+ * pezzi di `take` e il posto di `put`. Ciò che è già fatto si toglie, quindi i pezzi di `put` sono quelli in mano più quelli di `take`. Quali dei
+ * pezzi in mano sono i suoi si ricava (goods/hands.ts).
  */
 export interface Trip { readonly product: CatalogId; readonly take: readonly Part[]; readonly put: readonly Part[] }
+/** Di chi non porta niente. */
+export const NO_TRIPS: readonly Trip[] = []
 
 /** La fila di una cassa: c'è finché qualcuno ci aspetta o ci sta andando (CL-90, CL-143). Dove sta ognuno si ricava dalla pianta (checkout/spots.ts). */
 export interface LineState {

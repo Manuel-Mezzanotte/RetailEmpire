@@ -38,7 +38,9 @@ const finished = (state: State): CatalogId[] => empty(state).filter((product) =>
   state.history.goods.some((one) => one.product === product && one.sold > 0) || state.people.some(({ kind, goods }) => kind === 'customer' && goods.some((one) => one.product === product)))
 /** Se al proprietario resta da riempire un ripiano con quel cartellino (ME-54); per le buste, solo quello di quella cassa. */
 function isStocking({ tasks, furniture }: State, product: CatalogId, checkout: Id | null): boolean {
-  // solo il lavoro in corso: di uno che aspetta non si occupa ancora nessuno (PA-129)
+  // un collo già in viaggio verso uno di quei ripiani, anche per un lavoro che aspetta (ME-58)
+  if (tasks.some(({ trips }) => trips.some((trip) => trip.product === product && trip.put.some(({ place }) => place.at === 'onShelf' && (checkout === null || place.furniture === checkout))))) return true
+  // se no solo il lavoro in corso: di uno che aspetta non si occupa ancora nessuno (PA-129)
   return tasks.slice(0, 1).some(({ work, toFill }) => (work.kind !== 'restockProduct' || work.product === product) && furniture.some(({ id, shelves }) => (checkout === null || id === checkout)
     && shelves.some(({ label }, index) => label === product && toFill?.some((place) => keyOf(place) === keyOf({ at: 'onShelf', furniture: id, shelf: index + 1 })))))
 }
@@ -54,7 +56,7 @@ function remedy(state: State, product: CatalogId, checkout: Id | null = null): o
 /** Quanti pezzi qualcuno sta andando a prendere da un posto (ME-06), e quanti ne porterà lì, o ne ha in mano che da lì sono partiti (ME-07). */
 function promised({ tasks, people }: State, where: Stay): { going: number; coming: number; product: CatalogId | null } {
   const is = (place: Stay | null): boolean => place !== null && keyOf(place) === keyOf(where), sum = (parts: readonly { units: number }[]): number => parts.reduce((all, { units }) => all + units, 0)
-  const trips = tasks.flatMap(({ trip }) => trip ?? []), inHand = people.flatMap(({ kind, goods }) => (kind === 'owner' ? goods : [])).filter(({ home }) => is(home))
+  const trips = tasks.flatMap(({ trips: its }) => its), inHand = people.flatMap(({ kind, goods }) => (kind === 'owner' ? goods : [])).filter(({ home }) => is(home))
   const put = trips.flatMap(({ put }) => put).filter(({ place }) => is(place))
   return {
     going: sum(trips.flatMap(({ take }) => take).filter(({ place }) => is(place))), coming: Math.max(sum(inHand), sum(put)),

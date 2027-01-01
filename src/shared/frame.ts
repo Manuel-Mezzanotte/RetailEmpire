@@ -135,7 +135,7 @@ export interface PersonLook {
 }
 export interface Holding {
   readonly what: 'basket' | 'cart' | 'bag' | 'crate' | 'units'
-  readonly products?: readonly CatalogId[]   // uno per pezzo, nell'ordine in cui li ha presi, al massimo 12, anche dopo aver pagato; un collo ne ha uno solo
+  readonly products?: readonly CatalogId[]   // uno per pezzo, nell'ordine in cui li ha presi, al massimo 12, anche dopo aver pagato. Con `crate` uno per collo, due al massimo: il primo è quello che poserà per primo, e sta sopra (AS-89)
   readonly fill: 0 | 1 | 2 | 3
   readonly paid?: true                       // dalla fase 2, con un carrello: la spesa è nelle buste (AS-90)
   readonly bulky?: CatalogId                 // dalla fase 4: l'ingombrante sul carrello, nella sua scatola (AS-147)

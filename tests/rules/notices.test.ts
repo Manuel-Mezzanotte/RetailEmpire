@@ -93,10 +93,10 @@ test('SC-57 e SC-131: se la merce la sta già portando il proprietario si legge 
   assert.deepEqual(remedies(), [['restock', one], ['coming', two], ['restock', rice]])
   doNow(state)
   assert.deepEqual(remedies(), [['restock', one], ['restock', two], ['coming', rice]])
-  // con la merce già in mano è lo stesso, e quando si ferma no
+  // con il riso in mano va a prendere anche le buste dell'altro lavoro (ME-58): adesso sta portando tutti e due, e quando si ferma nessuno
   while (ownerOf(state).goods.length === 0) advance(state, state.now + 100)
   pass(state, 1)
-  assert.deepEqual(remedies(), [['restock', one], ['restock', two], ['coming', rice]])
+  assert.deepEqual(remedies(), [['restock', one], ['coming', two], ['coming', rice]])
   must(state, { do: 'owner.stop' })
   assert.deepEqual(remedies(), [['restock', one], ['restock', two], ['restock', rice]])
   must(state, { do: 'owner.work', work: { kind: 'restockProduct', product: 'rice' } })

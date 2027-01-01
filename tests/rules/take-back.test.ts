@@ -81,7 +81,7 @@ test('ME-51: si comincia dal ripiano più vicino, poi dal più in alto e più a 
     for (const [shelf, product] of filled) toShelf(state, fridge, shelf, product, 5)
     standAt(state, 6, 3)
     must(state, takeBack(fridge, ...filled.map(([shelf]) => shelf)))
-    return state.tasks[0].trip?.product
+    return state.tasks[0].trips[0].product
   }
   assert.equal(first([1, 'cream'], [2, 'butter'], [9, 'yogurt'], [11, 'fresh-milk']), 'yogurt', 'la porta di mezzo, anche se è più in basso')
   assert.equal(first([2, 'butter'], [11, 'fresh-milk']), 'fresh-milk', 'il più in alto, anche se è a destra')
@@ -136,7 +136,7 @@ test('ME-06: i pezzi che uno sta andando a togliere, un altro non li conta', () 
   must(state, takeBack(large, 1))
   const other = helper(state, 4, 3)
   giveTask(state, other, job)
-  assert.deepEqual(state.tasks.map(({ trip }) => trip?.take.map(({ units }) => units)), [[24], [16]])
+  assert.deepEqual(state.tasks.map(({ trips: [trip] }) => trip.take.map(({ units }) => units)), [[24], [16]])
   assert.deepEqual(whyNotWork(state, { ...other, id: 9_999 }, job), { code: 'takeBack.nothing' }, 'per un terzo non c’è niente da portare via')
   while (state.tasks.length > 0) advance(state, state.now + 100)
   leave(state, other)
@@ -162,23 +162,23 @@ test('ME-51: finché non li ha presi i clienti li comprano ancora: porta ciò ch
   }
 })
 
-test('ME-51: più ripiani insieme: un collo di un prodotto per viaggio (ME-58, ME-59), dal ripiano più vicino; dietro un’anta che gira ci vuole di più (ME-63)', () => {
+test('ME-51: più ripiani insieme: due colli per viaggio, ognuno di un prodotto solo (ME-58, ME-59), dal ripiano più vicino; dietro un’anta che gira ci vuole di più (ME-63)', () => {
   const state = shopWith([FRIDGE, 4, 2, S], [COLD, 17, 2, S]), [fridge, cold] = lastIds(state, 2)
   for (const [shelf, product, units] of [[1, 'butter', 10], [2, 'butter', 7], [3, 'fresh-milk', 8], [7, 'butter', 5]] as const) toShelf(state, fridge, shelf, product, units)
   standAt(state, 4, 3)
   // il burro sono 22 pezzi, e un collo ne tiene 20. Ogni ripiano prende un minuto e mezzo in più; il minuto del collo è uno per fermata.
   // Il ripiano 7 è dietro l'altra anta, una casella più in là; da lì alla cella, che comincia in (17, 3), sono 12 caselle
   assert.deepEqual(whole(state, takeBack(fridge, 1, 2, 3, 7)), [
-    '0 | 4,3 | take | 1.1 10 + 1.2 7', '4.4 | 5,3 | take | 1.7 3', '11.7 | 17,3 | put | 2.1 20',
-    '17.5 | 5,3 | take | 1.7 2', '24.8 | 17,3 | put | 2.1 2',
-    '31 | 4,3 | take | 1.3 8', '39.1 | 18,3 | put | 2.2 8', '40.1 | 18,3 | fine',
+    '0 | 4,3 | take | 1.1 10 + 1.2 7', '4.4 | 5,3 | take | 1.7 3', '6.9 | 5,3 | take | 1.7 2',
+    '14.2 | 17,3 | put | 2.1 20', '15.2 | 17,3 | put | 2.1 2',
+    '21.4 | 4,3 | take | 1.3 8', '29.5 | 18,3 | put | 2.2 8', '30.5 | 18,3 | fine',
   ])
   assert.deepEqual([onShelves(state, fridge).every((shelf) => shelf === null), onShelves(state, cold)], [true, [['butter', 22], ['fresh-milk', 8]]])
   // solo i ripiani che si sono scelti, e quando sono tanti in più viaggi
   const large = shopWith([LARGE, 2, 2, S], [SHELF, 5, 2, S], [RACK, 16, 2, S]), [sixty, other] = lastIds(large, 3)
   toShelf(large, sixty, 1, 'penne', 60)
   toShelf(large, other, 1, 'penne', 9)
-  assert.deepEqual(plain(whole(large, takeBack(sixty, 1))), ['take 1.1 24', 'put 3.2 24', 'take 1.1 24', 'put 3.2 24', 'take 1.1 12', 'put 3.2 12', 'fine'])
+  assert.deepEqual(plain(whole(large, takeBack(sixty, 1))), ['take 1.1 24', 'take 1.1 24', 'put 3.2 24', 'put 3.2 24', 'take 1.1 12', 'put 3.2 12', 'fine'])
   assert.deepEqual(onShelves(large, other), [['penne', 9]])
 })
 

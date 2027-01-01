@@ -21,7 +21,7 @@ export function goHome(state: State, person: PersonState): void {
   visit.aim = null
   visit.leaving = true
   const who = beside(state).people.of(person.id), at = state.now
-  if (visit.taken.length > 0) tell(state, { is: 'hands', at, who, holds: holdingOf(person) })
+  if (visit.taken.length > 0) tell(state, { is: 'hands', at, who, holds: holdingOf(state, person) })
   if (faceOf(person) !== face) tell(state, { is: 'mood', at, who, face: faceOf(person), hurry: false })
   person.goal = wayOutFrom(planOf(state), person.cell)
   person.heading = null

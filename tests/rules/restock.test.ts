@@ -144,17 +144,17 @@ test('ME-54: in un ordine ogni ripiano si riempie una volta sola: in cima è fin
   const told: string[] = [], follow = (until: () => boolean): void => { told.push(...story(state, { until }).map((line) => line.split(' | ').slice(2).join(' '))) }
   follow(() => onShelves(state, fridge)[0] !== null)
   assert.deepEqual([isBringing(state, 'fresh-milk'), isBringing(state, 'yogurt')], [false, true], 'il latte è in cima: chi ne vuole altro lo chiede (SC-57)')
-  // mentre torna allo scarico comprano del latte, e del burro, che quando si è dato l'ordine era già in cima
+  // comprano del latte, e del burro, che quando si è dato l'ordine era già in cima
   buyFrom(state, fridge, 1, 'fresh-milk', 3)
   buyFrom(state, fridge, 3, 'butter', 5)
   follow(() => inHand(state).length > 0)
-  // ha preso gli 8 yogurt che mancavano; mentre li porta ne comprano 3: quel ripiano lo finisce
+  // insieme al latte aveva preso gli 8 yogurt che mancavano (ME-58); mentre li porta ne comprano 3: quel ripiano lo finisce
   buyFrom(state, fridge, 2, 'yogurt', 3)
   follow(() => false)
-  assert.deepEqual(told, ['take d0 8', 'put 1.1 8', 'take d1 8', 'put 1.2 8', 'take d1 3', 'put 1.2 3', 'fine'])
+  assert.deepEqual(told, ['take d0 8', 'take d1 8', 'put 1.1 8', 'put 1.2 8', 'take d1 3', 'put 1.2 3', 'fine'])
   assert.deepEqual([onShelves(state, fridge).slice(0, 3), atDock(state).slice(0, 3)], [[['fresh-milk', 5], ['yogurt', 20], ['butter', 20]], [['fresh-milk', 16], ['yogurt', 9], ['butter', 20]]])
   // un ordine nuovo ricomincia da capo
-  assert.deepEqual(whole(state, restock(fridge, 1, 2, 3)).map((line) => line.split(' | ').slice(2).join(' ')), ['take d0 3', 'put 1.1 3', 'take d2 5', 'put 1.3 5', 'fine'])
+  assert.deepEqual(whole(state, restock(fridge, 1, 2, 3)).map((line) => line.split(' | ').slice(2).join(' ')), ['take d0 3', 'take d2 5', 'put 1.1 3', 'put 1.3 5', 'fine'])
 })
 
 test('ME-54: i ripiani di un ordine sono quelli di quando lo si dà; se uno lo finisce un altro, è finito per tutti', () => {
@@ -168,22 +168,24 @@ test('ME-54: i ripiani di un ordine sono quelli di quando lo si dà; se uno lo f
   story(state)
   assert.deepEqual([onShelves(state, first), onShelves(state, later)], [[['penne', 30]], [null]])
 
-  // in due sulla stessa gondola: il proprietario porta 24 penne nel lato più vicino e poi il riso, l'altro le ultime 11 penne
+  // in due sulla stessa gondola: il proprietario porta 24 penne nel lato più vicino e un collo di riso nell'altro, e poi altro riso; il secondo, le
+  // ultime 11 penne, arrivate quando il proprietario era già per strada
   const both = shopWith(['gondola-small', 5, 5, S]), gondola = last(both)
   label(both, gondola, 'rice', 'penne')
-  for (const [crate, product, units] of [[0, 'penne', 24], [1, 'penne', 11], [2, 'rice', 10]] as const) toDock(both, crate, product, units)
+  for (const [crate, product, units] of [[0, 'penne', 24], [2, 'rice', 10], [4, 'rice', 10]] as const) toDock(both, crate, product, units)
   standAt(both, 16, 9)
   must(both, restock(gondola, 1, 2))
   pass(both, 5)
+  toDock(both, 1, 'penne', 11)
   const other = helper(both, 16, 8)
   giveTask(both, other, { kind: 'restock', furniture: gondola, shelves: [2] })
   while (both.tasks.some(({ who }) => who === other.id)) advance(both, both.now + 100)
   leave(both, other)
-  assert.deepEqual([onShelves(both, gondola), both.tasks.length], [[null, ['penne', 35]], 1], 'il riso è ancora da portare')
+  assert.deepEqual([onShelves(both, gondola)[1], both.tasks.length], [['penne', 35], 1], 'del riso è ancora da portare')
   buyFrom(both, gondola, 2, 'penne', 10)
   toDock(both, 3, 'penne', 24)
   story(both)
-  assert.deepEqual([onShelves(both, gondola), atDock(both)[3]], [[['rice', 10], ['penne', 25]], ['penne', 24]])
+  assert.deepEqual([onShelves(both, gondola), atDock(both)[3]], [[['rice', 20], ['penne', 25]], ['penne', 24]])
 })
 
 test('ME-54: oppure finché c’è merce', () => {
@@ -238,15 +240,15 @@ test('ME-57: a parità il più vicino a chi parte, poi il più in alto, poi il p
   for (const crate of [0, 1, 2, 3, 4]) toDock(state, crate, 'fresh-milk', 24)
   standAt(state, 6, 3)
   must(state, restock(fridge, ...shelves.map((_, index) => index + 1)))
-  const { trip } = state.tasks[0]
-  assert.deepEqual(trip?.put.map(({ place, units }) => [place.at === 'onShelf' && place.shelf, units]), [[7, 8], [8, 8], [10, 8]], 'la porta di mezzo, dall’alto')
+  const [trip] = state.tasks[0].trips
+  assert.deepEqual(trip.put.map(({ place, units }) => [place.at === 'onShelf' && place.shelf, units]), [[7, 8], [8, 8], [10, 8]], 'la porta di mezzo, dall’alto')
   // senza quella di mezzo: prima i due ripiani in alto, da sinistra
   const sides = shopWith(['fridge-triple-door', 5, 2, S]), door = last(sides)
   for (const index of [0, 1, 2, 3, 4, 10, 11, 12, 13, 14]) sides.furniture.at(-1)!.shelves[index].label = 'fresh-milk'
   toDock(sides, 0, 'fresh-milk', 24)
   standAt(sides, 6, 3)
   must(sides, restock(door, 14, 13, 12, 11, 5, 4, 3, 2, 1))
-  assert.deepEqual(sides.tasks[0].trip?.put.map(({ place }) => place.at === 'onShelf' && place.shelf), [1, 11, 2])
+  assert.deepEqual(sides.tasks[0].trips[0].put.map(({ place }) => place.at === 'onShelf' && place.shelf), [1, 11, 2])
   // l'ordine non dipende da come arrivano i ripiani
   const from = { cell: ownerOf(sides).cell, walkers: 'squad' } as const, shelves14 = labelledIn(sides.furniture.at(-1)!)
   assert.deepEqual([shelves14, shelves14.toReversed()].map((given) => byNeed(sides, given, from).map(({ shelf }) => shelf)), Array.from({ length: 2 }, () => [1, 11, 2, 12, 3, 13, 4, 14, 5, 15]))
@@ -260,14 +262,14 @@ test('ME-57: vuoti uguale e lontani uguale: prima tutto l’arredo comprato prim
   toDock(state, 0, 'fresh-milk', 24)
   standAt(state, 6, 3)
   must(state, restockProduct('fresh-milk'))
-  assert.deepEqual(state.tasks[0].trip?.put.map(({ place }) => place.at === 'onShelf' && [place.furniture === one, place.shelf]), [[true, 6], [true, 7], [true, 8]])
+  assert.deepEqual(state.tasks[0].trips[0].put.map(({ place }) => place.at === 'onShelf' && [place.furniture === one, place.shelf]), [[true, 6], [true, 7], [true, 8]])
   // da (7, 3) allo scaffale piccolo sono cinque passi; a quello grande quattro, ma fino alla sua casella più lontana cinque
   const wide = shopWith([SHELF, 12, 2, S], [LARGE, 2, 2, S]), [small, large] = wide.furniture.slice(-2).map(({ id }) => id)
   for (const id of [small, large]) label(wide, id, 'penne')
   toDock(wide, 0, 'penne', 24)
   standAt(wide, 7, 3)
   must(wide, restockProduct('penne'))
-  assert.deepEqual(wide.tasks[0].trip?.put, [{ place: { at: 'onShelf', furniture: large, shelf: 1 }, units: 24 }])
+  assert.deepEqual(wide.tasks[0].trips[0].put, [{ place: { at: 'onShelf', furniture: large, shelf: 1 }, units: 24 }])
 })
 
 test('ME-57: un ripiano con la merce di prima è pieno di quella: 10 bottiglie d’olio su 20 sono metà, non un terzo', () => {
@@ -279,7 +281,7 @@ test('ME-57: un ripiano con la merce di prima è pieno di quella: 10 bottiglie d
   standAt(state, 16, 9)
   // l'altro ha 12 penne su 30, meno della metà: viene prima
   const told = whole(state, restockProduct('penne')).map((line) => line.split(' | ').slice(2).join(' '))
-  assert.deepEqual(told, ['take d0 18', 'put 2.1 18', 'take 1.1 10', 'put 3.2 10', 'take d0 6', 'put 1.1 6', 'fine'])
+  assert.deepEqual(told, ['take d0 18', 'take 1.1 10', 'put 2.1 18', 'put 3.2 10', 'take d0 6', 'put 1.1 6', 'fine'])
 })
 
 test('ME-58 e ME-59: a mano si porta un collo di un prodotto solo; 8 bottiglie di latte e 10 yogurt sono due colli, e due viaggi', () => {
@@ -308,7 +310,7 @@ test('ME-06: chi parte riserva i pezzi che prenderà e il posto dove li porterà
   // con un altro collo: nel primo scaffale di posto ne restano 6, nel secondo 30
   toDock(state, 1, 'penne', 24)
   giveTask(state, other, job(one))
-  assert.deepEqual(state.tasks[1].trip, { product: 'penne', take: [{ place: { at: 'atDock', crate: 1 }, units: 6 }], put: [{ place: { at: 'onShelf', furniture: one, shelf: 1 }, units: 6 }] })
+  assert.deepEqual(state.tasks[1].trips[0], { product: 'penne', take: [{ place: { at: 'atDock', crate: 1 }, units: 6 }], put: [{ place: { at: 'onShelf', furniture: one, shelf: 1 }, units: 6 }] })
   assert.deepEqual(whyNotWork(state, { ...other, id: 9_999 }, job(one)), { code: 'restock.full' }, 'per un terzo lì non c’è più niente da fare')
   while (state.tasks.length > 0) advance(state, state.now + 100)
   leave(state, other)
@@ -323,14 +325,14 @@ test('ME-06: anche il posto nel retro dove riporterà la merce vecchia: un ordin
   for (const crate of [0, 1, 2, 3, 4]) toDock(state, crate, 'rice', 10)
   standAt(state, 5, 5)
   must(state, restock(shelf, 1))
-  assert.deepEqual(state.tasks[0].trip?.put, [{ place: { at: 'atDock', crate: 5 }, units: 20 }])
+  assert.deepEqual(state.tasks[0].trips[0].put, [{ place: { at: 'atDock', crate: 5 }, units: 20 }])
   assert.deepEqual(order(state, buy), { ok: false, why: { code: 'order.noRoom', crates: 1, fits: 0 } })
   // anche quando ha le penne in mano; quando il riso è sul ripiano, i posti che si sono liberati sono liberi davvero. Posate le penne nel
-  // sesto posto prende il riso dal quinto, che è lì accanto; poi, dal negozio, dai due più vicini (ME-56)
+  // sesto posto prende il riso dal quinto e dal quarto, che sono lì accanto; poi, dal negozio, dal più vicino (ME-56)
   while (inHand(state).length === 0) pass(state, 0.1)
   assert.deepEqual(order(state, buy), { ok: false, why: { code: 'order.noRoom', crates: 1, fits: 0 } })
   story(state)
-  assert.deepEqual([onShelves(state, shelf), atDock(state)], [[['rice', 30]], [null, null, ['rice', 10], ['rice', 10], null, ['penne', 20]]])
+  assert.deepEqual([onShelves(state, shelf), atDock(state)], [[['rice', 30]], [null, ['rice', 10], ['rice', 10], null, null, ['penne', 20]]])
   must(state, buy)
 })
 
@@ -342,14 +344,14 @@ test('ME-06: se l’arredo da cui vanno presi i pezzi viene venduto, restano ris
     standAt(state, 5, 5)
     must(state, restock(large, 1))
     pass(state, 2)
-    assert.deepEqual(state.tasks[0].trip?.take, [{ place: { at: 'inStockroom', furniture: rack, shelf: 1 }, units: 24 }])
+    assert.deepEqual(state.tasks[0].trips[0].take, [{ place: { at: 'inStockroom', furniture: rack, shelf: 1 }, units: 24 }])
     must(state, { do: 'furniture.sell', furniture: rack, value: 0 })
     return { state, large }
   }
   // in un altro scaffale, dove prende lo stesso i suoi 24, e poi gli altri 16
   const { state, large } = setUp([RACK, 19, 2, S])
-  assert.deepEqual(state.tasks[0].trip?.take, [{ place: { at: 'inStockroom', furniture: last(state), shelf: 2 }, units: 24 }])
-  assert.deepEqual(story(state).map((line) => line.split(' | ').slice(2).join(' ')), ['take 3.2 24', 'put 1.1 24', 'take 3.2 16', 'put 1.1 16', 'fine'])
+  assert.deepEqual(state.tasks[0].trips[0].take, [{ place: { at: 'inStockroom', furniture: last(state), shelf: 2 }, units: 24 }])
+  assert.deepEqual(story(state).map((line) => line.split(' | ').slice(2).join(' ')), ['take 3.2 24', 'take 3.2 16', 'put 1.1 24', 'put 1.1 16', 'fine'])
   assert.deepEqual(onShelves(state, large), [['penne', 40]])
   // da due moduli allo stesso posto dello scarico, dove intanto sono arrivate altre 5 penne: una voce sola, con tutti i suoi pezzi
   const both = shopWith([LARGE, 2, 2, S], [RACK, 15, 2, S]), [wall, storage] = both.furniture.slice(-2).map(({ id }) => id)
@@ -360,11 +362,11 @@ test('ME-06: se l’arredo da cui vanno presi i pezzi viene venduto, restano ris
   must(both, restock(wall, 1))
   toDock(both, 3, 'penne', 5)
   must(both, { do: 'furniture.sell', furniture: storage, value: 0 })
-  assert.deepEqual(both.tasks[0].trip?.take, [{ place: { at: 'atDock', crate: 3 }, units: 19 }, { place: { at: 'atDock', crate: 0 }, units: 5 }])
+  assert.deepEqual(both.tasks[0].trips[0].take, [{ place: { at: 'atDock', crate: 3 }, units: 19 }, { place: { at: 'atDock', crate: 0 }, units: 5 }])
   // allo scarico, divisi in due colli: i suoi sono nel primo
   const dock = setUp()
-  assert.deepEqual([atDock(dock.state).slice(0, 2), dock.state.tasks[0].trip?.take], [[['penne', 24], ['penne', 16]], [{ place: { at: 'atDock', crate: 0 }, units: 24 }]])
-  assert.deepEqual(story(dock.state).map((line) => line.split(' | ').slice(2).join(' ')), ['take d0 24', 'put 1.1 24', 'take d1 16', 'put 1.1 16', 'fine'])
+  assert.deepEqual([atDock(dock.state).slice(0, 2), dock.state.tasks[0].trips[0].take], [[['penne', 24], ['penne', 16]], [{ place: { at: 'atDock', crate: 0 }, units: 24 }]])
+  assert.deepEqual(story(dock.state).map((line) => line.split(' | ').slice(2).join(' ')), ['take d0 24', 'take d1 16', 'put 1.1 24', 'put 1.1 16', 'fine'])
 })
 
 test('ME-07: finché la merce è in mano, il posto da cui è partita resta occupato', () => {
@@ -410,14 +412,14 @@ test('ME-07: se l’arredo da cui è partita viene venduto, il posto si cerca al
   must(state, restock(shelf, 1))
   pass(state, 2)
   must(state, { do: 'owner.stop' })
-  assert.deepEqual([inHand(state), onShelves(state, rack)[0]], [['24 penne 3.1'], ['penne', 16]])
-  assert.deepEqual(sell(), { code: 'sell.noRoom', units: 16 }, 'per tutti e 40 c’è un posto solo dello scarico, da 24')
+  assert.deepEqual([inHand(state), onShelves(state, rack)[0]], [['30 penne 3.1'], ['penne', 10]])
+  assert.deepEqual(sell(), { code: 'sell.noRoom', units: 16 }, 'per tutti e 40, anche quelli in mano, c’è un posto solo dello scarico, da 24')
   // con un altro posto ci stanno; i primi a trovarlo sono i pezzi che ha in mano
   state.dock[4] = null
   state.history.goods.find(({ product }) => product === 'rice')!.bought -= 10
   assert.equal(sell(), null)
-  assert.deepEqual([inHand(state), atDock(state).slice(4)], [['24 penne d4'], [null, ['penne', 16]]])
-  assert.deepEqual(whole(state, restock(rice, 1)).slice(0, 2).map((line) => line.split(' | ').slice(2).join(' ')), ['put d4 24', 'take d3 10'])
+  assert.deepEqual([inHand(state), atDock(state).slice(4)], [['24 penne d4', '6 penne d5'], [null, ['penne', 10]]])
+  assert.deepEqual(whole(state, restock(rice, 1)).slice(0, 3).map((line) => line.split(' | ').slice(2).join(' ')), ['put d5 6', 'put d4 24', 'take d3 10'])
 })
 
 test('PA-124: da quale casella si usa ogni ripiano, com’è girato l’arredo', () => {
@@ -503,7 +505,7 @@ test('ME-104, PA-119: chi ha salvato quando un collo si prendeva anche da lontan
   advance(state, state.now + 100)
   // com'era allora: dalla casella del primo posto, tutti e due insieme
   const owner = ownerOf(state)
-  owner.gesture = { kind: 'take', product: 'penne', parts: state.tasks[0].trip!.take }
+  owner.gesture = { kind: 'take', product: 'penne', parts: state.tasks[0].trips[0].take }
   assert.equal(owner.gesture.parts.length, 2)
   assert.deepEqual(check(state).map(({ rule }) => rule), ['ME-104'], 'adesso non succede più')
   const again = unpack(JSON.parse(JSON.stringify(pack(state))) as ReturnType<typeof pack>)
@@ -516,7 +518,7 @@ test('ME-104, PA-119: chi ha salvato quando un collo si prendeva anche da lontan
 test('ME-104, CO-64: di un gesto riaperto non conta da dove lo fa, ma deve essere una parte del suo viaggio', () => {
   const { state, shelf } = pantry('penne', 5, 19), owner = ownerOf(state)
   must(state, restock(shelf, 1))
-  const [first, second]: readonly Part[] = state.tasks[0].trip!.take
+  const [first, second]: readonly Part[] = state.tasks[0].trips[0].take
   const why = (gesture: Partial<Handling>): string | undefined => {
     owner.gesture = { kind: 'take', product: 'penne', parts: [first], ...gesture }
     return whyNotPlay(state)?.rule
@@ -527,7 +529,7 @@ test('ME-104, CO-64: di un gesto riaperto non conta da dove lo fa, ma deve esser
   assert.equal(why({ parts: [{ ...first, units: 4 }] }), 'CO-64', 'meno pezzi di quelli del viaggio')
   assert.equal(why({ parts: [first, { place: { at: 'atDock', crate: 4 }, units: 1 }] }), 'CO-64', 'un collo che non è del viaggio')
   assert.equal(why({ product: 'rice' }), 'CO-64', 'un altro prodotto')
-  assert.equal(why({ kind: 'put', parts: state.tasks[0].trip!.put }), 'CO-64', 'posa ciò che non ha ancora preso')
+  assert.equal(why({ kind: 'put', parts: state.tasks[0].trips[0].put }), 'CO-64', 'posa ciò che non ha ancora preso')
 })
 
 test('un ripiano che ha ancora i pezzi di prima: li riporta in magazzino, e poi porta quelli nuovi (ME-50, ME-51)', () => {
@@ -538,12 +540,12 @@ test('un ripiano che ha ancora i pezzi di prima: li riporta in magazzino, e poi 
   toDock(state, 0, 'yogurt', 20)
   toDock(state, 1, 'yogurt', 20)
   standAt(state, 4, 3)
-  // il ripiano vuoto viene per primo (ME-57); poi il burro, tutto in un viaggio: un minuto, più uno e mezzo per ogni ripiano dietro l’anta
+  // il ripiano vuoto viene per primo (ME-57); nello stesso viaggio il burro, tutto in un collo (ME-58): un minuto, più uno e mezzo per ogni ripiano dietro l’anta
   const told = whole(state, restock(fridge, 1, 2, 3))
-  assert.deepEqual(told.map((line) => line.split(' | ').slice(2).join(' ')), ['take d0 20', 'put 1.3 20', 'take 1.2 7 + 1.1 10', 'put 2.1 17', 'take d1 20', 'put 1.2 20', 'fine'])
-  const [taking, leaving] = [2, 3].map((index) => Number(told[index].split(' | ')[0]))
-  // da (4, 3) alla cella frigorifera in (17, 2) ci sono 13 caselle
-  assert.equal(Math.round((leaving - taking) * 10), Math.round((1 + 1.5 + 1.5 + 13 * 0.4) * 10))
+  assert.deepEqual(told.map((line) => line.split(' | ').slice(2).join(' ')), ['take d0 20', 'take 1.2 7 + 1.1 10', 'put 1.3 20', 'put 2.1 17', 'take d1 20', 'put 1.2 20', 'fine'])
+  const [taking, leaving] = [1, 2].map((index) => Number(told[index].split(' | ')[0]))
+  // tutto da (4, 3): con il burro in mano comincia subito a sistemare lo yogurt
+  assert.equal(Math.round((leaving - taking) * 10), Math.round((1 + 1.5 + 1.5) * 10))
   assert.deepEqual([onShelves(state, fridge).slice(0, 3), onShelves(state, cold)], [[null, ['yogurt', 20], ['yogurt', 20]], [['butter', 17], null]])
 })
 
@@ -565,7 +567,7 @@ test('la merce vecchia è più di un collo: fa più viaggi, e finché non l’ha
   label(other, shelf, 'rice')
   toDock(other, 0, 'rice', 10)
   assert.deepEqual(whole(other, restock(shelf, 1)).map((line) => line.split(' | ').slice(2).join(' ')),
-    ['take 1.1 24', 'put 2.2 24', 'take 1.1 24', 'put 2.2 24', 'take 1.1 12', 'put 2.2 12', 'take d0 10', 'put 1.1 10', 'fine'])
+    ['take 1.1 24', 'take 1.1 24', 'put 2.2 24', 'put 2.2 24', 'take 1.1 12', 'put 2.2 12', 'take d0 10', 'put 1.1 10', 'fine'])
 })
 
 test('se la merce vecchia non trova posto il ripiano si salta, e se era l’unico si rifiuta; se di quella nuova non ce n’è non si tocca niente (ME-51, ME-102)', () => {
@@ -620,10 +622,10 @@ test('ME-65: se gli si chiede di portare un altro prodotto, prima rimette quello
   must(state, restock(rice, 1))
   doNow(state)
   const told = story(state, { until: () => state.tasks.length === 1 }).map((line) => line.split(' | ').slice(2).join(' '))
-  assert.deepEqual(told, ['put 3.1 19', 'put d3 5', 'take d0 10', 'put 2.1 10'], 'prima l’ultimo preso, che è il più vicino')
-  assert.deepEqual([onShelves(state, rack)[0], atDock(state)[3], onShelves(state, penne)[0]], [['penne', 40], ['penne', 5], null])
-  // quello interrotto era ancora in lista: adesso la riprende
-  assert.deepEqual(story(state).map((line) => line.split(' | ').slice(2).join(' ')), ['take d3 5', 'take 3.1 19', 'put 1.1 24', 'take 3.1 6', 'put 1.1 6', 'fine'])
+  // quello interrotto è ancora in lista: con il riso in mano le riprende, per lui (ME-58)
+  assert.deepEqual(told, ['put 3.1 19', 'put d3 5', 'take d0 10', 'take d3 5', 'take 3.1 19', 'put 2.1 10'], 'prima l’ultimo preso, che è il più vicino')
+  assert.deepEqual([onShelves(state, rack)[0], atDock(state)[3], onShelves(state, penne)[0]], [['penne', 21], null, null])
+  assert.deepEqual(story(state).map((line) => line.split(' | ').slice(2).join(' ')), ['put 1.1 24', 'take 3.1 6', 'put 1.1 6', 'fine'])
 })
 
 test('ME-65: con la merce in mano la porta nei ripiani scelti; ciò che non ci sta torna da dove l’ha presa, e poi si continua', () => {
@@ -684,7 +686,7 @@ test('ME-66: se cambia strada facendo mette in un ripiano quanto adesso ci sta, 
   standAt(state, 16, 9)
   must(state, restockProduct('penne'))
   pass(state, 4)
-  assert.deepEqual(state.tasks[0].trip?.put.map(({ units }) => units), [20, 4])
+  assert.deepEqual(state.tasks[0].trips[0].put.map(({ units }) => units), [20, 4])
   buyFrom(state, small, 1, 'penne', 2)
   must(state, assign(large, [1], 'rice'))
   assert.deepEqual(story(state).map((line) => line.split(' | ').slice(2).join(' ')), ['put 1.1 22', 'put d0 2', 'fine'])

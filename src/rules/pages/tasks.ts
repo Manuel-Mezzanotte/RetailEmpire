@@ -4,7 +4,8 @@ import type { TaskItem, TasksPage } from '../../shared/pages/tasks'
 import { ownerOf } from '../people/owner'
 import { named } from '../plan/names'
 import { getById, type FurnitureState, type PersonState, type State, type TaskState } from '../state'
-import { tripFor } from '../tasks/jobs'
+import { anew } from '../goods/reserved'
+import { carryingFor } from '../tasks/jobs'
 
 export function tasks(state: State): TasksPage {
   const person = ownerOf(state), own = state.tasks.filter(({ who }) => who === person.id)
@@ -23,9 +24,9 @@ function subjectOf(state: State, person: PersonState, task: TaskState): TaskItem
       return products.size === 1 ? { product } : named(piece(work.furniture))
     }
     case 'restockProduct': return { product: work.product }
-    // il viaggio in corso; per uno che aspetta, il primo che farebbe adesso
+    // il collo di cui si occupa; per uno che aspetta, il primo che prenderebbe adesso
     case 'putBack': case 'store': {
-      const trip = task.trip ?? tripFor(state, person, task)
+      const trip = task.trips.at(0) ?? carryingFor(work)?.plan(state, person, work, [], anew(person)) ?? null
       return trip && { product: trip.product }
     }
   }

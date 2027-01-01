@@ -3,7 +3,7 @@ import { getFurniture, getGoods, holds, misfit } from '../../catalog'
 import type { CatalogId, Id } from '../../shared/basics'
 import type { FurnitureState, Stack, State, Stay } from '../state'
 import type { Move, Where } from './move'
-import { reservesOf, type Reserves } from './reserved'
+import { reservesOf, type Asking, type Reserves } from './reserved'
 import { keyOf } from './stay'
 import { fillOrder, racksOf } from './storage'
 
@@ -27,9 +27,9 @@ export type Board = readonly Spot[]
 /** Dove andrebbero dei pezzi che entrano adesso. */
 export const stow = (state: State, loads: readonly Load[]): Stowing => settle(boardOf(state), loads)
 
-/** Un posto riservato vale come pieno (ME-06, ME-07). `leaving`: l'arredo che si sta vendendo, senza i suoi moduli. `apart`: chi sta decidendo un viaggio nuovo (reserved.ts). */
-export function boardOf(state: State, leaving: Id | null = null, apart: Id | null = null): Board {
-  const reserves = reservesOf(state, apart, leaving)
+/** Un posto riservato vale come pieno (ME-06, ME-07). `leaving`: l'arredo che si sta vendendo, senza i suoi moduli. `asking`: chi sta decidendo dove va ciò che porta (reserved.ts). */
+export function boardOf(state: State, leaving: Id | null = null, asking: Asking | null = null): Board {
+  const reserves = reservesOf(state, asking, leaving)
   return [...modules(state, leaving), ...dockSpots(state)].map((spot) => withReserves(spot, reserves))
 }
 function withReserves(spot: Spot, reserves: Reserves): Spot {

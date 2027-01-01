@@ -27,6 +27,9 @@ export const CARRY_TIMES = {                                             // ME-6
   swingDoor: minutes(1.5),
 } as const
 
+/** Quanti colli si portano a mano in un viaggio, anche di prodotti diversi. Un ingombrante si porta da solo (ME-96). */
+export const CARRIED_BY_HAND = 2                                         // ME-58
+
 /** Un punto a terra, in metri. */
 interface Point { readonly x: number; readonly z: number }
 /** Un pezzo dritto della via del camion, e quanto ci mette a farlo. */

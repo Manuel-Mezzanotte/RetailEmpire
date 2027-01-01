@@ -45,7 +45,7 @@ test('PA-32, PA-128: i lavori cliccati si fanno nell’ordine dei clic, uno alla
   for (const id of [b, a, c]) must(state, build(id))
   assert.equal(says(), 'b a c')
   // il primo è già cominciato, gli altri non tengono niente (PA-129)
-  assert.deepEqual(state.tasks.map(({ trip, toFill }) => [trip, toFill]), [[null, []], [null, null], [null, null]])
+  assert.deepEqual(state.tasks.map(({ trips, toFill }) => [trips, toFill]), [[[], []], [[], null], [[], null]])
   const order: string[] = []
   while (state.tasks.length > 0) { pass(state, 0.5); if (order.at(-1) !== says()) order.push(says()) }
   assert.deepEqual(order, ['b a c', 'a c', 'c', ''])
@@ -230,7 +230,7 @@ test('PA-129: un lavoro in attesa si guarda quando tocca a lui; se non si può p
   must(state, restock(shelf, 1))
   must(state, build(b))
   // non ha riservato niente, e nel frattempo il collo sparisce dallo scarico
-  assert.equal(state.tasks[1].trip, null)
+  assert.deepEqual(state.tasks[1].trips, [])
   state.dock[0] = null
   while (says().startsWith('a')) advance(state, state.now + 100)
   assert.equal(says(), 'b')

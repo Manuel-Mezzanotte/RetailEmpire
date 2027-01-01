@@ -5,19 +5,21 @@ import type { FurnitureLook, Holding, PersonLook } from '../../shared/frame'
 import type { Snapshot } from '../../shared/snapshot'
 import { isCheckout } from '../plan/kinds'
 import { waitingFor } from '../plan/waiting'
-import type { FurnitureState, PersonState, ShelfState, VisitState } from '../state'
+import { boxesOf } from '../goods/hands'
+import type { FurnitureState, PersonState, ShelfState, State, VisitState } from '../state'
 
 export const personLook = ({ id, kind, look, wardrobe }: PersonState): PersonLook => ({ id, kind, look, wardrobe, companions: 0 })
 
 /**
- * Che cosa ha con sé. Chi lavora porta un collo; un cliente i suoi pezzi uno per uno, perché nella fase 1 cestini e carrelli non ci sono
+ * Che cosa ha con sé. Chi lavora porta uno o due colli, dal primo che poserà (AS-89); un cliente i suoi pezzi uno per uno, perché nella fase 1 cestini e carrelli non ci sono
  * (CL-61). Chi ha pagato ha la busta (AS-90): i pezzi sono già usciti dal conto, ma lì dentro ci sono ancora. `fill` è l'altezza del
  * mucchio in un cestino: qui non serve.
  */
-export function holdingOf({ kind, goods, visit }: PersonState): Holding | null {
+export function holdingOf(state: State, person: PersonState): Holding | null {
+  const { kind, goods, visit } = person
   const hasPaid = visit !== null && visit.leaving, has = hasPaid ? visit.taken : goods
   if (has.length === 0) return null
-  if (kind !== 'customer') return { what: 'crate', products: [...new Set(has.map(({ product }) => product))], fill: 0 }
+  if (kind !== 'customer') return { what: 'crate', products: boxesOf(state, person).map(({ product }) => product), fill: 0 }
   return { what: hasPaid ? 'bag' : 'units', products: piecesOf(has), fill: 0 }
 }
 /** Uno per pezzo, fino a quanti se ne mostrano. */

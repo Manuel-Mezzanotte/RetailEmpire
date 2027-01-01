@@ -127,10 +127,14 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
   // ------------------------------------------------------------ gli avvisi della merce (SC-125, SC-131, SQ-156, ME-35, ME-41, ME-112)
 
   const show = book.pieces.filter((piece) => !isRack(piece) && piece.stage === 'ready'), displays = show.filter(({ model }) => model !== CHECKOUT)
+  /** Se un collo di quel prodotto sta andando in un ripiano della sala, o di quell'arredo. */
+  const isGoing = (product: CatalogId, id: Id | null): boolean => book.trips.some((trip) => trip.product === product && trip.put.some(({ where: to }) =>
+    !isDock(to) && (id === null || to.startsWith(`${id}.`)) && book.pieces.some((piece) => to.startsWith(`${piece.id}.`) && !isRack(piece))))
   /** «La prima che vale». Di una cassa conta solo chi porta le buste proprio lì. */
   const remedy = (product: CatalogId, till: Id | null = null): Remedy => {
     const { dock, stockroom, carried } = where(product), next = book.deliveries.find(({ goods }) => goods.some((some) => some.product === product))
-    const isAsked = toFill.some((one) => book.pieces.some(({ id }) => one.startsWith(`${id}.`) && (till === null || id === till)) && book.shelf(one).label === product)
+    // o il suo collo è già in viaggio, anche per un lavoro che aspetta (ME-58)
+    const isAsked = isGoing(product, till) || toFill.some((one) => book.pieces.some(({ id }) => one.startsWith(`${id}.`) && (till === null || id === till)) && book.shelf(one).label === product)
     if (dock + stockroom + carried > 0) return { then: isAsked ? 'coming' : 'restock' }
     return !next ? { then: 'order' } : next.here ? { then: 'aboard' } : { then: 'arrives', at: next.arrives }
   }
@@ -141,7 +145,7 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
   }
   const finished = [...new Set(displays.flatMap(({ shelves }) => shelves.flatMap(({ label }) => label ?? [])))].filter((product) => where(product).displayed === 0)
   /** Un collo allo scarico, meno ciò che sta già andando a prendere, che in un modulo potrebbe stare e che non ci entra più tutto. */
-  const modules = book.board().filter((slot) => !isDock(slot.where)), fetched = (spot: number): number => sum((book.job?.trip?.take ?? []).filter((part) => part.where === `d${spot}`))
+  const modules = book.board().filter((slot) => !isDock(slot.where)), fetched = (spot: number): number => sum(book.trips.flatMap(({ take }) => take).filter((part) => part.where === `d${spot}`))
   const crowded = book.dock.filter((spot, index) => spot !== null && book.pieces.some((piece) => isRack(piece) && piece.stage === 'ready' && fitsIn(piece.model, spot.product) > 0)
     && spot.units > fetched(index) && settle(modules, spot.product, spot.units - fetched(index)).left > 0).length
   // il negozio qui è sempre chiuso: se nessuna cassa ha una busta, per quello non può aprire (PA-127)
@@ -202,7 +206,7 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
     }
     const shelves = piece.shelves.map((_, index) => card(piece, index)), gone = shelves.find(({ missing }) => missing)
     // sta già portando la merce lì: uno di quei ripiani gli resta da riempire, e di quel prodotto ce n'è, in mano sua o nel retro (SC-57)
-    const coming = toFill.some((one) => {
+    const coming = piece.shelves.some(({ label }) => label !== null && isGoing(label, id)) || toFill.some((one) => {
       const label = one.startsWith(`${id}.`) ? book.shelf(one).label : null, there = label === null ? null : where(label)
       return there !== null && there.dock + there.stockroom + there.carried > 0
     })
@@ -212,9 +216,11 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
     same(`furniture ${id}`, page.says, model === CHECKOUT ? (gone ? { code: 'bags.missing' } : { code: 'nothing.missing' })
       : gone ? { code: 'product.missing', product: gone.label } : shelves.every(({ label }) => label === null) ? { code: 'shelves.free' } : { code: 'nothing.missing' })
   }
-  const ownerPage = read<OwnerPage>({ page: 'owner' }), held = [...new Set(seen.hands.map(({ product }) => product))]
+  const ownerPage = read<OwnerPage>({ page: 'owner' }), held = [...new Set([...seen.trips, ...seen.hands].map(({ product }) => product))]
   same('owner', { holds: ownerPage.holds, can: ownerPage.can }, {
-    holds: held.map((product) => ({ product, units: whereSeen(product).carried })), can: { stop: book.isBusy ? null : HIDDEN, putBack: book.hands.length > 0 && working !== 'putBack' ? book.whyNotWork({ kind: 'putBack' }) : HIDDEN },
+    // un collo per voce, dal primo che poserà: se sono due dello stesso prodotto, prima quello pieno (ME-59, SC-59)
+    holds: held.flatMap((product) => { const { carried } = whereSeen(product), { crate } = PRODUCTS[product]; return Array.from({ length: cratesOf(product, carried) }, (_, index) => ({ product, units: Math.min(crate, carried - index * crate) })) }),
+    can: { stop: book.isBusy ? null : HIDDEN, putBack: book.hands.length > 0 && working !== 'putBack' ? book.whyNotWork({ kind: 'putBack' }) : HIDDEN },
   })
   buttons(ownerPage.can)
   for (const product of products) {

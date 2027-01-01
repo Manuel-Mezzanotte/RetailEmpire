@@ -121,7 +121,7 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
     ['customer', read(state, 'customer', come(state, { taken: [line('fresh-milk', 1)] }).id)],
   ]
   const checkout = read(crowded, 'furniture', till), who = ownerOf(crowded).id
-  for (const work of [{ kind: 'serve', station: till }, { kind: 'restockProduct', product: 'rice' }] as const) crowded.tasks.push({ id: newId(crowded), work, who, trip: null, toFill: [], carries: false })
+  for (const work of [{ kind: 'serve', station: till }, { kind: 'restockProduct', product: 'rice' }] as const) crowded.tasks.push({ id: newId(crowded), work, who, trips: [], toFill: [] })
   // una notte saltata: è arrivata della merce e un frigo, e il proprietario ha montato uno scaffale
   const night = nightShop()
   const all: readonly (readonly [State, Compared])[] = [[night, [['skipped', read(night, 'skipped')]]], [state, real], [later, money], [bare, building], [crowded, [['checkout', checkout], ['tasks', read(crowded, 'tasks')]]]]
@@ -451,7 +451,7 @@ test('SC-57: «Ci stai già portando la merce»: solo se il lavoro comprende un 
   pass(state, 6)
   assert.deepEqual([inHand(state), coming()], [['8 fresh-milk d0'], [false, true, false, false]])
   must(state, assign(two, [1], 'butter'))
-  assert.deepEqual(coming(), [false, false, false, false], 'il burro non c’è: il latte torna allo scarico')
+  assert.deepEqual(coming(), [true, false, false, false], 'il burro non c’è: il latte va nell’altro frigo, che ha un ripiano suo (ME-66)')
   must(state, { do: 'owner.stop' })
   assert.deepEqual([inHand(state), coming()], [['8 fresh-milk d0'], [false, false, false, false]])
 })

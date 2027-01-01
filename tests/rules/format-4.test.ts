@@ -10,12 +10,12 @@ import { must, newShop, pass, sound } from './shop'
 import { atDock, onShelves, toDock, toShelf } from './stock'
 import { shopper } from './visits'
 
-/** Com'era scritta nel formato 3: un cliente sapeva da quando andava a un ripiano, e il posto che si era preso; un incarico non aveva `carries`. */
+/** Com'era scritta nel formato 3: un cliente sapeva da quando andava a un ripiano, e il posto che si era preso; un incarico aveva un viaggio solo. */
 function asBefore(state: State): ReturnType<typeof pack> {
-  const old = structuredClone(state) as unknown as { people: { visit: { aim: object | null } | null }[]; tasks: object[] }
+  const old = structuredClone(state) as unknown as { people: { visit: { aim: object | null } | null }[]; tasks: { trips: readonly object[] }[] }
   for (const { visit } of old.people) if (visit?.aim) visit.aim = { ...visit.aim, since: state.now, place: null }
-  old.tasks = old.tasks.map((task) => Object.fromEntries(Object.entries(task).filter(([name]) => name !== 'carries')))
-  return JSON.parse(JSON.stringify({ ...pack(old as unknown as State), format: 3 })) as ReturnType<typeof pack>
+  const tasks = old.tasks.map(({ trips, ...task }) => ({ ...task, trip: trips.at(0) ?? null }))
+  return JSON.parse(JSON.stringify({ ...pack({ ...old, tasks } as unknown as State), format: 3 })) as ReturnType<typeof pack>
 }
 
 test('salvataggi, 3: del formato 3 si apre anche chi ha lo scarico con il settimo posto (ME-113), della merce in mano e dei clienti per strada', () => {

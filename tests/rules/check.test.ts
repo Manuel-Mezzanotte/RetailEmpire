@@ -385,13 +385,12 @@ test('un controllo sugli incarichi si accorge di chi lavora a vuoto, e di un mon
   breaks('un incarico di chi non c’è', ['PA-32', 'CO-64'], ({ task }) => { Object.assign(task, { who: 999 }) })
   breaks('lo stesso lavoro due volte', ['PA-128'], ({ state, task }) => { state.tasks.push({ ...task, id: newId(state) }) })
   breaks('il primo della lista non è cominciato', ['PA-32'], ({ task }) => { task.toFill = null })
-  const wait = (state: State, work: TaskState['work'], rest: Partial<TaskState> = {}): void => { state.tasks.push({ id: newId(state), work, who: state.tasks[0].who, trip: null, toFill: null, carries: false, ...rest }) }
+  const wait = (state: State, work: TaskState['work'], rest: Partial<TaskState> = {}): void => { state.tasks.push({ id: newId(state), work, who: state.tasks[0].who, trips: [], toFill: null, ...rest }) }
   breaks('uno che aspetta è a posto', [], ({ state }) => { wait(state, { kind: 'store' }) })
   breaks('due «Servi»', ['PA-34'], ({ state, shelf }) => { wait(state, { kind: 'serve', station: shelf.id }); wait(state, { kind: 'serve', station: state.furniture[0].id }) })
   breaks('un «Servi» che aspetta, e un altro dietro', ['PA-34'], ({ state, shelf }) => { wait(state, { kind: 'serve', station: shelf.id }); wait(state, { kind: 'store' }) })
   breaks('uno che aspetta parla di un arredo che non c’è', ['PA-129'], ({ state }) => { wait(state, { kind: 'build', furniture: 999 }) })
-  breaks('uno che aspetta tiene da parte della merce', ['PA-129'], ({ state }) => { wait(state, { kind: 'store' }, { trip: { product: 'rice', take: [], put: [] } as never }) })
-  breaks('la merce in mano è di un lavoro, e in mano non c’è niente', ['PA-128'], ({ task }) => { task.carries = true })
+  breaks('uno che aspetta tiene da parte della merce, e quella merce non c’è', ['PA-129', 'CO-64', 'ME-06', 'ME-66'], ({ state }) => { wait(state, { kind: 'store' }, { trips: [{ product: 'rice', take: [{ place: { at: 'atDock', crate: 0 }, units: 1 }], put: [{ place: { at: 'atDock', crate: 1 }, units: 1 }] }] }) })
   breaks('un incarico che non si può più fare: il pacco è già montato', ['CO-64', 'PA-38'], ({ parcel }) => { parcel.state = 'ready' })
   breaks('un gesto senza un incarico', ['CO-64'], ({ state }) => { state.tasks.pop() })
   breaks('un pacco girato e spostato di nascosto: lui lavora ancora dov’era', ['CO-64', 'ricavato'], ({ parcel }) => { parcel.place = { ...at(5, 9), facing: 2 } })
@@ -453,18 +452,21 @@ test('un controllo su ciò che è riservato si accorge di chi usa i pezzi o il p
     customer.goods.push({ product: 'rice', units: 1, home: { at: 'atDock', crate: 2 } })
     count(state, 'rice', 1)
   })
-  breaks('lo stesso posto promesso a due prodotti, un pezzo di troppo', CARRYING, ['ME-07', 'ME-13'], ({ state, owner }) => { owner.goods.push({ product: 'rice', units: 1, home: { at: 'atDock', crate: 0 } }); count(state, 'rice', 1) })
+  breaks('lo stesso posto promesso a due prodotti, un pezzo di troppo, e non sa dove portarlo', CARRYING, ['ME-07', 'ME-13', 'ME-65', 'ME-66'], ({ state, owner }) => { owner.goods.push({ product: 'rice', units: 1, home: { at: 'atDock', crate: 0 } }); count(state, 'rice', 1) })
   breaks('lo porta in un arredo che non è pronto', CARRYING, ['ME-06', 'ME-66'], ({ state }) => { state.furniture.at(-2)!.state = 'parcel' })
   breaks('del latte in un ripiano normale: di posto per lui non ce n’è', CARRYING, ['ME-07', 'ME-66'], ({ state, owner, task }) => {
     owner.goods.splice(0, 1, { ...owner.goods[0], product: 'fresh-milk' })
-    task.trip = { ...task.trip!, product: 'fresh-milk' }
+    task.trips = [{ ...task.trips[0], product: 'fresh-milk' }]
     count(state, 'penne', -24)
     toDock(state, 3, 'fresh-milk', 24)
     state.dock[3] = null
   })
   breaks('il cartellino è cambiato, e nessuno gliel’ha detto', CARRYING, ['ME-66'], ({ penne }) => { penne.label = 'rice' })
-  breaks('ne ha in mano meno di quanti ne deve posare', CARRYING, ['ME-66'], ({ state, owner }) => { owner.goods[0].units--; count(state, 'penne', -1) })
-  breaks('un viaggio che non porta niente da nessuna parte', GOING, ['ME-66'], ({ task }) => { task.trip = null })
+  breaks('ne ha in mano meno di quanti ne deve posare', CARRYING, ['ME-58'], ({ state, owner }) => { owner.goods[0].units--; count(state, 'penne', -1) })
+  const rice = { product: 'rice', take: [{ place: { at: 'atDock', crate: 1 }, units: 1 }], put: [{ place: { at: 'atDock', crate: 2 }, units: 1 }] } as const
+  breaks('un terzo collo', GOING, ['ME-58'], ({ task }) => { task.trips = [...task.trips, rice, rice] })
+  breaks('va a prendere due colli insieme', GOING, ['ME-58'], ({ task }) => { task.trips = [...task.trips, rice] })
+  breaks('un viaggio che non porta niente da nessuna parte', GOING, ['ME-66'], ({ task }) => { task.trips = [] })
   // anche da soli, senza gli altri controlli: prima di aprire una partita si guardano solo loro
   const refused = (spoil: (shop: ReturnType<typeof stockingShop>) => void): string | undefined => {
     const shop = stockingShop(CARRYING)

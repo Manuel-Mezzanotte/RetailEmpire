@@ -5,20 +5,23 @@ import type { Reason } from '../../shared/reasons'
 import { beside } from '../beside'
 import { lookAgain } from '../checkout/line'
 import { unloadWaiting } from '../goods/deliveries'
+import { onlyHeld } from '../goods/hands'
 import { canonical } from '../saves/canonical'
-import { newId, type PersonState, type State, type TaskState } from '../state'
+import { NO_TRIPS, newId, type PersonState, type State, type TaskState } from '../state'
 import { setWake } from '../time/wakes'
-import { show } from '../view/news'
+import { show, tellHands } from '../view/news'
 import { stepOn, stopWalking, tellRoad } from '../walk/walk'
 import { begin, finishGesture, leaveGesture } from './gestures'
 import { isGoing, isWaiting, type Next } from './job'
-import { nextFor, ownWork, toFillFor, tripFor, whyNotWork } from './jobs'
+import { nextFor, ownWork, toFillFor, whyNotWork } from './jobs'
 import { taskOf, tasksOf, underway, whyNotList, withMoved, withNew } from './list'
-import { isGoingHome } from './trips'
+import { carryingNow, isSettled, loadNow, takeAnother } from './loads'
+import { isHandling } from './trips'
 
 /** Un lavoro nuovo comincia subito, se la persona è libera o se tocca a lui prima degli altri; se no aspetta (PA-32, PA-128). */
 export function giveTask(state: State, person: PersonState, work: OwnerWork): void {
-  setList(state, person, withNew(tasksOf(state, person), { id: newId(state), work: ownWork(work), who: person.id, trip: null, toFill: null, carries: false }))
+  const task: TaskState = { id: newId(state), work: ownWork(work), who: person.id, trips: NO_TRIPS, toFill: null }
+  setList(state, person, withNew(tasksOf(state, person), task, carryingNow(state, person)))
 }
 /**
  * Perché un lavoro non si può dare; `null` se si può. È lo stesso motivo che spegne il suo pulsante (SC-58): prima la lista, poi il lavoro.
@@ -60,18 +63,24 @@ function putList(state: State, { id }: PersonState, list: readonly TaskState[]):
   state.tasks.splice(0, state.tasks.length, ...state.tasks.filter(({ who }) => who !== id), ...list)
 }
 /**
- * La lista nuova di una persona. Se il primo è un altro, quello che era in corso si interrompe subito, senza perdere niente (PA-33): non
- * tiene più da parte né merce né posti, e la merce che uno aveva in mano gli resta (ME-65).
+ * La lista nuova di una persona. Se il primo è un altro, quello che era in corso si interrompe subito, senza perdere niente (PA-33): ciò che non
+ * ha ancora in mano non è più riservato, e i colli che ha in mano restano suoi, ognuno per il suo lavoro e con il suo posto (ME-65, PA-129). Se
+ * il primo è lo stesso, ma il secondo collo è di un altro lavoro, ci ripensa: quello può essere uscito, o aver cambiato posto.
  */
 function setList(state: State, person: PersonState, list: readonly TaskState[]): void {
-  const was = taskOf(state, person)
+  const before = tasksOf(state, person), was = before.at(0), isSharing = before.slice(1).some(({ trips }) => trips.length > 0)
   putList(state, person, list)
-  if (list.at(0) === was) return
-  leaveGesture(state, person)
-  if (was) {
-    was.trip = null
+  if (isSharing) {
     beside(state).roomFreed = true
+    tellHands(state, person)                       // il primo che poserà può essere un altro, e sta sopra (AS-89)
   }
+  if (list.at(0) === was) {
+    if (isSharing) thinkAgain(state, person)
+    return
+  }
+  leaveGesture(state, person)
+  for (const task of list) if (task.trips.some(({ take }) => take.length > 0)) task.trips = task.trips.flatMap((trip) => onlyHeld(trip) ?? [])
+  if (was) beside(state).roomFreed = true
   person.heading = null
   // `null`, e non `undefined`: chi non faceva niente ha comunque cambiato lavoro, e se è «Servi» la fila se ne deve accorgere (CL-90)
   thinkAgain(state, person, was ?? null)
@@ -79,32 +88,35 @@ function setList(state: State, person: PersonState, list: readonly TaskState[]):
 
 /**
  * Che cosa gli chiede adesso il lavoro in corso. Se è finito, o se non si può più fare, esce e tocca al prossimo, nello stesso istante
- * (PA-128, PA-129); `null` se non ne resta nessuno.
+ * (PA-128, PA-129); `null` se non ne resta nessuno. `begins`: il primo della lista comincia, o ricomincia, adesso.
  */
-function decide(state: State, person: PersonState): Next {
+function decide(state: State, person: PersonState, begins: boolean): Next {
+  let isNew = begins
   for (let task = taskOf(state, person); task; task = taskOf(state, person)) {
-    const next = nextOf(state, person, task)
+    const next = nextOf(state, person, task, isNew)
     if (next) return next
     state.tasks.splice(state.tasks.indexOf(task), 1)
-    if (task.trip) beside(state).roomFreed = true
+    if (task.trips.length > 0) beside(state).roomFreed = true
     person.heading = null
+    isNew = true
   }
   return null
 }
 /**
- * Uno che aspettava si guarda adesso per la prima volta: se non si può fare si salta, e se no si decide quali ripiani riempirà. Poi si
- * guarda se il viaggio che sta facendo va ancora bene: se no ne sceglie un altro, e i posti che non servono più tornano liberi.
+ * Uno che aspettava si guarda adesso per la prima volta: se non si può fare si salta, e se no si decide quali ripiani riempirà. Se il suo collo è
+ * già in mano si può fare di sicuro. Poi si guarda se i viaggi vanno ancora bene: se no se ne scelgono altri, e i posti che non servono più
+ * tornano liberi.
  */
-function nextOf(state: State, person: PersonState, task: TaskState): Next {
+function nextOf(state: State, person: PersonState, task: TaskState, begins: boolean): Next {
   if (task.toFill === null) {
-    if (whyNotWork(state, person, task.work)) return null
+    if (task.trips.length === 0 && whyNotWork(state, person, task.work)) return null
     task.toFill = toFillFor(state, person, task.work)
   }
-  const trip = tripFor(state, person, task)
-  if (trip !== task.trip) beside(state).roomFreed = true
-  task.trip = trip
-  // da adesso la merce che ha in mano è per questo lavoro, se non la sta solo rimettendo a posto
-  if (trip && person.goods.length > 0 && !isGoingHome(person, trip)) for (const other of tasksOf(state, person)) other.carries = other === task
+  const load = loadNow(state, person, begins)
+  for (const [index, one] of tasksOf(state, person).entries()) if (one.trips !== load[index]) {
+    one.trips = load[index]
+    beside(state).roomFreed = true
+  }
   return nextFor(state, person, task)
 }
 /** Una cassa apre appena chi la serve comincia: chi aspetta a una chiusa ci va (CL-90). */
@@ -119,7 +131,7 @@ function tellLine(state: State, person: PersonState, was: TaskState | null): voi
  * quello che era in corso, se la lista è appena cambiata; `null` se non faceva niente.
  */
 export function thinkAgain(state: State, person: PersonState, was: TaskState | null = taskOf(state, person) ?? null): void {
-  turnTo(state, person, decide(state, person))
+  turnTo(state, person, decide(state, person, was !== (taskOf(state, person) ?? null)))
   tellLine(state, person, was)
 }
 function turnTo(state: State, person: PersonState, next: Next): void {
@@ -136,14 +148,11 @@ export const isDoing = ({ gesture, facing }: PersonState, next: NonNullable<Next
   gesture !== null && 'gesture' in next && facing === next.facing && canonical(gesture) === canonical(next.gesture)
 
 /**
- * Un cartellino è cambiato, o qualcuno ha comprato da un ripiano: chi porta della merce guarda se il suo viaggio va ancora bene (ME-51,
+ * Un cartellino è cambiato, o qualcuno ha comprato da un ripiano: chi porta della merce guarda se i suoi viaggi vanno ancora bene (ME-51,
  * ME-66). Chi non c'entra non se ne accorge.
  */
 export function checkTrips(state: State): void {
-  for (const person of state.people) {
-    const task = taskOf(state, person)
-    if (task && tripFor(state, person, task) !== task.trip) thinkAgain(state, person)
-  }
+  for (const person of state.people) if (taskOf(state, person) && !isSettled(state, person)) thinkAgain(state, person)
 }
 
 /**
@@ -151,17 +160,18 @@ export function checkTrips(state: State): void {
  * prossimo passo. Se è arrivata, o se la strada si è chiusa, fa ciò che chiede il suo incarico; se non ne ha più, resta dov'è.
  */
 export function wakeUp(state: State, person: PersonState): void {
-  const was = taskOf(state, person)
+  const was = taskOf(state, person), { gesture } = person
   finishGesture(state, person, was)
   // ha posato della merce: ciò che aspettava sul camion scende subito, e il prossimo viaggio può già contarci (ME-35, ME-54)
   if (beside(state).roomFreed) unloadWaiting(state)
+  if (gesture && isHandling(gesture) && gesture.kind === 'take') takeAnother(state, person)
   person.from = null
   person.since = state.now
   if (stepOn(state, person)) return
   const { goal } = person
   person.goal = null
   person.heading = null
-  const next = decide(state, person)
+  const next = decide(state, person, false)
   if (next === null) show(state, person)
   else if (isGoing(next)) {
     person.goal = next.go

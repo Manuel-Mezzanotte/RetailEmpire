@@ -163,7 +163,7 @@ class Afternoon {
     const before = fingerprint(this.state)
     this.state = unpack(JSON.parse(JSON.stringify(pack(this.state))) as ReturnType<typeof pack>)
     assert.equal(fingerprint(this.state), before, this.where())
-    this.trip = this.state.tasks.at(0)?.trip ?? null
+    this.trip = this.state.tasks.at(0)?.trips.at(0) ?? null
     this.gesture = ownerOf(this.state).gesture
   }
 
@@ -193,9 +193,11 @@ class Afternoon {
 
   private look(): void {
     const { state } = this, owner = ownerOf(state), task = state.tasks.at(0), before = this.gesture
-    // a mano un collo di un prodotto solo (ME-58, ME-59)
-    const held = new Set(owner.goods.map(({ product }) => product))
-    assert.ok(held.size <= 1 && sum(owner.goods) <= Math.max(0, ...[...held].map((product) => PRODUCTS[product].crate)), `${this.where()}: ha in mano ${JSON.stringify(owner.goods)}`)
+    // a mano due colli, ognuno di un prodotto solo (ME-58, ME-59)
+    const held = new Set(owner.goods.map(({ product }) => product)), trip = task?.trips.at(0) ?? null
+    const crates = [...held].reduce((all, product) => all + Math.ceil(sum(owner.goods.filter((stack) => stack.product === product)) / PRODUCTS[product].crate), 0)
+    if (crates > 1) this.count('due colli')
+    assert.ok(crates <= 2, `${this.where()}: ha in mano ${JSON.stringify(owner.goods)}`)
     // un ripiano arrivato in cima è finito (ME-54)
     if (before?.kind === 'put' && owner.gesture !== before) {
       const tops = this.shelves().filter((one) => !isOld(one) && one.units === one.most && before.parts.some((part) => isAt(one, part)))
@@ -203,8 +205,8 @@ class Afternoon {
     }
     const names = (list: readonly { readonly id: Id; readonly shelf: number }[]): readonly string[] => list.map(({ id, shelf }) => `${id}.${shelf}`).sort()
     if (task) assert.deepEqual(names(task.toFill!.flatMap((place) => (place.at === 'onShelf' ? [{ ...place, id: place.furniture }] : []))), names(this.left), `${this.where()}: i ripiani che restano`)
-    if (task && task.trip !== this.trip && task.trip && owner.goods.length === 0) this.begins(task.work, task.trip)
-    this.trip = task?.trip ?? null
+    if (task && trip && trip !== this.trip && owner.goods.length === 0) this.begins(task.work, trip)
+    this.trip = trip
     if (owner.gesture && owner.gesture !== before) this.lasts(owner.gesture, owner.wake! - owner.since)
     this.gesture = owner.gesture
   }
@@ -277,7 +279,7 @@ test('merce che va e viene a caso: ogni viaggio, ogni gesto e ogni fine sono que
     for (const [what, times] of Object.entries(one.tally)) all[what] = (all[what] ?? 0) + times
   }
   context.diagnostic(JSON.stringify(all))
-  const often = ['viaggio', 'viaggio di ritorno', 'finisce', 'svuota', 'cambia lavoro', 'restock.full', 'restock.nothing', 'takeBack.nothing', 'vende', 'vende un arredo', 'sposta']
+  const often = ['viaggio', 'due colli', 'viaggio di ritorno', 'finisce', 'svuota', 'cambia lavoro', 'restock.full', 'restock.nothing', 'takeBack.nothing', 'vende', 'vende un arredo', 'sposta']
   for (const what of often) assert.ok(all[what] > 40, `${what}: ${all[what]}`)
   for (const what of ['riporta la merce di prima', 'takeBack.noRoom', 'resta sul ripiano', 'resta la merce di prima']) assert.ok(all[what] > 4, `${what}: ${all[what]}`)
 })

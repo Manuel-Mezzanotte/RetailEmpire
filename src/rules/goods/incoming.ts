@@ -2,6 +2,7 @@
 import type { CatalogId, Id, Time } from '../../shared/basics'
 import type { State } from '../state'
 import { inOrder, loadsOf } from './arrivals'
+import type { Asking } from './reserved'
 import { boardOf, relabelled, settling, type Board, type Load } from './stow'
 
 type Coming = readonly { readonly arrives: Time; readonly loads: readonly Load[] }[]
@@ -12,9 +13,9 @@ function land(coming: Coming, board: Board): readonly number[] {
   return coming.map(({ loads }) => settle(loads).left)
 }
 
-/** Il posto per tutto il resto (ME-33): quello che resterebbe se la merce in viaggio fosse già arrivata. `apart`: chi sta decidendo un viaggio nuovo (reserved.ts). */
-export function boardAfterArrivals(state: State, apart: Id | null = null): Board {
-  const board = boardOf(state, null, apart)
+/** Il posto per tutto il resto (ME-33): quello che resterebbe se la merce in viaggio fosse già arrivata. `asking`: chi sta decidendo dove va ciò che porta (reserved.ts). */
+export function boardAfterArrivals(state: State, asking: Asking | null = null): Board {
+  const board = boardOf(state, null, asking)
   land(comingTo(state), board)
   return board
 }

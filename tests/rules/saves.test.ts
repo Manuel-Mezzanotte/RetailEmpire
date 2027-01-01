@@ -148,8 +148,8 @@ test('una partita rovinata, o di una versione più nuova, non si apre (PA-119)',
 function fullGame(): State {
   const busy = new BusyShop(newShop(), 7), { state } = busy
   for (let i = 0; i < 2_000; i++) busy.step()
-  // un pacco che deve ancora arrivare, e il proprietario a metà di un montaggio
-  while (ownerOf(state).gesture?.kind !== 'build' || !state.furniture.some((piece) => piece.state === 'ghost')) busy.step()
+  // un pacco che deve ancora arrivare, il proprietario a metà di un montaggio, e un avviso che dice che cosa è fermo
+  while (ownerOf(state).gesture?.kind !== 'build' || !state.furniture.some((piece) => piece.state === 'ghost') || !state.notices.some(({ data }) => 'stops' in data)) busy.step()
   pay(state, { kind: 'goods', about: state.furniture[0].id, lines: [], transport: 100 })
   state.plan.lots.push(1)
   state.plan.floorTints.push({ cell: cellNumber(at(3, 3)), tint: 5 })

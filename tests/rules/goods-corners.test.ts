@@ -206,7 +206,7 @@ test('ME-41, ME-42, ME-56, ME-58: un collo che entra a metà conta allo scarico,
   assert.deepEqual(game.work({ kind: 'store' }), { code: 'takeBack.noRoom', units: 15 })
   // un viaggio da un collo: i 15 dello scarico e 5 dal modulo; poi i 10 che mancano
   game.work({ kind: 'restock', furniture: wall, shelves: [1] })
-  assert.deepEqual(game.book.job?.trip, { product: 'spaghetti', take: [{ where: 'd0', units: 15 }, { where: `${rack}.1`, units: 5 }], put: [{ where: `${wall}.1`, units: 20 }] })
+  assert.deepEqual(game.book.trips[0], { product: 'spaghetti', take: [{ where: 'd0', units: 15 }, { where: `${rack}.1`, units: 5 }], put: [{ where: `${wall}.1`, units: 20 }] })
   game.finish()
   assert.deepEqual([inside(game, wall), inside(game, rack), dock(game)], ['30 spaghetti', '85 spaghetti, 100 sugar', '-, -, -, -, -, -'])
   // un modulo dato a un altro prodotto tiene la sua merce vecchia, e non prende quella nuova finché non è vuoto (ME-42)

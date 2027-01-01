@@ -38,6 +38,6 @@ export function finishGesture(state: State, person: PersonState, task: TaskState
   if (gesture.kind === 'scan') { closeReceipt(state, person, gesture); return }
   person.gesture = null
   if (gesture.kind === 'build') finishBuilding(state, getById(state.furniture, gesture.furniture, 'il pacco'))
-  else if (task && isHandling(gesture)) handOver(state, person, task, gesture)
+  else if (task && isHandling(gesture)) handOver(state, person, gesture)
   else throw new Error(`incarichi: ${person.id} ha finito «${gesture.kind}», che non è un lavoro`)
 }

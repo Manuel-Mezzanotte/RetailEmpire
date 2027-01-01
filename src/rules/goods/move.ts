@@ -3,8 +3,8 @@ import { PAPER_BAGS, getFurniture, getGoods, holds } from '../../catalog'
 import type { CatalogId, Id } from '../../shared/basics'
 import { beside } from '../beside'
 import { getById, type Carried, type FurnitureState, type GoodsCount, type PersonState, type ShelfState, type Stack, type State, type Stay } from '../state'
-import { holdingOf, shelfLook } from '../view/looks'
-import { tell } from '../view/news'
+import { shelfLook } from '../view/looks'
+import { tell, tellHands } from '../view/news'
 import { tellRoad, walkersOf } from '../walk/walk'
 import { allowed } from './passages'
 import { isStorage } from './storage'
@@ -101,7 +101,7 @@ function hands(state: State, product: CatalogId, person: PersonState, at: 'carri
     room: () => Number.MAX_SAFE_INTEGER,
     add: (units) => { if (units > 0) pickUp(goods, product, units, at === 'carried' ? other : null); else putDown(goods, product, 0 - units, other) },
     show: () => {
-      tell(state, { is: 'hands', at: state.now, who: beside(state).people.of(person.id), holds: holdingOf(person) })
+      tellHands(state, person)
       // con la merce in mano gli ingressi sono chiusi (CO-12): se stava camminando, la strada disegnata può essere un'altra
       if (person.goal !== null && walkersOf(person) !== before) tellRoad(state, person)
     },

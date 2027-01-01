@@ -10,6 +10,7 @@ import { worstOf } from './customers/cause'
 import { isShopping, shoppingLasts } from './customers/shopping'
 import { inOrder, loadsOf } from './goods/arrivals'
 import { everyStack } from './goods/count'
+import { handsOf, tripsOf } from './goods/hands'
 import { reservesOf } from './goods/reserved'
 import { capacityOf, contentsOf, keyOf } from './goods/stay'
 import { stow } from './goods/stow'
@@ -28,8 +29,9 @@ import { POSSIBLE, type Check, type Problem } from './possible'
 import { fingerprint } from './saves/canonical'
 import { CannotOpen, pack, reread } from './saves/pack'
 import { findById, type DayAccount, type Gesture, type LedgerRow, type Moment, type PersonState, type State } from './state'
-import { nextFor, tripFor } from './tasks/jobs'
+import { carryingFor, nextFor } from './tasks/jobs'
 import { taskOf, underway } from './tasks/list'
+import { isSettled } from './tasks/loads'
 import { isDoing } from './tasks/tasks'
 import { isHandling } from './tasks/trips'
 import { gather } from './time/wakes'
@@ -85,9 +87,9 @@ function* promisesKept(state: State): Iterable<Problem> {
     else if (units > there.units && place.at !== 'onShelf') yield { rule: 'ME-06', says: `${where}: ${units} × ${product} sono riservati, e ce ne sono ${there.units}` }
     else if (there.units + room > most) yield { rule: 'ME-07', says: `${where}: ${there.units} × ${product}, più ${room} che arrivano; ce ne stanno ${most}` }
   }
-  for (const { id, goods } of state.people) {
-    const trip = state.tasks.find(({ who }) => who === id)?.trip
-    for (const { product, place } of [...goods.map(({ product, home }) => ({ product, place: home })), ...(trip ? [...trip.take, ...trip.put].map(({ place }) => ({ product: trip.product, place })) : [])]) {
+  for (const person of state.people) {
+    const trips = tripsOf(state, person).flatMap(({ product, take, put }) => [...take, ...put].map(({ place }) => ({ product, place })))
+    for (const { product, place } of [...person.goods.map(({ product, home }) => ({ product, place: home })), ...trips]) {
       const other = place && reserves.get(keyOf(place))?.product
       if (other && other !== product) yield { rule: 'ME-13', says: `${place.at} ${keyOf(place)}: è riservato a ${other} e a ${product}` }
     }
@@ -144,12 +146,17 @@ function* accountAdds({ day, kinds, profit, receipts }: DayAccount, rows: readon
 }
 const total = <Row>(rows: readonly Row[], read: (row: Row) => number): number => rows.reduce((sum, row) => sum + read(row), 0)
 
-/** Chi ha un incarico lo può ancora fare, con un viaggio che va ancora bene: se la pianta o il lavoro sono cambiati, qualcuno doveva dirglielo. */
+/**
+ * Chi ha un incarico lo può ancora fare, con dei viaggi che vanno ancora bene: se la pianta o il lavoro sono cambiati, qualcuno doveva dirglielo. E
+ * chi porta merce sa dove va ogni pezzo che ha in mano: uno senza il suo viaggio resterebbe lì per sempre (ME-65).
+ */
 function* tripsGoOn(state: State): Iterable<Problem> {
   for (const task of underway(state)) {
     const { id, who, work } = task, person = findById(state.people, who)
     if (!person) continue
-    if (tripFor(state, person, task) !== task.trip) yield { rule: 'ME-66', says: `${work.kind}: il viaggio di ${person.kind} ${who} non va più bene, e nessuno gliel'ha detto` }
+    const { loose } = handsOf(person.goods, tripsOf(state, person))
+    if (carryingFor(work) && loose.length > 0) yield { rule: 'ME-65', says: `${work.kind}: ${person.kind} ${who} ha in mano ${loose[0].units} × ${loose[0].product}, e non sa dove portarli` }
+    if (!isSettled(state, person)) yield { rule: 'ME-66', says: `${work.kind}: un viaggio di ${person.kind} ${who} non va più bene, e nessuno gliel'ha detto` }
     else {
       const next = nextFor(state, person, task), { gesture, cell } = person
       if (next === null) yield { rule: 'PA-38', says: `${work.kind}: ${person.kind} ${who} non lo può più fare, e l'incarico ${id} è ancora lì` }

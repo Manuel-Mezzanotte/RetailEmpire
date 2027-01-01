@@ -14,7 +14,7 @@ import { cellFrom, cellNumber, lot, type CatalogId, type Facing, type Id } from 
 import type { Command, OrderLine, OwnerWork } from '../../src/shared/commands'
 import type { Reason, Reply } from '../../src/shared/reasons'
 import { BAGS, CHECKOUT, MODELS, PRODUCTS, type Cell, type Spot } from './by-hand'
-import { dayOf, type Part } from './by-hand-goods'
+import { dayOf, sum, type Part } from './by-hand-goods'
 import { Workbook, told } from './by-hand-work'
 import { buyFrom } from './errands'
 import { clock, newShop } from './shop'
@@ -41,7 +41,7 @@ function bought(state: State, id: Id, shelf: number, product: CatalogId, units: 
 
 /** Ciò che si confronta, letto dalle regole. */
 function seen(state: State): Record<string, unknown> {
-  const owner = ownerOf(state), task = state.tasks.at(0), { gesture } = owner
+  const owner = ownerOf(state), { gesture } = owner
   return {
     now: state.now, balance: state.money.balance,
     pieces: state.furniture.slice(YARD).map(({ id, model, number, state: stage, place, shelves, built }) => ({
@@ -53,14 +53,13 @@ function seen(state: State): Record<string, unknown> {
     hands: owner.goods.map(({ product, units, home }) => `${units} ${product} da ${home ? whereIs(home) : 'niente'}`),
     // chi serve o fa la spesa ha altri gesti: nel quaderno non ci sono, e qui si vedrebbe subito la differenza
     gesture: gesture && (gesture.kind === 'build' ? `build ${gesture.furniture}` : 'parts' in gesture ? `${gesture.kind} ${gesture.product} ${list(gesture.parts)}` : gesture.kind),
-    works: state.tasks.map(({ work }) => told(work)), holds: state.tasks.findIndex(({ carries }) => carries),
-    trip: task?.trip ? `${task.trip.product}: ${list(task.trip.take)} -> ${list(task.trip.put)}` : null,
+    works: state.tasks.map(({ work }) => told(work)), trips: state.tasks.map(({ trips }) => trips.map(({ product, take, put }) => `${product}: ${list(take)} -> ${list(put)}`)),
     toFill: state.tasks.map(({ toFill }) => toFill?.map(whereIs) ?? []),
   }
 }
 /** La stessa cosa, letta dal quaderno. */
 function read(book: Workbook): Record<string, unknown> {
-  const { gesture, job, from } = book
+  const { gesture, from } = book
   return {
     now: book.now, balance: book.balance,
     pieces: book.pieces.map(({ id, model, number, stage, spot, shelves }) => ({
@@ -71,8 +70,7 @@ function read(book: Workbook): Record<string, unknown> {
     owner: book.owner.join(','), from: from && from.join(','), until: book.until,
     hands: book.hands.map(({ product, units, home }) => `${units} ${product} da ${home}`),
     gesture: gesture && (gesture.kind === 'build' ? `build ${gesture.id}` : `${gesture.kind} ${gesture.product} ${written(gesture.parts)}`),
-    works: book.jobs.map(({ work }) => told(work)), holds: book.jobs.findIndex(({ holds }) => holds),
-    trip: job?.trip ? `${job.trip.product}: ${written(job.trip.take)} -> ${written(job.trip.put)}` : null,
+    works: book.jobs.map(({ work }) => told(work)), trips: book.jobs.map(({ trips }) => trips.map(({ product, take, put }) => `${product}: ${written(take)} -> ${written(put)}`)),
     toFill: book.jobs.map(({ list: shelves }) => shelves),
   }
 }
@@ -292,6 +290,9 @@ export class TwoGames {
     // PA-119: prima di aprire e di salvare si guarda se una partita può andare avanti. Una vera va avanti sempre, qualunque cosa stia succedendo
     assert.equal(whyNotPlay(state), null, `${this.where()}\nquesta partita non si potrebbe più riaprire`)
     if (book.hands.length > 0) this.count('in mano')
+    const held = book.trips.filter(({ take, put }) => sum(put) > sum(take))
+    if (held.length > 1) this.count(new Set(held.map(({ product }) => product)).size > 1 ? 'due colli diversi' : 'due colli uguali')
+    if (book.jobs.slice(1).some(({ trips }) => trips.length > 0)) this.count('un collo di un altro lavoro')
     if (book.deliveries.some(({ here }) => here)) this.count('sul camion')
   }
   /** I pezzi non nascono e non spariscono, contati dallo stato nudo: quelli pagati sono in viaggio, nel retro, in mano, sui ripiani o dai clienti. I soldi, dai conti dei giorni. */

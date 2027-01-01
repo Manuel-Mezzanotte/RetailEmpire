@@ -29,7 +29,7 @@ export const serve = job<'serve'>({
     return cellFor(state, person, piece) === null ? { code: 'walk.noWay' } : null
   },
   toFill: () => [],
-  trip: () => null,
+  carrying: null,
   /** Senza clienti o senza buste resta lì e aspetta (CL-160). Quando il negozio ha chiuso e si è svuotato lo toglie `endServing` (PA-34). */
   next(state, person, { station }) {
     const piece = findById(state.furniture, station)

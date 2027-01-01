@@ -2,7 +2,9 @@
 import type { Facing, Time } from '../../shared/basics'
 import type { OwnerWork } from '../../shared/commands'
 import type { Reason } from '../../shared/reasons'
-import type { Gesture, PersonState, State, Stay, Trip } from '../state'
+import type { Asking } from '../goods/reserved'
+import type { Gesture, Part, PersonState, State, Stay, Trip } from '../state'
+import type { Held } from './trips'
 
 export type WorkKind = OwnerWork['kind']
 export type WorkOf<Kind extends WorkKind> = Extract<OwnerWork, { readonly kind: Kind }>
@@ -17,18 +19,26 @@ export type Next = { readonly go: number } | Doing | { readonly wait: Facing } |
 export const isGoing = (next: Exclude<Next, null>): next is { readonly go: number } => 'go' in next
 export const isWaiting = (next: Exclude<Next, null>): next is { readonly wait: Facing } => 'wait' in next
 
+/** Che cosa sa di suo un lavoro che porta merce. Guarda e basta. */
+export interface Carrying<Work = OwnerWork> {
+  /**
+   * Il prossimo collo da prendere; `null` se non ce n'è nessuno che abbia già il suo posto. `toFill`: i ripiani che gli restano. `asking` manca
+   * quando conta tutto ciò che è già promesso, anche a lui: per il primo collo ha le mani vuote, e il secondo deve stare insieme al primo (ME-58).
+   */
+  plan(state: State, person: PersonState, work: Work, toFill: readonly Stay[], asking: Asking | null): Trip | null
+  /** Dove può posare ciò che ha già in mano, e quanti pezzi al massimo; quelli che avanzano tornano da dove sono partiti. */
+  places(state: State, person: PersonState, work: Work, held: Held, toFill: readonly Stay[]): readonly Part[]
+}
+
 export interface Job<Work = OwnerWork> {
   /** Perché non si può cominciare; `null` se si può. È la stessa funzione che spegne il suo pulsante (SC-10, SC-58). */
   check(state: State, person: PersonState, work: Work): Reason | null
   /** I ripiani che riempirà, dal primo: si decidono quando l'incarico nasce (ME-54). Nessuno, se non ne riempie. */
   toFill(state: State, person: PersonState, work: Work): readonly Stay[]
-  /**
-   * Il viaggio da fare adesso: `now`, quello in corso, se va ancora bene, altrimenti uno nuovo. `null` se non resta niente da portare, e
-   * sempre per un lavoro in cui non si porta niente. `toFill`: i ripiani che gli restano. Guarda e basta.
-   */
-  trip(state: State, person: PersonState, work: Work, now: Trip | null, toFill: readonly Stay[]): Trip | null
-  /** Che cosa farebbe dalla casella in cui sta, o in cui sta entrando. Guarda e basta: se la pianta cambia si chiede di nuovo. */
-  next(state: State, person: PersonState, work: Work, trip: Trip | null): Next
+  /** `null` per un lavoro in cui non si porta niente. */
+  readonly carrying: Carrying<Work> | null
+  /** Che cosa farebbe dalla casella in cui sta, o in cui sta entrando. Di chi porta merce lo dice il suo carico (loads.ts). Guarda e basta. */
+  next(state: State, person: PersonState, work: Work): Next
   /** Un lavoro arriva da un comando: nella partita entra solo ciò che è suo. */
   own(work: Work): Work
 }

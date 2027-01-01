@@ -3,14 +3,16 @@
 // salvandola prenderebbe il posto di una buona. Per questo si guarda sia prima di aprire sia prima di salvare (PA-119).
 //
 // Qui sta solo ciò che ferma una partita, o che non si aggiusta più da sé. Un conto che non torna no: la partita va avanti (regole.md, 12).
-import { AVATARS, DAY, FLOORS, LOTS, PAPER_BAGS, START_TIME, SYMBOLS, getFurniture, getGoods, getStructure, holds, misfit } from '../catalog'
+import { AVATARS, CARRIED_BY_HAND, DAY, FLOORS, LOTS, PAPER_BAGS, START_TIME, SYMBOLS, getFurniture, getGoods, getStructure, holds, misfit } from '../catalog'
 import { cellFrom, type Edge, type Id } from '../shared/basics'
 import { TINTS } from '../shared/tints'
 import { isInPlace, waitsAt } from './checkout/line'
 import { cashierOf } from './checkout/serve'
 import { lineSpots } from './checkout/spots'
 import { goesOnHere, isShopping } from './customers/shopping'
+import { handsOf, heldOf, tripsOf } from './goods/hands'
 import { isHome } from './goods/last-bags'
+import { sumOf } from './goods/parts'
 import { homesOf, pickedFrom } from './goods/reserved'
 import { capacityOf, contentsOf, keyOf, samePlace } from './goods/stay'
 import { nextTurn } from './hours/opening'
@@ -20,10 +22,11 @@ import { FLOOR_CELLS, cellsAcross, edgesFrom, onGrid } from './plan/cells'
 import { isCheckout } from './plan/kinds'
 import { areaOf, canStand, hasFloor, planOf } from './plan/plan'
 import { canonical } from './saves/canonical'
-import { findById, type Handling, type State, type Trip } from './state'
+import { findById, type Handling, type PersonState, type State } from './state'
 import { isWaiting } from './tasks/job'
-import { nextFor, tripFor } from './tasks/jobs'
-import { taskOf, tasksOf, underway } from './tasks/list'
+import { carryingFor, nextFor } from './tasks/jobs'
+import { crateNow, taskOf, tasksOf, underway } from './tasks/list'
+import { isSettled } from './tasks/loads'
 import { isDoing } from './tasks/tasks'
 import { isHandling } from './tasks/trips'
 import { dayOf, startOf } from './time/clock'
@@ -208,7 +211,8 @@ function* handsHold(state: State): Iterable<Problem> {
 
 /**
  * La lista di chi lavora (PA-128): mai due lavori uguali, un solo «Servi», che se aspetta è l'ultimo (PA-34). Uno che aspetta non tiene da
- * parte niente, e il suo arredo c'è ancora (PA-129). La merce in mano è per un lavoro solo.
+ * parte niente, tranne il collo già preso per lui o che si sta andando a prendere con un altro, e il suo arredo c'è ancora (PA-129). I colli sono
+ * due al massimo (ME-58), se ne prende uno per volta, e i loro pezzi sono davvero in mano.
  */
 function* listsHold(state: State): Iterable<Problem> {
   for (const person of state.people) {
@@ -217,9 +221,15 @@ function* listsHold(state: State): Iterable<Problem> {
     const serving = list.findIndex(({ work }) => work.kind === 'serve')
     if (serving > 0 && serving < list.length - 1) yield wrong('PA-34', '«Servi» aspetta, e non è l’ultimo')
     if (list.filter(({ work }) => work.kind === 'serve').length > 1) yield wrong('PA-34', 'c’è più di un «Servi»')
-    if (list.filter(({ carries }) => carries).length > (person.goods.length > 0 ? 1 : 0)) yield wrong('PA-128', 'più lavori dicono che la merce in mano è la loro, o non ce n’è')
-    for (const { id, work, trip } of list.slice(1)) {
-      if (trip) yield wrong('PA-129', `l'incarico ${id} aspetta, e tiene da parte della merce`)
+    const trips = tripsOf(state, person), { of } = handsOf(person.goods, trips), isCarrying = list.length > 0 && carryingFor(list[0].work) !== null
+    if (trips.length > CARRIED_BY_HAND) yield wrong('ME-58', `i colli sono ${trips.length}`)
+    if (trips.filter(({ take }) => take.length > 0).length > 1) yield wrong('ME-58', 'sta andando a prendere due colli insieme')
+    for (const [index, trip] of trips.entries()) {
+      if (trip.put.length === 0 || heldOf(trip) < 0 || sumOf(of[index]) !== heldOf(trip)) yield wrong('ME-58', `del suo collo di ${trip.product} ha in mano ${sumOf(of[index])} pezzi, e dovrebbero essere ${heldOf(trip)}`)
+    }
+    for (const { id, work, trips: its } of list) if (its.length > 0 && !carryingFor(work)) yield wrong('PA-129', `l'incarico ${id} è «${work.kind}», e tiene da parte della merce`)
+    for (const { id, work, trips: its } of list.slice(1)) {
+      if (its.some((trip) => heldOf(trip) <= 0 && !(isCarrying && trips.length > 1))) yield wrong('PA-129', `l'incarico ${id} aspetta, e tiene da parte della merce che nessuno sta andando a prendere`)
       const furniture = 'furniture' in work ? work.furniture : 'station' in work ? work.station : null
       if (furniture !== null && !findById(state.furniture, furniture)) yield wrong('PA-129', `l'incarico ${id} parla dell'arredo ${furniture}, che non c'è più`)
     }
@@ -250,16 +260,17 @@ function* workGoesOn(state: State): Iterable<Problem> {
       if (from !== null || !customer || first?.who !== customer.id || !isInPlace(state, customer)) yield { rule: 'PA-33', says: `${id} fa lo scontrino di ${gesture.customer}, che non è davanti alla cassa ${gesture.checkout}` }
       continue
     }
-    const fits = task && tripFor(state, person, task) === task.trip, next = fits && nextFor(state, person, task)
-    if (from !== null || !fits || !(isHandling(gesture) ? isOnTrip(task.trip, gesture) : next && isDoing(person, next))) yield { rule: 'CO-64', says: `${kind} ${id} fa ancora ${gesture.kind}, e non dovrebbe` }
+    const fits = task && isSettled(state, person), next = fits && nextFor(state, person, task)
+    if (from !== null || !fits || !(isHandling(gesture) ? isOnTrip(state, person, gesture) : next && isDoing(person, next))) yield { rule: 'CO-64', says: `${kind} ${id} fa ancora ${gesture.kind}, e non dovrebbe` }
   }
   for (const { id, model, state: stage, built } of state.furniture) {
     if (built < 0 || (built > 0 && stage !== 'parcel')) yield { rule: 'CO-62', says: `${model} ${id} è ${stage}, con ${built} di montaggio già fatto` }
   }
 }
 
-/** Se è una parte di ciò che resta da fare di quel viaggio: prima si prende tutto, poi si posa. */
-function isOnTrip(trip: Trip | null, { kind, product, parts }: Handling): boolean {
+/** Se è una parte di ciò che resta da fare del collo di cui si occupa adesso: prima si prende tutto, poi si posa. */
+function isOnTrip(state: State, person: PersonState, { kind, product, parts }: Handling): boolean {
+  const trip = crateNow(state, person)?.trip
   if (trip?.product !== product || kind !== (trip.take.length > 0 ? 'take' : 'put')) return false
   return parts.length > 0 && canonical(trip[kind].filter(({ place }) => parts.some((part) => samePlace(part.place, place)))) === canonical(parts)
 }
