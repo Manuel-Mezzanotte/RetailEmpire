@@ -1,6 +1,6 @@
 'use client'
 
-import { Plus } from 'lucide-react'
+import { ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { nameOf } from '@/catalog'
 import type { DockPage } from '@/shared/pages/dock'
@@ -9,10 +9,14 @@ import type { ProductPage } from '@/shared/pages/product'
 import type { Rack } from '@/shared/pages/stockroom'
 import type { Reason } from '@/shared/reasons'
 import { cards, format } from '@/text'
+import { Cutout } from '../game/miniature'
 import { useOpenProduct } from '../game/names'
 import { useLanguage, useTexts } from '../language'
 import { Badge, PriceTag } from '../parts/amount'
-import { leaveAfterClick } from '../parts/button'
+import { Icon } from '../parts/icon'
+import { Picture } from '../parts/picture'
+import { ShortName } from '../parts/product-tiles'
+import { TileButton } from '../parts/tile'
 import { Actions, changeProduct, takeBack as takeBackLook, type Action } from './actions'
 import { AtDock, Store, useWaits } from './at-dock'
 import { useChosenName } from './chosen-name'
@@ -46,27 +50,24 @@ export function ShelfActions(props: ShelfActionsProps) {
 
 interface AboutProps extends ShelfActionsProps { readonly shelves: readonly ShelfCard[] }
 
-/** Di che cosa si parla, se i ripiani sono più di uno: «Latte fresco · 3 ripiani scelti» e il prezzo (SC-60, SC-E2). Se è un prodotto solo, tutta la riga apre la sua scheda. */
+/** Di che cosa si parla, se i ripiani sono più di uno: «Latte fresco · 3 ripiani scelti» e il prezzo (SC-60, SC-E2). Se è un prodotto solo è una tessera, e apre la sua scheda. */
 function Chosen({ page, chosen, shelves, goods }: AboutProps) {
   const { words } = useTexts(cards).shelves, language = useLanguage(), { fullMoney } = format[language], name = useChosenName(page, chosen), open = useOpenProduct(), [{ product, label }] = shelves
   // tutti lo stesso prodotto: se ne legge il nome; se no «Porta destra», «Tutti i ripiani»
   const isOne = product !== null && shelves.every((shelf) => shelf.product === product), after = !isOne || isRack(page.model) || shelves.length > 1 || label === product ? null : label ? words.then({ product: label }) : words.thenNothing
-  if (!isOne) return <p className="flex min-h-7.75 items-center px-1.5 text-[19px] leading-tight"><b className="strong">{name}</b></p>
+  // alta come la tessera: scegliendo un ripiano i pulsanti sotto restano dove sono
+  if (!isOne) return <p className="flex h-11.5 items-center px-1.5 text-[19px] leading-tight low:h-8.75"><b className="strong">{name}</b></p>
   return (
-    <button
-      type="button"
-      // alta come un pulsante (SC-171), ma la riga occupa quanto quella senza un prodotto
-      className="group -my-[0.5px] flex min-h-8 w-full cursor-pointer items-center gap-2.5 rounded-lg px-1.5 text-left text-[19px] leading-tight"
-      onClick={(event) => {
-        leaveAfterClick(event)
-        open(product)
-      }}
-    >
-      <b className="strong underline-offset-4 transition-colors group-hover:text-primary group-hover:underline group-focus-visible:underline">{nameOf(product)[language]}</b>
-      {shelves.length > 1 && shelves.length < page.shelves.length && <Badge className="rounded-[9px] px-2.5 py-0.75 text-base leading-tight">{words.several({ shelves: shelves.length })}</Badge>}
-      {after && <span className="text-base text-muted-foreground">{after}</span>}
-      {goods?.product === product && goods.price && <PriceTag className="ml-auto text-lg leading-tight">{fullMoney(goods.price.price)}</PriceTag>}
-    </button>
+    <TileButton onClick={() => open(product)} className="flex h-11.5 w-full items-center gap-2 rounded-xl py-1 pr-1.5 pl-1.25 text-[17px] leading-tight [--thick:5px] low:h-8.75 low:[--thick:4px]">
+      <Picture className="h-full w-11 shrink-0 rounded-lg"><Cutout model={product} /></Picture>
+      <ShortName className="min-w-0">{nameOf(product)[language]}</ShortName>
+      {shelves.length > 1 && shelves.length < page.shelves.length && <Badge className="shrink-0 rounded-[9px] px-2 py-0.75 font-condensed text-base leading-tight">{words.several({ shelves: shelves.length })}</Badge>}
+      {after && <span className="min-w-0 truncate text-base font-normal text-muted-foreground">{after}</span>}
+      <span className="ml-auto flex shrink-0 items-center gap-1">
+        {goods?.product === product && goods.price && <PriceTag className="text-lg leading-tight">{fullMoney(goods.price.price)}</PriceTag>}
+        <Icon of={ChevronRight} size={20} bold />
+      </span>
+    </TileButton>
   )
 }
 

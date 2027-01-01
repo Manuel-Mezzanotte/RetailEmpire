@@ -296,6 +296,11 @@ test('SC-60: si sceglie un ripiano, una porta intera o «Tutto», e sotto si leg
       await shelf(page, number).getByRole('button').click()
       await becomes(async () => [await yellow(page), await key(page), await about(page)], [[number], [], says], String(number))
     }
+    // il prodotto scelto è una tessera, e con «Tutto» la sua riga è alta uguale: il pulsante blu resta dov'è
+    const blue = button(page, 'Rifornisci'), before = await where(blue)
+    await button(page, 'Tutto').click()
+    await becomes(() => about(page), ['Tutti i ripiani'])
+    assert.equal((await where(blue)).y, before.y)
     // cliccando nel negozio lo stesso ripiano di prima, la scheda torna su quello
     await openCard(page, 'Frigorifero a due porte 1', 8, 2)
     await card(page).locator('li[value="2"] [aria-pressed="true"]').waitFor()
