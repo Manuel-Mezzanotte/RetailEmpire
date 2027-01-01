@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
-import { whereStill } from '../looking'
+import { resize, whereStill } from '../looking'
 import { button, lines, tablet as anySection } from '../shop-page'
 import { cents, inFinance, openFinance, rows, sum, tab, tablet, TENTH_DAY } from './finance-page'
 
@@ -104,6 +104,23 @@ test('SC-86: una colonna sale se il saldo è cresciuto e scende se è calato, ed
       const money = cents(label) / 100
       assert.ok(Math.abs(up - Math.max(0, money) * size) < 1.5 && Math.abs(down + Math.min(0, money) * size) < 1.5, JSON.stringify({ label, up, down, size }))
     }
+  })
+})
+
+test('SC-86: una cifra da più di mille euro sta dentro la sua colonna: due giorni così, vicini, non si toccano', async () => {
+  await inFinance(async (page) => {
+    // qui le colonne sono più strette che in una finestra da 1280
+    await resize(page, { width: 1440, height: 900 })
+    await column(page, /, giorno 4(:|$)/).click()
+    await turn(page, 'Il giorno prima')
+    const figure = column(page, /, giorno 1(:|$)/).getByText('−5.553')
+    await figure.waitFor()
+    const [wide, room] = await figure.evaluate((one) => {
+      const text = document.createRange()
+      text.selectNodeContents(one)
+      return [text.getBoundingClientRect().width, one.getBoundingClientRect().width]
+    })
+    assert.ok(wide <= room - 3, `la cifra è larga ${wide}, e la colonna ${room}`)
   })
 })
 

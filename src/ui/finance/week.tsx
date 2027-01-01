@@ -14,8 +14,8 @@ import { Picture } from '../parts/picture'
 export const SHOWN_DAYS = 7
 /** Il posto dei nomi dei giorni, sotto, e quello dell'ultima cifra, sopra. Il resto dell'altezza se lo dividono i giorni verdi e quelli rossi, con la stessa misura. */
 const NAMES = 30, FIGURE = 24, FREE = `(100% - ${NAMES + FIGURE}px)`
-/** Da «−10.000» in su la cifra si stringe: accanto ce n'è un'altra. */
-const LONG = 6
+/** Da «−1.000» in su la cifra si stringe: se no due giorni così, uno accanto all'altro, si leggono come una cifra sola. */
+const LONG = 5
 
 interface WeekProps {
   /** Il giorno che si guarda, e i suoi soldi: sono già nella pagina, mentre quelli degli altri arrivano un attimo dopo. */
