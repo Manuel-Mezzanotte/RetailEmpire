@@ -15,7 +15,7 @@ HINGE = (1.058, 3.045)                                          # il cardine del
 
 
 # Le automobili: dove stanno gli assi, il raggio delle ruote, e fin dove arriva di lato una ruota
-CAR_AXLES, CAR_WHEEL, CAR_OUT = (-1.20, 1.18), 0.315, 0.835
+CAR_AXLES, CAR_WHEEL, CAR_OUT = (-1.08, 1.07), 0.315, 0.835
 
 
 def vehicles():
@@ -75,8 +75,9 @@ def pillow(m, outline, half, r, zone, steps=3, under=(), crisp=()):
     for i in range(n):
         which, j = 'dark' if i in under else zone, (i + 1) % n
         a, b = (bend[k][0] if bend[k][2] else way[i] for k in (i, j))
-        for ring in range(len(rings) - 1):
-            parts.setdefault(which, ([], [], [], {}))[2].append([put(which, i, ring, a), put(which, j, ring, b), put(which, j, ring + 1, b), put(which, i, ring + 1, a)])
+        last = len(rings) - 1                                   # fra due punti senza curva il lato è dritto: basta una fascia sola, da un fianco all'altro
+        for low, high in [(0, last)] if i in crisp and j in crisp else [(k, k + 1) for k in range(last)]:
+            parts.setdefault(which, ([], [], [], {}))[2].append([put(which, i, low, a), put(which, j, low, b), put(which, j, high, b), put(which, i, high, a)])
     for which, (verts, norms, faces, _) in parts.items():
         m.add(verts, norms, faces, which)
     for s in (-1, 1):
@@ -106,7 +107,10 @@ def zones(m):
     m.define_zone('tyre', '#2a3033', rough=0.85)
     m.define_zone('lamp', '#fff3d2', rough=0.3, glow=0.25)
     m.define_zone('stop', '#c7453b', rough=0.4, glow=0.10)
-    m.define_zone('paint', '#5d83a3', rough=0.32)               # la vernice di un'automobile: il colore lo sceglie il gioco (AS-69)
+    m.define_zone('paint', '#e5483b', rough=0.22)               # la vernice di un'automobile: il colore lo sceglie il gioco (AS-69)
+    m.define_zone('pane', '#8fc3d6', rough=0.10)                # i vetri di un'automobile, chiari, e il riflesso del cielo
+    m.define_zone('gleam', '#dff2f8', rough=0.10, glow=0.10)
+    m.define_zone('band', '#2f62c4', rough=0.5)                 # le due fasce blu della targa
 
 
 # ---------------------------------------------------------------- il camion
@@ -321,66 +325,100 @@ def even_wheels(m, axles=AXLES, high=WHEEL):
 
 # ---------------------------------------------------------------- le automobili
 def small_car(m):
-    """Un'utilitaria tonda: il muso corto, il tetto che scende dietro, i vetri scuri come quelli del camion."""
+    """Un'utilitaria da giocattolo: corta, alta e tonda, i fari grandi, i vetri chiari con un riflesso."""
     zones(m)
-    front, rear, belt, roof, step = -1.90, 1.88, 0.95, 1.50, 60 if m.lod else 24
-    lower = bent([(rear - 0.03, 0.25, 0.12), (rear, 0.62, 0.22), (rear - 0.12, belt + 0.01, 0.16), (-0.92, belt, 0.40), (front + 0.12, 0.84, 0.22), (front, 0.57, 0.24), (front + 0.05, 0.25, 0.12)], step)
-    arch, count = CAR_WHEEL + 0.048, 3 if m.lod else 8          # gli archi sopra le ruote
-    a0 = math.asin((0.25 - CAR_WHEEL) / arch)
+    front, rear, belt, roof, step = -1.72, 1.70, 0.94, 1.54, 60 if m.lod else 20
+    nose, bow = ((front - 0.01, 0.57), (front + 0.20, 0.86)), ((front + 0.06, 0.24), (front - 0.01, 0.57))      # i tratti della sagoma dove stanno fari e targhe
+    tail, back = ((rear + 0.02, 0.58), (rear - 0.16, belt + 0.03)), ((rear - 0.05, 0.24), (rear + 0.02, 0.58))
+    lower = bent([(*back[0], 0.17), (*back[1], 0.30), (*tail[1], 0.24), (-0.80, belt + 0.02, 0.60), (*nose[1], 0.34), (*nose[0], 0.25), (*bow[0], 0.17)], step)
+    arch, count = CAR_WHEEL + 0.05, 3 if m.lod else 9           # gli archi sopra le ruote
+    a0 = math.asin((0.24 - CAR_WHEEL) / arch)
     turn, under, crisp = [a0 + (math.pi - 2 * a0) * k / count for k in range(count, -1, -1)], [], []
     for y in CAR_AXLES:
         under += range(len(lower) + 1, len(lower) + count - 1)   # il primo e l'ultimo tratto sono il bordo tondo sotto: restano del colore dell'auto
-        crisp += range(len(lower) + 1, len(lower) + count)
+        crisp += range(len(lower), len(lower) + count + 1)
         lower += [(y + arch * math.cos(a), CAR_WHEEL + arch * math.sin(a)) for a in turn]
-    pillow(m, lower, 0.87, 0.10, 'paint', steps=2, under=under, crisp=crisp)
+    pillow(m, lower, 0.87, 0.16, 'paint', under=under, crisp=crisp)
     # L'abitacolo entra un po' nella scocca. Sopra la cintura tutto si stringe verso il tetto.
-    glass = ((-1.164, belt - 0.17), (-0.30, roof), (1.46, roof - 0.03), (1.80, belt - 0.17))     # da davanti a dietro: base e cima del parabrezza, cima e base del lunotto
-    pillow(m, bent([(*glass[3], 0), (*glass[2], 0.20), (*glass[1], 0.26), (*glass[0], 0)], step), 0.78, 0.11, 'paint', steps=2)
-    for (low, high), wide, tall, middle in (((glass[0], glass[1]), 1.30, 0.60, 0.61), ((glass[3], glass[2]), 1.24, 0.38, 0.63)):
+    glass = ((-1.00, belt - 0.17), (-0.30, roof), (1.00, roof - 0.02), (1.55, belt - 0.17))      # da davanti a dietro: base e cima del parabrezza, cima e base del lunotto
+    pillow(m, bent([(*glass[3], 0), (*glass[2], 0.36), (*glass[1], 0.38), (*glass[0], 0)], step), 0.78, 0.17, 'paint')
+    for (low, high), wide, tall, middle in (((glass[0], glass[1]), 1.22, 0.57, 0.555), ((glass[3], glass[2]), 1.16, 0.42, 0.56)):
         ahead, at = low[0] < 0, [low[k] + (high[k] - low[k]) * middle for k in (0, 1)]
         since, out = len(m.v), -1 if ahead else 1
-        y0, y1 = sorted((at[0] + out * 0.012, at[0] - out * 0.02))
-        m.prism([(x, at[1] + z) for x, z in soft(m, wide, tall, 0.10)], 'y', y0, y1, 'window', ch=0.007, skip=('hi' if ahead else 'lo',))
+        y0, y1 = sorted((at[0] + out * 0.014, at[0] - out * 0.02))
+        m.prism([(x, at[1] + z) for x, z in soft(m, wide, tall, 0.13)], 'y', y0, y1, 'pane', ch=0.007, skip=('hi' if ahead else 'lo',))
+        gleam(m, [(0, at[1])], tall, lambda x, z: (x * -out, at[0] + out * 0.020, z), (0, out, 0))
         m.tilt(since, (0, *at), lean=-math.degrees(math.atan2(high[0] - low[0], high[1] - low[1])))
-    panes = ([(-0.72, 0.99), (0.40, 0.99), (0.40, 1.37), (-0.27, 1.37)], [(0.49, 0.99), (1.47, 0.99), (1.30, 1.36), (0.49, 1.37)])
+    panes = ([(-0.60, 0.995), (0.28, 0.995), (0.28, 1.36), (-0.26, 1.36)], [(0.37, 0.995), (1.20, 0.995), (1.00, 1.35), (0.37, 1.36)])
     for s in (-1, 1):
-        lo, hi = sorted((s * 0.76, s * 0.791))
+        lo, hi = sorted((s * 0.76, s * 0.794))
         for pane in panes:
-            m.prism(pane if m.lod else bent([(*p, 0.06) for p in pane], 50), 'x', lo, hi, 'window', ch=0.006, skip=(('hi', 'lo')[s > 0],))
-    m.v = [(x * (1 - 0.20 * max(0, z - belt) / (roof - belt)), y, z) for x, y, z in m.v]
+            m.prism(pane if m.lod else bent([(*p, 0.08) for p in pane], 40), 'x', lo, hi, 'pane', ch=0.006, skip=(('hi', 'lo')[s > 0],))
+        gleam(m, [(-0.02, 1.178), (0.72, 1.178)], 0.345, lambda y, z, s=s: (s * 0.800, y, z), (s, 0, 0))
+    m.v = [(x * (1 - 0.19 * max(0, z - belt) / (roof - belt)), y, z) for x, y, z in m.v]
 
-    # Il muso e la coda: fari tondi, una bocca scura, la targa; dietro le luci rosse.
-    bow, nose, tail = ((front + 0.05, 0.25), (front, 0.57)), ((front, 0.57), (front + 0.12, 0.84)), ((rear, 0.62), (rear - 0.12, belt + 0.01))
-    back = ((rear - 0.03, 0.25), (rear, 0.62))
+    # Il muso e la coda: fari tondi con la cornice, una bocca scura, i fanali rossi; un filo di paraurti che gira sui fianchi e, sopra, la targa.
     for s in (-1, 1):
-        plate(m, s * 0.60, 0.69, nose, 0.31, 0.19, 0.085, 'lamp')
-        plate(m, s * 0.66, 0.76, tail, 0.24, 0.17, 0.060, 'stop')
-        m.box((s * 0.875, -0.68, 1.010), (0.24, 0.10, 0.115), 'paint', ch=0.028)                  # gli specchi
-        m.box((s * 0.872, 0.04, 0.400), (0.022, 1.50, 0.085), 'dark', ch=0, skip=(('+x', '-x')[s > 0],), detail=True)     # la fascia che protegge le porte
-        for y in (0.24, 1.02):
-            m.box((s * 0.874, y, 0.800), (0.020, 0.15, 0.030), 'steel', ch=0, skip=(('+x', '-x')[s > 0],), detail=True)
-    plate(m, 0, 0.475, bow, 0.86, 0.135, 0.060, 'dark')
-    plate(m, 0, 0.345, bow, 0.42, 0.095, 0, 'box', True)
-    plate(m, 0, 0.500, back, 0.42, 0.095, 0, 'box', True)
-    plate(m, 0, 0.355, back, 1.10, 0.085, 0.040, 'dark')
+        plate(m, s * 0.555, 0.690, nose, 0.300, 0.280, 0.138, 'steel', True, ch=0)
+        plate(m, s * 0.555, 0.690, nose, 0.235, 0.218, 0.108, 'lamp', proud=0.026)
+        plate(m, s * 0.600, 0.775, tail, 0.170, 0.235, 0.080, 'stop')
+        m.box((s * 0.885, -0.60, 1.015), (0.21, 0.12, 0.135), 'paint', ch=0.040)                  # gli specchi
+        m.box((s * 0.872, 0, 0.345), (0.024, 1.28, 0.075), 'dark', ch=0, skip=(('+x', '-x')[s > 0],), detail=True)       # la fascia che protegge le porte
+        for y in (0.17, 0.96):
+            m.box((s * 0.874, y, 0.815), (0.022, 0.15, 0.034), 'steel', ch=0, skip=(('+x', '-x')[s > 0],), detail=True)
+    plate(m, 0, 0.640, nose, 0.52, 0.075, 0.036, 'dark', ch=0)
+    number(m, 0.495, bow)
+    number(m, 0.530, back)
+    for y, out, end in ((front + 0.025, -1, CAR_AXLES[0] - 0.335), (rear - 0.015, 1, CAR_AXLES[1] + 0.335)):       # gira di lato fino all'arco della ruota
+        bar = [(end, 0.230, 0), (y, 0.230, 0.045), (y, 0.350, 0.045), (end, 0.350, 0)]
+        pillow(m, [q[:2] for q in bar[::out]] if m.lod else bent(bar[::out], 45), 0.90, 0.040, 'steel', steps=2)
 
     # Sotto è chiusa, scura: fra le ruote non passa il sole (M32).
-    m.box((0, -0.01, 0.40), (1.16, 3.30, 0.44), 'dark', ch=0, skip=('+z',))
+    m.box((0, -0.005, 0.40), (1.16, 3.00, 0.44), 'dark', ch=0, skip=('+z',))
     for k, y in enumerate(CAR_AXLES, 1):
         m.begin_part(f'pivot_{k}', (0, y, CAR_WHEEL), 'roll', radius=CAR_WHEEL)
         for s in (-1, 1):
-            wheel(m, s, y, 0.20, CAR_OUT, CAR_WHEEL, 12)
+            wheel(m, s, y, 0.20, CAR_OUT, CAR_WHEEL, 16)
         m.end_part()
     m.bake_shade()
     even_wheels(m, CAR_AXLES, CAR_WHEEL)
     return m
 
 
-def plate(m, x, z, line, wide, high, r, zone, detail=False):
+def gleam(m, spots, tall, place, normal):
+    """Il riflesso su un vetro: una striscia larga e una sottile, in diagonale. spots: il mezzo di ognuno; `place`: dal vetro al suo posto."""
+    if m.lod:
+        return
+    for x, z in spots:
+        for at, wide in ((-0.05, 0.085), (0.055, 0.030)):
+            up = tall * 0.37
+            verts = [place(x + at + a * wide + b * up * 0.45, z + b * up) for a, b in ((-.5, -1), (.5, -1), (.5, 1), (-.5, 1))]
+            m.add(verts, [normal] * 4, [toward(verts, [0, 1, 2, 3], normal)], 'gleam')
+
+
+def number(m, z, line):
+    """Una targa: bianca, con le due fasce blu e i segni scuri al posto delle lettere."""
+    plate(m, 0, z, line, 0.46, 0.108, 0, 'box', True)
+    if not m.lod:
+        for x, wide, high, zone in ((-0.205, 0.040, 0.090, 'band'), (0.205, 0.040, 0.090, 'band'), (-0.130, 0.050, 0.052, 'dark'), (-0.065, 0.050, 0.052, 'dark'), (0.015, 0.060, 0.052, 'dark'), (0.085, 0.050, 0.052, 'dark'), (0.145, 0.040, 0.052, 'dark')):
+            mark(m, x, z, line, wide, high, zone)
+
+
+def mark(m, x, z, line, wide, high, zone):
+    """Un segno piatto sulla targa, dritto sul tratto `line` della sagoma."""
+    (y0, z0), (y1, z1) = line
+    out, long = 1 if y0 > 0 else -1, math.hypot(y1 - y0, z1 - z0)
+    up, normal = ((y1 - y0) / long, (z1 - z0) / long), (0, out * (z1 - z0) / long, -out * (y1 - y0) / long)
+    at = (y0 + (y1 - y0) * (z - z0) / (z1 - z0) + normal[1] * 0.020, z + normal[2] * 0.020)
+    verts = [(x + a * wide / 2, at[0] + b * high / 2 * up[0], at[1] + b * high / 2 * up[1]) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    m.add(verts, [normal] * 4, [toward(verts, [0, 1, 2, 3], normal)], zone)
+
+
+def plate(m, x, z, line, wide, high, r, zone, detail=False, proud=0.014, ch=0.007):
     """Un faro, una targa, una mascherina: una lastra con gli angoli tondi appoggiata alla carrozzeria. line: il tratto della sagoma su cui sta,
-    dal basso all'alto, in (y, z): la lastra ne segue la pendenza e sporge di 14 mm."""
+    dal basso all'alto, in (y, z): la lastra ne segue la pendenza e sporge di `proud`, 14 mm."""
     (y0, z0), (y1, z1) = line
     y, out, since = y0 + (y1 - y0) * (z - z0) / (z1 - z0), 1 if y0 > 0 else -1, len(m.v)
-    near, far = sorted((y + out * 0.014, y - out * 0.05))
-    m.prism([(x + a, z + b) for a, b in soft(m, wide, high, r)], 'y', near, far, zone, ch=0.007, skip=('hi' if out < 0 else 'lo',), detail=detail)
+    near, far = sorted((y + out * proud, y - out * 0.05))
+    m.prism([(x + a, z + b) for a, b in soft(m, wide, high, r)], 'y', near, far, zone, ch=ch, skip=('hi' if out < 0 else 'lo',), detail=detail)
     m.tilt(since, (x, y, z), lean=-math.degrees(math.atan2(y1 - y0, z1 - z0)))

@@ -40,7 +40,7 @@ const CRATES: Record<string, Vec3> = { 'crate-small': [0.38, 0.24, 0.28], 'crate
 const PIECES: [RegExp, near: number, far: number][] = [
   [/^wall-with-large-window$/, 400, 120], [/^(wall|partition|window|low-wall|glass-partition|facade)/, 200, 60], [/door$/, 200, 60], [/-leaf$/, 200, 30],
   [/^stairs$/, 1500, 200], [/^(bag|wrench)$/, 600, 300], [/^(escalator|double-escalator|elevator)$/, 4500, 600], [/^(char|accent|symbol)_/, 700, 700],
-  [/^(panel_|disc$|badge$)/, 500, 500], [/^truck$/, 3500, 500], [/^car_/, 2500, 400],
+  [/^(panel_|disc$|badge$)/, 500, 500], [/^truck$/, 3500, 500], [/^car_/, 3000, 400],
   [/^tree_/, 900, 350], [/^house_/, 800, 180], [/^(bush|hedge)$/, 200, 90],
 ]
 /** Quanto pesa al massimo, da scaricare, un file con tanti pezzi: in kB (tabella 3.3). Gli altri, 200. */
