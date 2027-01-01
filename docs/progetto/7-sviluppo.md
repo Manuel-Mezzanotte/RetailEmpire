@@ -86,7 +86,7 @@ Costi, requisiti e contenuto dei 152 nodi sono nel catalogo. Ruoli, paghe e post
 
 **SV-20 · Che cosa c'è senza punti.** Le voci che nel catalogo hanno scritto «partenza», fra cui cassa compatta, scaffale piccolo, pareti di base e dispensa. Poi tutti i comandi per costruire, vendere e muovere il proprietario. `fase 3 · guida 84, 89`
 
-**SV-21 · 💡 Prima che ci sia l'albero.** Nelle fasi 1 e 2 i punti si accumulano e tutto ciò che è già costruito si può comprare. L'olio d'oliva solo dalla 2, con «Colazione» e «Conserve e salse». `fase 1 · guida 81 · dec. 83`
+**SV-21 · 💡 Prima che ci sia l'albero.** Nelle fasi 1 e 2 i punti si accumulano e tutto ciò che è già costruito si può comprare. L'olio d'oliva solo dalla 2, con «Colazione» e «Conserve e salse». In una partita che lo ha già su un ripiano la sua famiglia è aperta e basta, senza novità da leggere 💡. Portacestini e file di carrelli si comprano già dalla fase 2: fino all'albero li tiene lontani solo il prezzo (decisione 101). `fase 1 · guida 81 · dec. 83 e 101`
 
 **SV-22 · 💡 Le partite cominciate prima.** Quando arriva l'albero tengono tutto ciò che hanno già, e le famiglie di prodotti che il negozio vende restano aperte. Per comprare altri arredi serve il nodo. `fase 3 · guida 83`
 
@@ -433,7 +433,7 @@ I PS delle prime due tabelle partono da zero: contano tutti i nodi da attraversa
 
 **SV-124 · Che cos'è una tappa.** È un nome che dice a che punto è il negozio. Non apre niente, non dà premi e non torna mai indietro: chi vuole cresce in un altro ordine. `fase 2 · guida 90`
 
-**SV-125 · 💡 Quando si passa alla successiva.** Si guarda a mezzanotte, e servono tutte e due le cose della tabella. I clienti si contano nell'ora più piena degli ultimi sette giorni. Nella fase 2 i dipendenti non ci sono ancora: per arrivare a Supermercato bastano i clienti. *Perché: i numeri sono uguali alle presenze di un sabato alla fine della tappa prima (CL-137), o poco più bassi: così il nome non arriva troppo tardi.* `fase 2 · guida 45, 90`
+**SV-125 · 💡 Quando si passa alla successiva.** Si guarda a mezzanotte, e servono tutte e due le cose della tabella. I clienti si contano nell'ora più piena degli ultimi sette giorni. Nella fase 2 i dipendenti non ci sono ancora: per arrivare a Supermercato bastano i clienti. Oltre, da soli, non si arriva 💡: quelle righe si provano con partite preparate. *Perché: i numeri sono uguali alle presenze di un sabato alla fine della tappa prima (CL-137), o poco più bassi: così il nome non arriva troppo tardi.* `fase 2 · guida 45, 90`
 
 | Si passa a | Che cosa è successo | Clienti insieme, almeno |
 |---|---|---|
@@ -446,7 +446,7 @@ I PS delle prime due tabelle partono da zero: contano tutti i nodi da attraversa
 
 ## L'autonomia
 
-**SV-127 · La settimana in cifre.** Mostra utile, attese e articoli mancanti degli ultimi sette giorni. Da ogni numero si arriva alla causa: dal latte che manca al turno degli scaffalisti. `fase 5 · guida 96`
+**SV-127 · La settimana in cifre.** Mostra utile, lo stesso della riga sotto il Conto (SO-35), attese e articoli mancanti degli ultimi sette giorni. Da ogni numero si arriva alla causa: dal latte che manca al turno degli scaffalisti. `fase 5 · guida 96`
 
 **SV-128 · 💡 Quando il negozio va avanti da solo.** Dopo sette giorni riusciti, anche non di fila. Un giorno è riuscito se durante l'apertura c'è sempre stata una cassa aperta, nessun gradino si è fermato e il giocatore non ha dovuto coprire, riempire o confermare niente. Il riepilogo lo scrive. `fase 5 · guida 90, 96`
 

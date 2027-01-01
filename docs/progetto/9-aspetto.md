@@ -205,7 +205,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 - **Di ogni prodotto ce n'è uno solo:** non si sceglie fra più marche di riso. Nel tablet e sul cartellino resta quindi il nome del prodotto.
 - **Poche marche, ognuna per più prodotti**, come succede davvero: lo stesso pastificio fa spaghetti e penne. Somigliano a quelle vere nello stile, nei colori e nel tipo di nome. Nome e logo invece sono nostri, e non basta cambiare una lettera a una marca vera. *Perché: il gioco andrà online.*
 - **Prima di disegnarne una si guarda un prodotto vero**, online: forma, chiusura, materiale, dove stanno marca, disegno e nome.
-- **Ogni fase rifà le confezioni dei suoi prodotti.** Nella fase 1 sono venti, e Manuel le guarda prima che si vada avanti.
+- **Ogni fase rifà le confezioni dei suoi prodotti.** Nella fase 1 sono venti, e Manuel le guarda prima che si vada avanti. Nella 2 le etichette nuove sono 59: nella sosta all'inizio della fase ne guarda dieci, una per forma nuova 💡, e le altre seguono quelle.
 
 **AS-33 · Come è fatta un'etichetta.** Ha i due colori del prodotto, la marca, un disegno che fa capire che cosa c'è dentro e il nome. Da lontano si riconoscono forma, colore e disegno; marca e nome si leggono da vicino. `fase 1 · guida 103 · dec. 63`
 
@@ -245,7 +245,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-43 · Come è fatta.** È un pannello bianco con il simbolo e il nome in rilievo, e sotto una striscia del colore secondario. Il simbolo è bianco dentro un tondo del colore principale. `fase 1 · guida 4`
 
-**AS-44 · 💡 Dove sta.** Sopra ogni ingresso, al centro; se il muro finisce prima si sposta di lato quanto basta. Due ingressi così vicini che le loro insegne si toccherebbero ne hanno una sola, in mezzo. Se l'ingresso si sposta (CO-33) l'insegna va con lui. Quando il muro si abbassa (AS-54) scende con lui e si sposta accanto alla porta: si legge ancora, lascia passare la gente e non copre niente della sala. `fase 1 · guida 4`
+**AS-44 · 💡 Dove sta.** Sopra ogni ingresso, al centro; se il muro finisce prima si sposta di lato quanto basta. Due ingressi così vicini che le loro insegne si toccherebbero ne hanno una sola, in mezzo. Se l'ingresso si sposta (CO-33) l'insegna va con lui. Quando il muro si abbassa (AS-54) scende con lui e si sposta accanto alla porta: si legge ancora, lascia passare la gente e non copre niente della sala. Dalla fase 2, se sopra l'ingresso c'è la pensilina (278), sta sul suo bordo davanti 💡: la pensilina va contro il muro, proprio dove starebbe l'insegna. `fase 1 · guida 4`
 
 **AS-45 · 💡 Un nome lungo ci sta.** Il pannello si allarga con il nome, fino a 6 metri; poi le lettere si stringono. Con 24 caratteri, il massimo (PA-19), le maiuscole sono ancora alte almeno 30 cm. Su un muro più corto si rimpicciolisce tutta insieme. `fase 1 · guida 4`
 
@@ -256,6 +256,8 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Quella di partenza | 40 cm | 6 metri | – |
 | Media | 60 cm | 9 metri | Un bordo che di notte fa luce |
 | Grande | 90 cm | 12 metri | Lo stesso bordo; il tondo del simbolo sporge dal pannello, sopra e sotto |
+
+**Il pannello cresce verso l'alto, oltre il muro** 💡: quello di partenza è alto 80 cm e riempie tutto il posto sopra la porta, da 2,40 a 3,20 metri; la media è alta circa 1,15 e la grande 1,70. A muri bassi si rimpicciolisce fino a starci. *Perché: con le stesse lettere in un pannello più largo non si vedrebbe da lontano.*
 
 **AS-46 · 💡 I dodici simboli.** Sono quelli di PA-20: cestino, carrello, mela, carota, pane, bottiglia, foglia, sole, stella, casetta, corona, spunta. Li fa l'officina Modelli, come oggetti solidi con spessore e ombra, non come disegni piatti. `fase 1 · guida 4`
 
@@ -317,7 +319,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Autunno | 07:00-08:00 | 18:00-19:00 |
 | Inverno | 07:30-08:30 | 16:30-17:30 |
 
-**AS-62 · 💡 Il sole gira piano.** Va da sud-est a sud-ovest, quindi le ombre cadono sempre lontano dalla strada. Non sono mai più lunghe di una volta e mezza l'oggetto. *Perché: ombre lunghe coprirebbero la merce.* `fase 2 · guida 101`
+**AS-62 · 💡 Il sole gira piano.** Va da sud-est a sud-ovest, quindi le ombre cadono sempre lontano dalla strada. Non sono mai più lunghe di una volta e mezza l'oggetto. *Perché: ombre lunghe coprirebbero la merce.* Girano a passi, uno ogni mezz'ora di gioco, sfumando da un passo all'altro. *Perché: rifare l'ombra di alberi e case a ogni istante costerebbe troppo, e a passi non si vede la differenza.* `fase 2 · guida 101`
 
 **AS-63 · 💡 La notte si vede.** È azzurra, non nera. Ogni arredo e ogni persona si riconoscono anche dove non c'è una lampada. `fase 2 · piano`
 
@@ -409,10 +411,10 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Cliente anziano | Capelli grigi o bianchi, cardigan, schiena un po' curva, passo lento |
 | Alto potere di spesa | Cappotto o giacca elegante, borsa rigida |
 | Visitatore occasionale | Cappello da sole o berretto, macchina fotografica al collo |
-| Appassionato di tecnologia | Cuffie grandi |
+| Appassionato di tecnologia | Cuffie grandi, dalla fase 4: prima non viene (CL-21) |
 | Cliente abituale | I suoi abiti: che torna spesso lo dice la sua scheda |
 
-**AS-86 · 💡 I bambini.** In una famiglia di tre o quattro, dalla terza persona in poi sono bambini, alti circa due terzi di un adulto. Stanno accanto agli adulti, correndo per tenere il passo, e non prendono niente. Cliccandoli si apre la scheda della famiglia. `fase 2 · guida 45 e 47`
+**AS-86 · 💡 I bambini.** In una famiglia di tre o quattro, dalla terza persona in poi sono bambini, alti circa due terzi di un adulto. Stanno accanto agli adulti, correndo per tenere il passo, e non prendono niente. Cliccandoli si apre la scheda della famiglia. Quanto è grande la testa, da 1,0 a 1,2 volte quella di un adulto in proporzione, lo sceglie Manuel fra tre misure, nella sosta all'inizio della fase. `fase 2 · guida 45 e 47`
 
 **AS-87 · 💡 La faccia dice come va.** Vale per la soddisfazione dei clienti (CL-114) e per l'umore della squadra (SQ-78). Sono cinque visi per tre umori: quindici espressioni. Le sopracciglia scendono verso il naso solo nella faccia scontenta: altrimenti sembrano tutti arrabbiati. Nella fase 1 sorride chi ha trovato tutto, è scontento chi va via senza niente. `fase 1 · guida 76 e 104`
 
