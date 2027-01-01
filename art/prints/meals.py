@@ -96,19 +96,19 @@ def potato_chips():
     for y0, y1 in ((0, 13), (267, 280)):
         p.fill('second', [rect(-1, y0 - 1, 292, y1 - y0 + 2)])
         p.line('#a8201f', 1.2, [[(x, y0), ((x, y1),)] for x in range(3, 290, 6)])
-    for x, y, paint in ((101.6, 78.6, '#8a1f30'), (100, 76, 'second')):
-        p.use('crocandella', (x, y), 1.1, -4, ink=paint, edge=paint if paint != 'second' else WHITE)
+    for x, y, paint in ((101.4, 78.2, '#8a1f30'), (100, 76, 'second')):                   # non fino ai lati: lì il sacchetto gira, e le lettere si stringono
+        p.use('crocandella', (x, y), .92, -4, ink=paint, edge=paint if paint != 'second' else WHITE)
     with p.inside([rect(-1, 13, 292, 254)]):
         spots = P.spread(206, 62, (31, 17), 9, 34, (3, 2))
         for i, (x, y, turn) in enumerate(spots):
             p.use('chip-a' if i % 2 else 'chip-b', (x - 3, 196 + y), 1.12, turn)
         for i, (x, y, turn) in enumerate(((45, 172, -24), (148, 176, 18), (98, 182, 6), (176, 178, -30), (20, 184, 30))):
             p.use('chip-b' if i % 2 else 'chip-a', (x, y), 1.34, turn)
-    p.fill('#8a1f30', [free('M16 108C62 100 138 100 184 108V140C138 132 62 132 16 140Z')])
-    p.fill('second', [free('M14 104C62 96 138 96 186 104V136C138 128 62 128 14 136Z')])
-    p.name(WHITE, 32, 105, 136, 19.6)
-    p.fill('#1b5533', [circle(168, 158, 15)])
-    p.text('150 g', WHITE, 156, 154.4, 24, 7)
+    p.fill('#8a1f30', [free('M24 107.4C66 100 134 100 176 107.4V139.4C134 132 66 132 24 139.4Z')])
+    p.fill('second', [free('M22 103.4C66 96 134 96 178 103.4V135.4C134 128 66 128 22 135.4Z')])
+    p.name(WHITE, 36, 105, 128, 19.6)
+    p.fill('#1b5533', [circle(156, 157, 15)])
+    p.text('150 g', WHITE, 144, 153.4, 24, 7)
     p.origin(200, 0)
     p.use('table', (25, 60))
     p.use('barcode', (28, 110), 1.13)
@@ -186,12 +186,12 @@ def steak():
     p.fill('#454b51', [rect(20, 19, 180, 3, 1.5)])
     p.put(F.rosemary(), (182, 62), .92, 24)
     p.put(F.rib_steak(), (112, 74), 1.12, -5)
-    p.fill(WHITE, [rect(22, 88, 96, 44, 3)])
-    p.fill('main', [rect(22, 88, 96, 20, 3), rect(22, 96, 96, 12)])
-    p.put(M.pratofranco(), (54, 106), .62)
-    p.name('#26292c', 27, 112, 86, 9.4, 'left')
-    p.use('barcode', (86, 90.4), .9)
-    p.text('350 g', 'main', 27, 124.4, 26, 5.2, 'left')
+    p.fill(WHITE, [rect(32, 80, 96, 44, 3)])
+    p.fill('main', [rect(32, 80, 96, 20, 3), rect(32, 88, 96, 12)])
+    p.put(M.pratofranco(), (64, 98), .62)
+    p.name('#26292c', 37, 104, 86, 9.4, 'left')
+    p.use('barcode', (96, 82.4), .9)
+    p.text('350 g', 'main', 37, 116.4, 26, 5.2, 'left')
     return p
 
 
