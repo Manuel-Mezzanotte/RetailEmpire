@@ -7,13 +7,25 @@
  * lo stesso numero scritto in due posti cambierebbe la sorte senza nessun errore.
  */
 export const STREAM = {
+  look: 2,            // di ogni gruppo: il numero da cui vengono viso e vestiti (AS-82)
+  patience: 3,        // di ogni gruppo: quanta pazienza ha (CL-09)
+  leavesAll: 4,       // di ogni gruppo: se gli manca un essenziale, lascia tutto? (CL-06)
+  takesSimilar: 5,    // di ogni gruppo: accetta un prodotto simile? (CL-06)
+  buysOnImpulse: 6,   // di ogni gruppo: compra d'impulso? (CL-06)
+  wantsToCome: 10,    // quel giorno vorrebbe venire? (CL-15)
   minute: 11,         // a che minuto vorrebbe venire (CL-16)
+  people: 13,         // in quanti sono (CL-05)
+  threshold: 14,      // con quale attrattiva si muove (CL-18)
   firstHalfHour: 15,  // in che minuto della prima mezz'ora, se era chiuso (CL-17)
-  items: 20,          // quanti articoli ha la lista (CL-40)
+  items: 20,          // quanti articoli ha la lista (CL-05, CL-40)
+  bigShop: 21,        // di una famiglia: è la spesa grande? (CL-42)
+  budget: 22,         // quanti soldi ha (CL-49)
+  comesAnyway: 23,    // viene lo stesso, se non vendi niente che gli serve? (CL-145)
   needed: 24,         // di ogni prodotto che i clienti chiedono: oggi gli serve? (CL-144)
   listOrder: 25,      // di ogni prodotto che gli serve: in che ordine entra nella lista (CL-43)
-  fromShelves: 26,    // di ogni posto della lista: si sceglie fra gli esposti o fra tutti (CL-40)
-  units: 27,          // di ogni articolo: quanti pezzi (CL-12)
+  fromShelves: 26,    // di ogni posto della lista: si sceglie fra gli esposti o fra tutti (CL-40, CL-46)
+  units: 27,          // di ogni articolo: quanti pezzi (CL-47)
+  matters: 28,        // di ogni articolo: quanto importa (CL-48)
   maxPrice: 29,       // di ogni articolo: il prezzo massimo (SO-06)
 } as const
 export type Stream = (typeof STREAM)[keyof typeof STREAM]

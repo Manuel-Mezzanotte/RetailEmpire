@@ -25,7 +25,7 @@ export function sala(...shelves: readonly (readonly [col: number, product: Catal
 }
 
 export function come(state: State, visit: Partial<VisitState> = {}): PersonState {
-  const whole: VisitState = { group: 0, day: 1, list: [], taken: [], aim: null, moment: null, leaving: false, ...visit }
+  const whole: VisitState = { group: 0, day: 1, party: null, list: [], taken: [], aim: null, moment: null, leaving: false, ...visit }
   return enter(state, { kind: 'customer', look: 0, wardrobe: 1, cell: cellNumber(at(8, 8)), facing: 0, visit: whole })
 }
 /** Uno che comincia adesso la spesa da quella casella: un pezzo per prodotto. È il primo che ai prezzi di adesso li prenderebbe tutti; con `gladly` falso, nessuno. */
@@ -33,7 +33,7 @@ export function shopper(state: State, products: readonly CatalogId[], [col, row]
   const isHere = (group: number): boolean => state.people.some(({ visit }) => visit?.group === group)
   let group = 0
   while (isHere(group) || !products.every((product) => accepts(state, { group, day: 1 }, product, getProduct(product).price) === gladly)) group++
-  const person = come(state, { group, list: products.map((product) => ({ product, units: 1, went: null })) })
+  const person = come(state, { group, list: products.map((product) => ({ product, units: 1, matters: 'normal', went: null })) })
   person.cell = cellNumber(at(col, row))
   setWake(state, 'person', person, state.now)
   return person

@@ -6,9 +6,14 @@ import type { Snapshot } from '../../shared/snapshot'
 import { isCheckout } from '../plan/kinds'
 import { waitingFor } from '../plan/waiting'
 import { boxesOf } from '../goods/hands'
+import { homeOf } from '../customers/neighbourhood'
 import type { FurnitureState, PersonState, ShelfState, State, VisitState } from '../state'
 
-export const personLook = ({ id, kind, look, wardrobe }: PersonState): PersonLook => ({ id, kind, look, wardrobe, companions: 0 })
+/** Chi è, per vestirlo (AS-82, AS-84). Di un gruppo si dice il profilo con cui è nato, anche se poi è diventato abituale. */
+export function personLook({ id, kind, look, wardrobe, visit }: PersonState): PersonLook {
+  const person = { id, kind, look, wardrobe }
+  return visit?.party ? { ...person, profile: homeOf(visit.group).profile, travel: visit.party.travel, companions: visit.party.people - 1 } : { ...person, companions: 0 }
+}
 
 /**
  * Che cosa ha con sé. Chi lavora porta uno o due colli, dal primo che poserà (AS-89); un cliente i suoi pezzi uno per uno, perché nella fase 1 cestini e carrelli non ci sono

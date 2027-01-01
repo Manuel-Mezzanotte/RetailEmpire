@@ -9,6 +9,7 @@ import { TINTS } from '../shared/tints'
 import { isInPlace, waitsAt } from './checkout/line'
 import { cashierOf } from './checkout/serve'
 import { lineSpots } from './checkout/spots'
+import { NEIGHBOURS } from './customers/neighbourhood'
 import { goesOnHere, isShopping } from './customers/shopping'
 import { handsOf, heldOf, tripsOf } from './goods/hands'
 import { isHome } from './goods/last-bags'
@@ -275,14 +276,34 @@ function isOnTrip(state: State, person: PersonState, { kind, product, parts }: H
   return parts.length > 0 && canonical(trip[kind].filter(({ place }) => parts.some((part) => samePlace(part.place, place)))) === canonical(parts)
 }
 
-/** Il prossimo cliente arriva entro un giorno, e solo a negozio aperto (PA-68). Nessuno viene due volte (CL-14). */
+/**
+ * Il prossimo cliente arriva entro un giorno, e solo a negozio aperto (PA-68). Ogni gruppo abita davvero nel quartiere, e nel lotto c'è una volta
+ * sola (CL-02); un passante della fase 1 è il numero tale di quel giorno, e nemmeno lui c'è due volte (CL-14).
+ */
 function* visitorsCome(state: State): Iterable<Problem> {
-  const { visits: { wake }, shop, now, people } = state, seen = new Set<string>()
+  const { visits: { wake, late }, shop, now, people } = state, seen = new Set<string>()
   if (wake !== null && (shop.state !== 'open' || wake > now + DAY)) yield { rule: 'CL-13', says: `il negozio è «${shop.state}», adesso è ${now}, e il prossimo cliente è a ${wake}` }
   for (const { id, visit } of people) if (visit) {
-    const who = `${visit.group} del giorno ${visit.day}`
-    if (visit.day > dayOf(now) || seen.has(who)) yield { rule: 'CL-14', says: `${id} è il cliente ${who}, che ${seen.has(who) ? 'c’è già' : 'deve ancora venire'}` }
+    const { group, day, party } = visit, who = party ? `il gruppo ${group}` : `il passante ${group} del giorno ${day}`
+    if (day > dayOf(now) || seen.has(who)) yield { rule: 'CL-14', says: `${id} è ${who}, che ${seen.has(who) ? 'c’è già' : 'deve ancora venire'}` }
+    if (party && (!isNeighbour(group) || party.people < 1)) yield { rule: 'CL-02', says: `${id} è ${who}, che non c’è, o è di ${party.people} persone` }
     seen.add(who)
+  }
+  for (const { group } of late) if (!isNeighbour(group)) yield { rule: 'CL-02', says: `deve arrivare il gruppo ${group}, che non c’è` }
+}
+const isNeighbour = (group: number): boolean => group >= 0 && group < NEIGHBOURS
+
+/** I ricordi sono di gruppi che ci sono, uno a testa; le visite finite hanno l'id di chi non c'è più (CL-132). In ordine, perché si cercano così. */
+function* pastHolds({ groups, history: { visits }, people, nextId }: State): Iterable<Problem> {
+  for (const [name, list, until] of [['i ricordi', groups, NEIGHBOURS], ['le visite finite', visits, nextId]] as const) {
+    let last = -1
+    for (const { id } of list) {
+      if (id <= last || id >= until) yield { rule: 'CL-132', says: `${name}: ${id} dopo ${last}, e si arriva a ${until}` }
+      last = id
+    }
+  }
+  for (const { id, group, people: many } of visits) {
+    if (!isNeighbour(group) || many < 1 || findById(people, id)) yield { rule: 'CL-132', says: `la visita finita ${id} è del gruppo ${group}, di ${many} persone: non può essere` }
   }
 }
 
@@ -337,5 +358,5 @@ function* linesHold(state: State): Iterable<Problem> {
 
 export const POSSIBLE: readonly Check[] = [
   idsUnique, ownerIsHere, timeRuns, shopTurns, wakesRing, buildingFits, looksExist, furnitureFits, waysOpen, peopleStand, goodsFit, nothingEmpty, handsHold,
-  listsHold, workGoesOn, visitorsCome, shoppingGoesOn, linesHold,
+  listsHold, workGoesOn, visitorsCome, pastHolds, shoppingGoesOn, linesHold,
 ]

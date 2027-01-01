@@ -14,7 +14,7 @@ const seen = (state: State, { id }: PersonState): unknown[] => {
   const { holds, face } = snapshot(state).people.find(({ person }) => person.id === id)!
   return [holds, face]
 }
-const wants = (went: VisitState['list'][number]['went'], product = 'rice'): VisitState['list'][number] => ({ product, units: 1, went })
+const wants = (went: VisitState['list'][number]['went'], product = 'rice'): VisitState['list'][number] => ({ product, units: 1, matters: 'normal', went })
 
 test('SC-59, CL-64: la scheda di un cliente dice che cosa ha preso e quanto spende, al prezzo che ha visto; quando esce non c’è più', () => {
   const state = newShop(), customer = come(state)

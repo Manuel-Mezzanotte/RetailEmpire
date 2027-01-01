@@ -166,7 +166,7 @@ test('un controllo sulle cause si accorge di una contata due volte, di una lista
     state.money.days[0].causes.push(rice)
   })
   const visiting = (what: string, rules: readonly string[], visit: Partial<VisitState>): void => breaks(what, rules, ({ state }) => { setWake(state, 'person', come(state, visit), state.now + 1_000) })
-  const went = (how: 'missing' | 'price' | 'without' | 'taken' | null): VisitState['list'] => [{ product: 'rice', units: 1, went: how }]
+  const went = (how: 'missing' | 'price' | 'without' | 'taken' | null): VisitState['list'] => [{ product: 'rice', units: 1, matters: 'normal', went: how }]
   visiting('un prezzo troppo alto', [], { list: went('price'), moment: dear })
   visiting('uno di cui ha fatto a meno', [], { list: went('without'), moment: dear })
   visiting('un ripiano vuoto', [], { list: went('missing'), moment: photo })

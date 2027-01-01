@@ -1,11 +1,12 @@
 // I numeri di chi abita intorno (capitolo 4): le zone, i profili, quando vengono e in quanti. Ciò che mettono in lista è in customers.ts.
 import type { Cents, PerMille, Time } from '../../shared/basics'
+import type { Profile, Travel } from '../../shared/visitors'
 import { hours, minutes } from './time'
 
 /** La riga di una zona. `travel`: su cento visite, con che mezzo. Sotto `nobody` di attrattiva non viene nessuno, da `everybody` vengono tutti. */
 interface Zone {
   readonly id: string
-  readonly travel: Readonly<Record<'foot' | 'bike' | 'motorcycle' | 'car', number>>
+  readonly travel: Readonly<Record<Travel, number>>
   readonly nobody: number; readonly everybody: number
 }
 /** Vicini, Quartiere, Dintorni e Lontani: dalla più vicina, come le colonne di `GROUPS`. */
@@ -16,8 +17,10 @@ export const ZONES: readonly Zone[] = [                                 // CL-03
   { id: 'distant', travel: { foot: 0, bike: 0, motorcycle: 2, car: 98 }, nobody: 70, everybody: 104 },
 ]
 
+/** I profili con cui si nasce: abituale si diventa (CL-10). */
+export type BornProfile = Exclude<Profile, 'regular'>
 /**
- * I profili con cui si nasce; abituale si diventa (CL-10). `every`: ogni quanti giorni vorrebbe venire; `items`, `budget`: da quanti a quanti;
+ * Com'è chi ha quel profilo. `every`: ogni quanti giorni vorrebbe venire; `items`, `budget`: da quanti a quanti;
  * `pace`: il passo, in millesimi di quello del proprietario; `people`: su cento visite, quante in uno, in due, in tre…
  */
 interface ProfileNumbers {
@@ -28,8 +31,7 @@ interface ProfileNumbers {
   readonly pace: PerMille
   readonly people: readonly number[]
 }
-type Born = 'student' | 'worker' | 'family' | 'senior' | 'wealthy' | 'visitor' | 'techFan'
-export const PROFILE_NUMBERS: Readonly<Record<Born, ProfileNumbers>> = {   // CL-05
+export const PROFILE_NUMBERS: Readonly<Record<BornProfile, ProfileNumbers>> = {   // CL-05
   student: { every: 10, items: [2, 4], budget: [800, 2_000], patience: minutes(50), pace: 1_100, people: [80, 20] },
   worker: { every: 10, items: [3, 6], budget: [1_200, 4_000], patience: minutes(40), pace: 1_200, people: [100] },
   family: { every: 10, items: [7, 12], budget: [6_000, 18_000], patience: minutes(60), pace: 900, people: [0, 60, 30, 10] },
@@ -39,7 +41,7 @@ export const PROFILE_NUMBERS: Readonly<Record<Born, ProfileNumbers>> = {   // CL
   techFan: { every: 56, items: [1, 3], budget: [20_000, 150_000], patience: minutes(60), pace: 1_000, people: [75, 25] },
 }
 /** Su cento gruppi, quanti lasciano tutto se manca un essenziale, quanti accettano un prodotto simile, quanti comprano d'impulso. */
-export const REACTIONS: Readonly<Record<Born, { readonly leavesAll: number; readonly takesSimilar: number; readonly buysOnImpulse: number }>> = {   // CL-06
+export const REACTIONS: Readonly<Record<BornProfile, { readonly leavesAll: number; readonly takesSimilar: number; readonly buysOnImpulse: number }>> = {   // CL-06
   student: { leavesAll: 25, takesSimilar: 80, buysOnImpulse: 30 },
   worker: { leavesAll: 45, takesSimilar: 60, buysOnImpulse: 15 },
   family: { leavesAll: 35, takesSimilar: 60, buysOnImpulse: 25 },
@@ -58,7 +60,7 @@ export const WEIGHS_MORE = {                                            // CL-07
  * Quanti gruppi di ogni profilo abitano in ogni zona, nell'ordine di `ZONES`. I gruppi sono numerati da 0 seguendo questa tabella, una riga dopo
  * l'altra (regole.md, 4): cambiare un numero, o l'ordine, darebbe un altro profilo a chi è già venuto in una partita salvata.
  */
-export const GROUPS: readonly (readonly [profile: Born, inEachZone: readonly number[]])[] = [   // CL-08
+export const GROUPS: readonly (readonly [profile: BornProfile, inEachZone: readonly number[]])[] = [   // CL-08
   ['student', [170, 300, 210, 105]],
   ['worker', [220, 465, 520, 335]],
   ['family', [140, 405, 1_090, 1_785]],
@@ -70,6 +72,10 @@ export const GROUPS: readonly (readonly [profile: Born, inEachZone: readonly num
 /** Due gruppi dello stesso profilo: la pazienza dell'uno può essere più lunga, o più corta, di tanto. */
 export const PATIENCE_SPREAD: PerMille = 200                            // CL-09
 
+/** Quante ne vorrebbero venire in ogni giorno della settimana, da lunedì, in millesimi di un giorno medio. */
+export const WEEKDAYS: readonly PerMille[] = [800, 900, 850, 1_000, 1_150, 1_200, 1_100]   // CL-15
+/** Da questo giorno della settimana, contato da lunedì che è 0, valgono le ore del sabato e della domenica. */
+export const WEEKEND_FROM = 5                                           // CL-16
 /** Le famiglie, il sabato e la domenica. */
 export const FAMILY_WEEKEND: PerMille = 1_250                           // CL-15
 /** Nei primi giorni di apertura il negozio incuriosisce chi abita accanto, cioè la prima zona: di tanto crescono le sue visite possibili. */
@@ -78,7 +84,7 @@ export const NEW_SHOP = { days: 7, nextDoor: 1_250 } as const           // CL-14
 /** Le fasce del giorno: fino a che ora arriva ognuna. */
 export const DAY_BANDS: readonly Time[] = [6, 8, 10, 12, 14, 16, 18, 20, 22, 24].map(hours)   // CL-16
 /** Su cento visite possibili, quante in ogni fascia: dal lunedì al venerdì ogni profilo ha la sua riga… */
-export const WEEKDAY_HOURS: Readonly<Record<Born, readonly number[]>> = {   // CL-16
+export const WEEKDAY_HOURS: Readonly<Record<BornProfile, readonly number[]>> = {   // CL-16
   student: [1, 2, 6, 8, 20, 20, 18, 14, 8, 3],
   worker: [1, 4, 5, 5, 30, 6, 14, 27, 6, 2],
   family: [0, 1, 10, 14, 6, 10, 28, 26, 4, 1],
