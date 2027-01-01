@@ -20,13 +20,15 @@ export function paintNames(): PaintNames | null {
   return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as PaintNames) : null
 }
 
-/** I prodotti che vogliono un file su misura: la loro forma si allungherebbe più del doppio da un lato solo (modelli.md, 7). */
+/** Chi ha un file suo perché la forma comune non gli somiglia: un filetto di salmone non è un pesce intero, e una mela rossa non è un'arancia rossa. */
+const UNLIKE = new Set(['stools', 'red-wine', 'apples', 'oranges', 'tomatoes', 'salmon', 'sea-bream', 'mussels'])
+/** I prodotti che vogliono un file su misura: questi, e quelli la cui forma si allungherebbe più del doppio da un lato solo (modelli.md, 7). */
 export function madeToMeasure(phase: number): string[] {
   const shapes = new Map(table('forme').map((row) => [row.id, [row.larga_cm, row.profonda_cm, row.alta_cm].map(Number)]))
   return table('prodotti').filter((row) => Number(row.fase) <= phase).filter((row) => {
     const own = words(row).get('misure')?.split('x').map(Number)
     const shape = shapes.get(row.forma)
-    if (row.id === 'stools') return true                    // la forma è la sedia, ma senza lo schienale
+    if (UNLIKE.has(row.id)) return true
     if (!own || !shape) return false
     const grows = own.map((size, k) => size / shape[k])
     return Math.max(...grows) / Math.min(...grows) > 2

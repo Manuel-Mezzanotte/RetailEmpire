@@ -23,8 +23,11 @@ const without = (kind: Step[0]) => ({ steps }: PackSheet): Partial<PackSheet> =>
 
 test('M27: i fogli di oggi vanno tutti bene, e ogni confezione della fase 1 ha il suo', () => {
   assert.deepEqual(checkSheets(sheets, modelOf), [])
-  assert.deepEqual(printed(1).map(({ id }) => id).sort(), Object.keys(sheets.packs).sort())
-  assert.equal(printed(1).length, 20)
+  // la fase 1 è intera; della fase 2 i fogli arrivano un po' alla volta
+  const first = printed(1).map(({ id }) => id), next = new Set(printed(2).map(({ id }) => id))
+  assert.equal(first.length, 20)
+  assert.deepEqual(first.filter((id) => !(id in sheets.packs)), [])
+  assert.deepEqual(Object.keys(sheets.packs).filter((id) => !next.has(id)), [])
   // AS-36: su freschi sfusi e oggetti non c'è scritto niente
   const group = new Map(table('forme').map((row) => [row.id, row.gruppo]))
   assert.ok(printed().every((row) => group.get(row.forma) === 'confezione') && !printed().some(({ id }) => ['apples', 'sofas', 'salmon'].includes(id)))

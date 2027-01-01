@@ -186,8 +186,9 @@ Con 266 arredi vuol dire circa 20 MB sul disco e **5 MB di storia ogni volta che
 ```
 
 - `hash` è l'impronta, `bytes` il peso sul disco, `triangles` sono da vicino e da lontano. In `points` vanno tutti i nomi di 3.2: qui c'è solo il primo di ogni tipo.
-- `products` elenca soltanto i quattordici prodotti con un file su misura (sezione 7). Gli altri usano quello della loro forma.
+- `products` elenca soltanto i ventuno prodotti con un file su misura (sezione 7). Gli altri usano quello della loro forma.
 - Le forme che si possono mettere una sopra l'altra hanno in più `stacks`: una scatola o un barattolo sì, una bottiglia o una busta no. Lo dichiara la funzione che le costruisce. 💡
+- La frutta e la verdura sfuse hanno invece `loose`: nell'espositore stanno a mucchio ([negozio-3d.md](negozio-3d.md), 4.2). Una forma non li ha mai tutti e due. 💡
 
 ---
 
@@ -473,7 +474,7 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 - **Il nome** è quello corto del catalogo (`etichetta_it`, `etichetta_en`). Riempie il suo riquadro senza uscirne: con un nome lungo le lettere si rimpiccioliscono. ✅ Provato in due lingue con tutti e venti, anche con il più lungo, LACTOSE-FREE.
 - **Dove il nome non sta:** mai su una piega, su un bordo o su una saldatura.
 
-**Le marche sono nostre, una per più prodotti.** 💡 Nella fase 1 sono nove:
+**Le marche sono nostre, una per più prodotti.** 💡 Nella fase 1 sono nove; le altre arrivano con la fase 2:
 
 | Marca | Prodotti |
 |---|---|
@@ -486,9 +487,20 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 | Biancaperla | Mozzarella, ricotta |
 | Sfoglianna | Pasta fresca |
 | Piumetta | Uova |
+| Solcampo | Pelati |
+| Capolampo | Tonno |
+| Moranda | Confettura |
+| Bontalba | Cereali |
+| Crocandella | Patatine |
+| Bracevera | Pizza surgelata |
+| Pratofranco | Carne in vaschetta |
+| Fontelieve | Acqua naturale e frizzante |
+| Spumarola | Cola, aranciata, limonata |
+| Orsalta | Birra |
+| Tenuta Serravento | Vino rosso |
 
 - Somigliano a quelle vere nello stile e nei colori di genere; nome e disegno no. Non si cambia una lettera a una marca vera e non se ne ricalca il logo. *Perché:* il gioco andrà online.
-- Prima di scegliere un nome si cerca se c'è già un alimentare che si chiama così. ✅ Per questi nove una ricerca sul web non ha trovato niente. Non è un controllo sul registro dei marchi. ❓
+- Prima di scegliere un nome si cerca se c'è già un alimentare che si chiama così. ✅ Per questi venti una ricerca sul web non ha trovato niente. Non è un controllo sul registro dei marchi. ❓
 - Prima di disegnare una confezione se ne guardano alcune vere, e si annota che cosa si è preso: la forma, dove sta la marca, che disegno ha.
 
 **Un prodotto senza foglio** si vende lo stesso: porta l'etichetta semplice del collo, con il pittogramma e il nome. `npm run models:check -- --phase 2` dice quali mancano.
@@ -504,7 +516,7 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 | Da scaricare, una volta sola | 37 kB | circa 200 kB | circa 220 kB |
 
 - **Non sono troppi.** La memoria è la stessa delle etichette semplici: uno strato per prodotto c'era già, ed era già contato in [negozio-3d.md](negozio-3d.md), 4.3. Su questo Mac il negozio si apre in 0,3-0,8 secondi: di questi, i venti fogli ne prendono 0,02.
-- **Ciò che cresce è il file da scaricare**: 0,9 kB per ogni foglio nuovo, più i disegni comuni. Per questo sta a parte, e si chiede insieme ai modelli: non pesa sulla prima pagina.
+- **Ciò che cresce è il file da scaricare**: 0,9 kB per ogni foglio semplice, più i disegni comuni. ✅ Con i primi quattordici della fase 2 il file è passato da 37 a 77 kB, quasi 3 kB l'uno: pizza, cereali e patatine hanno un disegno grande. Andando avanti così, a 156 fogli sarebbero circa 430 kB e non 200. ❓ Per questo sta a parte, e si chiede insieme ai modelli: non pesa sulla prima pagina.
 - **Se un giorno pesasse**, si disegnano solo i prodotti che il negozio vende, e gli altri quando servono. Oggi non serve. 💡
 
 **I freschi e gli oggetti** (111 prodotti) non hanno etichetta: su una mela o su un divano non c'è scritto niente. Hanno zone di colore, come gli arredi. Il nome si legge sul cartellino, sul collo e nella scheda. 💡
@@ -524,6 +536,8 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 
 **Quando una forma si deforma troppo si rifà su misura.** Rimpicciolire o ingrandire non fa danni; allungare un lato solo sì, perché schiaccia gli smussi. Il limite è questo: nessun lato si allunga più del doppio di un altro. 💡 Oggi lo superano 13 prodotti su 289 ✅: righelli, matite, padelle, astucci, tastiere, olive, poltrone relax, letti a castello, comodini, insalata di riso, penne stilografiche, tablet, poltrone. A questi si aggiungono gli sgabelli, che usano la forma della sedia ma non hanno lo schienale. 💡 Per tutti e quattordici `build.py` chiama la stessa funzione con le misure vere del prodotto e scrive un file in più, come `shape-cabinet--nightstands.glb`. La funzione può così cambiare anche i pezzi: un'anta per il comodino e due per l'armadio, un cuscino per la poltrona e due per il divano. `index.json` dice al gioco quali prodotti hanno un file loro. Le forme del catalogo restano le stesse.
 
+**Anche chi non somiglia alla sua forma ha un file suo.** 💡 Sono sette: vino rosso (`shape-glass-bottle`, che è una bottiglia d'olio), mele, arance e pomodori (`shape-round-produce`), salmone e orata (`shape-fish`), cozze (`shape-seafood`). *Perché:* un filetto di salmone non è un pesce intero, e una mela rossa con un altro colore non diventa un'arancia. L'elenco è in `scripts/models/catalog.ts`.
+
 **Come stanno i pezzi sulle assi (M12, M13).** Il catalogo dice quanti pezzi tiene un ripiano e quanta aria c'è sopra ogni asse, la `luce`. Il modello mette tutte le assi che ci stanno nello spazio di M12 (3.2). Il gioco poi riempie prima tutto il davanti, un pezzo accanto all'altro, e solo dopo va in profondità; e ingrandisce i pezzi finché può ([negozio-3d.md](negozio-3d.md), 4.2). ✅ Ho rifatto il conto sul catalogo del 24 dicembre, con la stessa funzione che li dispone e senza minimi di comodo: 2.329 coppie ammesse fra scaffali, frigoriferi, vetrine dei freschi e prodotti; altre 63 sono escluse perché il prodotto è più alto della `luce`. Le confezioni erano ancora le 27 di prima della decisione 63: le nuove hanno ingombri vicini, e i pezzi per ripiano non sono cambiati.
 
 | Quanto si ingrandiscono i pezzi | Coppie |
@@ -540,7 +554,7 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 - **Le assi delle gondole vengono più avanti:** il bordo sta 7,5 cm dentro il filo, invece di 19. 💡 Ogni lato è così profondo 38 cm, e 156 dei 157 prodotti ammessi ci stanno a grandezza vera, come vuole M13. Fanno eccezione le cucce, profonde 42 cm: si vedono un po' più piccole. Con il bordo a 19 cm ne restavano fuori 18, fra cui giochi da tavolo e vestiti piegati. ✅ contati. Chi prende si sposta indietro di 11 cm ([negozio-3d.md](negozio-3d.md), 7.5).
 - **Una gondola piena sembra piena.** ✅ Sulla 005, con otto prodotti della fase 1 su dieci, i pezzi coprono più dell'80% del bordo. Olio e aceto ne coprono un quarto: sono alti, quindi non si possono ingrandire, e la capienza è la metà di quella di uno scaffale a parete lungo uguale. In cima c'è solo una fascia stretta, così la merce più in alto si vede anche da sopra. La 007 si guarda nella fase 2. ❓
 
-**Le vetrine dei freschi** (023, 024, 026 e da 050 a 054) hanno un piano solo, un po' inclinato verso chi compra, con i ripiani uno accanto all'altro. Sopra la merce non c'è niente: così si vede tutta, anche dall'alto (AS-146). 💡 Si prende e si rifornisce da davanti, dove il vetro è basso e non intralcia la mano. Dietro sono chiuse e lisce, perché possono stare contro un muro. ✅ calcolato: tutta la capienza si vede, con i pezzi ingranditi da 1,07 a 1,87 volte. Per starci, vaschette, spicchi, pesce e trance si impilano (`stacks`, sezione 2), e dove conviene stanno girati di un quarto.
+**Le vetrine dei freschi** (023, 024, 026 e da 050 a 054) hanno un piano solo, dritto, con i ripiani uno accanto all'altro. *Perché non inclinato:* i pezzi si posano su assi dritte, e su un piano in pendenza metà resterebbe per aria. Sopra la merce non c'è niente: così si vede tutta, anche dall'alto (AS-146). 💡 Si prende e si rifornisce da davanti, dove il vetro è basso e non intralcia la mano. Dietro sono chiuse e lisce, perché possono stare contro un muro. ✅ calcolato: tutta la capienza si vede, con i pezzi ingranditi da 1,07 a 1,87 volte. Per starci, vaschette, spicchi, pesce e trance si impilano (`stacks`, sezione 2), e dove conviene stanno girati di un quarto.
 
 - **Il pesce sta sul ghiaccio** (AS-146, fase 2). Il ghiaccio è un pezzo della vetrina 024: un letto di scaglie chiare su tutto il piano, alto 4 cm e un po' mosso. Resta anche quando il pesce è finito. I punti `board_…` stanno appena sotto le cime delle scaglie: così il pesce ci affonda un poco, e la mano lo trova lì. Le forme invece non hanno ghiaccio, nemmeno il mucchio di calamari e di cozze (`shape-seafood`): finirebbe in mano e sulla cassa. 💡
 - **La pellicola** di vassoi, vaschette e spicchi è liscia, quindi brilla un poco. In Bassa no: lì i materiali non riflettono. 💡

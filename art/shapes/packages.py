@@ -22,6 +22,15 @@ def printed(m, body='main', cap='second', rough=0.55):
     m.define_zone('label', 'main', rough=rough)
 
 
+STEEL = '#c9d1d4'                                   # la latta di barattoli e scatolette
+
+
+def tinned(m):
+    """Le zone di ciò che è di latta: bordi, fondo e coperchio sono di metallo, l'etichetta no."""
+    m.define_zone('body', STEEL, rough=0.38, metal=0.25)
+    m.define_zone('label', 'main', rough=0.45)
+
+
 def mm(item):
     return item.width * 1000, item.depth * 1000, item.height * 1000
 
@@ -479,3 +488,178 @@ def bag_bundle(m, item):
     loop = [(mouth - 0.004 + (w / 2 - thick - mouth + 0.004) * math.sin(math.radians(t)) ** 0.7, 0.052 * math.cos(math.radians(t))) for t in turns]
     for z in ((0.008, 0.0195) if not m.lod else (0.0135,)):
         m.tube([(px, py, z) for px, py in loop], thick, 'cord', seg=5 if not m.lod else 4, caps=False)
+
+
+# ---------------------------------------------------------------- latta, vasetti di vetro e bottiglie
+def can(m, item):
+    """Un barattolo di latta: l'etichetta di carta fa il giro, fra due bordi d'acciaio. Foglio: il coperchio, un tondo, e sotto la fascia."""
+    tin(m, item, 8 if m.lod else 20, .045, .94)
+
+
+def flat_can(m, item):
+    """Una scatoletta bassa: si guarda soprattutto da sopra, quindi il coperchio è stampato tutto."""
+    tin(m, item, 8 if m.lod else 20, .10, .84)
+
+
+def tin(m, item, seg, low, high):
+    """Un cilindro di latta: quanti lati, e fra che quote sta la stampa. Gli anelli del coperchio e la linguetta sono disegnati sul foglio."""
+    tinned(m)
+    m.stacks = True
+    w, _, h = mm(item)
+    k, waist = w / 2, .972
+    sheet = paper(m, math.pi * k, w + 4 + (high - low) * h)
+    if m.lod:
+        wrap.band(m, [(waist * k, 0, sheet[1]), (waist * k, high * h, w + 4)], sheet, seg)
+        turned(m, k, h, [(1, high), (1, 1)], 'body', seg=seg)
+    else:
+        turned(m, k, h, [(1, 0), (waist, low)], 'body', seg=seg)
+        wrap.band(m, [(waist * k, low * h, sheet[1]), (waist * k, high * h, w + 4)], sheet, seg)
+        turned(m, k, h, [(waist, high), (1, high + (1 - high) * .45)], 'body', seg=seg)
+        rim(m, k * wrap.MM, (1, (high + (1 - high) * .45) * h * wrap.MM), (.965, h * wrap.MM), 'body', seg)
+    wrap.disc(m, (1 if m.lod else .965) * k, h, sheet, (sheet[0] / 2, k + 2), seg)
+
+
+def drink_can(m, item):
+    """Una lattina da mezzo litro: stampata tutta, con il collo che si stringe e la linguetta. Foglio: il coperchio, e sotto la fascia."""
+    tinned(m)
+    m.stacks = True
+    w, _, h = mm(item)
+    k, seg, low, high = w / 2, 8 if m.lod else 18, .05, .945
+    sheet = paper(m, math.pi * k, w + 4 + (high - low) * h)
+    if m.lod:
+        wrap.band(m, [(k, 0, sheet[1]), (k, .88 * h, w + 4 + .065 * h), (.865 * k, h, w + 4)], sheet, seg)
+        wrap.disc(m, .865 * k, h, sheet, (sheet[0] / 2, k + 2), seg)
+        return
+    turned(m, k, h, [(.80, 0), (1, low)], 'body', seg=seg)
+    wrap.band(m, [(k, low * h, sheet[1]), (k, .86 * h, w + 4 + .085 * h), (.845 * k, high * h, w + 4)], sheet, seg)
+    lip = h - 1.3
+    rim(m, k * wrap.MM, (.90, (high * h - .5) * wrap.MM), (.865, lip * wrap.MM), 'body', seg)
+    wrap.disc(m, .865 * k, lip, sheet, (sheet[0] / 2, k + 2), seg)
+    spots = [(-4.6, -14), (4.6, -14), (5.6, 2), (-5.6, 2)]                  # la linguetta: appena staccata dal coperchio
+    up, down = [(x, y, h) for x, y in spots], [(x, y, lip) for x, y in spots]
+    wrap.skin(m, [up] + [[down[i], down[(i + 1) % 4], up[(i + 1) % 4], up[i]] for i in range(4)], 'body', hard=20, inside=(0, -6, lip))
+
+
+def jar(m, item):
+    """Un vasetto di vetro con il coperchio a vite: si vede il colore di ciò che c'è dentro. Foglio: il coperchio, e sotto la fascia."""
+    printed(m, rough=0.16)
+    m.stacks = True
+    w, _, h = mm(item)
+    k, seg, low, high = w / 2, 8 if m.lod else 20, .07, .70
+    sheet = paper(m, math.pi * k, w + 4 + (high - low) * h)
+    if m.lod:
+        wrap.band(m, [(k, 0, sheet[1]), (k, high * h, w + 4)], sheet, seg)
+        turned(m, k, h, [(1, high), (.90, .785)], 'body', seg=seg)
+        turned(m, k, h, [(.94, .785), (.94, 1)], 'cap', seg=seg)
+    else:
+        turned(m, k, h, [(.88, 0), (1, low)], 'body', seg=seg)
+        wrap.band(m, [(k, low * h, sheet[1]), (k, high * h, w + 4)], sheet, seg)
+        turned(m, k, h, [(1, high), (.86, .80)], 'body', seg=seg)
+        rim(m, k * wrap.MM, (.94, .785 * h * wrap.MM), (.915, h * wrap.MM), seg=seg)
+    wrap.disc(m, (.94 if m.lod else .915) * k, h, sheet, (sheet[0] / 2, k + 2), seg)
+
+
+def bottle(m, item):
+    """Una bottiglia di plastica, con le spalle lunghe e il tappo a vite. Foglio: mezzo giro, dal fondo al collo: è stampato anche ciò che
+    si vede attraverso la plastica, così la cola è scura e l'acqua è chiara."""
+    printed(m, rough=0.22)
+    w, _, h = mm(item)
+    k, top = w / 2, .92 * h
+    sheet = paper(m, math.pi * k, top)
+    at = lambda r, z: (r * k, z * h, sheet[1] - z * h)
+    if m.lod:
+        wrap.band(m, [at(1, 0), at(1, .60), at(.36, .92)], sheet, 8)
+        turned(m, k, h, [(.40, .92), (.38, 1)], 'cap', (False, True), 6)
+        return
+    wrap.band(m, [at(.90, 0), at(1, .04), at(1, .60), at(.84, .745), at(.33, .92)], sheet, 18)
+    rim(m, k * wrap.MM, (.41, .912 * h * wrap.MM), (.385, h * wrap.MM), seg=12)
+    wrap.disc(m, .385 * k, h, sheet, (0, 0), 12, 'cap')
+
+
+def wine_bottle(m, item):
+    """La bottiglia del vino: le stesse misure di `glass_bottle` e lo stesso foglio, ma spalle alte, vetro scuro e capsula lunga."""
+    printed(m, '#22382a', rough=0.16)
+    w, _, h = mm(item)
+    k, low, high, seg = w / 2, .075, .555, 8 if m.lod else 16
+    sheet = paper(m, math.pi * k, (high - low) * h)
+    wrap.band(m, [(k, 0 if m.lod else low * h, sheet[1]), (k, high * h, 0)], sheet, seg)
+    if m.lod:
+        turned(m, k, h, [(1, high), (.42, .74)], 'body', seg=seg)
+        turned(m, k, h, [(.42, .74), (.42, 1)], 'cap', (False, True), 6)
+        return
+    turned(m, k, h, [(.95, 0), (1, low)], 'body', seg=seg)
+    turned(m, k, h, [(1, high), (.93, .655), (.41, .755)], 'body', seg=seg, smooth=60)
+    rim(m, k * wrap.MM, (.43, .745 * h * wrap.MM), (.40, h * wrap.MM), seg=seg)
+    wrap.disc(m, .40 * k, h, sheet, (0, 0), seg, 'cap')
+
+
+# ---------------------------------------------------------------- patatine, cereali, surgelati, carne
+def pillow_bag(m, item):
+    """Un sacchetto gonfio d'aria, con una saldatura in alto e una in basso. Foglio: davanti e fianco."""
+    printed(m, rough=0.24)
+    w, d, h = mm(item)
+    sheet, corners = paper(m, w + d, h), 1 if m.lod else 2
+    at = lambda z, a, b, r: (z * h, a * w / 2, b * d / 2, r, h - z * h)
+    rings = [at(0, .93, .07, 1.4), at(.13, .98, .74, 9), at(.66, 1, .96, 12), at(.94, .95, .08, 1.5), at(1, .95, .06, 1.4)] if m.lod else \
+        [at(0, .93, .06, 1.4), at(.045, .94, .09, 2), at(.115, .975, .62, 12), at(.26, 1, .95, 21), at(.50, .99, 1, 22), at(.72, .99, .86, 19), at(.87, .97, .48, 11), at(.945, .95, .08, 2), at(1, .95, .06, 1.4)]
+    wrap.wrap(m, rings, sheet, corners=corners)
+    wrap.lid(m, rings[-1], sheet, None, 'body', corners)
+    wrap.lid(m, rings[0], sheet, None, 'body', corners, up=False)
+
+
+def box(m, item):
+    """Una scatola alta e sottile, di cartoncino. Foglio: il sopra, poi davanti e fianco."""
+    small_box(m, item)
+
+
+def flat_box(m, item):
+    """Una scatola quadrata e piatta, sdraiata. Foglio: il sopra e, sotto, un fianco; i quattro fianchi sono uguali."""
+    printed(m, rough=0.5)
+    m.stacks = True
+    w, d, h = mm(item)
+    sheet, corners, soft = paper(m, w, d + h), 1 if m.lod else 2, 0 if m.lod else 1.6
+    top = h - soft
+    for k in range(4):                                                      # un fianco alla volta, girato di un quarto
+        c, s = round(math.cos(k * math.pi / 2)), round(math.sin(k * math.pi / 2))
+        put = lambda x, y, z: (x * c - y * s, x * s + y * c, z)
+        a, b = (w / 2, d / 2) if k % 2 == 0 else (d / 2, w / 2)
+        faces = [[(*put(-a + 1, -b, 0), 1, d + h), (*put(a - 1, -b, 0), w - 1, d + h), (*put(a - 1, -b, top), w - 1, d + soft), (*put(-a + 1, -b, top), 1, d + soft)]]
+        if soft:
+            faces.append([(*put(-a + 1, -b, top), 1, d + soft), (*put(a - 1, -b, top), w - 1, d + soft), (*put(a - soft, -b + soft, h), w - soft, d - soft), (*put(-a + soft, -b + soft, h), soft, d - soft)])
+        faces.append([(*put(a - 1, -b, 0), w - 1, d + h), (*put(a, -b + 1, 0), w, d + h), (*put(a, -b + 1, top), w, d + soft), (*put(a - 1, -b, top), w - 1, d + soft)])
+        if soft:                                                            # la punta dell'angolo, in cima
+            faces.append([(*put(a - 1, -b, top), w - 1, d + soft), (*put(a, -b + 1, top), w, d + soft), (*put(a - soft, -b + soft, h), w - soft, d - soft)])
+        wrap.skin(m, faces, sheet=sheet, hard=50, inside=(0, 0, h / 2))
+    a, b = w / 2 - soft, d / 2 - soft
+    flat = [(-a, -b), (a, -b), (a, b), (-a, b)] if soft else [(-a + 1, -b), (a - 1, -b), (a, -b + 1), (a, b - 1), (a - 1, b), (-a + 1, b), (-a, b - 1), (-a, -b + 1)]
+    wrap.skin(m, [[(x, y, h, x + w / 2, d / 2 - y) for x, y in flat]], sheet=sheet, inside=(0, 0, 0))
+    wrap.skin(m, [[(x, y, 0) for x, y in flat]], 'body', inside=(0, 0, h))
+
+
+def meat_tray(m, item):
+    """Una vaschetta di carne: il vassoio ha il secondo colore, e la pellicola tesa sopra brilla. Foglio: tutto ciò che si vede da sopra."""
+    m.define_zone('body', 'second', rough=0.6)
+    m.define_zone('label', 'main', rough=0.14)
+    m.stacks = True
+    w, d, h = mm(item)
+    sheet, corners = paper(m, w, d), 1 if m.lod else 3
+    lip = h * .70
+
+    def ring(k, z, r):
+        """Un rettangolo tondo rientrato di k, a una quota: ogni punto sa dove cade sul foglio."""
+        return [(x, y, z, x + w / 2, d / 2 - y) for x, y, *_ in wrap.outline(w / 2 - k, d / 2 - k, r, corners)]
+    between = lambda p, q: [[p[i], p[(i + 1) % len(p)], q[(i + 1) % len(q)], q[i]] for i in range(len(p))]
+    bare = lambda faces: [[c[:3] for c in f] for f in faces]
+    if m.lod:
+        foot, edge, up = ring(16, 0, 14), ring(0, lip, 24), ring(20, h, 16)
+        wrap.skin(m, bare(between(foot, edge) + [foot]), 'body', inside=(0, 0, lip))
+        wrap.skin(m, between(edge, up) + [up], sheet=sheet, inside=(0, 0, 0))
+        return
+    foot, edge, over = ring(15, 0, 14), ring(0, lip - 2, 22), ring(0, lip, 22)
+    wrap.skin(m, bare(between(foot, edge) + between(edge, over) + [foot]), 'body', hard=50, inside=(0, 0, lip / 2))
+    rise, top = ring(9, lip + 1.5, 16), ring(24, h, 18)                     # il bordo della pellicola, poi la pancia che fa la carne
+    wrap.skin(m, between(over, rise) + between(rise, top) + [top], sheet=sheet, hard=50, inside=(0, 0, 0))
+
+
+# Chi ha un file suo, e non quello della sua forma (docs/tecnica/modelli.md, 7): il prodotto, e la funzione che lo fa.
+OWN = {'red-wine': wine_bottle}
