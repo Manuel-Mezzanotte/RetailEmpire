@@ -568,6 +568,8 @@ tick(dt: number) {                              // dt: secondi dall'ultimo fotog
 }                                               // quando il gioco riparte, waiting torna vero
 ```
 
+La pagina legge quest'ora con `World.time()`: la usa il camion di «Ordini inviati» (SC-79), che così scorre a ogni fotogramma e in pausa sta fermo.
+
 | Prova ✅ | Risultato |
 |---|---|
 | 30 secondi al ritmo vero, 400 persone | Ritardo fra 0,11 e 0,24 secondi; la vista non resta mai senza tratti |
