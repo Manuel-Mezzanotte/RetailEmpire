@@ -159,7 +159,11 @@ export class Acting {
     if (row >= this.names.length) this.grow(row + 1)
     const last = this.names[row], line = this.line(name, point)
     // il passaggio va da 0 a 1; da 1 a 2 entra piano l'altra altezza
-    if (last === null) this.blend[row] = 2
+    if (last === null) {
+      this.blend[row] = 2
+      // anche senza un passaggio una durata ci vuole: in pausa i secondi sono zero, e zero diviso zero lo farebbe sparire
+      this.lasts[row] = BLEND
+    }
     else if (last !== name) {
       // se le pose sono già due non c'è posto per una terza: prima si torna alla più vicina delle due
       if (this.weight[row] < 0.5) {

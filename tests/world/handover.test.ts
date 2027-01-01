@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { getFurniture, getGoods } from '../../src/catalog'
-import type { State } from '../../src/rules'
+import { advance, apply, type State } from '../../src/rules'
+import { ownerOf } from '../../src/rules/people/owner'
 import { lot } from '../../src/shared/basics'
 import type { CatalogId, Id } from '../../src/shared/basics'
 import type { Command } from '../../src/shared/commands'
@@ -546,4 +547,19 @@ test('ME-63, AS-99: chi monta un arredo con un collo in mano lo appoggia a terra
   // la discesa dura un terzo di secondo
   assert.deepEqual(seen, ['in braccio, chiuso', 'a terra, chiuso'])
   assert.ok([...shop.loose].every(({ y }) => y > 0.6), 'finito di montare lo ha di nuovo in braccio')
+})
+
+test('negozio-3d, 7.5: una partita che si apre in pausa, con il proprietario a metà di un gesto: lui si vede, e si vede ancora quando riparte', async () => {
+  const state = shopWith(...DRY), shelf = inStore(state)
+  toShelf(state, shelf, 1, 'rice', 2)
+  toDock(state, 0, 'rice', 10)
+  standAt(state, 16, 9)
+  assert.ok(apply(state, restock(shelf, 1)).ok)
+  while (ownerOf(state).gesture?.kind !== 'put') advance(state, state.now + 100)
+  const shop = await working(state)
+  const seen = (when: string): void => assert.ok(shop.cast.groundOf(shop.row).every(Number.isFinite), when)
+  // in pausa i fotogrammi vanno avanti, il tempo no
+  for (let i = 0; i < 30; i++) { shop.cast.update(0, true); seen('in pausa') }
+  shop.run(1)
+  seen('ripartito')
 })
