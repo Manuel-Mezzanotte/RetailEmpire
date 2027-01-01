@@ -31,7 +31,7 @@ function shop(bags: number): { readonly state: State; readonly fridge: Id; reado
 }
 /** Un cliente a metà della spesa, con tante bottiglie già prese dal frigo. */
 function halfway(state: State, fridge: Id, units: number): PersonState {
-  const person = come(state, { group: state.nextId, list: [{ product: MILK, units: units + 1, went: null }], taken: units > 0 ? [{ product: MILK, units, price: 160 }] : [] })
+  const person = come(state, { group: state.nextId, list: [{ product: MILK, units: units + 1, matters: 'normal', went: null }], taken: units > 0 ? [{ product: MILK, units, price: 160 }] : [] })
   let left = units
   getById(state.furniture, fridge, 'il frigo').shelves.forEach((shelf, i) => {
     const some = shelf.product === MILK ? Math.min(left, shelf.units) : 0

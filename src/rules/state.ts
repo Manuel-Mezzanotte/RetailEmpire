@@ -6,6 +6,7 @@ import type { Opening, OwnerWork } from '../shared/commands'
 import type { NewGame } from '../shared/envelopes'
 import type { MoneyKind } from '../shared/money'
 import type { CauseMoment, PriceMoment, ShelfMoment } from '../shared/pages/account'
+import type { Carrier, Travel } from '../shared/visitors'
 
 /** Chi può avere una sveglia. `wake` è l'istante, `order` il suo numero: se se ne mette una nuova, quella di prima non vale più. */
 export interface Awake { wake: Time | null; order: number }
@@ -36,6 +37,7 @@ export interface State {
   readonly lines: LineState[]            // le file delle casse, in ordine di cassa
   readonly money: MoneyState
   readonly growth: GrowthState
+  readonly groups: GroupState[]          // il ricordo di ogni gruppo già venuto, in ordine di numero (CL-132)
   notices: NoticeState[]                 // quelli aperti, e quelli finiti negli ultimi sette giorni (SC-130)
   readonly history: HistoryState
 }
@@ -144,12 +146,14 @@ export interface PersonState extends Awake {
 export interface Carried extends Stack { readonly home: Stay | null }
 
 /**
- * La visita di un cliente (CL-143). `group` e `day` decidono tutta la sua sorte (CL-14): nella fase 1 i gruppi non ci sono, e fa le loro veci
- * il numero del cliente, che ogni giorno riparte da 0 (CL-12). Chi è in fila, e a quale cassa, sta con le casse.
+ * La visita di un cliente (CL-143). `group` e `day` decidono tutta la sua sorte (CL-14). Chi è in fila, e a quale cassa, sta con le casse.
  */
 export interface VisitState {
+  /** Il numero del gruppo nel quartiere, da 0 (CL-02). Di un passante della fase 1 è il suo numero di quel giorno, e non è di nessun gruppo. */
   readonly group: number
   readonly day: number
+  /** Il gruppo com'è oggi; `null` per un passante entrato prima della fase 2 (CL-12): era solo, a piedi, e non aveva né un profilo né un budget. */
+  readonly party: PartyState | null
   /** Che cosa è venuto a cercare, com'è uscito a sorte (CL-39): se non prende niente la causa è quella dell'articolo più in alto (CL-97). */
   readonly list: ArticleState[]
   /** Ciò che ha preso, nell'ordine in cui l'ha preso, al prezzo che ha visto (CL-64). Resta scritto anche dopo che ha pagato, con i pezzi già usciti dal conto. */
@@ -161,11 +165,28 @@ export interface VisitState {
   /** Se ne sta andando: ha pagato, oppure esce senza niente. */
   leaving: boolean
 }
+/** Un gruppo in una visita: ciò che il suo numero da solo non dice. Zona, profilo e carattere si ricavano (customers/neighbourhood.ts). */
+export interface PartyState {
+  /** In quanti sono, con chi guida la spesa (CL-05): le regole muovono solo lui. */
+  readonly people: number
+  /** Con che mezzo sono arrivati (CL-03). Finché non ci sono le automobili vengono tutti a piedi. */
+  readonly travel: Travel
+  readonly budget: Cents
+  /** Come portano la spesa adesso (CL-65): si entra a mani vuote. */
+  carrier: Carrier
+  /** Quando sono arrivati sulla strada, quando sono entrati, e quando hanno pagato; `null` se non è ancora successo. */
+  readonly came: Time
+  entered: Time | null
+  paid: Time | null
+}
 /**
  * Un articolo della lista, e com'è andata: `null` se lo deve ancora cercare; `taken` l'ha preso; `missing` manca (CL-59); `price` costa troppo
- * (CL-51); `without` ne fa a meno, perché non lo avrebbe preso nemmeno al prezzo consigliato (CL-149).
+ * (CL-51); `without` ne fa a meno, perché non lo avrebbe preso nemmeno al prezzo consigliato (CL-149). `matters`: quanto gli importa (CL-48).
  */
-export interface ArticleState { readonly product: CatalogId; readonly units: number; went: 'taken' | 'missing' | 'price' | 'without' | null }
+export interface ArticleState {
+  readonly product: CatalogId; readonly units: number; readonly matters: 'essential' | 'normal' | 'optional'
+  went: 'taken' | 'missing' | 'price' | 'without' | null
+}
 /** Per quale articolo. Lì davanti non prenota niente: ci sta chiunque arriva (CL-60). */
 export interface AimState { readonly furniture: Id; readonly shelf: number; readonly product: CatalogId }
 
@@ -175,8 +196,10 @@ export interface VisitsState extends Awake {
   photo: PhotoState | null
   /** Chi voleva venire nella mezz'ora prima dell'apertura, e quando arriva (CL-17). */
   late: LateState[]
-  /** I numeri di chi a mezzanotte era ancora nel lotto: oggi non si sorteggiano (CL-13). */
+  /** I gruppi che a mezzanotte erano ancora nel lotto: oggi non si sorteggiano (CL-13). */
   inside: number[]
+  /** In quanti giorni, fra quelli finiti, il negozio ha aperto: i primi sette sono diversi (CL-40, CL-146). Se oggi ha aperto lo dice `photo`. */
+  openDays: number
 }
 /** La fotografia del giorno (CL-39): i prodotti che i clienti chiedono, e quelli che avevano un ripiano in sala alla prima apertura. */
 export interface PhotoState { readonly asked: readonly CatalogId[]; readonly shown: readonly CatalogId[] }
@@ -320,9 +343,41 @@ export type NoticeState = {
   [Code in NoticeCode]: { readonly id: Id; readonly code: Code; since: Time; until: Time | null; read: boolean } & NoticeFacts[Code]
 }[NoticeCode]
 
+/**
+ * Il ricordo di un gruppo (CL-132), da quando esce la prima volta: per sempre. `id` è il suo numero nel quartiere (CL-02), e non viene dal contatore.
+ * Le visite riuscite arrivano con la soddisfazione, e il ricordo di CL-124 con le recensioni.
+ */
+export interface GroupState {
+  readonly id: number
+  /** L'edizione del guardaroba con cui è nato: torna sempre con gli stessi vestiti (AS-82). */
+  readonly wardrobe: number
+  /** Quante volte è entrato, il giorno della prima e quello dell'ultima. */
+  visits: number
+  readonly first: number
+  last: number
+  /** In quali giorni è venuto, fino a 27 prima dell'ultimo (CL-127): un sì o no a giorno, uno per cifra binaria. La più bassa è `last`, ed è sempre un sì. */
+  days: number
+  /** Quanto ha speso in tutto; 0 se non ha mai comprato (SV-03). */
+  spent: Cents
+  /** Quanti pezzi ha comprato in ogni reparto, in ordine di nome, e gli ultimi sei prodotti diversi, dal più recente (CL-11). */
+  readonly departments: DepartmentCount[]
+  recent: readonly CatalogId[]
+}
+export interface DepartmentCount { readonly department: CatalogId; units: number }
+
 export interface HistoryState {
   /** Di ogni prodotto quanti pezzi sono stati comprati e quanti sono usciti dal conto (ME-02), in ordine di prodotto. */
   readonly goods: GoodsCount[]
+  /** Le visite finite degli ultimi sette giorni, più oggi (CL-132), in ordine di chi è arrivato prima. Chi non è mai entrato non c'è (CL-134). */
+  visits: PastVisit[]
+}
+/** Una visita finita: chi era, com'è andata e quando è uscito. `id` è quello che aveva da cliente. Perché non ha comprato si ricava dalla lista, come finché è dentro (CL-97). */
+export interface PastVisit extends PartyState, Pick<VisitState, 'group' | 'day' | 'list' | 'taken' | 'moment'> {
+  readonly id: Id
+  readonly look: number
+  readonly wardrobe: number
+  readonly entered: Time
+  readonly left: Time
 }
 /** `today`: quanti di quelli usciti sono di oggi (ME-09). `billed`: quanti sono su uno scontrino, cioè tutti quelli usciti (SO-34, CL-159). */
 export interface GoodsCount { readonly product: CatalogId; bought: number; sold: number; today: number; billed: number }
@@ -341,6 +396,12 @@ export function findById<Thing extends { readonly id: Id }>(list: readonly Thing
     else high = middle - 1
   }
   return undefined
+}
+/** Ne aggiunge una al suo posto, per non perdere l'ordine. Quasi sempre è l'ultima. */
+export function addById<Thing extends { readonly id: Id }>(list: Thing[], thing: Thing): void {
+  let place = list.length
+  while (place > 0 && list[place - 1].id > thing.id) place--
+  list.splice(place, 0, thing)
 }
 /** La stessa cosa, quando deve esserci: se manca è un difetto del programma. */
 export function getById<Thing extends { readonly id: Id }>(list: readonly Thing[], id: Id, what: string): Thing {

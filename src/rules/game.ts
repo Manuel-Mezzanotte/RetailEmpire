@@ -23,11 +23,11 @@ export function createGame({ shop, symbol, main, second, avatar, difficulty, see
     },
     plan, furniture: [], deliveries: [], dock: plan.crates.map(() => null),
     truck: { doing: 'away', since: START_TIME, brought: [], wake: null, order: 0 }, people: [], tasks: [],
-    visits: { photo: null, late: [], inside: [], wake: null, order: 0 }, lines: [],
+    visits: { photo: null, late: [], inside: [], openDays: 0, wake: null, order: 0 }, lines: [],
     money: { start: START_BALANCE, balance: START_BALANCE, prices: [], rows: [], days: [newAccount(dayOf(START_TIME))] },
     growth: { xp: 0, level: 1, points: 0, families: [] },
-    notices: [],
-    history: { goods: [] },
+    groups: [], notices: [],
+    history: { goods: [], visits: [] },
   }
   waitForMidnight(state)
   furnishYard(state)

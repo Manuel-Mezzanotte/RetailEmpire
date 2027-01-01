@@ -1,6 +1,7 @@
 // Ciò che sta accanto allo stato, e non dentro: ciò che si ricava, ciò che serve solo alla vista, e la pausa (docs/tecnica/regole.md, 1
 // e 3). Non si salva e non conta nell'impronta. Nasce da solo la prima volta che serve, anche per una partita appena riaperta.
 import type { Id, Time } from '../shared/basics'
+import type { Wish } from './customers/wishes'
 import type { Skip } from './hours/skip'
 import type { Icon } from './notices/icons'
 import type { State } from './state'
@@ -25,6 +26,8 @@ export interface Beside {
   skip: Skip | null
   /** Quanti pacchi resteranno da montare a ogni ora a cui si può saltare (hours/preview.ts); `null` dopo ogni mossa, e quando apre o chiude. */
   toBuild: ReadonlyMap<Time, number> | null
+  /** Chi uscirebbe di casa in un giorno, già in ordine (customers/arrivals.ts): gli ultimi due giorni chiesti. */
+  readonly comers: { readonly day: number; readonly isNew: boolean; readonly wishes: readonly Wish[] }[]
   /** Le novità che aspettano `takeFrame`. */
   readonly news: News
   /** I posti di persone e arredi nei messaggi alla vista. */
@@ -37,7 +40,7 @@ const BESIDE = new WeakMap<State, Beside>()
 export function beside(state: State): Beside {
   let side = BESIDE.get(state)
   if (!side) {
-    side = { paused: true, plan: null, wakes: null, roomFreed: false, watchNow: false, icons: null, skip: null, toBuild: null, news: { changes: [], tracts: [] }, people: new Slots(state.people), furniture: new Slots(state.furniture) }
+    side = { paused: true, plan: null, wakes: null, roomFreed: false, watchNow: false, icons: null, skip: null, toBuild: null, comers: [], news: { changes: [], tracts: [] }, people: new Slots(state.people), furniture: new Slots(state.furniture) }
     BESIDE.set(state, side)
   }
   return side

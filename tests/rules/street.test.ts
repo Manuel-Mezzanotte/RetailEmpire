@@ -31,7 +31,7 @@ test('CO-51: chi viene a piedi compare sulla casella dell’ultima riga da cui u
 })
 
 test('AS-90, CO-51: chi ha pagato esce con la busta e contento, e arrivato alla strada sparisce', () => {
-  const state = newShop(), person = come(state, { list: [{ product: 'rice', units: 1, went: 'taken' }], taken: [line('rice', 1)] })
+  const state = newShop(), person = come(state, { list: [{ product: 'rice', units: 1, matters: 'normal', went: 'taken' }], taken: [line('rice', 1)] })
   const start = state.now, viewer = new Viewer(state)
   goHome(state, person)
   sound(state)
@@ -50,7 +50,7 @@ test('AS-90, CO-51: chi ha pagato esce con la busta e contento, e arrivato alla 
 })
 
 test('AS-87, AS-90: chi esce senza niente è scontento, e a mani vuote', () => {
-  const state = newShop(), person = come(state, { list: [{ product: 'rice', units: 1, went: 'missing' }] })
+  const state = newShop(), person = come(state, { list: [{ product: 'rice', units: 1, matters: 'normal', went: 'missing' }] })
   takeFrame(state)
   goHome(state, person)
   const told = takeFrame(state).changes.filter(({ is }) => is === 'hands' || is === 'mood')

@@ -1,10 +1,11 @@
 // La sveglia di un cliente (docs/tecnica/regole.md, 10): ha finito un passo o un gesto, o è ora di riprovare. Che cosa fa dopo si decide ogni
 // volta da capo, da dove sta e da ciò che gli resta della lista.
 import { leave } from '../people/people'
-import { planOf } from '../plan/plan'
+import { planOf, roomUse } from '../plan/plan'
 import { wayOutFrom } from '../plan/street'
 import type { PersonState, State } from '../state'
 import { stepOn } from '../walk/walk'
+import { remember } from './memory'
 import { finishShopping, goShopping } from './shopping'
 import { visitOf } from './visit'
 
@@ -13,6 +14,8 @@ export function customerWakes(state: State, person: PersonState): void {
   person.from = null
   person.since = state.now
   person.gesture = null
+  const party = person.visit?.party
+  if (party && party.entered === null && roomUse(planOf(state), person.cell) !== 'outside') party.entered = state.now
   if (gesture?.kind === 'pick' || gesture?.kind === 'miss') finishShopping(state, person, gesture)
   if (visitOf(person).leaving) walkHome(state, person)
   else goShopping(state, person)
@@ -21,5 +24,7 @@ export function customerWakes(state: State, person: PersonState): void {
 /** Un passo verso la strada; arrivato, sparisce (CO-51). La casella si cerca a ogni passo: se la pianta è cambiata può essere un'altra (CO-53). */
 function walkHome(state: State, person: PersonState): void {
   person.goal = wayOutFrom(planOf(state), person.cell, person.heading)
-  if (!stepOn(state, person)) leave(state, person)
+  if (stepOn(state, person)) return
+  remember(state, person)
+  leave(state, person)
 }
