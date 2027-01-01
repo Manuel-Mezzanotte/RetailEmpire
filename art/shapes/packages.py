@@ -653,7 +653,7 @@ def sparkling_bottle(m, item):
         return
     turned(m, k, h, [(.95, 0), (1, low)], 'body', seg=seg)
     turned(m, k, h, [(1, high), (.60, .70)], 'body', seg=seg, smooth=60)
-    turned(m, k, h, [(.61, .695), (.36, .895), (.47, .93)], 'cap', seg=12, smooth=60)
+    turned(m, k, h, [(.65, .69), (.37, .895), (.47, .93)], 'cap', seg=12, smooth=60)        # fuori dal vetro, che ha più lati
     rim(m, k * wrap.MM, (.47, .93 * h * wrap.MM), (.42, h * wrap.MM), seg=12)
     wrap.disc(m, .42 * k, h, sheet, (0, 0), 12, 'cap')
 

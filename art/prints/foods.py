@@ -166,6 +166,37 @@ def orange(body='#f5862b', dark='#d9651a', light='#ffb563', green='#4f9a3c'):
     return [(dark, [circle(0, 0, 18)]), (body, [circle(-.9, -.9, 16.7)]), (light, [circle(-6.6, -7, 4.6, 3.6)])] + P.leaf(17, 10, green, '#c9e29a', 38, (1, -15)) + P.leaf(14, 8.6, '#6fb54c', '#c9e29a', -52, (0, -15.4))
 
 
+def apple(body='#d6342b', dark='#9d1c1c', light='#ff8d74', green='#4f9a3c', wood='#6b4424'):
+    """Una mela intera con la foglia, larga 42: il centro è nell'origine."""
+    shape = free('M0 -13C5 -17.6 14 -17 18.4 -10.6C22.6 -3.6 20 8.6 13.6 15.4C9.6 19.6 4.4 19.4 0 17.4C-4.4 19.4 -9.6 19.6 -13.6 15.4C-20 8.6 -22.6 -3.6 -18.4 -10.6C-14 -17 -5 -17.6 0 -13Z')
+    return [(dark, [shape]), (body, move([shape], (-.9, -.8), .94)), (light, [free('M-15.6 -2C-16 -7.6 -12.6 -11.6 -8.6 -12C-11.6 -8.6 -12.6 -3.6 -11.4 2.6C-13.8 1.8 -15.4 .4 -15.6 -2Z')]), (dark, [circle(0, -12.4, 6, 2)]), (wood, [free('M0 -12C0 -16 1 -19.6 3.4 -22.6')], 2.2)] + P.leaf(18, 9.6, green, '#c9e29a', 62, (1.4, -16.6))
+
+
+def apple_half(skin='#d6342b', flesh='#fff4d4', core='#ecd79c', seed='#6b3a1e'):
+    """Mezza mela tagliata, larga 38: il centro è nell'origine."""
+    shape = free('M0 -12C4.6 -16 13 -15.6 16.6 -9.6C20.4 -3.4 18 7.8 12.4 14C8.6 17.8 4 17.4 0 15.8C-4 17.4 -8.6 17.8 -12.4 14C-18 7.8 -20.4 -3.4 -16.6 -9.6C-13 -15.6 -4.6 -16 0 -12Z')
+    return [(skin, [shape]), (flesh, move([shape], (0, 0), .88)), (core, [free('M0 -8C5.4 -6 8 -1 6.6 4C5.4 8 2.6 10 0 11.6C-2.6 10 -5.4 8 -6.6 4C-8 -1 -5.4 -6 0 -8Z')]), (flesh, [free('M0 -5.6C3.8 -4 5.6 -.6 4.6 3.2C3.8 6.2 2 7.8 0 9C-2 7.8 -3.8 6.2 -4.6 3.2C-5.6 -.6 -3.8 -4 0 -5.6Z')]), (seed, [circle(-2.2, 1.4, 1.3, 2.4), circle(2.2, 1.4, 1.3, 2.4)])]
+
+
+PEAR = free('M0 -25C5.4 -25 7.4 -20 8 -15C8.8 -8.6 17 -3.6 17.6 7C18 17 10 22 0 22C-10 22 -18 17 -17.6 7C-17 -3.6 -8.8 -8.6 -8 -15C-7.4 -20 -5.4 -25 0 -25Z')
+
+
+def pear(body='#b9cf3a', dark='#7f9420', light='#e6f08c', green='#3f8f3a', wood='#6b4424'):
+    """Una pera intera con la foglia, larga 36 e alta 58: il centro è nell'origine."""
+    return [(wood, [free('M0 -23C0 -27 .8 -30.6 3 -33.6')], 2.2)] + P.leaf(18, 9.6, green, '#c9e29a', 66, (1, -28)) + [(dark, [PEAR]), (body, move([PEAR], (-.8, -.5), .94)), (light, [free('M-12.6 8C-13 1 -7.6 -3.6 -5.4 -9C-6 -2 -9.4 3 -8 11.6C-10.4 11.6 -12.4 10.4 -12.6 8Z')]), (dark, [circle(5, 2, .8), circle(8.6, 9, .8), circle(1.6, 12, .8), circle(6, 16, .8), circle(2.6, -8, .7)])]
+
+
+def pear_half(skin='#b9cf3a', flesh='#fffbe4', core='#eee0a4', seed='#6b3a1e'):
+    """Mezza pera tagliata: la stessa grandezza di `pear`, senza foglia."""
+    return [(skin, move([PEAR], (0, 0), .94)), (flesh, move([PEAR], (0, .3), .83)), (core, [free('M0 -2C4.6 0 7 4 6 8.4C5 12 2.4 13.6 0 15C-2.4 13.6 -5 12 -6 8.4C-7 4 -4.6 0 0 -2Z'), free('M-.7 -18H.7V0H-.7Z')]), (seed, [circle(-2.3, 7, 1.3, 2.5), circle(2.3, 7, 1.3, 2.5)])]
+
+
+def flute(glass='#f3f7ea', wine='#f2d675', line='#b9a04a', bubble='#fffbe6'):
+    """Un calice da spumante pieno a tre quarti, alto 62: la base è nell'origine."""
+    return [(line, [circle(0, -1, 9.6, 2.4)]), (glass, [circle(0, -1.6, 9, 2)]), (line, [[(0, -2), ((0, -24),)]], 1.8), (line, [free('M-7.6 -61H7.6C8.6 -44 7 -29 0 -23C-7 -29 -8.6 -44 -7.6 -61Z')]), (glass, [free('M-6.6 -60H6.6C7.6 -44 6 -30.4 0 -24.6C-6 -30.4 -7.6 -44 -6.6 -60Z')]),
+            (wine, [free('M-6.9 -50H6.9C6.6 -39 5 -30 0 -25.4C-5 -30 -6.6 -39 -6.9 -50Z')]), P.dots(bubble, [(-2.6, -46), (2, -42), (-1.4, -38), (2.4, -35), (0, -31)], .95)]
+
+
 # ---------------------------------------------------------------- patatine, cereali, pizza
 def chip(body='#fbd35e', dark='#d08f22', light='#ffedb0', seed=1):
     """Una patatina, larga 46: sottile, un po' piegata, con qualche bolla e il bordo tostato. Il centro è nell'origine."""
