@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { advance, fingerprint, type State } from '../../src/rules'
 import { isAtCheckout } from '../../src/rules/checkout/line'
-import { listOf, wishesOf } from '../../src/rules/customers/wishes'
+import { comersOf } from '../../src/rules/customers/arrivals'
+import { homeOf, lookOf, peopleOf } from '../../src/rules/customers/neighbourhood'
+import { budgetOf, isWorthIt, listOf, wishesOf } from '../../src/rules/customers/wishes'
 import { closeNow, openNow } from '../../src/rules/hours/opening'
 import { accepts } from '../../src/rules/money/accept'
 import type { PersonState } from '../../src/rules/state'
@@ -29,9 +31,11 @@ function comers(state: State, minutes: number): readonly number[] {
   }
   return all
 }
-/** Chi verrebbe fra due istanti, e prenderebbe almeno un prodotto della sua lista ai prezzi consigliati, o con il latte a quest'altro. */
-const wanted = (state: State, from: number, to: number, milk = 160): readonly number[] => wishesOf(state.seed, 1)
-  .filter(({ group, at }) => at >= from && at < to && listOf(state.seed, { group, day: 1 }, state.visits.photo!).some(({ product }) => accepts(state, { group, day: 1 }, product, { 'fresh-milk': milk, yogurt: 110, butter: 310, cream: 190, mozzarella: 350, ricotta: 240, eggs: 330, pudding: 140, 'fresh-pasta': 390, 'lactose-free-milk': 210 }[product]!)))
+const PRICES: Readonly<Record<string, number>> = { 'fresh-milk': 160, yogurt: 110, butter: 310, cream: 190, mozzarella: 350, ricotta: 240, eggs: 330, pudding: 140, 'fresh-pasta': 390, 'lactose-free-milk': 210 }
+/** Chi verrebbe fra due istanti, il primo giorno di apertura, e prenderebbe almeno un prodotto della sua lista ai prezzi consigliati, o con il latte a quest'altro. */
+const wanted = (state: State, from: number, to: number, milk = 160): readonly number[] => wishesOf(state.seed, 1, true)
+  .filter(({ group, at }) => at >= from && at < to && isWorthIt(state.seed, { group, day: 1 }, 52))
+  .filter(({ group }) => listOf(state.seed, { group, day: 1 }, state.visits.photo!, { isNew: true, knows: false }).some(({ product }) => accepts(state, { group, day: 1 }, product, { ...PRICES, 'fresh-milk': milk }[product]!)))
   .map(({ group }) => group)
 
 test('CL-12, CL-13: a negozio aperto entra chi vorrebbe venire a quell’ora, e a negozio chiuso nessuno esce di casa', () => {
@@ -134,19 +138,64 @@ test('CL-13: chi a mezzanotte è ancora nel lotto il giorno dopo non si sorteggi
   const state = fridgeAt(23)
   openNow(state)
   pass(state, 59)
-  const late = shopper(state, ['fresh-milk'], [4, 5])
+  const late = shopper(state, ['fresh-milk'], [4, 5]), passing = shopper(state, ['fresh-milk'], [5, 3])
+  // il primo è un gruppo del quartiere, l'altro un passante di una partita della fase 1: il suo numero non è di nessuno
+  const { group } = comersOf(state, 2)[0]
+  Object.assign(late.visit!, { group, party: { people: 1, travel: 'foot', budget: 2_000, carrier: 'hand', came: state.now, entered: state.now, paid: null } })
   pass(state, 2)
-  assert.ok(state.visits.inside.includes(late.visit!.group))
-  assert.deepEqual(state.visits.inside, customersOf(state).filter(({ visit }) => visit!.day === 1).map(({ visit }) => visit!.group))
+  assert.ok(state.visits.inside.includes(group) && customersOf(state).includes(passing))
+  assert.deepEqual(state.visits.inside, customersOf(state).filter(({ visit }) => visit!.day === 1 && visit!.party).map(({ visit }) => visit!.group))
+  // e infatti quel giorno non arriva
+  advance(state, comersOf(state, 2)[0].at)
+  assert.equal(customersOf(state).filter(({ visit }) => visit!.group === group).length, 1)
 })
 
-test('AS-81: i clienti si presentano a turno fra venti, non a sorte', () => {
-  const state = fridgeAt(9)
-  openNow(state)
-  pass(state, 180)
+test('CL-02, AS-82, CL-05: chi arriva è un gruppo del quartiere, con il suo aspetto, in quanti sono, il mezzo e i soldi; da due partite uguali escono gli stessi', () => {
+  const [state, again] = [fridgeAt(9), fridgeAt(9)]
+  for (const one of [state, again]) { openNow(one); pass(one, 120) }
   const some = customersOf(state)
   assert.ok(some.length > 5)
-  for (const { look, visit } of some) assert.equal(look, visit!.group % 20)
+  assert.deepEqual(some, customersOf(again))
+  for (const { look, visit } of some) {
+    const { group, day, party, list } = visit!
+    assert.equal(look, lookOf(state.seed, group))
+    assert.ok(party)
+    assert.deepEqual([party.people, party.travel, party.carrier, party.budget], [peopleOf(state.seed, { group, day }), 'foot', 'hand', budgetOf(state.seed, { group, day }, list)])
+    assert.ok(party.came <= state.now && party.came >= state.now - 2 * HOUR * 1_000)
+    assert.ok(list.length > 0 && list[0].matters === 'essential')
+  }
+  assert.ok(new Set(some.map(({ visit }) => homeOf(visit!.group).profile)).size >= 4, 'profili diversi')
+  assert.ok(some.some(({ visit }) => visit!.party!.people > 1), 'qualcuno è in compagnia')
+})
+
+test('CL-02, CL-17: un gruppo nel lotto c’è una volta sola: se tornerebbe prima di essere uscito resta a casa', () => {
+  const state = fridgeAt(9)
+  openNow(state)
+  pass(state, 31)
+  const next = state.visits.wake!, { group } = comersOf(state, 1).find(({ at }) => at === next)!
+  const already = shopper(state, ['fresh-milk'], [4, 5])
+  Object.assign(already.visit!, { group, party: { people: 1, travel: 'foot', budget: 2_000, carrier: 'hand', came: state.now, entered: state.now, paid: null } })
+  while (state.now <= next) pass(state, 1)
+  assert.equal(customersOf(state).filter(({ visit }) => visit!.group === group).length, 1)
+})
+
+test('CL-40, CL-146: i giorni di apertura si contano a mezzanotte, e solo quelli in cui il negozio ha aperto', () => {
+  const state = fridgeAt(23)
+  assert.equal(state.visits.openDays, 0)
+  pass(state, 62)
+  assert.equal(state.visits.openDays, 0, 'il primo giorno è rimasto chiuso')
+  openNow(state)
+  pass(state, 5)
+  closeNow(state)
+  assert.equal(state.visits.openDays, 0, 'oggi non è finito')
+  advance(state, 2 * 24 * HOUR * 1_000)
+  sound(state)
+  assert.equal(state.visits.openDays, 1)
+  // all'ottavo giorno di apertura i Vicini in più non ci sono: quel giorno vengono gli stessi di sempre
+  const day = 3, usual = wishesOf(state.seed, day, false).filter(({ group }) => isWorthIt(state.seed, { group, day }, 52)), many = comersOf(state, day).length
+  state.visits.openDays = 7
+  assert.deepEqual(comersOf(state, day), usual)
+  assert.ok(many > usual.length)
 })
 
 test('CL-38: senza una famiglia aperta nessuno chiede niente, e non entra nessuno', () => {

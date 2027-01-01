@@ -165,7 +165,7 @@ AS-110 e AS-119 non danno lavoro: i suoni nuovi si fanno tutti insieme alla fine
 
 - **Niente misure dei guadagni.** Una prova non si ferma perché si guadagna poco o molto. *Perché:* quei numeri li ritocca Manuel giocando.
 - **Una partita salvata da Manuel si apre sempre.** Chi cambia lo stato scrive la conversione nello stesso commit. **Una conversione sola per giro** 💡: chi è il secondo a cambiare il formato nello stesso giro allarga quella. Prima dell'unione si provano tutte sulla copia delle sue partite.
-- **Una partita cominciata nella fase 1 cambia di colpo:** da circa 102 persone al giorno, sempre le stesse, a 68-93 gruppi con liste vere, e dal giro 4 con utenze e tasse. Non è un errore. I primi sette giorni di CL-146 e i quattordici del prestito (SO-55) per lei sono già passati. Il direttore glielo dice quando la riapre.
+- **Una partita cominciata nella fase 1 cambia di colpo:** da circa 102 persone al giorno, sempre le stesse, a 68-93 gruppi con liste vere, e dal giro 4 con utenze e tasse. Non è un errore. Dei primi sette giorni di apertura (CL-40, CL-146) le restano quelli che non ha ancora giocato: si contano i giorni finiti in cui qualcuno è venuto. I quattordici del prestito (SO-55) per lei sono già passati. Il direttore glielo dice quando la riapre.
 - **Ciò che nella fase 2 non può succedere giocando** si costruisce lo stesso, e si prova con una partita pronta: due casse servite insieme (CL-84, 88), un Supermercato (SV-125), un articolo che non si può raggiungere (CL-141). *Perché:* nella fase 3 arrivano i cassieri, e deve già funzionare.
 
 ### Regole

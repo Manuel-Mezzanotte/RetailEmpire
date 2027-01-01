@@ -11,7 +11,7 @@ import { Refused } from '../http'
 type Bytes = Uint8Array<ArrayBuffer>
 
 /** Il `format` più alto che questo sito accetta: quello delle regole (`FORMAT` in src/rules), che una prova confronta con questo. */
-export const FORMAT = 5
+export const FORMAT = 6
 /** Quanto pesa al massimo una busta: la testata, l'immagine, la partita, e gli otto byte con cui comincia. */
 export const ENVELOPE = 8 + SAVE_LIMITS.header + SAVE_LIMITS.picture + SAVE_LIMITS.file
 

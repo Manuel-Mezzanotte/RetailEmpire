@@ -1,6 +1,7 @@
 // Camminare (docs/tecnica/regole.md, 8 e 9). Nella fase 1 le persone si attraversano (CL-78): basta seguire la mappa della meta.
-import { WALK_CELL } from '../../catalog'
-import type { Facing } from '../../shared/basics'
+import { PROFILE_NUMBERS, WALK_CELL, WHOLE } from '../../catalog'
+import type { Facing, Time } from '../../shared/basics'
+import { homeOf } from '../customers/neighbourhood'
 import { cellBeside } from '../plan/cells'
 import { planOf, type Walkers } from '../plan/plan'
 import { roadFrom, roadsTo, stepsFrom, wayFrom } from '../plan/roads'
@@ -27,6 +28,11 @@ export function sendTo(state: State, person: PersonState, goal: number): void {
   tellRoad(state, person)
 }
 
+/** Quanto ci mette per una casella. Un gruppo ha il passo del suo profilo (CL-05), chi lavora e un passante della fase 1 quello del proprietario. */
+export function stepTime({ visit }: PersonState): Time {
+  return visit?.party ? Math.round((WALK_CELL * WHOLE) / PROFILE_NUMBERS[homeOf(visit.group).profile].pace) : WALK_CELL
+}
+
 /** Si ferma dov'è, o alla fine del passo cominciato. */
 export function stopWalking(state: State, person: PersonState): void {
   person.goal = null
@@ -43,7 +49,7 @@ export function stepOn(state: State, person: PersonState): boolean {
   person.cell = cellBeside(person.cell, way)       // chi parte occupa subito la casella d'arrivo
   person.facing = way
   person.heading = way
-  setWake(state, 'person', person, state.now + WALK_CELL)
+  setWake(state, 'person', person, state.now + stepTime(person))
   show(state, person)
   return true
 }

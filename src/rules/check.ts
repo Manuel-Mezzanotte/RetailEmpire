@@ -1,7 +1,7 @@
 // I controlli sempre accesi (docs/tecnica/regole.md, 12). Nelle prove girano dopo ogni comando e a ogni minuto di gioco, in sviluppo a
 // ogni minuto. Quelli che guardano regole non ancora costruite si aggiungono con loro. I primi stanno in possible.ts: sono ciò senza cui una
 // partita non può andare avanti, e online si guardano quando si apre e quando si salva.
-import { LAST_LEVEL, LEDGER_DAYS, PAYING, PRODUCTS, STEP_ASIDE, WALK_CELL, getStructure } from '../catalog'
+import { LAST_LEVEL, LEDGER_DAYS, PAYING, PRODUCTS, REMEMBERED, STEP_ASIDE, VISITS_KEPT, getStructure } from '../catalog'
 import type { CatalogId, Time } from '../shared/basics'
 import { beside } from './beside'
 import { scanningOf } from './checkout/serve'
@@ -23,7 +23,7 @@ import { boxesOf, moneyOf } from './money/days'
 import { rangeOf, tagOf } from './money/prices'
 import { isEvent, isOpen, subjectOf } from './notices/notices'
 import { FACINGS, cellBeside, edgeNumber, edgeOf, edgesFrom, fromRuns } from './plan/cells'
-import { buildPlan, planOf } from './plan/plan'
+import { buildPlan, planOf, roomUse } from './plan/plan'
 import { structureOf } from './plan/structure'
 import { waitingFor } from './plan/waiting'
 import { POSSIBLE, type Check, type Problem } from './possible'
@@ -35,7 +35,9 @@ import { taskOf, underway } from './tasks/list'
 import { isSettled } from './tasks/loads'
 import { isDoing } from './tasks/tasks'
 import { isHandling } from './tasks/trips'
+import { dayOf } from './time/clock'
 import { gather } from './time/wakes'
+import { stepTime } from './walk/walk'
 
 export const check = (state: State): Problem[] => CHECKS.flatMap((one) => [...one(state)])
 /** I conti della merce e dei soldi. Nel gioco online sono i soli che si rifanno, a mezzanotte (regole.md, 12). */
@@ -178,7 +180,7 @@ function* tripsGoOn(state: State): Iterable<Problem> {
 function* timesRight(state: State): Iterable<Problem> {
   for (const person of state.people) {
     const { id, kind, from, since, wake, gesture } = person, says = (what: string): string => `${kind} ${id} fa ${what} da ${since}, e finisce a ${wake}`
-    if (from !== null && wake !== null && wake > since + LONGEST_STEP) yield { rule: 'PA-37', says: says('un passo') }
+    if (from !== null && wake !== null && wake > since + Math.max(stepTime(person), STEP_ASIDE)) yield { rule: 'PA-37', says: says('un passo') }
     if (!gesture) continue
     const lasts = lastsNow(state, person, gesture)
     if (lasts !== null && wake !== since + lasts) yield { rule: RULE_OF[gesture.kind] ?? 'CO-64', says: `${says(gesture.kind)}: dura ${lasts}` }
@@ -189,10 +191,9 @@ function* timesRight(state: State): Iterable<Problem> {
     if (built > 0 && built >= building) yield { rule: 'CO-62', says: `${model} ${id} ha ${built} di montaggio già fatto, e in tutto è ${building}` }
   }
   const { now, shop, visits: { wake } } = state
-  // se tocca a qualcuno proprio adesso, può essere già entrato o no
-  if (shop.state === 'open' && ![nextVisitor(state, now), nextVisitor(state, now + 1)].includes(wake)) yield { rule: 'CL-13', says: `il prossimo cliente è a ${wake}, e doveva essere a ${nextVisitor(state, now)}` }
+  // se tocca a qualcuno proprio adesso, può essere già entrato o no; e una sveglia che suona adesso, come in una partita appena convertita, cerca da sé il prossimo
+  if (shop.state === 'open' && wake !== now && ![nextVisitor(state, now), nextVisitor(state, now + 1)].includes(wake)) yield { rule: 'CL-13', says: `il prossimo cliente è a ${wake}, e doveva essere a ${nextVisitor(state, now)}` }
 }
-const LONGEST_STEP = Math.max(WALK_CELL, STEP_ASIDE)
 const RULE_OF: Partial<Record<Gesture['kind'], string>> = { pick: 'CL-61', miss: 'CL-61', scan: 'CL-86', pay: 'CL-86' }
 /** Quanto durerebbe se cominciasse adesso; `null` se non lo si può dire, e allora se ne accorge un altro controllo. */
 function lastsNow(state: State, person: PersonState, gesture: Gesture): Time | null {
@@ -201,6 +202,30 @@ function lastsNow(state: State, person: PersonState, gesture: Gesture): Time | n
   if (gesture.kind === 'scan') { const customer = findById(state.people, gesture.customer); return customer ? scanningOf(customer) + PAYING : null }
   const task = taskOf(state, person), next = task && nextFor(state, person, task)
   return next && 'lasts' in next ? next.lasts : null
+}
+
+/**
+ * Gli orari di una visita sono in fila: arrivato, entrato, pagato, uscito. Chi è in negozio è entrato, e ciò che ha preso non si paga due volte.
+ * Un ricordo dice almeno una visita, e non viene dal futuro; delle visite finite resta solo ciò che si conserva (CL-132).
+ */
+function* visitsAdd(state: State): Iterable<Problem> {
+  const { now, people, groups, history } = state, today = dayOf(now), plan = planOf(state)
+  const rising = (...times: readonly (Time | null)[]): boolean => times.filter((at) => at !== null).every((at, place, all) => at <= now && (place === 0 || all[place - 1] <= at))
+  for (const { id, cell, from, visit } of people) if (visit?.party) {
+    const { party: { came, entered, paid }, leaving, taken } = visit
+    if (!rising(came, entered, paid) || (paid !== null && (entered === null || !leaving || taken.length === 0))) yield { rule: 'CL-143', says: `il cliente ${id} è arrivato a ${came}, entrato a ${entered}, e ha pagato a ${paid}` }
+    if (entered === null && from === null && roomUse(plan, cell) !== 'outside') yield { rule: 'CL-143', says: `il cliente ${id} è dentro, e non è mai entrato` }
+  }
+  for (const { id, came, entered, paid, left, taken } of history.visits) {
+    if (!rising(came, entered, paid, left) || (paid !== null) !== (taken.length > 0) || dayOf(left) < today - VISITS_KEPT) yield { rule: 'CL-132', says: `la visita finita ${id}: ${came}, ${entered}, ${paid}, ${left}, con ${taken.length} articoli` }
+  }
+  for (const { id, visits, first, last, days, spent, departments, recent } of groups) {
+    if (visits < 1 || first > last || last > today || days % 2 !== 1 || days >= 1 << REMEMBERED.days) yield { rule: 'CL-132', says: `il gruppo ${id}: ${visits} visite, dal giorno ${first} al ${last}, ${days.toString(2)}` }
+    if ((spent > 0) !== (recent.length > 0) || (spent > 0) !== (departments.length > 0) || recent.length > REMEMBERED.products || new Set(recent).size < recent.length) {
+      yield { rule: 'CL-132', says: `il gruppo ${id} ha speso ${spent}, in ${departments.length} reparti, e gli ultimi prodotti sono ${recent.join(', ')}` }
+    }
+  }
+  for (const { id, group } of history.visits) if (!findById(groups, group)) yield { rule: 'CL-132', says: `della visita ${id} c'è la storia, e non il ricordo del gruppo ${group}` }
 }
 
 /**
@@ -299,5 +324,5 @@ function* savesAgain(state: State): Iterable<Problem> {
 }
 
 const CHECKS: readonly Check[] = [
-  ...POSSIBLE, goodsAdd, truckGoesOn, promisesKept, growthAdds, pricesHold, moneyAdds, causesHold, tripsGoOn, timesRight, shopGoesOn, noticesClose, buildingHolds, derivedAgain, savesAgain,
+  ...POSSIBLE, goodsAdd, truckGoesOn, promisesKept, growthAdds, pricesHold, moneyAdds, causesHold, visitsAdd, tripsGoOn, timesRight, shopGoesOn, noticesClose, buildingHolds, derivedAgain, savesAgain,
 ]

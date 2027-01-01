@@ -10,9 +10,9 @@ import type { AccountPage } from '../../src/shared/pages/account'
 const at = (day: number, hour: number, minute = 0): number => ((day - 1) * 1_440 + hour * 60 + minute) * 1_000
 const must = (state: State, command: Parameters<typeof apply>[1]): void => assert.deepEqual(apply(state, command), { ok: true })
 
-/** Lunedì finiscono le venti buste della cassa, e si chiude. Martedì alle 08:03 il negozio non ha aperto: in magazzino ce ne sono altre duecento. */
+/** Lunedì finiscono le venti buste della cassa proprio quando dentro non c'è nessun altro (lo decide il seme), e si chiude. Martedì alle 08:03 il negozio non ha aperto: in magazzino ce ne sono altre duecento. */
 function withoutBags(): { readonly state: State; readonly till: number } {
-  const state = replay(createGame({ shop: 'Attesa', symbol: 0, main: 27, second: 24, avatar: 0, difficulty: 'normal', seed: 5, game: 'attesa' }), furnished(700_000, [
+  const state = replay(createGame({ shop: 'Attesa', symbol: 0, main: 27, second: 24, avatar: 0, difficulty: 'normal', seed: 3, game: 'attesa' }), furnished(700_000, [
     ['checkout-compact', 9, 9, 1, ['paper-bags', 20]],
     ['wall-shelf-small', 2, 2, 2, ['spaghetti', 30]],
     ['wall-shelf-small', 3, 2, 2, ['rice', 25]],

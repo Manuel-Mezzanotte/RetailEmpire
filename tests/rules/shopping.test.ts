@@ -32,16 +32,18 @@ test('CL-E1: la prima metà: chi entra va al frigorifero, prende il suo latte e 
   const fridge = state.furniture.find(({ model }) => model === 'fridge-double-door')!, milk = ({ shelves }: FurnitureState): number => shelves.reduce((sum, { units }) => sum + units, 0)
   assert.equal(milk(fridge), 24)
   openNow(state)
-  while (customersOf(state).length === 0) pass(state, 1)
-  const [first] = customersOf(state)
+  // il primo che vuole solo del latte
+  const isFirst = ({ visit }: PersonState): boolean => visit!.list.length === 1 && visit!.list[0].product === 'fresh-milk'
+  while (!customersOf(state).some(isFirst)) pass(state, 1)
+  const first = customersOf(state).find(isFirst)!, [{ units }] = first.visit!.list
   // viene dalla strada, lungo il vialetto
   assert.equal(inLot(first.cell)[0], 14)
-  // a questo ne servono due (CL-12)
-  assert.deepEqual(first.visit?.list, [{ product: 'fresh-milk', units: 2, went: null }])
-  while (milk(fridge) === 24) pass(state, 1)
+  assert.deepEqual(first.visit?.list, [{ product: 'fresh-milk', units, matters: 'essential', went: null }])
+  const before = milk(fridge)
+  while (first.goods.length === 0) pass(state, 0.1)
   // le bottiglie sono sue, ma finché non paga non sono né uno scontrino né dei soldi (CL-62)
-  assert.equal(milk(fridge), 22)
-  assert.deepEqual([first.visit?.taken, first.goods], [[{ product: 'fresh-milk', units: 2, price: 160 }], [{ product: 'fresh-milk', units: 2, home: null }]])
+  assert.equal(milk(fridge), before - units)
+  assert.deepEqual([first.visit?.taken, first.goods], [[{ product: 'fresh-milk', units, price: 160 }], [{ product: 'fresh-milk', units, home: null }]])
   assert.ok(isAtCheckout(state, first))
   assert.deepEqual([state.money.balance, state.money.days[0].receipts], [balance, 0])
   sound(state)

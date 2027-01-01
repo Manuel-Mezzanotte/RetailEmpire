@@ -9,7 +9,7 @@ import { gaveUp } from '../../src/rules/money/days'
 import { pay } from '../../src/rules/money/pay'
 import { ownerOf } from '../../src/rules/people/owner'
 import { enter } from '../../src/rules/people/people'
-import type { ArticleState, VisitState } from '../../src/rules/state'
+import type { ArticleState, PartyState, VisitState } from '../../src/rules/state'
 import { setWake } from '../../src/rules/time/wakes'
 import { cellNumber } from '../../src/shared/basics'
 import type { Command } from '../../src/shared/commands'
@@ -155,7 +155,7 @@ function fullGame(): State {
   state.plan.floorTints.push({ cell: cellNumber(at(3, 3)), tint: 5 })
   state.plan.wallTints.push({ edge: { ...at(3, 1), side: 'north' }, tints: [null, 5] })
   // due clienti, uno che ha prenotato un posto e uno che non cerca più niente; la spesa non torna da nessuna parte (ME-07 vale per chi lavora)
-  const list: ArticleState[] = [{ product: 'rice', units: 1, went: 'taken' }, { product: 'salt', units: 1, went: null }], taken = [{ product: 'rice', units: 1, price: 300 }]
+  const list: ArticleState[] = [{ product: 'rice', units: 1, matters: 'essential', went: 'taken' }, { product: 'salt', units: 1, matters: 'optional', went: null }], taken = [{ product: 'rice', units: 1, price: 300 }]
   // le fotografie: di un ripiano vuoto, di un prodotto che non ne ha uno, di un prezzo, o nessuna (CL-99)
   const shelf: ShelfMoment = { at: 5_000, shelf: { furniture: { id: 60, model: 'wall-shelf-small', number: 2 }, shelf: 1 }, inStockroom: 3, atDock: 0, owner: { code: 'owner.restock', product: 'rice' } }
   const price: PriceMoment = { at: 5_000, price: 300, most: 280 }
@@ -165,17 +165,24 @@ function fullGame(): State {
   // e una di prima che si contasse quanto valeva
   const { causes } = state.money.days[state.money.days.length - 1]
   causes[2] = { ...causes[2], lost: null }
+  // un gruppo già entrato, uno che ha pagato, uno ancora per strada, e due passanti di una partita cominciata nella fase 1
+  const party: PartyState = { people: 2, travel: 'foot', budget: 4_000, carrier: 'hand', came: 1_000, entered: 2_000, paid: null }
   const visits: readonly VisitState[] = [
-    { group: 3, day: 1, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, product: 'salt' }, moment: shelf, leaving: false },
-    { group: 4, day: 1, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, product: 'salt' }, moment: noShelf, leaving: false },
-    { group: 5, day: 1, list: [], taken: [], aim: null, moment: price, leaving: true },
-    { group: 6, day: 1, list: [], taken: [], aim: null, moment: null, leaving: true },
+    { group: 3, day: 1, party, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, product: 'salt' }, moment: shelf, leaving: false },
+    { group: 4, day: 1, party: null, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, product: 'salt' }, moment: noShelf, leaving: false },
+    { group: 5, day: 1, party: { ...party, people: 1, paid: 3_000 }, list: [], taken: [], aim: null, moment: price, leaving: true },
+    { group: 6, day: 1, party: null, list: [], taken: [], aim: null, moment: null, leaving: true },
+    { group: 7, day: 1, party: { ...party, entered: null }, list: [], taken: [], aim: null, moment: null, leaving: true },
   ]
   for (const visit of visits) {
     const customer = enter(state, { kind: 'customer', look: 1, wardrobe: 1, cell: cellNumber(at(4, 4)), facing: 0, visit })
     customer.goods.push(...visit.taken.map(({ product, units }) => ({ product, units, home: null })))
     setWake(state, 'person', customer, state.now + 60_000)
   }
+  // ciò che resta delle visite finite: di chi ha comprato, e di chi è uscito senza niente (CL-132)
+  state.groups.push({ id: 8, wardrobe: 1, visits: 3, first: 1, last: 1, days: 1, spent: 600, departments: [{ department: 'dept-pantry', units: 2 }], recent: ['rice'] })
+  state.history.visits.push({ ...party, paid: 3_000, entered: 2_000, id: state.nextId++, look: 5, wardrobe: 1, group: 8, day: 1, left: 4_000, list, taken, moment: null })
+  for (const moment of [shelf, noShelf, price]) state.history.visits.push({ ...party, entered: 2_000, id: state.nextId++, look: 5, wardrobe: 1, group: 9, day: 1, left: 4_000, list, taken: [], moment })
   return state
 }
 /** Un rifornimento, dal clic in poi: le penne sono un po' allo scarico e un po' in magazzino, e poi c'è il riso. */

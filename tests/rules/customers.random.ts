@@ -135,7 +135,7 @@ class CrowdedShop {
     const { state } = this
     if (state.shop.state !== 'open' && !done) return
     const list = Array.from({ length: 1 + this.upTo(3) }, () => SOLD_NOW[this.upTo(SOLD_NOW.length)])
-    const person = come(state, { group: this.group++, list: [...new Set(list)].map((product) => ({ product, units: 1 + this.upTo(2), went: null })) })
+    const person = come(state, { group: this.group++, list: [...new Set(list)].map((product) => ({ product, units: 1 + this.upTo(2), matters: 'normal', went: null })) })
     // dove si può stare, e da dove si può uscire: in un buco chiuso fra gli arredi un cliente vero non ci arriva
     const plan = planOf(state), wayIn = roadsTo(plan, plan.doors.filter(({ entrance }) => entrance).flatMap(({ cells }) => cells), 'customers')
     do person.cell = cellNumber(at(1 + this.upTo(24), 1 + this.upTo(20))); while (!canStand(plan, person.cell, 'customers') || stepsFrom(wayIn, person.cell) === null)
