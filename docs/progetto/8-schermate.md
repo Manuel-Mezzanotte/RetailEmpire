@@ -44,7 +44,7 @@ La posa di un arredo e ogni lavoro sull'edificio si confermano con il clic (CO-4
 
 **SC-08 · 💡 La piccola ⓘ.** Le spiegazioni non stanno in vista. Dove un numero o un titolo ne ha bisogno c'è una ⓘ: passandoci sopra, o con un clic, si leggono al massimo due frasi, o una tabella piccola, e il collegamento al manuale. In una pagina ce ne sono al massimo tre. `fase 1 · guida 97`
 
-**SC-09 · 💡 Niente filtri in vista.** Le categorie servono a girare, come i reparti di un negozio. La ricerca c'è solo fra gli arredi, fra i prodotti e nel manuale; fra gli arredi arriva con la fase 2 💡, perché nella 1 sono dodici tessere e si vedono tutte scorrendo una volta; guarda i nomi e quelli delle categorie, così «magazzino» trova gli scaffali del retro. Nel manuale guarda anche dentro le righe: chi cerca «buste» non sa come si chiama la domanda che ne parla. Prima vengono le voci con la parola nella domanda, poi quelle che ce l'hanno in una riga, e «Primi passi», che nomina un po' tutto, sempre per ultima. Ogni altro modo di accorciare una lista sta dietro un pulsante solo, che dice che cosa si sta guardando: «Mostra tutto». Fanno eccezione gli avvisi, che hanno due tasti (SC-124). `fase 1 · guida 7, 8, 50 e 51`
+**SC-09 · 💡 Niente filtri in vista.** Le categorie servono a girare, come i reparti di un negozio. La ricerca c'è solo fra gli arredi, fra i prodotti, in «Che cosa ci metti?» e nel manuale; fra gli arredi e in «Che cosa ci metti?» arriva con la fase 2 💡, perché nella 1 sono poche tessere e si vedono tutte scorrendo una volta; guarda i nomi e quelli delle categorie, così «magazzino» trova gli scaffali del retro. Nel manuale guarda anche dentro le righe: chi cerca «buste» non sa come si chiama la domanda che ne parla. Prima vengono le voci con la parola nella domanda, poi quelle che ce l'hanno in una riga, e «Primi passi», che nomina un po' tutto, sempre per ultima. Ogni altro modo di accorciare una lista sta dietro un pulsante solo, che dice che cosa si sta guardando: «Mostra tutto». Fanno eccezione gli avvisi, che hanno due tasti (SC-124). `fase 1 · guida 7, 8, 50 e 51`
 
 **SC-10 · 💡 Un pulsante spento dice perché.** Resta al suo posto. La ragione è scritta accanto dove la tavola la scrive, senza doverci passare sopra: «Ti mancano 120 €». Le tessere e i tasti piccoli, che non hanno posto, la dicono fermando il mouse e a chi legge ad alta voce. `fase 1 · guida 9 · dec. 85`
 
@@ -226,7 +226,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 |---|---|---|---|
 | Campana | Quanti avvisi non letti, con il segno del più grave ancora da sistemare (AS-30); se sono tutti letti e resta solo una notizia («i»), nessun segno 💡 | Avvisi | 1 |
 | Livello | «Livello 12» e la barretta. Fermando il mouse, «1.450 / 2.000 XP» | Fasi 1 e 2: una finestrella con gli XP che mancano e da dove arrivano (SV-01). Dalla 3: Sviluppo | 1 |
-| Punti sviluppo | «4 PS», se ce ne sono | Come il livello. Fino alla fase 3 una ⓘ dice che si mettono da parte per l'albero | 1 |
+| Punti sviluppo | «4 PS», se ce ne sono | Sviluppo. Prima della fase 3 non si vedono 💡: si mettono da parte per l'albero, e lo dice la finestrella del livello | 3 |
 | Saldo | «36.480,00 €»: i centesimi ci sono sempre, anche in cima al tablet 💡; dalla fase 2, accanto e più piccolo, «1.250 € impegnati» (SO-25) | Finanze › Conto | 1 |
 | Stelle | Cinque stelle e il numero, «2,5» | Clienti › Recensioni | 2 |
 | Ora | «Sabato 11:24». Fermando il mouse, «giorno 34»; dal secondo anno «giorno 57, anno 2» | Dalla fase 4: Calendario | 1 |
@@ -239,7 +239,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 **SC-31 · 💡 Il salvataggio si vede solo se serve.** Quando una copia resta «Da sincronizzare» (PA-103), accanto all'ingranaggio compare una nuvola sbarrata. Passandoci sopra si legge l'ora dell'ultimo salvataggio confermato. `fase 1 · guida 12 e 113`
 
-**SC-194 · 💡 La barra in alto ci sta sempre.** XP, giorno e anno non sono mai in vista: si leggono fermando il mouse sulla loro voce, o arrivandoci con Tab (SC-167), e chi legge ad alta voce li sente sempre. Con i numeri più lunghi, dalla fase 2, si tolgono anche i soldi impegnati. Livello, saldo, ora e stato restano sempre. *Perché:* nelle tavole la barra ha solo ciò che serve mentre si gioca, e il negozio resta a tutto schermo. `fase 1 · guida 6 · dec. 85`
+**SC-194 · 💡 La barra in alto ci sta sempre.** XP, giorno e anno non sono mai in vista: si leggono fermando il mouse sulla loro voce, o arrivandoci con Tab (SC-167), e chi legge ad alta voce li sente sempre. Dalla fase 2 ci sono anche le stelle e i soldi impegnati, pure nella finestra piccola ([f2-negozio](../finestre/f2-negozio.webp)); con i numeri più lunghi si tolgono i soldi impegnati. Livello, saldo, ora e stato restano sempre. *Perché:* nelle tavole la barra ha solo ciò che serve mentre si gioca, e il negozio resta a tutto schermo. `fase 1 · guida 6 · dec. 85`
 
 **SC-32 · La barra in basso.** Dalla fase 3 i pulsanti sono cinque: Costruisci, Prodotti, Personale, Regole, Finanze. Prima sono tre, perché la squadra non c'è ancora: Costruisci, Prodotti, Finanze. `fase 1 · guida 6`
 
@@ -358,7 +358,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 **SC-58 · I pulsanti degli incarichi.** Con un clic parte il proprietario; se è occupato, il lavoro va in fondo alla sua lista (PA-32). Se c'è già il pulsante è spento e dice «In lista»; con dieci lavori in attesa dice «La lista è piena» (PA-128). Dalla fase 3 accanto c'è «Affida», che apre l'elenco di chi sa fare quel lavoro e che cosa sta facendo adesso; accanto a ogni nome ci sono «Appena può» e «Subito» (SQ-108). `fase 1 · guida 5 e 90, dec. 75`
 
-**SC-59 · Che cosa si legge e che cosa si può fare.** Una riga per ogni cosa che si può scegliere nel negozio. «Vendi» e «Sposta» non sono ripetuti. L'aspetto di cassa, camion, proprietario e cliente è in [e-schede](../finestre/e-schede.webp). `fase 1 · guida 18, 19, 31, 40 e 41`
+**SC-59 · Che cosa si legge e che cosa si può fare.** Una riga per ogni cosa che si può scegliere nel negozio. «Vendi» e «Sposta» non sono ripetuti. L'aspetto di cassa, camion, proprietario e cliente è in [e-schede](../finestre/e-schede.webp); dalla fase 2 quello del cliente e della spesa a terra è in [f2-clienti](../finestre/f2-clienti.webp), il resto in [f2-negozio](../finestre/f2-negozio.webp). `fase 1 · guida 18, 19, 31, 40 e 41 · dec. 101, 104`
 
 | Che cosa si sceglie | Che cosa si legge | Pulsanti | Fase |
 |---|---|---|---|
@@ -373,13 +373,14 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 | Proprietario | Che cosa fa, che cosa ha in mano, con una tessera per collo quando sono due (ME-58), e, sotto «Dopo», i lavori in lista (SC-231): la ✕ ne toglie uno, un clic lo fa subito | Fermati, che svuota anche la lista (PA-129); se ha in mano della merce, Rimetti a posto (ME-65) | 1 |
 | Pezzo di muro | Che pezzo è e quanto è largo; per una porta o un divisorio, le due stanze ai lati; sotto «Cambialo con», i pezzi che ci stanno, con immagine e prezzo | Un clic su un pezzo lo cambia; Dipingi, Sposta, Demolisci. Nella fase 1 solo per i muri esterni; gli altri si dipingono e basta | 1 |
 | Stanza | Nome, caselle, uso; dalla fase 3, per una sala pausa, posti e comodità (SQ-68) | Dipingi, In sala, Nel retro | 2 |
-| Posto auto, auto | «10 / 10 posti occupati», «1 in attesa», da quanto è fermo, la sosta media (CL-113); dall'auto si apre la visita di chi è arrivato. Se le auto non ci arrivano, prima di tutto perché (SC-213) | Aggiungi posti | 2 |
-| Corsia, marciapiede e gli altri pezzi del piazzale | Per una corsia, da che parte vanno le auto | – | 2 |
+| Posto auto, auto | «Fermo da 47 minuti», «9 su 9 posti occupati», «2 in attesa», la sosta media con i minuti passati in fila alla cassa (CL-113). Se le auto non ci arrivano, prima di tutto perché (SC-213) | Aggiungi posti; «Chi è arrivato» apre la visita. Se manca la strada, «Scegli una corsia» | 2 |
+| Corsia, marciapiede e gli altri pezzi del piazzale | Per una corsia, da che parte vanno le auto: «Le auto vanno verso destra» | – | 2 |
 | Cliente | SC-65; nella fase 1 solo il suo inventario | Dalla fase 3 Fermalo, se è uscito senza pagare (SC-69) | 1 |
-| Cestini, carrelli | Quanti sono liberi, quanti in giro, quanti fermi in una spesa abbandonata (CL-70) | Aggiungine altri | 2 |
+| Portacestini, fila di carrelli | «Cestini per tutti», «Carrelli per tutti»: «Non finiscono mai». Poi quanti pezzi ci stanno, prima e dopo: da 4 a 12, da 12 a tutta la spesa (CL-65, CL-70) | – | 2 |
 | Spesa abbandonata; dalla fase 3 anche la merce ripresa a un ladro, se non c'era posto (SQ-183) | Che cosa contiene, di quali reparti, da quando è lì; se è tutto pieno, che aspetta un posto (CL-104) | Recupera prodotti | 2 |
-| Arredo che aiuta | Che cosa cambia, con le parole di CL-77 | – | 2 |
-| Decorazione, luce, pianta | I punti che dà ad «Ambiente e servizi» (CL-34) | – | 2 |
+| Arredo che aiuta | Che cosa cambia, con le parole di CL-77; se si misura, prima e adesso: «1 minuto», «mezzo minuto» | – | 2 |
+| Decorazione, luce, pianta | Quante caselle rende più belle, che si vedono anche a terra (CL-162); quanto vale «Ambiente e servizi» e i punti di bellezza di questo pezzo (CL-34) | – | 2 |
+| Arredo di scena | «Rende vero il negozio, non cambia i conti.» (CA-19) | – | 2 |
 | Dipendente | SC-67 | SC-68 | 3 |
 | Postazione della squadra | Chi la usa adesso, chi ha un turno e quando | Turni; dagli armadietti Divise, già sul loro ruolo (SQ-114) | 3 |
 | Arredo della sala pausa | Di quanto migliora il riposo (SQ-68), chi lo sta usando | – | 3 |
@@ -406,7 +407,7 @@ L'aspetto è in [e-negozio](../finestre/e-negozio.webp): lo scaffale con un prod
 
 **SC-198 · 💡 Se non ci sta tutto.** Con tre o più porte la scheda ne mostra una alla volta: in cima ci sono «1», «2», «3», e quella scelta è accesa. I pulsanti che non entrano in una riga vanno su due. *Perché: tagliare i nomi è vietato (SC-183).* `fase 1 · guida 24`
 
-**SC-61 · Mettere un prodotto.** «Che cosa ci metti?» prende il posto della scheda: tre tessere per fila, ognuna con l'immagine, e si scorre ([e-negozio](../finestre/e-negozio.webp)). Ci sono i prodotti adatti a quel posto, sempre nello stesso ordine, quello del catalogo 💡, e di ognuno si legge quanti pezzi ce ne stanno. Se una merce non è su nessun ripiano, sotto il suo nome c'è quanta il negozio ne ha già e quanta è in viaggio: «Ne hai già 60, altri 24 in arrivo». In Magazzino › Scaffali (SC-81), dove le tessere sono più strette, è un'etichetta gialla sull'angolo dell'immagine: «ne hai 60», o il camion con 24. *Perché l'ordine è fisso: il clic vale subito, senza conferma, e un elenco che si muove a ogni scelta fa sbagliare prodotto. Quando i prodotti adatti saranno decine, dalla fase 2, se ne riparla.* Sotto, solo se il ripiano ha un cartellino, c'è «Nessun prodotto», che lo toglie (ME-49). In fondo «Non adatti qui» si apre e dice il motivo di ognuno (ME-102). *Perché «Nessun prodotto» non è un pulsante: è una scelta rara, e la scheda resta con tre.* `fase 1 · guida 24`
+**SC-61 · Mettere un prodotto.** «Che cosa ci metti?» prende il posto della scheda: tre tessere per fila, ognuna con l'immagine, e si scorre ([e-negozio](../finestre/e-negozio.webp)). Ci sono i prodotti adatti a quel posto, sempre nello stesso ordine, quello del catalogo 💡, e di ognuno si legge quanti pezzi ce ne stanno. Se una merce non è su nessun ripiano, sotto il suo nome c'è quanta il negozio ne ha già e quanta è in viaggio: «Ne hai già 60, altri 24 in arrivo». In Magazzino › Scaffali (SC-81), dove le tessere sono più strette, è un'etichetta gialla sull'angolo dell'immagine: «ne hai 60», o il camion con 24. **Dalla fase 2** i prodotti da scaffale sono 74: stanno divisi per reparto, nell'ordine del catalogo, con la ricerca in cima 💡. *Perché l'ordine è fisso: il clic vale subito, senza conferma, e un elenco che si muove a ogni scelta fa sbagliare prodotto.* Sotto, solo se il ripiano ha un cartellino, c'è «Nessun prodotto», che lo toglie (ME-49). In fondo «Non adatti qui» si apre e dice il motivo di ognuno (ME-102). *Perché «Nessun prodotto» non è un pulsante: è una scelta rara, e la scheda resta con tre.* `fase 1 · guida 24`
 
 **SC-62 · Vendere.** La conferma mostra quanto si incassa, «Ti tornano +45,00 €» (CO-70), dove va la merce e che cosa resta senza posto (CO-71). Per il piazzale, le scale, gli ascensori e le colonne è «Ti tornano 400 €» (CO-35); se c'era dall'inizio si legge «Non torna niente: c'era già.» Se si vende l'ultima cassa o l'ultimo scaffale c'è una riga in più (CO-75). `fase 1 · guida 19 · dec. 81`
 
@@ -423,39 +424,16 @@ L'aspetto è in [e-negozio](../finestre/e-negozio.webp): lo scaffale con un prod
 
 **SC-199 · 💡 L'insegna che cresce.** Dalla fase 2 la sua scheda ha tre grandezze, ognuna con il prezzo: quella di partenza, media e grande (CA-39). Scegliendone una la facciata la mostra subito; la conferma dice quanto costa e quanto torna di quella vecchia, l'80% (CO-35). Se c'era dall'inizio si legge «Non torna niente: c'era già.» «Insegna», in Costruisci › Strutture, apre questa scheda. *Perché: è una spesa piccola che si vede da lontano, e cambia solo l'aspetto (AS-141).* `fase 2 · dec. 39`
 
-**SC-65 · Il cliente.** C'è il suo inventario: che cosa ha preso, quanti pezzi e quanto spende finora. È la prima parte che arriva, già nella fase 1. L'aspetto, anche dalla fase 2, è in [e-schede](../finestre/e-schede.webp): lo schizzo qui sotto dice solo che cosa ci sarà. `fase 2 · guida 39 e 44 · dec. 64`
+**SC-65 · Il cliente.** C'è il suo inventario: che cosa ha preso, quanti pezzi e quanto spende finora. È la prima parte che arriva, già nella fase 1. L'aspetto della fase 1 è in [e-schede](../finestre/e-schede.webp), quello della 2 in [f2-clienti](../finestre/f2-clienti.webp). `fase 2 · guida 39 e 44 · dec. 64, 104`
 
 - Nella fase 1 il nome in cima è «Cliente». Di ogni prodotto ci sono i pezzi e quanto costano insieme, nell'ordine in cui li ha presi; in cima, accanto alla sua figura, «Spesa finora». A mani vuote si legge «Non ha preso niente.», anche di chi ruba (decisione 64). Uscito il cliente, la scheda si chiude.
-- Poi le voci di CL-129: prima che cosa sta facendo, poi soddisfazione e pazienza, i soldi, la lista, gli ultimi pensieri (CL-130).
-- Nella lista ogni articolo dice quanti pezzi ne vuole e se è «essenziale» (CL-47, CL-48).
+- Dalla fase 2 ci sono le voci di CL-129: soddisfazione e pazienza in due barre, che cosa sta facendo, l'ultimo pensiero, che apre gli altri (CL-130), quanto ha preso, quanti articoli ha trovato, quanto ha con sé, e la lista.
+- Nella lista ogni articolo è una tessera con quanti pezzi ne vuole (CL-48), e sotto il prezzo o che cosa è successo: «da prendere», «manca», «troppo caro», «un simile». Quali sono essenziali non si legge 💡. *Perché: nella tavola approvata non c'è, e se manca un essenziale lo dice la causa (CL-98).*
+- Chi non ha un cestino, o vorrebbe un carrello, ha in fondo gli articoli che «non ci stanno» (CL-68). «Trovati 3 su 6» li conta: dice com'è andata la lista, mentre il voto guarda solo ciò che ha cercato.
 - L'acquisto d'impulso sta in fondo, con «in più» (CL-56).
 - Dopo l'ultimo prodotto si legge «Ha finito la spesa.»; chi ha deciso di andarsene senza comprare dice subito perché (CL-97).
 
-```
-┌────────────────────────────────────────────────┐
-│ Marco Rossi                            (+)   ✕ │
-│ Famiglia · cliente abituale, 17 visite         │
-│                                                │
-│ Cerca: Latte fresco. Va verso: Banco frigo.    │
-│                                                │
-│ Soddisfazione   ▓▓▓▓▓▓▓▓▓░  86%                │
-│ Pazienza        ▓▓▓▓▓░░░░░  54%                │
-│ Budget 85,00 €         Nel carrello 32,40 €    │
-│ Trovati 8 su 12        Con un carrello         │
-│                                                │
-│  Spaghetti × 2                   ✓             │
-│  Biscotti                        ✓             │
-│  Latte fresco × 2 · essenziale   in ricerca    │
-│  Yogurt                          da cercare    │
-│  Mozzarella                      da cercare    │
-│  Cioccolato · in più             ✓             │
-│                                                │
-│ «I prezzi mi sembrano buoni.»                  │
-│ «Qui è tutto pulito.»                   fase 3 │
-└────────────────────────────────────────────────┘
-```
-
-**SC-66 · La visita finita.** Quando il cliente è uscito la scheda diventa la fotografia di CL-99: com'è andata, la causa in cima se non ha comprato, la recensione se l'ha lasciata e, dalla fase 3, chi l'ha servito (SQ-87). Ogni causa ha «Portami lì». Le visite degli ultimi sette giorni si riaprono da Clienti e dal riepilogo della sera. `fase 2 · guida 37 e 41`
+**SC-66 · La visita finita.** Quando il cliente è uscito la scheda diventa la fotografia di CL-99: com'è andata, la causa in cima se non ha comprato, la recensione se l'ha lasciata e, dalla fase 3, chi l'ha servito (SQ-87). Ogni causa ha «Portami lì», e sotto si legge la spesa persa; se ha lasciato qualcosa, «La spesa a terra» la apre. L'aspetto è in [f2-clienti](../finestre/f2-clienti.webp). Le visite degli ultimi sette giorni si riaprono da Clienti e dal riepilogo della sera. `fase 2 · guida 37 e 41`
 
 **SC-67 · Il dipendente.** Sotto il nome ci sono ruolo, stelle e contratto. Poi, in quest'ordine: che cosa sta facendo; energia e umore, con la parola di SQ-81; tutte le cause degli ultimi sette giorni, dalla più pesante, ognuna con i suoi punti e da quanti giorni si ripete (SQ-84); il ritmo di adesso; il turno di oggi e le ore rimaste (SQ-39); preferenze e mansioni; paga e arretrati. Per una guardia, accanto al ritmo, «Ferma 80 ladri su 100» (SQ-184) e «Ne entra uno ogni 50 clienti» (SQ-132). `fase 3 · guida 68, 69 e 76`
 
@@ -471,7 +449,7 @@ L'aspetto è in [e-negozio](../finestre/e-negozio.webp): lo scaffale con un prod
 
 ## Il tablet
 
-**SC-70 · Com'è fatto.** È una pagina grande con la tenda del negozio in cima. A sinistra ci sono l'icona del gioco (AS-134) e le sezioni, un tasto l'una sotto l'altra, con icona e nome. In alto le pagine della sezione aperta, poi il saldo, l'ora con la pausa, la ✕. In Costruisci al posto delle pagine ci sono le categorie; in Ordina i reparti stanno in una fila sotto. Con il tablet aperto le due barre del negozio restano dietro, sfocate, e non si usano. 💡 Dalla fase 3 le sezioni sono sette, e dalla 2 le categorie undici: come ci stanno si disegna prima di cominciare quella fase. `fase 1 · guida 8 · dec. 85`
+**SC-70 · Com'è fatto.** È una pagina grande con la tenda del negozio in cima. A sinistra ci sono l'icona del gioco (AS-134) e le sezioni, un tasto l'una sotto l'altra, con icona e nome. In alto le pagine della sezione aperta, poi il saldo, l'ora con la pausa, la ✕. In Costruisci al posto delle pagine ci sono le categorie; in Ordina i reparti stanno in una fila sotto. Con il tablet aperto le due barre del negozio restano dietro, sfocate, e non si usano. 💡 Dalla fase 3 le sezioni sono sette, e dalla 2 le categorie dieci (SC-73): come ci stanno si disegna prima di cominciare quella fase. `fase 1 · guida 8 · dec. 85`
 
 **SC-71 · 💡 Le sezioni, in ordine.** Costruisci, Prodotti, Personale, Regole, Finanze, Clienti, Sviluppo. Nella fase 1 ci sono Costruisci, Prodotti e Finanze; nella 2 si aggiunge Clienti; nella 3 le altre tre. *Perché: le prime cinque sono quelle della guida, nello stesso ordine della barra in basso.* `fase 1 · guida 6 e 8`
 
@@ -502,7 +480,7 @@ L'aspetto è in [e-costruisci](../finestre/e-costruisci.webp).
 
 **SC-74 · Il riquadro di un arredo.** Mostra immagine, con sopra quanti pezzi tiene al massimo su tutti i ripiani, contando il prodotto che ingombra meno («fino a 100 pezzi») 💡, poi nome, misure, quanti prodotti tiene («un prodotto», «fino a 10 prodotti»: uno per ripiano, ME-13) e, sulla stessa riga, prezzo e «Compra». Se i soldi non bastano, al posto di «Compra» si legge quanto manca e, dalla fase 2, fra quanti giorni basteranno (SO-65, SO-68); «ti mancano 360 €»; il prezzo resta in vista, in grigio. `fase 1 · guida 8`
 
-**SC-75 · 💡 Prima di comprarlo.** Cliccando il riquadro si apre la sua pagina: a che cosa serve in una frase (SC-222), quanto contiene, dove va (CO-45), consegna e montaggio. Dalla fase 2 anche i punti che dà, «Ambiente: +3» (CL-34), utenze e scontrini che servono (SO-66, SO-67) e, per la fila di carrelli, le sue due misure con il loro prezzo (CA-17). In fondo c'è «Compra». `fase 1 · guida 8 e 23`
+**SC-75 · 💡 Prima di comprarlo.** Cliccando il riquadro si apre la sua pagina: a che cosa serve in una frase (SC-222), quanto contiene, dove va (CO-45), consegna e montaggio. Dalla fase 2 anche i punti che dà, «Ambiente: +3» (CL-34), utenze e scontrini che servono (SO-66, SO-67). In fondo c'è «Compra». `fase 1 · guida 8 e 23`
 
 **SC-222 · 💡 A che cosa serve un arredo.** La frase la scrive l'officina Sito e tablet, nelle due lingue, in `src/text`: una per ogni arredo che si può comprare. Parte dalla nota del catalogo; se la nota manca, o parla solo del prezzo, da ciò che quell'arredo fa nelle regole. Una prova si ferma se ne manca una. *Perché: la nota è per chi costruisce, e nel gioco non si legge.* `fase 1 · guida 8`
 
@@ -546,24 +524,24 @@ Ordina, la scheda di un prodotto e Magazzino sono in [e-prodotti](../finestre/e-
 | I suoi ripiani, con pezzi e posto; ognuno apre il suo arredo. Se non ne ha, «Non ha un ripiano in sala» (CL-98) | Rifornisci tutti (ME-53) | 1 |
 | Prezzo, costo, consigliato, margine | Cambia il prezzo | 1 |
 | Minimo e massimo in magazzino, o «Nessun modulo» (SC-224); giorni di scorta | Cambia i due numeri, Assegna un modulo | 2 |
-| Cercati, comprati, persi, con le visite da aprire (SO-41). Accanto a «Costava troppo» una ⓘ: «Qualcuno non lo prende nemmeno al prezzo consigliato.» (CL-149) | – | 2 |
+| «Venduti» e «Non trovati» negli ultimi sette giorni, e con un clic giorno per giorno (SO-41). Del prezzo non c'è nessun numero (decisione 100) | – | 2 |
 | Le ore senza merce esposta e perché (SO-44) | – | 2 |
 | Venduti, incasso, costo, margine, redditività (SO-40) | Liquida | 2 |
 | Soglia e obiettivo sui ripiani (ME-55, SV-78); se non ci stanno si legge «Nei ripiani ce ne stanno 24» | Cambia i due numeri | 3 |
 | Chi lo ordina e con quale limite (SV-49); se l'ultimo ordine non è partito, perché: «Il limite è 40 €, ne servono 57,60 €» (SV-48). Cliccandolo si apre la sua riga nel Registro degli incarichi | Affida, Riprendi | 5 |
 
-**SC-85 · Liquidare.** Si scrive quanti pezzi, o si trascina una barra, e si leggono le voci di ME-100. Il pulsante dice la cifra: «Liquida per 3,60 €». Dalla fase 5 c'è anche l'avviso di ME-101, con l'interruttore accanto. `fase 2 · guida 56`
+**SC-85 · Liquidare.** Si sceglie quanti pezzi con «−, numero, +», o scrivendo il numero, e si leggono le voci di ME-100. Il pulsante dice la cifra: «Liquida per 3,60 €». Dalla fase 5 c'è anche l'avviso di ME-101, con l'interruttore accanto. `fase 2 · guida 56`
 
 ### Finanze
 
-**SC-86 · Conto.** È il conto di un giorno, con le caselle di SO-34: tessere in fila, con «−» e «=» in mezzo, come un'operazione ([e-conto](../finestre/e-conto.webp)). In alto i soldi del giorno, grandi, con il segno, e una colonna per ognuno degli ultimi sette giorni, verde o rossa: cliccandola si apre il conto di quel giorno 💡. Quello di oggi porta scritto «Soldi di oggi, lunedì», uno passato «Soldi di sabato, giorno 34»; l'ultima casella dice «Soldi di oggi» o «Soldi di sabato» 💡. Sotto ci sono gli scontrini e quanti sono usciti senza comprare, con le cause (CL-98) e «Portami lì». Ogni causa dice quanti clienti e quanto valeva la vendita persa (CL-55): «Prodotto mancante · 5 clienti · 14,20 € persi». Cliccandola si apre la fotografia dell'ultimo caso (CL-99); dopo sette giorni la fotografia non c'è più, e la riga non si apre. `fase 1 · guida 51 e 52 · dec. 95`
+**SC-86 · Conto.** È il conto di un giorno, con le caselle di SO-34: tessere in fila, con «−» e «=» in mezzo, come un'operazione ([e-conto](../finestre/e-conto.webp)). In alto i soldi del giorno, grandi, con il segno, e una colonna per ognuno degli ultimi sette giorni, verde o rossa: cliccandola si apre il conto di quel giorno 💡. Quello di oggi porta scritto «Soldi di oggi, lunedì», uno passato «Soldi di sabato, giorno 34»; l'ultima casella dice «Soldi di oggi» o «Soldi di sabato» 💡. Sotto ci sono gli scontrini e quanti sono usciti senza comprare, con le cause (CL-98) e «Portami lì». Ogni causa dice quanti clienti e quanto valeva la vendita persa (CL-55): «Prodotto mancante · 5 clienti · 14,20 € persi». «Prezzo troppo alto» è una sola per tutto il negozio, senza dire il prodotto (decisione 100). Cliccandola si apre la fotografia dell'ultimo caso (CL-99); dopo sette giorni la fotografia non c'è più, e la riga non si apre. `fase 1 · guida 51 e 52 · dec. 95`
 
 - **Le caselle della fase 1 sono cinque,** quelle di SO-34. I segni stanno fra una e l'altra, e una casella che va al contrario ha il «+» davanti.
 - **Che cosa mostra ognuna** 💡: «Incassi» la cassa; «Merce comprata» due prodotti e un mazzo di buste di carta; «Costruzioni» uno scaffale accanto a un pezzo di muro con la finestra; «Trasporto» il camion; «Soldi di oggi» il salvadanaio. Il cerchio del margine non c'è più.
 - **Il segno segue i soldi** 💡: le uscite sono rosse con «−», le entrate verdi con «+». Una casella che per una volta fa entrare soldi ha davanti il «+» (SO-34). A zero non ha colore.
 - **Una ⓘ su «Costruzioni»** 💡: «Arredi, muri e porte. Ciò che torna vendendoli si toglie da qui.» *Perché lì: è l'unica che può essere verde.* Quella sulla merce non serve più.
 
-**SC-87 · Conto, dalla fase 2.** Si sceglie il periodo, giorno, settimana o stagione, e con che cosa confrontarlo (SO-36, SO-37). In cima ci sono le tre voci cresciute di più (SO-31), in fondo le tasse messe da parte (SO-35). Ogni casella apre il posto di SO-30. La merce persa non è una casella (SO-34): i prodotti liquidati e, dalla fase 3, quelli rubati o non battuti si leggono nel riepilogo (SC-143), che si apre da ogni giorno passato. `fase 2 · guida 51 e 61`
+**SC-87 · Conto, dalla fase 2.** Si sceglie il periodo, giorno, settimana o stagione, e con che cosa confrontarlo (SO-36, SO-37). In cima ci sono le tre voci cresciute di più (SO-31). **Sotto il conto c'è una riga sola con l'utile** (SO-35): «Utile della settimana 420 €, tasse da mettere da parte 42 €», con una ⓘ: «L'utile conta la merce quando si vende, non quando si ordina, e non conta arredi e muri.» *Perché lì: chi paga le tasse vede da dove viene la cifra, accanto ai soldi (decisione 98).* Ogni casella apre il posto di SO-30. La merce persa non è una casella (SO-34): i prodotti liquidati e, dalla fase 3, quelli rubati o non battuti si leggono nel riepilogo (SC-143), che si apre da ogni giorno passato. `fase 2 · guida 51 e 61 · dec. 98`
 
 **SC-88 · Quando il saldo è sotto zero.** In cima al Conto compaiono le cose da guardare di SO-52, tre nella fase 2 e quattro dalla 3, ognuna con la sua cifra e il pulsante che ci porta. Per la merce si apre Prodotti › Magazzino, per gli arredi l'elenco di SC-208; dalla fase 3, sotto, si ricorda che accorciare i turni non fa risparmiare (SO-53). Se nemmeno vendendo tutto si riparte, c'è scritto, e si ricorda che si può cominciare una partita nuova. Restano finché il saldo non torna sopra lo zero. `fase 2 · guida 64 e 65`
 
@@ -577,7 +555,7 @@ Ordina, la scheda di un prodotto e Magazzino sono in [e-prodotti](../finestre/e-
 
 **SC-91 · Vendite.** Un grafico a sette colonne e sotto la classifica dei prodotti (SO-42). Cliccando una colonna si apre il conto di quel giorno, cliccando un prodotto la sua scheda. Piano, reparto e prodotto si scelgono in «Mostra». Dopo 56 giorni di una settimana resta solo il totale (SO-77). `fase 2 · guida 51`
 
-**SC-92 · Prestito.** Si trascina una barra fino al massimo che la banca dà e si vedono cambiare rata, interessi e totale; sotto, le dieci date (SO-60). Se la banca dice di no si legge il motivo e che cosa cambierebbe la risposta (SO-57); nei primi quattordici giorni di apertura «Chiedi un prestito» è spento e dice quanti ne mancano (SO-55). `fase 2 · guida 65`
+**SC-92 · Prestito.** Si sceglie quanto con «−, numero, +», o scrivendo il numero, fino al massimo che la banca dà, e si vedono cambiare rata, interessi e totale; sotto, le dieci date (SO-60). Se la banca dice di no si legge il motivo e che cosa cambierebbe la risposta (SO-57); nei primi quattordici giorni di apertura «Chiedi un prestito» è spento e dice quanti ne mancano (SO-55). `fase 2 · guida 65`
 
 **SC-93 · Reparti.** Una riga per reparto: incassi, merce, personale, ciò che resta. Sotto, separate, le righe che non si dividono (SO-45). `fase 3 · guida 52`
 
@@ -591,7 +569,7 @@ Ordina, la scheda di un prodotto e Magazzino sono in [e-prodotti](../finestre/e-
 
 **SC-96 · 💡 La pulizia, zona per zona.** Sta dentro la voce «Ambiente e servizi». In cima c'è l'indice, anche piano per piano (SQ-129); poi, per ogni zona, le macchie, quanto sono rimaste a terra e le ore coperte (SQ-131). È anche il posto che si apre dalla riga dei detergenti (SO-30). `fase 3 · guida 78`
 
-**SC-97 · Rinunce.** Divise in «Fuori» e «Dentro». Una riga per causa: quanti gruppi, quanto valevano (CL-135), l'ora peggiore, le visite da aprire (CL-100). Chi è uscito perché il negozio chiudeva sta in fondo, a parte (CL-134). `fase 2 · guida 47 e 49`
+**SC-97 · Rinunce.** Divise in «Fuori» e «Dentro», degli ultimi sette giorni 💡: il periodo si cambia in cima. Una tessera per causa: quanti gruppi, quanto valevano (CL-135), l'ora peggiore, le visite da aprire (CL-100) e «Portami lì» (SC-98). Di «Prezzo troppo alto» si apre solo l'ultimo caso (CL-98). In cima quanti gruppi persi e quanto valevano in tutto. Chi è uscito perché il negozio chiudeva sta in fondo, in una riga sola, e non si somma (CL-134). L'aspetto è in [f2-quartiere](../finestre/f2-quartiere.webp). `fase 2 · guida 47 e 49 · dec. 100, 104`
 
 **SC-98 · 💡 Dalla causa al posto.** Ogni causa ha «Portami lì», che apre ciò che dice CL-98. «Strada troppo lunga» disegna sul pavimento il percorso di quella visita. «Passaggio bloccato» inquadra il punto in cui il gruppo era fermo (CL-99); la mappa dei percorsi si aggiunge con la fase 4. `fase 2 · guida 49`
 
@@ -765,7 +743,7 @@ Ordina, la scheda di un prodotto e Magazzino sono in [e-prodotti](../finestre/e-
 | ! | Latte fresco: finito in sala | La prima che vale: «Ci stai già portando la merce.» o, dalla fase 3, «Luca lo sta portando.»; «Nel retro ce n'è: rifornisci.»; «È ancora sul camion: fai posto e scende.»; «Arriva alle 10:40.»; «Ordina altri colli.» | Il suo ripiano; se è ancora sul camion lo scarico; se nel negozio e in viaggio non ce n'è, la scheda del prodotto. Se non si può più ordinare (ME-24), o in sala non c'è mai stato (SQ-156), l'avviso non c'è | SQ-156, SO-44 | 1 |
 | ! | Non c'è posto per questi prodotti | 3 colli sono allo scarico: aggiungi uno scaffale. | Lo scarico | ME-36 | 1 |
 | ! | 2 colli sono rimasti sul camion | Fai posto e scendono da soli. | Lo scarico | ME-35 | 1 |
-| ! | Cassa 2: 6 persone in fila | Apri un'altra cassa o chiama un collega. | La cassa | SV-78, SV-80 | 2 |
+| ! | Cassa 2: 6 persone in fila | Nella fase 2 «Servi tu.» o, se servi già, «Con una cassa a nastro fai prima.» 💡; dalla 3 «Apri un'altra cassa o chiama un collega.» | La cassa; con «Con una cassa a nastro fai prima.», Costruisci › Casse | SV-78, SV-80 | 2 |
 | ! | Il parcheggio è pieno | 11 auto hanno rinunciato oggi. | Il piazzale | CL-107 | 2 |
 | ! | Marta ha lasciato il lavoro | I suoi turni sono scoperti. | Turni | SQ-86, SQ-94 | 3 |
 | ! | Ore scoperte lunedì | Cassa 2, dalle 16:00 alle 20:00. | Turni | SQ-153 | 3 |
@@ -787,7 +765,7 @@ Ordina, la scheda di un prodotto e Magazzino sono in [e-prodotti](../finestre/e-
 | i | Marta non ha turni questa settimana | La paga resta intera. | Turni | SQ-88 | 3 |
 | i | C'è una proposta di turni | È per la settimana prossima: guarda e conferma. | Deleghe | SV-36, SV-52 | 5 |
 
-La fila è lunga con gli stessi numeri di SV-80, anche prima che quel nodo esista. Fino alla fase 2 le parole «chiama un collega» non ci sono. «Non serve nessuno» arriva appena un cliente aspetta, se nessuno sta già andando a servirlo. Le consegne di un giorno stanno in una riga sola, che dice soltanto l'ultima: quanti colli sono appena arrivati e dove sono finiti 💡. Due camion nello stesso momento fanno una consegna sola. La riga se ne va quando scarico e camion sono vuoti. *Perché solo l'ultima: sommando tutto il giorno si leggeva «13 allo scarico» quando lì ce n'erano 6.* «Un arredo è pronto» arriva solo per ciò che si monta (CO-20). «Non hanno trovato niente» arriva alla chiusura, se quel giorno sono stati almeno dieci gruppi. Se si ruba in più reparti l'avviso è uno solo, con quello messo peggio. Per le proposte di ordini, prezzi e assunzioni basta il numero su «Regole» (SC-33).
+La fila è lunga con gli stessi numeri di SV-80, anche prima che quel nodo esista. Fino alla fase 2 le parole «chiama un collega» non ci sono. *Perché nella 2 dice «Servi tu.»: da soli si serve a una cassa alla volta, e un avviso non deve chiedere una cosa che non si può fare.* «Non serve nessuno» arriva appena un cliente aspetta, se nessuno sta già andando a servirlo. Le consegne di un giorno stanno in una riga sola, che dice soltanto l'ultima: quanti colli sono appena arrivati e dove sono finiti 💡. Due camion nello stesso momento fanno una consegna sola. La riga se ne va quando scarico e camion sono vuoti. *Perché solo l'ultima: sommando tutto il giorno si leggeva «13 allo scarico» quando lì ce n'erano 6.* «Un arredo è pronto» arriva solo per ciò che si monta (CO-20). «Non hanno trovato niente» arriva alla chiusura, se quel giorno sono stati almeno dieci gruppi. Se si ruba in più reparti l'avviso è uno solo, con quello messo peggio. Per le proposte di ordini, prezzi e assunzioni basta il numero su «Regole» (SC-33).
 
 L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè all'ultimo mazzetto della pila (AS-149). Diventa urgente quando non ce ne sono più e lì qualcuno aspetta, o quando per questo il negozio non può aprire. Finché a una cassa mancano le buste, «non serve nessuno» per lei non c'è: prima servono loro. In un'isola conta la cassa che ne ha di meno. «Servi dove ci sono ancora buste» viene prima di «Ordina un collo di buste», se il negozio non è chiuso e nessuno serve già a una cassa che le ha 💡. *Perché:* un collo arriva dopo due ore, e chi aspetta si può servire subito. Se lì si serve già, quello che resta da fare è ordinarle.
 
@@ -828,33 +806,20 @@ L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè
 
 **SC-140 · Il riepilogo non si apre da solo.** A mezzanotte arriva un avviso: il negozio può essere ancora aperto, e il gioco non interrompe mai. Si apre da lì, o dal Conto di quel giorno. `fase 2 · guida 49 · dec. 43`
 
-**SC-141 · Che cosa si legge.** Una pagina sola, dall'alto: i numeri che contano, chi è arrivato e chi si è perso, le ore, la tappa. Ogni causa apre le sue visite, ogni numero la sua pagina. Per la tappa dopo si legge tutto ciò che manca, con il punto a cui si è arrivati (SV-125, SV-126). Il primo numero è quello del Conto (SO-34) e dell'avviso che lo apre. `fase 2 · guida 49`
+**SC-141 · Che cosa si legge.** Una pagina sola, com'è disegnata in [f2-sera](../finestre/f2-sera.webp). Dall'alto: `fase 2 · guida 49 · dec. 104`
 
-```
-┌────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ Sabato, giorno 34                                                              ‹ venerdì     ✕ │
-│                                                                                                │
-│ Soldi +640 €         Stelle 4,3          Tornerebbero 87%          Vendite perse 3.850 €       │
-│                                                                                                │
-│ Arrivati 580  ───────────▶  Entrati 480  ───────────▶  Con acquisto 420 (87,5%)                │
-│    100 non sono entrati                60 sono usciti senza comprare                           │
-│    Parcheggio pieno       65           Prodotto mancante      30                               │
-│    Traffico all'ingresso  35           Attesa alla cassa      18                               │
-│                                        Prezzo troppo alto     12                               │
-│ Articoli mancati a chi ha comprato altro: 96, per 214 €                                        │
-│                                                                                                │
-│ Ora per ora    ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▃▃▅▅▆▆▇▇▆▆▄▄▃▃▄▄▆▆████▆▆▃▃▁▁▁▁▁▁                                │
-│                00          06          12          18          24                              │
-│                                                                                                │
-│ Supermercato. Per Ipermercato manca: un reparto pieno per otto ore, senza il tuo aiuto;        │
-│ 120 clienti insieme, finora 64.                                                                │
-│ Esperienza di oggi: 1.115 XP                                                                   │
-└────────────────────────────────────────────────────────────────────────────────────────────────┘
-```
+- Quattro numeri: «Soldi del giorno», lo stesso del Conto (SO-34) e dell'avviso che lo apre; stelle; «Tornerebbero»; «Vendite perse». 💡 «Del giorno» e non «di oggi»: il riepilogo si legge il giorno dopo.
+- Quanti sono arrivati, entrati e hanno comprato; fra un numero e l'altro, quanti «non sono entrati» e quanti sono «usciti senza comprare».
+- Le tre cause più pesanti e «Tutte le rinunce»; sotto, gli articoli mancati (SC-214).
+- Gli arrivi, ora per ora (SC-142).
+- La tappa che viene, con una barra per ogni cosa che manca e il punto a cui si è arrivati (SV-125, SV-126), e l'esperienza del giorno.
 
-**SC-214 · 💡 Le cause più pesanti, e il resto in una riga.** Nel riepilogo si leggono al massimo quattro cause di chi è uscito senza comprare; le altre stanno insieme, «Altre 3», e aprono Rinunce. Una riga a parte dice quanti articoli sono mancati a chi ha comprato altro, e quanto valevano (CL-135): apre Vendite, dal prodotto con più casi persi (SO-42). *Perché: le cause di CL-98 sono tante, e il riepilogo è una pagina sola.* `fase 2 · guida 49`
+Ogni causa apre le sue visite, ogni numero la sua pagina.
 
-**SC-142 · Le ore.** Una colonna per ora, alta quanti sono gli arrivi. Cliccandola si leggono i tre numeri di CL-83 e quante persone c'erano insieme, «Nel punto più pieno: 64 persone» (CL-137): è il numero che conta per la tappa (SV-125). Dalla fase 5 anche i clienti previsti (SV-98). `fase 2 · guida 42, 45 e 95`
+
+**SC-214 · 💡 Le tre cause più pesanti, e il resto dietro un pulsante.** Nel riepilogo si leggono al massimo tre cause del giorno, fuori e dentro insieme, con quanti gruppi e senza euro: prima quella che ne ha tolti di più, a parità quella che è costata di più. «Tutte le rinunce» apre Rinunce (SC-97), dove ci sono anche gli euro e chi è uscito perché chiudevi. Una riga a parte dice quanti articoli sono mancati a chi ha comprato altro, e quanto valevano (CL-135): apre Vendite, dal prodotto non trovato più volte (SO-42). *Perché: le cause di CL-98 sono tante, e il riepilogo è una pagina sola.* `fase 2 · guida 49 · dec. 104`
+
+**SC-142 · Le ore.** Una colonna per ora, alta quanti sono gli arrivi. Cliccandola si legge, al posto della tappa, ciò che dice CL-83: arrivati, hanno comprato, incasso e «Nel punto più pieno: 23 persone» (CL-137). L'ultimo è il numero che conta per la tappa (SV-125). Dalla fase 5 anche i clienti previsti (SV-98). `fase 2 · guida 42, 45 e 95`
 
 **SC-205 · 💡 I riepiloghi vecchi.** Si riaprono tutti, con meno dentro. Dopo sette giorni le cause restano con i loro numeri, senza visite da aprire (CL-132); dopo 28 giorni sparisce anche «Ora per ora». `fase 2 · guida 12 e 49`
 

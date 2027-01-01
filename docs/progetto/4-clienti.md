@@ -721,7 +721,7 @@ Lista completa 14,00 €: 8 pezzi, 5 prodotti, un cestino, 36,00 € che avanzan
 | Pasta e biscotti, 2 pezzi | Cestini e carrelli | A mano. Nella guida prende un cestino: qui si conta a pezzi |
 | La lista di Marco (CL-E3), 8 pezzi | Cestini e carrelli | Cestino |
 | La lista di Marco, 8 pezzi | Solo i carrelli | Carrello |
-| La lista di Marco, 8 pezzi | Niente | A mano, 4 pezzi: i due latte e due dei tre pacchi di pasta. Paga 3,20 + 2,80 = 6,00 € invece di 14,00 €. Gli altri tre articoli «non ci stanno»: ne ha trovati 2 su 2 cercati, e il voto non scende |
+| La lista di Marco, 8 pezzi | Niente | A mano, 4 pezzi: i due latte e due dei tre pacchi di pasta. Paga 3,20 + 2,80 = 6,00 € invece di 14,00 €. Gli altri tre articoli «non ci stanno». Nella scheda si legge «Trovati 2 su 5»; per il voto (CL-114) ne ha trovati 2 su 2 cercati, e non scende |
 | 15 pezzi: 5 essenziali, 10 no | Cestini e carrelli | Carrello |
 | 15 pezzi: 5 essenziali, 10 no | Solo i cestini | Cestino: i 5 essenziali e 7 degli altri. Tre pezzi non li cerca |
 | 1 televisore e 2 pacchi di biscotti (fase 4) | Cestini e carrelli | Carrello |
