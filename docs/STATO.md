@@ -1,6 +1,6 @@
 # A che punto siamo
 
-**La fase 1, «Il primo negozio», è completa: aspetta che Manuel la provi e dia l'ok per andare su `main`.** Le quattro cose che ha chiesto dopo la sua partita del 31 dicembre (decisioni 94, 95 e 97, e la spesa vera dei muri) sono nel gioco dal 1° gennaio 2027. Questa pagina la aggiorna chi unisce, a ogni unione.
+**La fase 1, «Il primo negozio», è chiusa: Manuel ha dato l'ok il 1° gennaio 2027, ed è su `main`.** La fase 2, «I clienti», comincia quando lui dice «inizia la fase 2». Che cosa si è fatto, e che cosa è diverso dal previsto, è in [RESOCONTO.md](RESOCONTO.md). Le quattro cose che ha chiesto dopo la sua partita del 31 dicembre (decisioni 94, 95 e 97, e la spesa vera dei muri) sono nel gioco dal 1° gennaio 2027. Questa pagina la aggiorna chi unisce, a ogni unione.
 
 - **La vetrina** è la ventinovesima unione, `aa340c59`, su http://localhost:3060, con le partite vere di Manuel. In più rispetto a quella che ha giocato:
   - **due colli per viaggio**, anche di prodotti diversi, ognuno con il suo posto già tenuto (decisione 94);
@@ -13,7 +13,7 @@
 - **Le prove:** passa `verify`. Dopo la ventinovesima, nel browser solo i file toccati: 108 su 108. Il giro intero nel browser, una volta sola, alla ventottesima: 458 prove su 460. Le due cadute da sole passano: una è quella della scheda grafica che torna libera; l'altra (SC-136, l'ora del salto che passa) cliccava un istante troppo presto, e adesso aspetta. Le partite a caso: 44 su 45; l'altra contava quanti riempiono uno scaffale in dieci partite, che è sorte, e la sua soglia è rifatta su cento partite.
 - **L'immagine Docker:** `verify:image`, con `--phase 1 --all`, passa tutto, provata su questo Mac. Sul mini PC non è mai stata provata.
 
-**Fase 1, «Il primo negozio»**, cominciata il 25 dicembre 2026 con l'ok di Manuel.
+**Fase 1, «Il primo negozio»**, cominciata il 25 dicembre 2026 e chiusa il 1° gennaio 2027, con l'ok di Manuel.
 
 | Passo | Stato |
 |---|---|
@@ -23,7 +23,7 @@
 | Giro 2, la merce | fatto |
 | Giro 3, il primo scontrino | fatto |
 | Giro 4, si riprende e si abbellisce | fatto: muri, pennello, insegna, manuale, suoni, «Fuori», impostazioni, account, tutte le finestre |
-| **Prova della fase, poi Manuel gioca** | Manuel ha giocato il 31 dicembre, e le sue scelte nuove (decisioni 94-97) sono costruite. Adesso rigioca: con il suo ok si va su `main` |
+| **Prova della fase, poi Manuel gioca** | Manuel ha giocato il 31 dicembre, e le sue scelte nuove (decisioni 94-97) sono costruite. Il 1° gennaio ha dato l'ok: la fase è su `main` |
 
 ## Che cosa si può già fare
 
@@ -43,7 +43,7 @@
 
 ## Che cosa manca
 
-- **L'ok di Manuel per `main`.** Giocando decide anche le sei cose che si giudicano a occhio (AS-11, AS-13, AS-14, AS-47, AS-113 e AS-118): delle 25 di `by-eye.json`, che elenca `npm run rules:missing -- --phase 1`, le altre 19 vanno.
+- **Sei cose si giudicano solo a occhio** (AS-11, AS-13, AS-14, AS-47, AS-113 e AS-118): se giocando a Manuel una non piace, si cambia. Le altre 19 delle 25 di `by-eye.json`, che elenca `npm run rules:missing -- --phase 1`, vanno.
 - **Nessuno ha ascoltato i suoni nel gioco:** sono solo misurati. Lo fa Manuel, giocando e da `/dev/sounds`.
 - **Le misure in Helium** ci sono, con 400 persone finte e con il gioco vero ([negozio-3d.md](tecnica/negozio-3d.md), 9). Manca l'isolato con 1.500 arredi (CO-109).
 - **È della fase 2, e qui non manca:** in «Prezzi» solo i prodotti sbloccati (decisione 96, SC-82). Il gioco lo fa già, ma fino all'albero della fase 3 è tutto aperto (SV-21). E prima della fase 2 si chiede a Manuel dove si vede l'utile quando arrivano le tasse ([DECISIONI.md](DECISIONI.md), «Ancora aperte»).
@@ -76,7 +76,7 @@
 
 **Le finestre nuove sono nel gioco.** Il modello resta [finestre/STILE-E.md](finestre/STILE-E.md), i pezzi pronti sono in [finestre/MATTONI.md](finestre/MATTONI.md).
 
-**Si comincia da ciò che Manuel dice dopo aver giocato.** Con il suo ok: `first-store` su `main` con un commit di unione ([COME-SI-LAVORA.md](COME-SI-LAVORA.md), «I comandi»), `docs/RESOCONTO.md` e la tabella di `docs/PIANO.md`. Poi si aspetta «inizia la fase 2».
+**Si aspetta «inizia la fase 2».** Prima di cominciare: le domande di [DECISIONI.md](DECISIONI.md), «Ancora aperte», il piano della fase raccontato a Manuel e la sua conferma. Poi, da `main`, il ramo `customers` ([COME-SI-LAVORA.md](COME-SI-LAVORA.md), «I comandi»).
 
 1. Si leggono questa pagina, [DECISIONI.md](DECISIONI.md) e [COME-SI-LAVORA.md](COME-SI-LAVORA.md). Il percorso intero di prova, dalla registrazione al primo scontrino, è `tests/journey.game.ts`.
 2. Dentro `first-store` c'è tutto fino alla ventinovesima unione, con tutte le finestre della fase 1 sui disegni approvati.

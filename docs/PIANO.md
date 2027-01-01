@@ -6,7 +6,7 @@ Cinque fasi grandi. Alla fine di ognuna c'è un gioco che si può provare, più 
 
 | Fase | Titolo | Ramo | Alla fine si può… | Stato |
 |---|---|---|---|---|
-| 1 | Il primo negozio | `first-store` | Creare un account, costruire un negozietto, ordinare, esporre, vendere da soli e riprendere la partita da un altro computer | in corso dal 25 dicembre 2026 |
+| 1 | Il primo negozio | `first-store` | Creare un account, costruire un negozietto, ordinare, esporre, vendere da soli e riprendere la partita da un altro computer | **chiusa** il 1° gennaio 2027 ([resoconto](RESOCONTO.md)) |
 | 2 | I clienti | `customers` | Servire un quartiere vero: clienti diversi, file, parcheggio, recensioni, gli alimentari tranne forno e gastronomia, e i conti | da iniziare |
 | 3 | La squadra | `staff` | Assumere, fare i turni, spendere i punti nell'albero e lasciare un reparto ai dipendenti | da iniziare |
 | 4 | L'ipermercato | `hypermarket` | Costruire su più piani con tutti gli arredi e i prodotti, attraverso le stagioni | da iniziare |
