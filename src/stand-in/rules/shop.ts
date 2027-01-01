@@ -443,21 +443,27 @@ export class FakeShop {
    */
   unload(): void {
     const stores = Stores.of(this), down = { crates: 0, stockroom: 0, dock: 0 }
+    // un camion nuovo fa un avviso nuovo, e ciò che intanto scende da quello di prima lì non si conta
+    const more = !this.deliveries.some(({ arrives, waits }) => arrives <= this.now && !waits)
+    let landed = false
     this.deliveries = this.deliveries.flatMap((delivery) => {
       if (delivery.arrives > this.now) return [delivery]
       const goods = delivery.goods.flatMap(({ product, units }) => {
         const { dock, left } = stores.put(product, units), crates = cratesOf(product, units - left), outside = cratesOf(product, dock)
-        down.crates += crates
-        down.stockroom += crates - outside
-        down.dock += outside
+        landed ||= crates > 0
+        if (more || !delivery.waits) {
+          down.crates += crates
+          down.stockroom += crates - outside
+          down.dock += outside
+        }
         return left ? [{ product, units: left }] : []
       })
       return goods.length ? [{ ...delivery, goods, waits: true }] : []
     })
     this.load(this.deliveries.filter(({ waits }) => waits))
-    if (!down.crates) return
+    if (!landed) return
     this.store(stores)
-    this.bell.delivered(this, down)
+    if (down.crates) this.bell.delivered(this, down, more)
   }
   /** Quanti pezzi di un prodotto si sono venduti oggi. */
   soldToday(product: CatalogId): number { return this.soldOn(this.day, product) }

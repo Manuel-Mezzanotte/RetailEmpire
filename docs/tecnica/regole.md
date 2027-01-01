@@ -496,7 +496,7 @@ Quasi ogni codice di avviso ha una funzione che dice **che cosa non va adesso**.
 | Avviso | Quando nasce | Quando si chiude |
 |---|---|---|
 | `day.closed` | A mezzanotte, quando si chiude il conto del giorno | Quando lo si legge |
-| `delivery.arrived` | Uno al giorno, alla prima consegna di merce. Ogni altra lo aggiorna: torna da leggere, con la sua ora | Quando lo si legge, o quando allo scarico e sul camion non resta più un collo. Se erano andati tutti in magazzino, solo leggendolo |
+| `delivery.arrived` | Uno al giorno, alla prima consegna di merce. Ogni altra prende il suo posto: dice solo i suoi colli, e torna da leggere, con la sua ora. Due nello stesso momento si sommano. I numeri sono quelli dell'arrivo; cambiano solo se dal camion scende ancora qualcosa di quella consegna | Quando lo si legge, o quando allo scarico e sul camion non resta più un collo. Se erano andati tutti in magazzino, solo leggendolo |
 | `furniture.ready` | A fine montaggio, uno per arredo; non per ciò che è pronto appena pagato (CO-20) | Se c'è un prodotto da scegliere, appena un suo ripiano ne ha uno. Altrimenti quando lo si legge. In ogni caso se l'arredo si vende |
 
 Se nessuno li legge spariscono dopo sette giorni (SC-130). *Perché questi si possono accendere quando la cosa succede:* non c'è un guaio che può finire altrove. E un arredo svuotato mesi dopo non è «pronto» un'altra volta. Nella fase 2 è così anche quello dei clienti che non hanno trovato niente (CL-145).

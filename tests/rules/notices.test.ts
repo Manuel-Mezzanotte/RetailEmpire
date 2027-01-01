@@ -362,7 +362,7 @@ test('SC-131 e ME-36: il magazzino è pieno solo se manca il posto, non lo scaff
   assert.deepEqual([last.tasks, last.dock[0], shelf(last, only, 2).units], [[], null, 100])
 })
 
-test('ME-35 e SC-131: ciò che non trova posto resta sul camion, e si dice; quando scende l’avviso si chiude e il conto del giorno torna, senza rifarsi leggere', () => {
+test('ME-35 e SC-131: ciò che non trova posto resta sul camion, e si dice; quando scende l’avviso si chiude e il conto della consegna torna, senza rifarsi leggere', () => {
   const state = newShop(), { arrives } = onTheWay(state, 30, [['rice', 75]])
   advance(state, arrives)
   sound(state)
@@ -388,21 +388,22 @@ test('ME-35 e SC-131: ciò che non trova posto resta sul camion, e si dice; quan
   assert.deepEqual([all(state, 'delivery.arrived').length, last(state, 'delivery.arrived')], [1, { ...day, read: true, until: arrives, data: { crates: 8, stockroom: 0, dock: 8 } }])
 })
 
-test('ME-41 e SC-131: le consegne di un giorno sono un avviso solo, che torna da leggere con l’ora dell’ultima; un collo diviso conta allo scarico', () => {
+test('ME-41 e SC-131: l’avviso dice solo l’ultima consegna del giorno, e torna da leggere con la sua ora; due nello stesso momento si sommano; un collo diviso conta allo scarico', () => {
   const state = newShop(), rack = put(state, ['storage-rack-small', 15, 2, S])
   // posto per venticinque pezzi di riso: due colli e mezzo
   toShelf(state, rack, 1, 'rice', 75)
   toShelf(state, rack, 2, 'salt', 125)
-  const first = onTheWay(state, 20, [['rice', 40]]), second = onTheWay(state, 50, [['fresh-milk', 24]]), later = onTheWay(state, 24 * 60, [['penne', 24]])
+  const first = onTheWay(state, 20, [['rice', 40]]), second = onTheWay(state, 50, [['fresh-milk', 24]]), together = onTheWay(state, 50, [['salt', 20]]), later = onTheWay(state, 24 * 60, [['penne', 24]])
   advance(state, first.arrives)
   assert.deepEqual([last(state, 'delivery.arrived').data, last(state, 'delivery.arrived').since], [{ crates: 4, stockroom: 2, dock: 2 }, first.arrives])
   const { id } = last(state, 'delivery.arrived')
   read(state, last(state, 'delivery.arrived'))
   assert.deepEqual(open(state).filter(({ code }) => code === 'delivery.arrived'), [], 'letto, è finito')
+  assert.equal(together.arrives, second.arrives)
   advance(state, second.arrives)
-  assert.deepEqual(all(state, 'delivery.arrived').map(({ id: same, data, since, until, read: seen }) => [same, data, since, until, seen]), [[id, { crates: 5, stockroom: 2, dock: 3 }, second.arrives, null, false]])
+  assert.deepEqual(all(state, 'delivery.arrived').map(({ id: same, data, since, until, read: seen }) => [same, data, since, until, seen]), [[id, { crates: 2, stockroom: 0, dock: 2 }, second.arrives, null, false]])
   advance(state, later.arrives)
-  assert.deepEqual(all(state, 'delivery.arrived').map(({ data, since }) => [data, since]), [[{ crates: 1, stockroom: 0, dock: 1 }, later.arrives], [{ crates: 5, stockroom: 2, dock: 3 }, second.arrives]])
+  assert.deepEqual(all(state, 'delivery.arrived').map(({ data, since }) => [data, since]), [[{ crates: 1, stockroom: 0, dock: 1 }, later.arrives], [{ crates: 2, stockroom: 0, dock: 2 }, second.arrives]])
 })
 
 test('CO-58, CO-63 e SC-126: un pacco arrivato si chiude nell’istante in cui è montato, e nasce quello dell’arredo pronto; letto non basta, finché non ha un prodotto', () => {

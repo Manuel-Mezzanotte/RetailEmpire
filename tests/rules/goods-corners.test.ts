@@ -104,8 +104,9 @@ test('ME-35, SC-131, SQ-156: di ciò che è rimasto tutto sul camion l’avviso 
   assert.equal(dock(game), '24 fresh-milk, 24 fresh-milk, 24 fresh-milk, 10 rice, 10 rice, 10 rice, 100 paper-bags')
   assert.equal(aboard(game), '60 rice, 12 couscous')
   assert.equal(says(), 'couscous aboard, buste restock')
-  // i cinque colli di penne stanno nei due moduli; con i tre di latte e le buste ce ne sono sette allo scarico; gli altri sette sono a bordo
-  assert.deepEqual([...game.book.arrived.values()].at(-1), { crates: 19, stockroom: 5, dock: 7 })
+  // l'avviso conta solo questi sedici (SC-131): i cinque colli di penne nei due moduli, tre di riso e le buste allo scarico, gli altri sette a bordo.
+  // I tre di latte erano lì da prima
+  assert.deepEqual([...game.book.arrived.values()].at(-1), { crates: 16, stockroom: 5, dock: 4 })
   // il riso va in sala un collo alla volta. Lo scaffale ne tiene 80 e ne ha 10: sette viaggi, e scendono gli ultimi sei colli e il couscous
   game.work({ kind: 'restock', furniture: rice, shelves: [1] })
   game.finish()

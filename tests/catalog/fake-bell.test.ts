@@ -93,7 +93,7 @@ test('formati.md, 7: una cassa pronta serve, uno scaffale del retro riceve: lett
   }
 })
 
-test('formati.md, 7: le consegne di un giorno stanno in un avviso solo, che torna da leggere; letto, è finito', () => {
+test('formati.md, 7: l’avviso dice solo l’ultima consegna del giorno, e torna da leggere; letto, è finito', () => {
   const shop = newShop(), order = (product: string, cost: number): void => { does(shop, { do: 'goods.order', lines: [{ product, crates: 1 }], cost: cost + 200 }); run(shop, 31) }
   order('spaghetti', 2_000)
   const first = noticeOf(shop, 'delivery.arrived')!
@@ -102,8 +102,8 @@ test('formati.md, 7: le consegne di un giorno stanno in un avviso solo, che torn
   assert.ok(!open(shop).some(({ code }) => code === 'delivery.arrived'))
   order('fresh-milk', 1_440)
   const again = noticeOf(shop, 'delivery.arrived')!
-  assert.deepEqual([again.id, again.data, again.read, again.until], [first.id, { crates: 2, stockroom: 1, dock: 1 }, false, null])
-  assert.equal(second(shop, 'delivery.arrived'), '1 è in magazzino, 1 allo scarico.')
+  assert.deepEqual([again.id, again.data, again.read, again.until], [first.id, { crates: 1, stockroom: 0, dock: 1 }, false, null])
+  assert.equal(second(shop, 'delivery.arrived'), 'È allo scarico.')
   shop.now += DAY
   order('spaghetti', 2_000)
   assert.equal(allNotices(shop).filter(({ code }) => code === 'delivery.arrived').length, 2)

@@ -16,19 +16,22 @@ export const furnitureReady = (state: State, piece: FurnitureState): void => ope
 type Arrived = NoticeData['delivery.arrived']
 /** Quanti colli sono scesi dal camion, e dove sono finiti. */
 export type Unloaded = Omit<Arrived, 'crates'>
-/** Le consegne di un giorno stanno in un avviso solo: ogni volta torna da leggere, con l'ora di adesso (SC-131). */
+/**
+ * Un avviso solo al giorno, che dice l'ultima consegna: quella nuova prende il posto di quella di prima, e torna da leggere (SC-131). Due
+ * camion nello stesso momento sono una consegna sola.
+ */
 export function goodsArrived(state: State, arrived: Arrived): void {
   const today = arrivedOn(state, state.now)
   if (!today) return open(state, { code: 'delivery.arrived', about: null, data: arrived })
-  today.data = plus(today.data, arrived)
+  today.data = today.since === state.now ? plus(today.data, arrived) : arrived
   today.since = state.now
   today.until = null
   today.read = false
 }
-/** Ciò che scende più tardi dal camion era già arrivato: si aggiunge al suo giorno, e non c'è niente di nuovo da leggere. */
+/** Ciò che scende più tardi dal camion era già arrivato: se è dell'ultima consegna il suo avviso lo conta, e non c'è niente di nuovo da leggere. */
 export function goodsUnloaded(state: State, arrives: Time, down: Unloaded): void {
   const that = arrivedOn(state, arrives)
-  if (that) that.data = plus(that.data, { crates: 0, ...down })
+  if (that?.since === arrives) that.data = plus(that.data, { crates: 0, ...down })
 }
 const arrivedOn = ({ notices }: State, at: Time): Extract<NoticeState, { readonly code: 'delivery.arrived' }> | undefined =>
   notices.find((notice) => notice.code === 'delivery.arrived' && dayOf(notice.since) === dayOf(at)) as Extract<NoticeState, { readonly code: 'delivery.arrived' }> | undefined

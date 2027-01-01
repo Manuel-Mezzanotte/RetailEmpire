@@ -35,7 +35,7 @@ export interface NoticeData {
   readonly 'parcel.arrived': { readonly furniture: Named }
   /** `product`: c'è da scegliere un prodotto; `serve`: è una cassa; `store`: è uno scaffale del retro. Dalla fase 2, per gli altri arredi, manca. */
   readonly 'furniture.ready': { readonly furniture: Named; readonly then?: 'product' | 'serve' | 'store' }
-  /** Quanti colli sono arrivati in tutto il giorno, quanti sono entrati in magazzino e quanti sono rimasti allo scarico. */
+  /** L'ultima consegna: quanti colli sono arrivati, quanti sono entrati in magazzino e quanti sono rimasti allo scarico. */
   readonly 'delivery.arrived': { readonly crates: number; readonly stockroom: number; readonly dock: number }
   /** `money`: i soldi di quel giorno, cioè di quanto è cambiato il saldo (SO-34, decisione 95). */
   readonly 'day.closed': { readonly day: number; readonly money: Cents }

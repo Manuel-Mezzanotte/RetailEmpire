@@ -382,7 +382,7 @@ test('SC-136, SC-137: con le regole vere una notte intera passa in pochi secondi
     const bar = page.locator('header').first()
     await bar.getByText('Martedì 08:00').waitFor()
     await bar.getByText('In pausa').waitFor()
-    // nella campana resta solo ciò che nel riepilogo non c'era: i colli di tutto il giorno, che sono di più. Il riso non si è ancora mai venduto, e non manca (SC-131, SQ-156)
+    // nella campana resta solo ciò che nel riepilogo non c'era: i colli dell'ultima consegna. Il riso non si è ancora mai venduto, e non manca (SC-131, SQ-156)
     await page.keyboard.press('Escape')
     await card(page).waitFor({ state: 'detached' })
     await bar.getByRole('button', { name: 'Avvisi: 1 da leggere' }).waitFor()

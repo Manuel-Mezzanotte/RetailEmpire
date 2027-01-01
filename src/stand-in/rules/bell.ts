@@ -61,10 +61,11 @@ export class Bell {
     this.add(shop, news('furniture.ready', 'info', id, { furniture: named(piece), then }, { furniture: id }))
     this.check(shop)
   }
-  /** I colli scesi adesso: le consegne di un giorno stanno in un avviso solo, che torna da leggere (SC-131). E ciò che era in viaggio ora è nel retro. */
-  delivered(shop: FakeShop, down: NoticeData['delivery.arrived']): void {
+  /** I colli scesi adesso: un avviso solo al giorno, che dice l'ultima consegna e torna da leggere (SC-131); `more`: scendono da un camion che era già lì. E ciò che era in viaggio ora è nel retro. */
+  delivered(shop: FakeShop, down: NoticeData['delivery.arrived'], more: boolean): void {
     const today = this.all.find(({ code, since }) => code === 'delivery.arrived' && Math.floor(since / DAY) === Math.floor(shop.now / DAY))
-    if (today) {
+    if (today && !more) this.change(today, { since: shop.now, until: null, read: false, data: down })
+    else if (today) {
       const { crates, stockroom, dock } = today.data as unknown as NoticeData['delivery.arrived']
       this.change(today, { until: null, read: false, data: { crates: crates + down.crates, stockroom: stockroom + down.stockroom, dock: dock + down.dock } })
     } else this.add(shop, news('delivery.arrived', 'info', null, down, { page: { page: 'stockroom' } }))

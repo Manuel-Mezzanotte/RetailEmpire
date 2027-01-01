@@ -1,5 +1,5 @@
 // Avvisi e icone a caso. A ogni passo ciò che non va si riscrive a mano, dal capitolo e nel modo più lento, e deve essere quello che si legge
-// (SC-131, SC-132). Poi si guarda la storia: uno stesso problema non ha due avvisi a meno di un'ora (SC-125), e i colli di un giorno tornano.
+// (SC-131, SC-132). Poi si guarda la storia: uno stesso problema non ha due avvisi a meno di un'ora (SC-125), e i colli di una consegna tornano.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { fits, getFurniture, getGoods, holds, NOT_SOLD_YET, PRODUCTS } from '../../src/catalog'
@@ -20,7 +20,7 @@ import { Viewer } from './viewer'
 const GAMES = 12, STEPS = 4_000
 /** In più, delle partite che cominciano con due casse e le buste in una sola: nelle altre ci si arriva di rado, e con i tempi di oggi quasi mai. */
 const TWO_CHECKOUTS = 2
-const DAY = 1_440_000, HOUR = 60_000
+const HOUR = 60_000
 /** Gli arredi che `BusyShop` compra. Sul piazzale ce ne sono altri: non c'entrano mai. */
 const DISPLAYS = ['wall-shelf-small', 'fridge-single-door'], RACK = 'storage-rack-small', CHECKOUT = 'checkout-compact', BAGS = 'paper-bags'
 const known = ({ furniture }: State) => furniture.filter(({ model }) => [...DISPLAYS, RACK, CHECKOUT].includes(model))
@@ -184,11 +184,11 @@ test('a caso: gli avvisi aperti sono ciò che non va, le icone cambiano nello st
       assert.ok(until === null || until >= since, says)
       last.set(`${code} ${about}`, notice)
     }
-    // i colli di ogni giorno: in magazzino, allo scarico, o ancora sul camion
+    // i colli dell'ultima consegna di ogni giorno: in magazzino, allo scarico, o ancora sul camion
     for (const { data, since } of all.filter(({ code }) => code === 'delivery.arrived')) {
-      const day = Math.floor(since / DAY), held = aboard(state).filter(({ arrives }) => Math.floor(arrives / DAY) === day)
+      const held = aboard(state).filter(({ arrives }) => arrives === since)
       const { crates: arrived, stockroom, dock } = data as { crates: number; stockroom: number; dock: number }
-      assert.equal(arrived, stockroom + dock + cratesIn(held), `seme ${seed}, i colli del giorno ${day + 1}`)
+      assert.equal(arrived, stockroom + dock + cratesIn(held), `seme ${seed}, i colli arrivati alle ${clock(since)}`)
       count('giorni con una consegna')
       count('colli in magazzino', stockroom)
       count('colli allo scarico', dock)

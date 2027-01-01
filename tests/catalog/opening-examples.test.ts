@@ -79,7 +79,7 @@ test('formati.md, 6: il riepilogo è quello del salto di «Apertura»: ciò che 
   assert.deepEqual([from, to, at], [opening.full.at, toOpening.at, toOpening.at])
   for (const { product, units, crates } of goods) assert.equal(crates, Math.ceil(units / getProduct(product).crate))
   assert.deepEqual([sum(goods.map(({ crates }) => crates)), parcels.length], [toOpening.crates, toOpening.parcels])
-  assert.ok(!notices.some(({ code }) => code === 'delivery.arrived'), 'conta tutto il giorno: qui la merce arrivata è già in `goods` (SC-137)')
+  assert.ok(!notices.some(({ code }) => code === 'delivery.arrived'), 'conta solo l’ultima consegna: qui la merce arrivata è già in `goods` (SC-137)')
   // gli avvisi sono nati durante il salto, e i più recenti stanno in cima (SC-124)
   assert.ok(notices.every(({ since }, turn) => since > from && since <= to && (turn === 0 || since <= notices[turn - 1].since)))
   assert.deepEqual(notices.filter(({ code }) => code === 'day.closed').map(({ since, data }) => [since, data.day]), [[35 * DAY, 35], [34 * DAY, 34]])

@@ -55,8 +55,10 @@ export abstract class Storebook extends Notebook {
   hands: Held[] = []
   /** Quanti pezzi si sono pagati di ogni prodotto. */
   readonly bought: Record<CatalogId, number> = {}
-  /** Giorno per giorno: le consegne di un giorno stanno in un avviso solo (SC-131). */
+  /** Giorno per giorno, l'ultima consegna: è quella che dice l'avviso (SC-131). */
   readonly arrived = new Map<number, Arrived>()
+  /** Quando è arrivata. */
+  private readonly lastAt = new Map<number, number>()
   /** Gli arredi appena montati, finché ai ripiani non si dà un prodotto (CO-63, SC-131). */
   readonly fresh = new Set<Id>()
 
@@ -165,9 +167,10 @@ export abstract class Storebook extends Notebook {
   }
   /** Il camion è allo scarico. */
   protected landed(delivery: Coming): void {
-    const day = dayOf(delivery.arrives), today = this.arrived.get(day) ?? { crates: 0, stockroom: 0, dock: 0 }
+    const day = dayOf(delivery.arrives), together = this.lastAt.get(day) === delivery.arrives, today = (together && this.arrived.get(day)) || { crates: 0, stockroom: 0, dock: 0 }
     today.crates += delivery.goods.reduce((all, { product, units }) => all + units / PRODUCTS[product].crate, 0)
     this.arrived.set(day, today)
+    this.lastAt.set(day, delivery.arrives)
     delivery.here = true
     this.unload()
   }
@@ -176,16 +179,16 @@ export abstract class Storebook extends Notebook {
    * sul camion conta quando finisce di scendere.
    */
   private countDown(arrives: number, some: Aboard, parts: readonly Part[]): void {
-    const { crate } = PRODUCTS[some.product], day = this.arrived.get(dayOf(arrives))
+    const { crate } = PRODUCTS[some.product], day = this.lastAt.get(dayOf(arrives)) === arrives ? this.arrived.get(dayOf(arrives)) : undefined
     let inside = sum(parts.filter(({ where }) => !isDock(where))), outside = sum(parts.filter(({ where }) => isDock(where)))
-    for (let left = some.units; day && left > 0 && inside + outside > 0;) {
+    for (let left = some.units; left > 0 && inside + outside > 0;) {
       const its = left % crate || crate, first = Math.min(its, inside), then = Math.min(its - first, outside)
       inside -= first
       outside -= then
       left -= its
       some.isSplit ||= then > 0
       if (first + then < its) return
-      day[some.isSplit ? 'dock' : 'stockroom']++
+      if (day) day[some.isSplit ? 'dock' : 'stockroom']++
       some.isSplit = false
     }
   }
