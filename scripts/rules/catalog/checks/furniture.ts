@@ -12,11 +12,11 @@ const cellsOf = (piece: Piece): number => Number(piece.largo) * Math.max(1, Numb
 
 /** I codici che non si usano: decisioni 35, 52, 55, 56 e 59. Gli altri non si rinumerano. */
 const EMPTY = byCode('055 056 057 058 059 060 073 074 083 084 087 160 161 181 183 184 185 186')
-/** I sei arredi con un nome nostro. */
+/** I sette arredi con un nome nostro. */
 const OUR_NAMES: Readonly<Record<string, string>> = {
   '052': 'Vetrina per salumi e formaggi', '053': 'Vetrina lunga per salumi e formaggi', '054': 'Angolo per vetrina salumi', '132': 'Carrello per ingombranti',
   '124': 'Scaffale refrigerato',
-  '187': 'Panca da interno',
+  '177': 'Fila di carrelli', '187': 'Panca da interno',
 }
 const READ_AS_TEXT = /^(nome_it|nome_en|note|mansioni|divisa|testo_\d)$/
 
@@ -38,9 +38,6 @@ const FROM_GUIDE: readonly (readonly [code: string, price: number, width: number
   ['052', 2100, 2, 1], ['196', 65, 1, 1],
 ]
 const PRICES_FROM_GUIDE: Readonly<Record<string, number>> = { '259': 350, '260': 500, '271': 150, '276': 600, '277': 1200 }
-const DATA_FROM_GUIDE: readonly (readonly [code: string, word: string, value: string])[] = [
-  ['175', 'cestini', '10'], ['182', 'cestini', '25'], ['177', 'carrelli', '8'], ['177', 'media-carrelli', '20'], ['179', 'carrelli', '40'],
-]
 
 /** Le fasce di prezzo di pag. 59, divise come in SO-64. */
 const PRICE_RANGES: readonly (readonly [name: string, codes: string, from: number, to: number])[] = [
@@ -59,7 +56,7 @@ const STANDS = ['pavimento', 'parete', 'soffitto', 'sopra', 'a-terra', 'passaggi
 const OPEN_ABOVE = byCode('025 034 035 036 037 038 039 040 042 043 045 046 067 076 077 078 079 080 082 086 092 094 095 099 104 107')
 const WITH_SWING_DOORS = byCode('016 017 018 021 022 030 031 033')
 /** Ciò che un arredo fa e si legge in `dati`. La luce di una lampada si vede, ma non conta (AS-67). */
-const USEFUL_WORDS = ['cestini', 'carrelli', 'posti', 'terminali', 'colli', 'auto', 'moto', 'bici']
+const USEFUL_WORDS = ['offre', 'posti', 'terminali', 'colli', 'auto', 'moto', 'bici']
 /** Nella fase 1 sono già nel piazzale, e non si comprano (CA-05). */
 const ALREADY_THERE = ['260', '272']
 
@@ -99,7 +96,7 @@ function beats(view: View, a: Piece, count: number, b: Piece): boolean {
       pairs.push([count * Number(a.ripiani) * view.capacity(a, goods), Number(b.ripiani) * view.capacity(b, goods)])
     }
     pairs.push([count * Number(a.ripiani), Number(b.ripiani)])
-  } else for (const word of ['cestini', 'carrelli', 'raggio', 'posti']) {
+  } else for (const word of ['raggio', 'posti']) {
     pairs.push([(word === 'raggio' ? 1 : count) * Number(dataA.get(word) ?? 0), Number(dataB.get(word) ?? 0)])
   }
   return pairs.every(([x, y]) => x >= y) && pairs.some(([x, y]) => x > y)
@@ -109,6 +106,8 @@ function beats(view: View, a: Piece, count: number, b: Piece): boolean {
 function sameJob(view: View, a: Piece, b: Piece): boolean {
   if (a === b || view.data(a).has('scena') || a.ambiente !== b.ambiente || a.postazione_di !== b.postazione_di || a.serve_addetto !== b.serve_addetto) return false
   if ((a.spazio === '') !== (b.spazio === '') || view.inStockroom(a) !== view.inStockroom(b)) return false
+  // cestini e carrelli non finiscono mai: fra chi li dà si sceglie per l'aspetto (CL-70)
+  if (view.data(a).has('offre') || view.data(b).has('offre')) return false
   // una cassa non si sceglie per le sue buste
   if (b.spazio !== '' && !view.isCheckout(a) && !view.isCheckout(b)) return true
   // fra gli altri si guarda solo chi è della stessa famiglia, e nessuno dei due ha una regola sua
@@ -138,7 +137,7 @@ function rulesOf(chapters: Iterable<string>): { phases: Map<string, number>; nam
 
 export const furniture: readonly Check[] = [{
   group: 'Arredi',
-  says: 'I 266 arredi hanno i codici della guida, da 001 a 284. Diciotto restano vuoti e nessuna voce li nomina. Nomi e 15 categorie coincidono con la guida (22, 29-34), tranne i sei nomi scelti da noi.',
+  says: 'I 266 arredi hanno i codici della guida, da 001 a 284. Diciotto restano vuoti e nessuna voce li nomina. Nomi e 15 categorie coincidono con la guida (22, 29-34), tranne i sette nomi scelti da noi.',
   * compare(view) {
     const wanted = codes('001-284').filter((code) => !EMPTY.includes(code)), { onlyA, onlyB } = difference(wanted, view.furniture.keys())
     if (onlyA.length) yield { file: 'arredi.csv', column: 'codice', text: `mancano ${onlyA.join(', ')}` }
@@ -183,7 +182,7 @@ export const furniture: readonly Check[] = [{
   },
 }, {
   group: 'Arredi',
-  says: 'Prezzi e misure scritti nella guida sono rispettati (8, 19, 23, 40, 60).',
+  says: 'Prezzi e misure scritti nella guida sono rispettati (8, 19, 23, 60).',
   * find(view) {
     const wrong = (code: string, column: keyof Piece & string, value: number): Problem[] =>
       Number(view.piece(code)[column]) === value ? [] : [at('arredi', view.piece(code), column, `${view.piece(code)[column]}: la guida dice ${value}`)]
@@ -191,10 +190,6 @@ export const furniture: readonly Check[] = [{
     for (const [code, price] of Object.entries(PRICES_FROM_GUIDE)) yield * wrong(code, 'prezzo', price)
     yield * wrong('265', 'prezzo', 2500 - euro(view.piece('260')))
     yield * [...wrong('001', 'attrattiva', 1), ...wrong('002', 'attrattiva', 3)]
-    for (const [code, word, value] of DATA_FROM_GUIDE) {
-      const found = view.data(view.piece(code)).get(word)
-      if (found !== value) yield at('arredi', view.piece(code), 'dati', `${word}=${found ?? ''}: la guida dice ${value}`)
-    }
   },
 }, {
   group: 'Arredi',
@@ -239,7 +234,7 @@ export const furniture: readonly Check[] = [{
   },
 }, {
   group: 'Arredi',
-  says: 'Nessun arredo perde su tutto contro uno che si apre con lui o prima, nemmeno contro più pezzi di quello, affiancati: prezzo, posto, attrattiva e capienza prodotto per prodotto. Vale fra chi espone o conserva merce, e fra gli altri nella stessa famiglia di modelli.',
+  says: 'Nessun arredo perde su tutto contro uno che si apre con lui o prima, nemmeno contro più pezzi di quello, affiancati: prezzo, posto, attrattiva e capienza prodotto per prodotto. Vale fra chi espone o conserva merce, e fra gli altri nella stessa famiglia di modelli, tranne chi dà cestini o carrelli: quelli si scelgono per l’aspetto.',
   * find(view) {
     const all = [...view.furniture.values()]
     for (const loser of all) {

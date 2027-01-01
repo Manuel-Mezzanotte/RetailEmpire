@@ -118,9 +118,7 @@ Tutte le colonne. Dove c'è il codice di una regola, la spiegazione intera è l�
 | `terminali` | `4` | 2 | Quante casse automatiche contiene |
 | `colli` | `12` | 7 | 130, 131, 135: colli per viaggio. 132: ingombranti per viaggio. 134, 136, 137: posti in più per i colli in arrivo |
 | `prezzo-piano` | `10000` | 1 | Euro per ogni piano oltre i primi due |
-| `cestini` | `25` | 3 | Quanti cestini tiene |
-| `carrelli` | `40` | 3 | Quanti carrelli tiene |
-| `media-largo`, `media-carrelli`, `media-prezzo` | `6` | 1 | Larghezza, carrelli e prezzo della misura media (CA-17) |
+| `offre` | `cestino` | 5 | Che cosa dà a chiunque ne voglia uno: `cestino` o `carrello`. Non finiscono mai (CL-70) |
 | `raggio` | `4` | 15 | A quante caselle arriva la luce di una lampada |
 | `stagione` | `inverno` | 10 | Per quale stagione è pensato. `tutte` per feste e compleanni. Si può esporre tutto l'anno |
 | `auto`, `moto`, `bici` | `6` | 3, 1, 1 | Quanti mezzi ci stanno |
@@ -147,13 +145,13 @@ Tutte le colonne. Dove c'è il codice di una regola, la spiegazione intera è l�
 
 | `posa` | Quanti | Esempi |
 |---|---|---|
-| pavimento | 179 | scaffale a parete piccolo (001), frigorifero a due porte (017), cassa compatta (108) |
+| pavimento | 176 | scaffale a parete piccolo (001), frigorifero a due porte (017), cassa compatta (108) |
 | parete | 27 | specchio convesso (167), logo da parete (206), orologio da parete (218) |
 | soffitto | 17 | telecamera fissa (165), cartello sospeso di reparto (207), plafoniera quadrata (245) |
 | sopra | 7 | forno a microonde (145), pianta da banco (195), lampada da ufficio (257) |
 | a-terra | 3 | freccia a pavimento (209), tappeto d'ingresso (230), tappeto da reparto (231) |
 | passaggio | 5 | varco antitaccheggio singolo (168), varco antitaccheggio doppio (169), arco di benvenuto (228) |
-| esterno | 15 | lampione da parcheggio (259), rastrelliera per carrelli (276), insegna stradale (282) |
+| esterno | 18 | lampione da parcheggio (259), rastrelliera per carrelli (276), insegna stradale (282) |
 | piazzale | 13 | posto auto standard (260), corsia a senso unico (266), marciapiede (272) |
 
 **CA-09 · 💡 Sopra che cosa.** Gli arredi con la parola `su` vanno solo sopra una delle voci elencate: il forno a microonde su un tavolo, la striscia da vetrina su una vetrata. Altrove la sagoma è rossa (CO-54). `fase 2 · guida 29-34`
@@ -172,15 +170,14 @@ Gli arredi da deposito, per temperatura. Normale: 118–123, 127, 128. Freddo: 1
 
 **CA-15 · Chi ci lavora.** `postazione_di` dice di quale ruolo è la postazione. Se `serve_addetto` è `sì`, i clienti hanno bisogno anche di una persona: succede solo alle casse. Può essere un dipendente o il proprietario (SQ-05). Ne hanno bisogno 108–111, 114. `fase 1 · guida 21, 74`
 
-**CA-16 · I prezzi.** Quelli scritti nella guida valgono così come sono. Gli altri stanno nelle sue fasce (SO-64) e, nella stessa serie, crescono con la capienza. Nessun arredo perde su tutto contro uno che si apre con lui o prima, nemmeno contro più pezzi di quello, affiancati. Vale fra chi espone o conserva merce, e fra gli altri nella stessa famiglia di modelli: una decorazione si sceglie anche perché piace. La scaffalatura portapallet (122) conta fra le attrezzature industriali, le vetrine per salumi e formaggi (052–054) fra i frigoriferi. `fase 1 · guida 8, 23, 59, 60`
+**CA-16 · I prezzi.** Quelli scritti nella guida valgono così come sono. Gli altri stanno nelle sue fasce (SO-64) e, nella stessa serie, crescono con la capienza. Portacestini e file di carrelli invece costano uguale, grandi e piccoli: 500 € e 2.000 € (decisione 101). *Perché: si paga il posto, non il numero, e chi ne sceglie uno più grande perché gli piace non deve pagarlo per niente.* Nessun arredo perde su tutto contro uno che si apre con lui o prima, nemmeno contro più pezzi di quello, affiancati. Vale fra chi espone o conserva merce, e fra gli altri nella stessa famiglia di modelli: una decorazione si sceglie anche perché piace, e così chi dà cestini o carrelli. La scaffalatura portapallet (122) conta fra le attrezzature industriali, le vetrine per salumi e formaggi (052–054) fra i frigoriferi. `fase 1 · guida 8, 23, 59, 60`
 
-**CA-17 · 💡 Voci con una regola in più.** Sono quattro. `fase 2 · guida 31, 32, 34, 40, 60`
+**CA-17 · 💡 Voci con una regola in più.** Sono tre. `fase 2 · guida 31, 34, 60`
 
 | Arredo | La sua regola |
 |---|---|
 | Ripiano per imbustare (117) | Vale per la cassa con cassiere che tocca (108–111) |
 | Montacarichi per merci (135) | Il prezzo comprende due piani. Ogni altro piano costa 10.000 € |
-| Fila di carrelli piccola o media (177) | Una voce sola in due misure: 8 carrelli in 3 caselle a 480 €, oppure 20 carrelli in 6 caselle a 1.200 € |
 | Attraversamento pedonale (271) | Su una corsia a doppio senso si allunga da solo, allo stesso prezzo |
 
 **CA-18 · 💡 Attrattiva.** La colonna `attrattiva` dice i punti che un arredo dà alla voce «Ambiente e servizi» (CL-34). Li ha ciò che il cliente vede e che gli piace o gli fa comodo; quello che sta dietro le quinte vale 0. Si va da 0 a 60: lo scaffale piccolo (001) vale 1, quello grande (002) 3, la fontana circolare (225) 60. `fase 2 · guida 23, 46`
@@ -201,7 +198,7 @@ In tutto i nomi sono 41: ante, base, bordi, carta, cartello numerato, cassette, 
 
 **CA-22 · 💡 Il pezzo e il collo.** Un pezzo è ciò che si compra tutto insieme: per frutta e verdura un sacchetto, un casco o un frutto grande intero; per salumi, formaggi, piatti e posate una confezione. Di un sacchetto sul ripiano si vede un frutto solo, ingrandito, e la scheda del prodotto dice «al sacchetto». Un collo occupa al massimo 30 di spazio, quanto il ripiano dello scaffale più piccolo (001); gli ingombranti viaggiano uno per collo. *Perché: così nessun collo è troppo grande per un negozietto.* `fase 1 · guida 10, 54`
 
-**CA-23 · 💡 Il mezzo più piccolo che basta.** `trasporto` dice come un cliente porta via un pezzo solo, e dipende dal suo ingombro. Un ingombrante sta sopra un carrello e non toglie posto al resto della spesa (CL-71). Che cosa prende chi compra più cose è in CL-65. `fase 2 · guida 40 · dec. 52`
+**CA-23 · 💡 Quanto è grande un pezzo.** `trasporto` dice con che cosa se ne porta via uno solo, e dipende dal suo ingombro. **Il gioco ne usa una parola sola, `ingombrante`:** chi ne compra uno ha bisogno di un carrello, e ce lo mette sopra senza togliere posto al resto della spesa (CL-71). Le altre tre sono l'idea della guida e non cambiano niente: mani, cestini e carrelli si contano a pezzi (CL-65). `fase 2 · guida 40 · dec. 52, 101`
 
 | `trasporto` | Ingombro di un pezzo | Prodotti | Esempi |
 |---|---|---|---|
@@ -212,7 +209,7 @@ In tutto i nomi sono 41: ante, base, bordi, carta, cartello numerato, cassette, 
 
 **CA-24 · 💡 Prezzi e margini.** Del prezzo consigliato, pagata la merce, resta fra il 30% e il 60%: di più sulle cose piccole, di meno su quelle costose. Fanno eccezione, perché la guida scrive sia il costo sia il prezzo, spaghetti (28,6%), latte fresco (62,5%) e pomodori (78,3%). Quanto deve lasciare in media ogni reparto è in SO-12. `fase 1 · guida 10, 57 · dec. 38`
 
-**CA-25 · Che cosa c'è scritto.** Sulla confezione ci sono una marca inventata da noi (AS-32) e il nome del prodotto, in maiuscolo, al massimo 14 caratteri, nella lingua del gioco. 178 voci su 289 hanno la scritta sulla confezione. Le altre 111, freschi e oggetti, non ne hanno: il nome si legge sul cartellino del ripiano. `fase 1 · guida 103 · dec. 18`
+**CA-25 · Che cosa c'è scritto.** Sulla confezione ci sono una marca inventata da noi (AS-32) e il nome del prodotto, in maiuscolo, al massimo 14 caratteri, nella lingua del gioco. 178 voci su 289 hanno la scritta sulla confezione. Le altre 111, freschi e oggetti, non ne hanno: il nome si legge sul cartellino del ripiano. `fase 1 · guida 103 · dec. 63`
 
 **CA-26 · Forma e colore.** 92 forme bastano per 290 voci: 40 confezioni, 16 freschi, 36 oggetti. Nello stesso reparto due prodotti non hanno mai la stessa forma e lo stesso colore. Lo stesso vale fra due reparti che si aprono con lo stesso nodo o che hanno un arredo consigliato in comune. `colore` è uno dei venti nomi di AS-24. *Perché: dalla corsia si riconosce la forma, da vicino il colore e il nome.* `fase 1 · guida 101, 103`
 
@@ -273,7 +270,7 @@ Prezzi e margine medio sono dei prodotti di base. Il margine è la media semplic
 
 **CA-32 · Ogni cosa si apre una volta sola.** Ogni arredo, prodotto, ruolo, struttura e terreno ha un solo anello che lo apre, oppure c'è dalla partenza. `fase 3 · guida 84-88`
 
-**CA-33 · 💡 Che cosa c'è dalla partenza.** Senza spendere punti si possono comprare gli arredi scaffale a parete piccolo (001), cassa compatta (108), armadietto personale (147), secchio con mocio e scopa (151), portacestini piccolo (175), fila di carrelli piccola o media (177), plafoniera quadrata (245), plafoniera rettangolare (246), barra luminosa corta (247) e barra luminosa lunga (248); i nove prodotti della Dispensa; dei materiali buste di carta; della struttura muro, muro con finestra, muro con finestra grande, vetrata nel muro esterno, ingresso o portone, pavimento, tetto piano, insegna, insegna media e insegna grande. *Perché: la guida nomina cassa compatta, scaffale piccolo, pareti e dispensa. Finestre e vetrate le vuole Manuel dalla prima ora; le insegne cambiano solo l'aspetto. Il resto sono cose di base che nessun nodo della guida nomina. L'olio d'oliva, che è della Dispensa, lo apre «Colazione»: dalla partenza rendeva troppo (decisione 83).* `fase 3 · guida 84, 89 · dec. 47, 66`
+**CA-33 · 💡 Che cosa c'è dalla partenza.** Senza spendere punti si possono comprare gli arredi scaffale a parete piccolo (001), cassa compatta (108), armadietto personale (147), secchio con mocio e scopa (151), plafoniera quadrata (245), plafoniera rettangolare (246), barra luminosa corta (247) e barra luminosa lunga (248); i nove prodotti della Dispensa; dei materiali buste di carta; della struttura muro, muro con finestra, muro con finestra grande, vetrata nel muro esterno, ingresso o portone, pavimento, tetto piano, insegna, insegna media e insegna grande. *Perché: la guida nomina cassa compatta, scaffale piccolo, pareti e dispensa. Finestre e vetrate le vuole Manuel dalla prima ora; le insegne cambiano solo l'aspetto. Il resto sono cose di base che nessun nodo della guida nomina. Portacestini (175) e fila di carrelli (177), che servono a tutti, li aprono invece due nodi da un punto, «Cassa a nastro» e «Nastro lungo»: si devono prima sbloccare, come vuole Manuel, ma si possono sbloccare presto (decisione 101). L'olio d'oliva, che è della Dispensa, lo apre «Colazione»: dalla partenza rendeva troppo (decisione 83).* `fase 3 · guida 84, 89 · dec. 47, 66, 101`
 
 **CA-34 · 💡 In quale fase si compra un nodo.** Dalla 3, quando arriva l'albero. Più tardi, se il primo anello apre qualcosa che non è ancora costruito o se manca un nodo che serve prima: fino ad allora si legge «In arrivo» (SV-23). Vale anche per ogni singolo anello, con la parola `fase`: quelli delle varianti aspettano la 5. `fase 3 · guida 82`
 
@@ -397,7 +394,7 @@ Che cosa nella guida manca, non torna o è diverso da una decisione, e come è r
 | 8, 29, 33 | «Freezer a isola» a 1.000 € e «Pianta in vaso» non sono nomi del catalogo | Sono il freezer a pozzetto piccolo (027) e il ficus in vaso (196) |
 | 10, 35 | «Latte intero» e «Mele rosse» non sono fra i prodotti | Sono il latte fresco e le mele |
 | 10, 23, 39 | La «pasta» degli esempi non è fra i prodotti, e le penne costano la metà | La pasta sono gli spaghetti, in confezione da un chilo. Le penne sono da mezzo chilo |
-| 32, 40 | La voce 177 è «piccola o media»: due misure con un codice solo | Una voce sola, che si compra in due misure (CA-17) |
+| 32, 40 | La voce 177 è «piccola o media»: due misure con un codice solo | I carrelli non finiscono mai (decisione 101), quindi due misure non servono: si chiama «Fila di carrelli» |
 | 35, 36 | «Crudo» e «sacchi» da soli non si capiscono | «Prosciutto crudo» e «Sacchi per rifiuti» |
 | 74 | Tre ruoli hanno nomi abbreviati | «Assistente alle casse automatiche» (senza, sembra un aiuto del cassiere), «Responsabile della sicurezza», «Addetto acquisti» come il suo nodo di pag. 86 |
 | 35, 85 | «Colazione» è della tappa 1, ma nell'albero viene dopo «Ortofrutta», della tappa 2 | Vale l'albero: prima si apre l'ortofrutta |
@@ -621,13 +618,13 @@ Il guardaroba dei clienti è quello di pag. 104: 4 corporature, 40 acconciature,
 
 **Arredi**
 
-- I 266 arredi hanno i codici della guida, da 001 a 284. Diciotto restano vuoti e nessuna voce li nomina. Nomi e 15 categorie coincidono con la guida (22, 29-34), tranne i sei nomi scelti da noi.
+- I 266 arredi hanno i codici della guida, da 001 a 284. Diciotto restano vuoti e nessuna voce li nomina. Nomi e 15 categorie coincidono con la guida (22, 29-34), tranne i sette nomi scelti da noi.
 - Tutto ciò che si vende è già pronto e il cliente lo prende da solo: in nessun file c'è qualcuno, o qualcosa, che produce, taglia, consiglia, consegna o apre una vetrina chiusa. Non ci sono camerini, nessuno conta i pezzi e le telecamere non registrano.
-- Prezzi e misure scritti nella guida sono rispettati (8, 19, 23, 40, 60).
+- Prezzi e misure scritti nella guida sono rispettati (8, 19, 23, 60).
 - I progetti di parcheggio e gli esempi con le corsie del cap. 2 costano quanto i loro pezzi (60). Una curva costa quanto una corsia a senso unico.
 - Gli altri prezzi stanno nelle fasce della guida (59), divise come nel cap. 5. La scaffalatura portapallet conta fra le attrezzature industriali.
 - Nella stessa serie, più capienza vuol dire prezzo più alto. Il varco doppio costa più di uno singolo e meno di due.
-- Nessun arredo perde su tutto contro uno che si apre con lui o prima, nemmeno contro più pezzi di quello, affiancati: prezzo, posto, attrattiva e capienza prodotto per prodotto. Vale fra chi espone o conserva merce, e fra gli altri nella stessa famiglia di modelli.
+- Nessun arredo perde su tutto contro uno che si apre con lui o prima, nemmeno contro più pezzi di quello, affiancati: prezzo, posto, attrattiva e capienza prodotto per prodotto. Vale fra chi espone o conserva merce, e fra gli altri nella stessa famiglia di modelli, tranne chi dà cestini o carrelli: quelli si scelgono per l'aspetto.
 - Ogni arredo ha uno degli otto modi di stare. Chi sta appeso a un muro ha profondità 0, e solo lui. Chi va appoggiato o appeso sopra qualcosa dice sopra che cosa, e quella cosa c'è già nella stessa fase.
 - Chi espone merce ha un lato per i clienti e uno per gli addetti, e così ogni cassa. I depositi ne hanno solo uno per gli addetti.
 - Ogni arredo che espone merce dice quanti centimetri ha liberi in altezza, tranne quelli aperti sopra. Le ante che girano sono quelle dei frigoriferi e dei freezer a porte e della parte alta del 033, e i loro numeri stanno fra i ripiani dell'arredo.
@@ -716,7 +713,7 @@ Il guardaroba dei clienti è quello di pag. 104: 4 corporature, 40 acconciature,
 | 27, 28 | CA-40 | Come si cambia una divisa: cap. 6 |
 | 29-34 | CA-02, CA-08, CA-09, CA-17, CA-19; le 266 righe di `arredi.csv` | I diciotto codici vuoti: decisioni 35, 52, 55, 56 e 59 |
 | 35, 36 | CA-12, CA-29; le righe di `prodotti.csv` | – |
-| 40 | CA-23, CA-17, CA-E5 | Che cosa fa il cliente: cap. 4. Campione, prenotazione e punto di ritiro: decisione 52 |
+| 40 | CA-23, CA-E5 | Quanti cestini e carrelli tiene ogni arredo: decisione 101. Che cosa fa il cliente: cap. 4. Campione, prenotazione e punto di ritiro: decisione 52 |
 | 55 | CA-13, CA-E2 | Minimi e massimi: cap. 3 |
 | 59 | CA-04, CA-16, CA-39 | Il preventivo: cap. 5 |
 | 60 | CA-16, CA-17, CA-39, CA-E7 | I progetti pronti: cap. 2 |
@@ -727,7 +724,7 @@ Il guardaroba dei clienti è quello di pag. 104: 4 corporature, 40 acconciature,
 | 100 | CA-E9 | La prova di vendita: fase 1 di [PIANO.md](PIANO.md). Il dipendente arriva nella fase 3 |
 | 101 | CA-02, CA-03, CA-12, CA-26, CA-41, «Che cosa si modella oltre agli arredi» | Schermate, movimenti, suoni: cap. 8 e 9 |
 | 102 | CA-10, CA-20 | Come si costruisce il frigo: `tecnica/modelli.md`. Godot non si usa |
-| 103 | CA-02, CA-25, CA-26, CA-27, CA-41 | I marchi: decisione 18. Come si fanno le etichette: `tecnica/modelli.md` |
+| 103 | CA-02, CA-25, CA-26, CA-27, CA-41 | I marchi veri: decisione 63. Come si fanno le etichette: `tecnica/modelli.md` |
 | 104 | «Che cosa si modella oltre agli arredi» | Scheletro e abbinamenti vietati: `tecnica/modelli.md`. La stessa persona a ogni visita: cap. 9 |
 
 Altre pagine: 8, 10, 19, 37, 39, 54 e 57 per prezzi, colli ed esempi; 9 per i modi di stare; 16 e 17 per la struttura; 18 per il montaggio; 46 per l'attrattiva; 51 per la richiesta; 89 per le strategie da 4 punti.

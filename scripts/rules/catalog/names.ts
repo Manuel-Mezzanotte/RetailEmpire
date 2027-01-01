@@ -34,4 +34,6 @@ export const BRANCHES = {
   'Abbigliamento': 'clothing', 'Tecnologia': 'technology', 'Casa e tempo libero': 'homeLeisure', 'Logistica': 'logistics', 'Personale': 'staff',
   'Infrastrutture': 'infrastructure', 'Sicurezza': 'security', 'Attrattiva': 'appeal', 'Automazione': 'automation',
 } as const
+/** Che cosa dà a chi entra un portacestini, o una fila di carrelli (CL-70). */
+export const LENDS = { 'cestino': 'basket', 'carrello': 'cart' } as const
 export const SEASONS = { 'inverno': 'winter', 'primavera': 'spring', 'estate': 'summer', 'autunno': 'autumn', 'tutte': 'all' } as const

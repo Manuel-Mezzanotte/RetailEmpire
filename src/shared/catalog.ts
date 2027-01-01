@@ -34,8 +34,7 @@ export interface FurnitureData {
   readonly terminals?: number                                                        // terminali
   readonly crates?: number                                                           // colli
   readonly pricePerFloor?: Cents                                                     // prezzo-piano: per ogni piano oltre i primi due
-  readonly baskets?: number; readonly carts?: number                                 // cestini, carrelli
-  readonly medium?: { readonly width: number; readonly carts: number; readonly price: Cents }   // media-largo, media-carrelli, media-prezzo
+  readonly lends?: 'basket' | 'cart'                                                 // offre: ne dà a tutti, e non finiscono mai (CL-70)
   readonly lightRadius?: number                                                      // raggio, in caselle
   readonly season?: Season                                                           // stagione
   readonly cars?: number; readonly motorcycles?: number; readonly bikes?: number     // auto, moto, bici

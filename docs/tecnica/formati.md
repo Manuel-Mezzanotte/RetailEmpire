@@ -618,7 +618,7 @@ export interface Goods extends Entry {
 export interface ProductModel extends Goods, ForSale {
   readonly department: CatalogId
   readonly demand: 'high' | 'medium' | 'low'
-  readonly carried: 'hand' | 'basket' | 'cart' | 'bulky'                             // mano, cestino, carrello, ingombrante
+  readonly carried: 'hand' | 'basket' | 'cart' | 'bulky'                             // mano, cestino, carrello, ingombrante: le regole guardano solo l'ultimo (CA-23)
   readonly variant: boolean; readonly stage: number
   readonly data: ProductData
 }
@@ -728,8 +728,8 @@ Un pezzo di muro:
 | `posti` | `spots` | | `simili`, `impulso` | `similar`, `impulse` |
 | `terminali` | `terminals` | | `misure` | `measures`: tre numeri, in millimetri |
 | `colli` | `crates` | | `fase` (di un anello) | `phase` |
-| `cestini`, `carrelli` | `baskets`, `carts` | | `serve` (di un anello) | `needs`: gruppi di nodi, di ogni gruppo ne basta uno |
-| `prezzo-piano` | `pricePerFloor`, in centesimi | | `media-largo`, `media-carrelli`, `media-prezzo` | `medium: { width, carts, price }` |
+| `offre` | `lends`: `'basket'` o `'cart'` (CL-70) | | `serve` (di un anello) | `needs`: gruppi di nodi, di ogni gruppo ne basta uno |
+| `prezzo-piano` | `pricePerFloor`, in centesimi | | | |
 
 ---
 

@@ -8,7 +8,7 @@ import { textId } from '../../../src/shared/dice'
 import type { PaintNames } from '../../../src/shared/models'
 import { codes, decimals, FILE_NAMES, LINE, list, words, type Column, type FileName, type Files, type Row } from './csv'
 import {
-  BRANCHES, CARRIED, CATEGORIES, COLORS, DEMANDS, KEEPS, KEEPS_OR_NONE, PAID_BY, ROLE_KINDS, SEASONS, SHAPE_GROUPS, SIDES, STANDS, YES_NO,
+  BRANCHES, CARRIED, CATEGORIES, COLORS, DEMANDS, KEEPS, KEEPS_OR_NONE, LENDS, PAID_BY, ROLE_KINDS, SEASONS, SHAPE_GROUPS, SIDES, STANDS, YES_NO,
 } from './names'
 import type { Problem } from './problems'
 
@@ -102,11 +102,6 @@ export function transform(files: Files, paint: PaintNames): { catalog: Catalog; 
     const cell = cells('arredi', row)
     const whole = (value: string): number => cell.numberIn(value, 'dati')
     const euro = (value: string): number => cell.numberIn(value, 'dati', 2)
-    const medium = (part: Partial<NonNullable<FurnitureData['medium']>>): Partial<FurnitureData> => {
-      mediumParts = { ...mediumParts, ...part }
-      return { medium: mediumParts as NonNullable<FurnitureData['medium']> }
-    }
-    let mediumParts: Partial<NonNullable<FurnitureData['medium']>> = {}
     const data = cell.data<FurnitureData & { ring: number }>('dati', {
       'anello': (v) => ({ ring: whole(v) }),
       'su': (v) => ({ standsOn: cell.idsIn(v, 'dati') }),
@@ -117,11 +112,7 @@ export function transform(files: Files, paint: PaintNames): { catalog: Catalog; 
       'terminali': (v) => ({ terminals: whole(v) }),
       'colli': (v) => ({ crates: whole(v) }),
       'prezzo-piano': (v) => ({ pricePerFloor: euro(v) }),
-      'cestini': (v) => ({ baskets: whole(v) }),
-      'carrelli': (v) => ({ carts: whole(v) }),
-      'media-largo': (v) => medium({ width: whole(v) }),
-      'media-carrelli': (v) => medium({ carts: whole(v) }),
-      'media-prezzo': (v) => medium({ price: euro(v) }),
+      'offre': (v) => ({ lends: cell.nameIn(v, 'dati', LENDS) }),
       'raggio': (v) => ({ lightRadius: whole(v) }),
       'stagione': (v) => ({ season: cell.nameIn(v, 'dati', SEASONS) }),
       'auto': (v) => ({ cars: whole(v) }),

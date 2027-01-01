@@ -112,7 +112,7 @@ tests/models/             il controllo, in Node: non gli serve Blender
 
 **Un kit, un file.** Il catalogo dà a ogni arredo un `kit`. Gli arredi con lo stesso kit escono dalla stessa funzione, con misure diverse. ✅ I frigoriferi a una, due e tre porte sono usciti da una funzione sola. Il file si chiama come il kit, senza `kit-` e con il trattino basso: `kit-door-cooler` diventa `door_cooler.py`.
 
-**Le misure si leggono dal catalogo.** Larghezza, profondità, altezza, ripiani, lati di accesso e parti colorabili non si riscrivono nel programma. Un arredo si chiama come il suo `codice` (`017`), una forma come il suo `id` (`shape-bottle`). Due voci di CA-17 cambiano anche i file: la fila di carrelli 177 si vende in due misure e ha un secondo file, `177-medium.glb`; le strisce pedonali 271 sono un file solo, che il gioco ripete sulle corsie a doppio senso.
+**Le misure si leggono dal catalogo.** Larghezza, profondità, altezza, ripiani, lati di accesso e parti colorabili non si riscrivono nel programma. Un arredo si chiama come il suo `codice` (`017`), una forma come il suo `id` (`shape-bottle`). Le strisce pedonali (271) sono un file solo, che il gioco ripete sulle corsie a doppio senso (CA-17).
 
 **L'insegna ha tre grandezze** (CA-39): la prima è della fase 1, media e grande della 2. Cambia solo l'aspetto. Lettere e simboli sono gli stessi, ingranditi dal gioco; ogni grandezza ha il suo pannello. 💡
 
