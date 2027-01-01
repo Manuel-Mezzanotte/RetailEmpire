@@ -73,7 +73,7 @@ export const manual: readonly ManualEntry[] = [
     id: 'stockroom', section: 'Merci', question: 'Perché la merce arrivata resta fuori?', lines: [
       { text: 'Entra da sola in magazzino, se lì c’è un posto adatto. Se no i colli restano allo scarico, fuori dal negozio.', goTo: { page: 'dock' } },
       { text: 'Il posto lo fa uno scaffale da retro. Per latte, yogurt e gli altri freschi serve quello refrigerato.', goTo: { page: 'build', show: 'stockroom' } },
-      { text: 'Quando è montato clicca lo scarico, poi «Porta in magazzino». Porti dentro un collo per volta.', goTo: { page: 'dock' } },
+      { text: 'Quando è montato clicca lo scarico, poi «Porta in magazzino». Porti dentro due colli per volta.', goTo: { page: 'dock' } },
       { text: 'Vuoi tenere un posto solo per il riso? Clicca lo scaffale da retro, scegli un modulo e premi «Metti un prodotto».', goTo: { page: 'shop' } },
     ],
   },

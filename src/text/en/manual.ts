@@ -72,7 +72,7 @@ export const manual: readonly ManualEntry[] = [
     id: 'stockroom', section: 'Goods', question: 'Why do my goods stay outside?', lines: [
       { text: 'They go into the stockroom by themselves if there’s a suitable place. If not, the crates stay at the loading dock, outside the store.', goTo: { page: 'dock' } },
       { text: 'A rack in the back room makes that place. Milk, yogurt and other chilled goods need the refrigerated one.', goTo: { page: 'build', show: 'stockroom' } },
-      { text: 'Once it’s assembled, click the loading dock, then “Take to stockroom”. You take in one crate at a time.', goTo: { page: 'dock' } },
+      { text: 'Once it’s assembled, click the loading dock, then “Take to stockroom”. You take in two crates at a time.', goTo: { page: 'dock' } },
       { text: 'Want to keep a place just for rice? Click the rack, choose a module and press “Add a product”.', goTo: { page: 'shop' } },
     ],
   },

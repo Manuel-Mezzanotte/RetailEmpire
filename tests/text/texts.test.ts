@@ -2,7 +2,7 @@
 // esempio in examples/, e il resto lo guarda questa.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { BUILT_PHASE, FURNITURE, nameOf, NOT_SOLD_YET } from '@/catalog'
+import { BUILT_PHASE, CARRIED_BY_HAND, FURNITURE, nameOf, NOT_SOLD_YET } from '@/catalog'
 import type { Named } from '@/shared/basics'
 import { bars, bell, cards, entry, finance, furniture, furnitureName, manual, manualPage, parts, saves, tablet, type Language, type ManualEntry } from '@/text'
 import { notices as noticesEn } from '@/text/en/notices'
@@ -67,6 +67,11 @@ test('SC-222: ogni arredo che si può comprare dice a che cosa serve, nelle due 
 
 test('SC-158, SC-175: le voci del manuale sono le stesse nelle due lingue, e ogni riga ha il suo «Portami lì»', () => {
   assert.deepEqual([...manualProblems(manual), ...topicProblems('manualPage', manualPage, {})], [])
+})
+
+test('ME-58: il manuale dice quanti colli si portano per volta, nelle due lingue', () => {
+  const said = (['it', 'en'] as const).map((language) => manual[language].flatMap(({ lines }) => lines).filter(({ text }) => / (per volta|at a time)\.$/.test(text)).map(({ text }) => text.split('. ').at(-1)))
+  assert.deepEqual([CARRIED_BY_HAND, ...said], [2, ['Porti dentro due colli per volta.'], ['You take in two crates at a time.']])
 })
 
 test('SC-180, SC-181, SC-187: il controllo dei testi si accorge degli sbagli', () => {
