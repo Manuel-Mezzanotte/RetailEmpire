@@ -546,15 +546,16 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Volume | Che cosa regola | Si parte da |
 |---|---|---|
 | Generale | Tutto insieme | 60 |
-| Casse | Lettore di codici e incasso; dalla fase 3 le casse automatiche | 40 |
-| Porta | Il campanello, l'apertura e la chiusura del negozio | 40 |
-| Avvisi | Attenzione, Urgente, Livello nuovo; dalla fase 3 l'allarme | 50 |
+| Casse | Lettore di codici e incasso; poi le casse automatiche | 40 |
+| Porta | Il campanello, l'apertura e la chiusura del negozio; poi l'ascensore | 40 |
+| Avvisi | Attenzione, Urgente, Livello nuovo; poi l'allarme | 50 |
 | Lavori | Montaggio, arredo pronto, arredo appoggiato, «Non si può» | 40 |
-| Fuori | Il camion; dalla fase 2 ciò che si sente fuori dal negozio | 40 |
+| Fuori | Il camion; poi le automobili e ciò che si sente all'aperto | 40 |
 | Gente | Il brusio | 40 |
 | Musica | I brani dei diffusori e del menu. Compare con la fase 4 | 40 |
 
 - *Perché questi:* ogni riga è una cosa che si riconosce a orecchio e che può dare fastidio da sola.
+- **«Poi»** vuol dire quando ci sarà il suo suono: quelli che mancano si fanno tutti insieme, alla fine (dec. 103, AS-119). Le righe restano queste.
 - **«Tutto a zero»** porta a zero tutte le barre. Poi basta alzare la sola cosa che si vuole sentire: se «Generale» è a zero torna da sé a 60. *Perché:* se no non si sentirebbe niente, e sembrerebbe un guasto.
 - **«Volumi iniziali»** li rimette tutti come nella tabella.
 - 💡 **Chi aveva spento tutto** prima che ci fosse «Gente» trova a zero anche quella.
@@ -609,17 +610,22 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Pronto | Un arredo è montato | Un incastro netto | 1 |
 | Brusio, poca gente | Da 10 persone vicine (AS-112) | Voci lontane, nessuna parola | 1 |
 | Brusio, tanta gente | Prende il posto dell'altro, verso le 40 | Lo stesso, più fitto | 1 |
-| Automobili | Una arriva, parte, chiude la portiera | Piano, da fuori | 2 💡 |
-| Giorno fuori | La vista è fuori dal negozio | Uccelli radi, traffico lontano | 2 💡 |
-| Notte fuori | Lo stesso, dopo il tramonto | Quasi silenzio | 2 💡 |
-| Cassa automatica | A ogni gesto di chi passa la spesa; un acquisto fermo | Un bip diverso; due note che chiamano | 3 💡 |
-| Allarme | Scatta un varco | Due toni alternati, per tre secondi, poi basta | 3 💡 |
-| Pioggia | I giorni di pioggia, fuori | Fitta e morbida | 4 💡 |
-| Neve | I giorni di neve, fuori | Tutto più ovattato | 4 💡 |
-| Ascensore | Arriva al piano | Una nota sola | 4 💡 |
+| Auto che arriva | Un'auto entra in un posto | Piano: gomme sull'asfalto e un motore quieto | 2 💡, manca |
+| Portiera | Si scende dall'auto, e si risale | Un tonfo morbido | 2 💡, manca |
+| Auto che parte | L'auto lascia il posto | La stessa auto, che si allontana | 2 💡, manca |
+| Giorno fuori | Si guarda da vicino un punto fuori dal negozio | Uccelli radi, traffico lontano | 2 💡, manca |
+| Notte fuori | Lo stesso, dopo il tramonto | Quasi silenzio | 2 💡, manca |
+| Lettore della cassa automatica | A ogni gesto di chi passa la spesa da solo | Un bip diverso dall'altro | 3 💡, manca |
+| Serve aiuto | A una cassa automatica un acquisto è fermo | Due note che chiamano | 3 💡, manca |
+| Allarme | Scatta un varco | Due toni alternati, per tre secondi, poi basta | 3 💡, manca |
+| Pioggia | I giorni di pioggia, fuori | Fitta e morbida | 4 💡, manca |
+| Neve | I giorni di neve, fuori | Tutto più ovattato | 4 💡, manca |
+| Ascensore | Arriva al piano | Una nota sola | 4 💡, manca |
 
 - **Muti per scelta di Manuel** (dec. 92): passi, pulsanti, tablet, ripiani, ante, muri e scatole.
-- 💡 **Quelli delle fasi 2, 3 e 4 si decidono con lui,** facendoglieli ascoltare prima. Dall'elenco abbiamo già tolto quelli dello stesso tipo di quelli che ha bocciato: ruote dei carrelli, spesa abbandonata, porta automatica, scopa e mocio, carrello di rifornimento, nodo aperto.
+- **Gli undici che mancano si fanno tutti insieme, alla fine** (dec. 103): Manuel li prepara con Codex dopo la fase 2, o a gioco finito, e li sceglie ascoltandoli. La fase nella tabella dice quando arriva ciò che si vede. Fino ad allora sono muti e non fermano nessuna fase, anche dove un'altra regola o un esempio li nomina già, come l'allarme in AS-111, AS-E9 e SQ-140. *Perché:* ogni suono ha qualcosa che si vede (AS-118), quindi intanto non si perde niente.
+- **Le schede di tutti,** con il testo per Codex e come si aggiungono al gioco, sono in [SUONI.md](../SUONI.md).
+- 💡 Dall'elenco abbiamo già tolto quelli dello stesso tipo di quelli che ha bocciato: ruote dei carrelli, spesa abbandonata, porta automatica, scopa e mocio, carrello di rifornimento, nodo aperto.
 
 ---
 
@@ -750,5 +756,5 @@ Lo fanno i programmi in `art/`, dopo che Manuel ha riconfermato il nome (decisio
 | 104 | AS-75, da AS-79 a AS-82, AS-87, AS-100, AS-E5, AS-E7. Le quantità del guardaroba e gli abbinamenti vietati sono in `modelli.md`, 8.2 e 8.3; il cambio di mansione è in SQ-117 |
 | 105 | AS-96, AS-99, AS-100. La scelta e il percorso sono nel cap. 4; chi decide quando il pezzo passa di mano è in `DECISIONI.md` |
 | Altre | 3, 8, 10, 13, 14, 17, 20, 21, 24, 37, 38, 40, 41, 42, 45, 46, 47, 54, 58, 70, 71, 73, 76, 78, 79, 80, 84, 95 e 107: regole singole, con la pagina scritta accanto |
-| Decisioni | 17 AS-09, AS-15; 18 AS-32; 20 AS-120, AS-128; 21 AS-133; 33 AS-03, da AS-11 a AS-13; 35 AS-146; 39 AS-95, AS-141; 45 AS-34; 47 AS-26, AS-54, AS-142; 48 AS-50; 52 AS-147; 54 AS-95; 61 AS-12, AS-81; 62 AS-12; 66 AS-90, AS-103, AS-149; 82 AS-110; 85 AS-27, AS-28, AS-48, AS-134, AS-139; 91 da AS-130 a AS-134; 92 AS-109, AS-110, AS-112, AS-119; 93 AS-111, AS-112; 94 AS-89 |
+| Decisioni | 17 AS-09, AS-15; 18 AS-32; 20 AS-120, AS-128; 21 AS-133; 33 AS-03, da AS-11 a AS-13; 35 AS-146; 39 AS-95, AS-141; 45 AS-34; 47 AS-26, AS-54, AS-142; 48 AS-50; 52 AS-147; 54 AS-95; 61 AS-12, AS-81; 62 AS-12; 66 AS-90, AS-103, AS-149; 82 AS-110; 85 AS-27, AS-28, AS-48, AS-134, AS-139; 91 da AS-130 a AS-134; 92 AS-109, AS-110, AS-112, AS-119; 93 AS-111, AS-112; 94 AS-89; 103 AS-110, AS-119 |
 | Dal piano | AS-14, AS-60, AS-61, AS-63, AS-70, AS-108, AS-129 |

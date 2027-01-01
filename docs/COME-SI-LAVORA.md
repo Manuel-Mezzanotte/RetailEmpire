@@ -221,6 +221,7 @@ Un rapporto dice le cose come stanno. «Non l'ho provato» è una frase utile; �
 | `PROGETTO.md` e i capitoli | Le regole del gioco | Il direttore, o chi incarica, quando una regola cambia o viene costruita diversa |
 | `CATALOGO.md` e i CSV | Arredi, prodotti, ruoli, nodi | L'officina Modelli e l'officina Regole, tramite il direttore |
 | `TECNICA.md` e `tecnica/` | Come è costruito | Chi cambia qualcosa di comune |
+| [`SUONI.md`](SUONI.md) | I suoni che ci sono e quelli che mancano, con il testo da dare a Codex per farli | Chi aggiunge una cosa che potrebbe avere un suono, e chi mette un suono nel gioco |
 | `PIANO.md` | Le fasi | Il direttore, a inizio e fine fase |
 | `fasi/` | Per ogni fase: chi costruisce quale regola, in quale giro, e le risposte a chi comincia | Chi fa la prova a vuoto, prima delle basi |
 | `STATO.md` | A che punto siamo adesso, in una pagina: che cosa si può già fare, che cosa manca, come si guarda, difetti aperti | Chi unisce, a ogni unione |
