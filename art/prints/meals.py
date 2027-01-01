@@ -35,7 +35,7 @@ def peeled_tomatoes():
     lid(p, 63, 42, 39)
     p.line('#c3cdd0', 1, [circle(63, 42, 23)], True)
     p.origin(0, 84)
-    p.put(M.solcampo(), (63, 33.4), .94)
+    p.use('solcampo', (63, 33.4), .94, ink=WHITE, sun='#f5c518')
     p.fill('#fff3d6', [free('M-1 62C20 55 42 54 63 58C85 62 106 61 127 55V100H-1Z')])
     for x, y, turn, k in ((38, 80, -38, .80), (88, 80, 38, .80), (51, 81, -14, .86), (75, 81, 14, .86), (63, 82, 2, .90), (1, 81, 30, .80), (15, 83, -8, .80), (112, 83, 10, .80), (126, 81, -28, .80)):
         p.use('plum-tomato', (x, y), k, turn)

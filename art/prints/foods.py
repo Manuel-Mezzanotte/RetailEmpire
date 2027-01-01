@@ -3,7 +3,7 @@ import math
 import random
 
 from . import pictures as P
-from .pen import circle, free, move, poly, rect
+from .pen import bend, circle, free, move, poly, rect
 
 WHITE, CREAM = P.WHITE, P.CREAM
 
@@ -50,6 +50,82 @@ def berries(ink='#3c1a63', body='#6a3aa0', light='#b48fdd', green='#5f9a3c'):
     for x, y in ((-20.6, 9), (-1, 12.6), (20, 9.6)):
         out += [('#1d2f63', [circle(x, y, 5.2)]), ('#3b55a5', [circle(x - .6, y - .7, 4.3)]), ('#1d2f63', [poly([(x + math.cos(a) * r, y - 1 + math.sin(a) * r) for a, r in ((math.tau * k / 10, 2.3 if k % 2 == 0 else 1) for k in range(10))])]), ('#93a6de', [circle(x - 2.4, y - 2.4, .9)])]
     return out
+
+
+def tomato(body='#dc3a2c', dark='#a81f1c', light='#ff8a70', green='#3f8f3a', pale='#6fb54c'):
+    """Un pomodoro intero con il suo picciolo, largo 40: il centro è nell'origine."""
+    shape = free('M0 -15C5 -18.6 13 -17.6 17 -11.6C21.6 -4.6 20.6 6.4 14 12.6C9 17 4 17.6 0 17C-4 17.6 -9 17 -14 12.6C-20.6 6.4 -21.6 -4.6 -17 -11.6C-13 -17.6 -5 -18.6 0 -15Z')
+    star = [q for turn in (-96, -52, -8, 46, 92) for q in move([free('M0 1.6C3 -1.6 3.4 -6 .6 -11.6C-2.6 -7 -3.2 -2 0 1.6Z')], (0, -13.4), 1, turn)]
+    return [(dark, [shape]), (body, move([shape], (-1, -1), .93)), (light, [free('M-15.4 -3C-15.4 -8 -12.4 -11.6 -8.6 -12.4C-11 -8.6 -12.4 -4 -11.6 1.6C-13.8 1 -15.4 -.6 -15.4 -3Z')]),
+            (dark, [circle(0, -12.6, 7.4, 2.4)]), (green, star), (pale, [[(0, -13), ((1.6, -20.4),)]], 2)]
+
+
+def chickpea(body='#ecc98a', dark='#b98c46', light='#f9e4b8'):
+    """Un cece, largo 18: il centro è nell'origine."""
+    shape = free('M1 -8C6 -8 9 -4.6 9 .2C9 5 5.4 8.2 .4 8.2C-4.8 8.2 -8 5 -8 .8C-8 -1.4 -9.4 -2.6 -10.4 -5.2C-7.4 -4.6 -5 -8 1 -8Z')
+    return [(dark, move([shape], (.2, 1))), (body, [shape]), (light, [circle(2.6, -3.6, 3, 2)]), (dark, [free('M-8.4 -3.8C-4 -4.2 -2.4 -1 -3 3.4')], 1)]
+
+
+def borlotto(body='#c8744c', dark='#7d3a22', light='#eeb092', streak='#96452b'):
+    """Un fagiolo borlotto, lungo 24: il centro è nell'origine."""
+    shape = free('M-5 -7.4C0 -8.8 7 -8 10.4 -4C13.4 -.2 12.4 5.6 8 6.6C4.6 7.2 3 4.2 0 4.2C-3 4.2 -4.6 7.2 -8 6.6C-12.6 5.6 -13 -4.6 -5 -7.4Z')
+    return [(dark, move([shape], (.2, 1.3), 1.03)), (body, [shape]), (light, [free('M-9.4 -1C-7 -5.8 -2.6 -7 3 -6.4C-2 -5 -5 -3 -6.8 .8Z')]), (streak, [free('M3 1C5 -.6 7 0 9.6 -1.6'), free('M6 4C7.4 3 8.6 3 10 1.8')], 1.2)]
+
+
+def pea(body='#74c043', dark='#3f8a26', light='#c8ee94'):
+    """Un pisello, largo 15: il centro è nell'origine."""
+    return [(dark, [circle(.2, .8, 7.6)]), (body, [circle(0, 0, 7.4)]), (light, [circle(-2.4, -2.7, 2.1, 1.7)])]
+
+
+def pod(shell='#4f9a2f', inside='#a9dc6c', edge='#2f7020'):
+    """Un baccello aperto con sei piselli, lungo 82: il centro è nell'origine."""
+    out = [(edge, [free('M-41 -3C-30 -15 24 -17 39 -5L44 -9L42.4 -2C30 15 -24 17 -41 -3Z')]), (shell, [free('M-39.4 -3.4C-29 -13.6 23 -15.4 38.6 -4.4L41.4 -6L40.4 -2.6C29 12.8 -23 15 -39.4 -3.4Z')]), (inside, [free('M-33 -3C-22 -10 20 -11 34 -3C22 6.6 -20 8 -33 -3Z')])]
+    for x, k in ((-22, .78), (-12.4, .94), (-1.4, 1.02), (9.8, .98), (20, .82)):
+        out += P.moved(pea(), (x, -2.6), k)
+    return out + [(shell, [free('M-39.4 -3.4C-23 8 24 7 40.4 -2.6C29 13 -23 15.2 -39.4 -3.4Z')]), (inside, [free('M-29 4.4C-12 10.4 14 9.6 29 4')], .9)]
+
+
+def kernel(body='#f8cb30', dark='#d6921a', light='#fff0a0'):
+    """Un chicco di mais, largo 13: il centro è nell'origine."""
+    shape = poly([(-6.4, -5.4), (6.4, -5.4), (3.8, 6.4), (-3.8, 6.4)], [3.4, 3.4, 2, 2])
+    return [(dark, move([shape], (.2, .9))), (body, [shape]), (light, [circle(-1.4, -2.6, 2.8, 1.5)])]
+
+
+def mortar(stone='#eef0ea', shade='#c3c9c2', wood='#b97a3e', dark='#8a5526', paste='#5da53c', bright='#9ccc5a'):
+    """Un mortaio di marmo pieno di pesto, con il pestello di legno: largo 46 e alto 46, con la base nell'origine."""
+    return [(dark, [free('M7 -25L19 -47C20.6 -49.6 25 -47.4 23.6 -44.6L13 -23Z')]), (wood, [free('M8 -25L19.6 -46.4C20.8 -48 23.4 -46.6 22.6 -44.8L12 -23Z')]),
+            (shade, [free('M-9 -3H9L12 0H-12Z'), free('M-23 -25H23C23 -12 14 -2.4 0 -2.4C-14 -2.4 -23 -12 -23 -25Z')]), (stone, [free('M-23 -25H14C15 -13 7 -4 -6 -3C-16.6 -5.4 -23 -14 -23 -25Z')]),
+            (shade, [circle(0, -25, 23.4, 5.4)]), (stone, [circle(0, -25.6, 23.4, 5)]), ('#3d7a2c', [circle(0, -25.4, 19, 3.6)]), (paste, [free('M-18.6 -25.6C-14 -31 -6 -32.4 1 -30.6C8 -32 15 -29.4 18.6 -25.6C12 -22 -12 -22 -18.6 -25.6Z')]),
+            (bright, [free('M-12 -27.6C-8 -30 -4 -30 -.6 -28.6'), free('M4 -27C7 -28.8 10 -28.6 12.6 -27')], 1.4), ('#fff3d0', [circle(-4.6, -26.4, 2.4, 1.5), circle(8.4, -25.2, 2.2, 1.4)])]
+
+
+def pine_nut(body='#f6e3b4', dark='#cfa964'):
+    """Un pinolo, lungo 12: il centro è nell'origine."""
+    shape = free('M-6 .4C-5 -2.6 0 -3.6 3.6 -2.4C6 -1.4 6 1.6 3.6 2.4C0 3.6 -5 3 -6 .4Z')
+    return [(dark, move([shape], (.2, .7))), (body, [shape])]
+
+
+def fry(body='#f9cf4e', light='#ffe892', dark='#d99a22', long=40):
+    """Una patatina fritta a bastoncino, in piedi: la base è nell'origine."""
+    return [(dark, [poly([(-3.4, 0), (-3, -long), (1, -long - 1.6), (4, -long + .6), (4, 0)], .8)]), (body, [poly([(-3.4, 0), (-3, -long), (1.4, -long + .6), (1.4, 0)], .6)]), (light, [poly([(-3, -long), (1, -long - 1.6), (4, -long + .6), (1.4, -long + .8)], .4)])]
+
+
+def dollop(sauce='#cf2e2b', dark='#9c1f18', light='#f0705c', wide=56):
+    """Una cucchiaiata di salsa con il ricciolo in cima, larga 56 e alta 26: la base è nell'origine."""
+    w = wide / 56
+    shape = free('M-28 -3C-27 -9 -20 -10 -15 -13C-12 -18 -6 -18.4 -3 -21C-1.4 -23 -.6 -25.4 3.6 -27C2.6 -23.6 5.6 -22 8 -19.4C11 -16.4 14.6 -15.4 17 -11.4C22 -9.4 28 -8.4 28 -3C28 1.6 14 2.6 0 2.6C-14 2.6 -28 1.6 -28 -3Z')
+    return [(dark, pen_wide([shape], w, 1.4)), (sauce, pen_wide([shape], w)), (light, pen_wide([free('M-21 -5C-12 -2.6 4 -3 13 -7.4'), free('M-10 -13C-4 -10.6 4 -11.6 9 -14.6')], w), 1.7)]
+
+
+def pen_wide(loops, k, down=0.0):
+    """Allarga un disegno di lato, e se serve lo abbassa."""
+    return bend(loops, lambda p: (p[0] * k, p[1] + down))
+
+
+def lemon(body='#fbdc3c', dark='#dba91a', light='#fff3a0', green='#4f9a3c'):
+    """Un limone intero con una foglia, largo 42: il centro è nell'origine."""
+    shape = free('M-15 -6C-11 -13 2 -15 10 -10C13 -8 15 -6.6 20 -5.4C22 -3 21 1 18 2.4C14 11 2 15 -8 11C-12 9.4 -14.6 7 -18.6 5.6C-21 3 -19.6 -2.6 -15 -6Z')
+    return P.leaf(17, 9, green, '#c9e29a', 28, (11, -9)) + [(dark, [shape]), (body, move([shape], (-.7, -.9), .93)), (light, [free('M-11.6 -4C-8.6 -8.4 -3 -9.8 1.6 -9C-3.4 -7.4 -7 -4 -8.6 .4C-10.8 0 -12.4 -2 -11.6 -4Z')])]
 
 
 # ---------------------------------------------------------------- bevande
