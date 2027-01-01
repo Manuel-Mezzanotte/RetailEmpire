@@ -24,6 +24,9 @@ const MOMENTS: readonly Moment[] = [
   // il proprietario cammina con un collo in mano, e il camion è fermo allo scarico
   { name: 'storing', from: 'first-delivery', order: () => [{ do: 'owner.work', work: { kind: 'store' } }],
     until: (state) => state.truck.doing !== 'away' && (owner(state)?.goods.length ?? 0) > 0 && owner(state)?.from !== null },
+  // lo stesso, con due colli in mano, uno per viaggio (ME-58)
+  { name: 'two-crates', from: 'first-delivery', order: () => [{ do: 'owner.work', work: { kind: 'store' } }],
+    until: (state) => { const trips = state.tasks.flatMap((task) => task.trips); return trips.length === 2 && trips.every(({ take }) => take.length === 0) && owner(state)?.from !== null } },
   // un arredo montato a metà, e uno ancora in viaggio
   { name: 'building', from: 'first-furniture', order: (state) => [{ do: 'owner.work', work: { kind: 'build', furniture: pieceOf(state, 'parcel') } }],
     until: (state) => owner(state)?.gesture?.kind === 'build' && state.furniture.some(({ state: stage }) => stage === 'ghost') },
