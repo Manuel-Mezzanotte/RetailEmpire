@@ -12,13 +12,16 @@ from kit import hemisphere
 from people.soft import curve, ease
 
 # Le zone di people.glb. `skin` e `face` prendono il colore della pelle, `first`, `second` e `third` i colori della voce
-# del guardaroba, nell'ordine in cui sono scritti; sul viso il gioco disegna l'espressione.
+# del guardaroba, nell'ordine in cui sono scritti; sul viso il gioco disegna l'espressione. Le ultime tre le usa solo la spesa.
 ZONES = [
     {'name': 'skin', 'start': '#eec5a3', 'rough': 0.55, 'metal': 0.0, 'glow': 0.0},
     {'name': 'face', 'start': '#eec5a3', 'rough': 0.55, 'metal': 0.0, 'glow': 0.0},
     {'name': 'first', 'start': '#2f4a75', 'rough': 0.8, 'metal': 0.0, 'glow': 0.0},
     {'name': 'second', 'start': '#22385b', 'rough': 0.8, 'metal': 0.0, 'glow': 0.0},
     {'name': 'third', 'start': '#f4f5f2', 'rough': 0.75, 'metal': 0.0, 'glow': 0.0},
+    {'name': 'fourth', 'start': '#2f6fb5', 'rough': 0.75, 'metal': 0.0, 'glow': 0.0},
+    {'name': 'fifth', 'start': '#f7f3e8', 'rough': 0.75, 'metal': 0.0, 'glow': 0.0},
+    {'name': 'sixth', 'start': '#c9803c', 'rough': 0.75, 'metal': 0.0, 'glow': 0.0},
 ]
 INDEX = {z['name']: i for i, z in enumerate(ZONES)}
 
@@ -69,6 +72,7 @@ class Piece:
 
     def __init__(self, name, lod=0):
         self.name, self.lod, self.hangs = name, lod, False           # hangs: la stoffa è un tubo solo attorno al corpo, e si allarga con lui (una gonna)
+        self.aside = None                                            # per ciò che pende da una mano: di quanto lo scosta una persona molto robusta, punto per punto
         self.v, self.n, self.uv, self.zone, self.spare, self.weights, self.faces = [], [], [], [], [], [], []
 
     def shell(self, points, faces, zone, weights, uv=None, spare=None, skin=None, core=None, smooth=62):

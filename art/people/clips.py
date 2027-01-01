@@ -142,6 +142,26 @@ def carry(t):
     return p
 
 
+def steer(p):
+    """Le due mani appoggiate sul manico del carrello, da sopra: le dita scendono davanti, il pollice resta dalla parte di dentro. Il carrello sta
+    fermo davanti alla persona, quindi le mani non seguono il passo."""
+    y, z, _, r = S.cart['handle']
+    for s, x in SIDES:
+        p.touch(s, (x * S.hands, y - 0.004, z + r + 0.003), (0.80 * x, 0.55, -0.45), (0.06 * x, -1, -0.34), (0, -0.34, -1), long=1.15)
+
+
+def push(t):
+    _, p = stride(t, 7, 2)
+    steer(p)
+    return p
+
+
+def push_idle(t):
+    _, p = breathing(t)
+    steer(p)
+    return p
+
+
 # ---------------------------------------------------------------- prendere
 AHEAD = 0.70                                                         # quanto è lontano ciò che si prende, dal posto della persona
 # L'anta sinistra del frigo 017, vista da chi le sta davanti: il perno, e dove sta la maniglia rispetto a lui. La destra è allo specchio.
@@ -448,7 +468,8 @@ def shake(t):
     return p
 
 
-CLIPS = {'idle': idle, 'walk': walk, 'carry': carry, 'carry_idle': carry_idle, 'build': build, 'scan': scan, 'pay': pay, 'shake': shake}
+CLIPS = {'idle': idle, 'walk': walk, 'carry': carry, 'carry_idle': carry_idle, 'build': build, 'scan': scan, 'pay': pay, 'shake': shake, 'push': push,
+         'push_idle': push_idle}
 for level in REACH:
     CLIPS[f'take_{level}'] = lambda t, level=level: take(t, level)
     CLIPS[f'lift_{level}'] = lambda t, level=level: lift(t, level)

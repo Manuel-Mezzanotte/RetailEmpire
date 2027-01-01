@@ -1,5 +1,5 @@
 {
-  "edition": 1,
+  "edition": 2,
   "items": [
     { "id": "skin-01", "part": "skin", "shape": "skin", "colors": ["#f7dcc6"], "since": 1 },
     { "id": "skin-02", "part": "skin", "shape": "skin", "colors": ["#eec5a3"], "since": 1 },
@@ -108,7 +108,17 @@
     { "id": "hat-03", "part": "hat", "shape": "hat_cap", "colors": ["#c8453c", "#972f28"], "since": 1 },
     { "id": "glasses-03", "part": "glasses", "shape": "glasses_round", "colors": ["#8a5a3a"], "since": 1 },
     { "id": "glasses-04", "part": "glasses", "shape": "glasses_square", "colors": ["#2b3638"], "since": 1 },
-    { "id": "hair-27", "part": "hair", "shape": "hair_ponytail", "colors": ["#5b3a26"], "since": 1, "for": ["owner"] }
+    { "id": "hair-27", "part": "hair", "shape": "hair_ponytail", "colors": ["#5b3a26"], "since": 1, "for": ["owner"] },
+    { "id": "pants-20", "part": "pants", "shape": "pants_chinos", "colors": ["#3a4458"], "since": 2 },
+    { "id": "pants-21", "part": "pants", "shape": "pants_shorts", "colors": ["#b59a72"], "since": 2 },
+    { "id": "top-30", "part": "top", "shape": "top_cardigan", "colors": ["#5d7a54", "#45603e", "#f4efe2"], "since": 2, "for": ["senior"] },
+    { "id": "top-31", "part": "top", "shape": "top_cardigan", "colors": ["#9b7fb0", "#765b8c", "#f7f0e6"], "since": 2, "for": ["senior"] },
+    { "id": "top-32", "part": "top", "shape": "top_coat", "colors": ["#c79a63", "#7d5734", "#8e2f45"], "since": 2, "for": ["wealthy"] },
+    { "id": "hat-04", "part": "hat", "shape": "hat_sun", "colors": ["#ecd29a", "#3f79b5", "#c9a968"], "since": 2, "for": ["visitor"] },
+    { "id": "gear-01", "part": "gear", "shape": "gear_backpack", "colors": ["#2f7f83", "#ff9433", "#1f5a5d"], "since": 2, "for": ["student"] },
+    { "id": "gear-02", "part": "gear", "shape": "gear_satchel", "colors": ["#7a4a2b", "#8f5a36", "#3f2a1c"], "since": 2, "for": ["worker"] },
+    { "id": "gear-03", "part": "gear", "shape": "gear_purse", "colors": ["#2b2b33", "#3a3a45", "#e0b84c"], "since": 2, "for": ["wealthy"] },
+    { "id": "gear-04", "part": "gear", "shape": "gear_camera", "colors": ["#3a3f45", "#c6ccd0", "#23272b"], "since": 2, "for": ["visitor"] }
   ],
   "never": [
     { "shapes": ["hat_cap", "hair_bun"], "since": 1 },
@@ -118,7 +128,11 @@
     { "shapes": ["hat_beanie", "hair_bun"], "since": 1 },
     { "shapes": ["hat_beanie", "hair_ponytail"], "since": 1 },
     { "shapes": ["hat_beanie", "hair_curls"], "since": 1 },
-    { "shapes": ["hat_beanie", "hair_quiff"], "since": 1 }
+    { "shapes": ["hat_beanie", "hair_quiff"], "since": 1 },
+    { "shapes": ["hat_sun", "hair_bun"], "since": 2 },
+    { "shapes": ["hat_sun", "hair_ponytail"], "since": 2 },
+    { "shapes": ["hat_sun", "hair_curls"], "since": 2 },
+    { "shapes": ["hat_sun", "hair_quiff"], "since": 2 }
   ],
   "share": { "hat": 125, "glasses": 250 },
   "outfits": {
@@ -143,6 +157,18 @@
     "customer-16": ["skin-06", "face-05", "build-02", "hair-23", "glasses-01", "top-26", "pants-15", "shoes-08"],
     "customer-17": ["skin-03", "face-04", "build-04", "hair-24", "top-27", "pants-10", "shoes-02"],
     "customer-18": ["skin-04", "face-02", "build-02", "hair-25", "top-28", "pants-16", "shoes-01"],
-    "customer-19": ["skin-08", "face-01", "build-01", "hair-26", "top-29", "pants-18", "shoes-01"]
+    "customer-19": ["skin-08", "face-01", "build-01", "hair-26", "top-29", "pants-18", "shoes-01"],
+    "student-0": ["skin-06", "face-01", "build-01", "hair-13", "gear-01", "top-02", "pants-01", "shoes-05"],
+    "worker-0": ["skin-02", "face-04", "build-03", "hair-12", "gear-02", "top-16", "pants-10", "shoes-04"],
+    "family-0": ["skin-03", "face-05", "build-02", "hair-10", "top-24", "pants-06", "shoes-01"],
+    "family-1": ["skin-04", "face-01", "build-04", "hair-17", "glasses-04", "top-22", "pants-07", "shoes-02"],
+    "family-2": ["skin-03", "face-02", "build-02", "hair-04", "top-19", "pants-12", "shoes-05"],
+    "family-3": ["skin-03", "face-02", "build-02", "hair-04", "top-19", "pants-12", "shoes-05"],
+    "family-4": ["skin-03", "face-02", "build-02", "hair-04", "top-19", "pants-12", "shoes-05"],
+    "senior-0": ["skin-01", "face-03", "build-02", "hair-11", "glasses-01", "top-30", "pants-13", "shoes-04"],
+    "senior-1": ["skin-05", "face-03", "build-03", "hair-15", "top-31", "pants-09", "shoes-08"],
+    "wealthy-0": ["skin-02", "face-05", "build-02", "hair-23", "gear-03", "top-32", "pants-20", "shoes-06"],
+    "visitor-0": ["skin-01", "face-01", "build-02", "hat-04", "hair-17", "gear-04", "top-26", "pants-21", "shoes-01"],
+    "regular-0": ["skin-08", "face-05", "build-02", "hair-21", "top-25", "pants-17", "shoes-03"]
   }
 }

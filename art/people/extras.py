@@ -73,6 +73,26 @@ def beanie(lod):
     return p
 
 
+def sun_hat(lod):
+    """Un cappello di paglia da sole: la cupola con la cima piatta, il nastro, e la tesa tutto intorno. Ai lati la tesa è corta e un po' alzata:
+    così anche lui è largo 55 cm. `first` è la paglia, `second` il nastro, `third` la paglia in ombra, sotto la tesa."""
+    p, scalp = Piece('hat_sun', lod), Scalp()
+    line = [(0, 47), (32, 51), (52, 63), (75, 70), (110, 80), (180, 90)]
+    lifts = lambda a, u: 0.030 + 0.030 * math.exp(-((u - 0.52) / 0.22) ** 2)             # lo spigolo della cima
+    sides, ends = dome(p, scalp, line, lifts, 10 if lod else 16, (0.5, 1.0) if lod else (0.28, 0.52, 0.72, 1.0))
+    n, shade = len(sides), lambda q: np.array(q) * (min(1.0, 0.273 / max(abs(q[0]), 1e-6)), 1, 1)
+    ring = lambda by, lift: np.array([shade(scalp(a, e + by(a), lift(a))) for a, e in zip(sides, ends)])
+    at = lambda table: lambda a: curve([q[0] for q in table], [q[1] for q in table], np.array([abs(a)]))[0]
+    down, out = at([(0, 11), (45, 10), (90, 3), (135, 5), (180, 5)]), at([(0, 0.112), (45, 0.090), (90, 0.062), (135, 0.085), (180, 0.108)])
+    top, low = ring(down, out), ring(down, lambda a: out(a) - 0.004) - np.array((0, 0, 0.016))
+    inner, under = ring(lambda a: -5, lambda a: 0.030), ring(lambda a: 0, lambda a: 0.014)
+    p.loft([inner, top, low], 'first', HEAD, core=lambda m: (m.x * 0.86, m.y * 0.86, m.z - 0.03), smooth=50)
+    p.loft([low, under], 'third', HEAD, core=lambda m: (m.x, m.y, m.z + 0.05), smooth=50)
+    rows = [(-4, 0.033), (-5, 0.042), (-15, 0.046), (-16, 0.036)] if not lod else [(-4, 0.036), (-5, 0.043), (-16, 0.046)]
+    p.loft([np.array([scalp(a, e + by, lift) for a, e in zip(sides, ends)]) for by, lift in rows], 'second', HEAD, core=scalp.centre, smooth=50)
+    return p
+
+
 # ---------------------------------------------------------------- occhiali
 EYES = (0.0833, 1.332)                                      # il centro degli occhi disegnati sul viso: di lato, e in alto
 
