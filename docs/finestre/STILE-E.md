@@ -10,7 +10,7 @@
 
 | Finestra | Tavola | Manuel |
 |---|---|---|
-| Finanze › Conto | [e-conto](e-conto.webp), a sinistra; le caselle sono cambiate (decisione 95) | approvata |
+| Finanze › Conto | [e-conto](e-conto.webp), a sinistra | approvata; le caselle sono quelle nuove della decisione 95, rifatte il 1° gennaio |
 | Scheda dello scaffale vuoto | [e-conto](e-conto.webp), a destra; misure e testo sono quelli di [e-negozio](e-negozio.webp) | approvata |
 | Orari, un giorno, una fascia, il salto | [e-orari](e-orari.webp) | approvata |
 | Carrello, con pochi o tanti prodotti; Prodotti › Prezzi | [e-tanti](e-tanti.webp) | approvata |
@@ -24,8 +24,6 @@
 | Il logo e l'icona, in ogni posto | [e-logo](e-logo.webp) | approvata il 30 dicembre, con le correzioni della decisione 91 |
 
 **Il logo vale come in `e-logo`.** In `e-pagine` ed `e-tablet` c'è ancora quello vecchio, a scaffali: sono state disegnate prima. In `e-logo` l'icona a 16 punti è la busta con il pane: al suo posto va la coroncina (AS-132).
-
-**Nel Conto le caselle sono quelle di SO-34 (decisione 95).** In `e-conto` ci sono ancora «Utile di oggi», «Merce venduta», «Margine» e «Buste»: non valgono più. Adesso sono cinque: Incassi − Merce comprata − Costruzioni − Trasporto = Soldi di oggi. Che cosa mostra ognuna lo dice [SC-86](../progetto/8-schermate.md). Dalla tavola restano l'aspetto, l'ordine delle file, il grafico dei sette giorni e le vendite perse. Quando chi costruisce rifà la tavola, questa nota si toglie.
 
 **«Tu» con due colli in mano (decisione 94).** In `e-schede` ce n'è uno: il secondo ha una tessera uguale, accanto o sotto alla prima 💡.
 
