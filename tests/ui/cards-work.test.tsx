@@ -7,9 +7,11 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import type { CheckoutPage } from '@/shared/pages/checkout'
 import type { DockPage } from '@/shared/pages/dock'
 import type { ShelfCard } from '@/shared/pages/furniture'
+import type { OwnerPage } from '@/shared/pages/owner'
 import type { Reason } from '@/shared/reasons'
 import { Store } from '@/ui/cards/at-dock'
 import { CheckoutActions, layoutOf } from '@/ui/cards/checkout-actions'
+import { Now } from '@/ui/cards/owner-card'
 import { ShelfActions } from '@/ui/cards/shelf-actions'
 import { CommandButton } from '@/ui/game/command-button'
 import { ShopContext, type ShownShop } from '@/ui/game/shop'
@@ -79,4 +81,14 @@ test('SC-59: se le buste arrivano mentre i pulsanti sono fermi sotto il mouse, i
   assert.deepEqual(read(<CheckoutActions page={refilled} layout={layout} />).buttons, ['Rifornisci', 'Servi'])
   // e appena il mouse se ne va tocca a «Servi»
   assert.deepEqual(layoutOf(refilled, layout), { blue: 'serve', tiles: ['restock'] })
+})
+
+test('SC-59 e ME-58: di ogni collo che ha in mano si legge che cos’è e quanti pezzi sono; quando sono due ognuno ha la sua tessera', () => {
+  const now = (...holds: OwnerPage['holds']): readonly string[] => read(<Now page={{ page: 'owner', at: 0, says: { code: 'owner.idle' }, holds, can: { stop: null, putBack: null } }} />).why.map((text) => text.trim())
+  const milk = { product: 'fresh-milk', units: 8 }, pasta = { product: 'spaghetti', units: 20 }, idle = 'Non stai facendo niente'
+  assert.deepEqual(now(), [idle, 'Mani vuote'])
+  assert.deepEqual(now(milk), [idle, 'Latte fresco', '8 pezzi', 'in mano'])
+  // anche due uguali restano due
+  assert.deepEqual(now(pasta, milk), [idle, 'Spaghetti', '20 pezzi', 'in mano', 'Latte fresco', '8 pezzi', 'in mano'])
+  assert.deepEqual(now(pasta, pasta), [idle, 'Spaghetti', '20 pezzi', 'in mano', 'Spaghetti', '20 pezzi', 'in mano'])
 })

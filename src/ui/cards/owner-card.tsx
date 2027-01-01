@@ -44,8 +44,8 @@ type Says = Extract<Saying, { readonly code: `owner.${string}` }>
 const LONG = 12
 
 /** Che cosa fa e che cosa ha in mano. È alta sempre uguale: chi va e viene con i colli non fa saltare ciò che c'è sotto. */
-function Now({ page: { says: now, holds: [held] } }: { readonly page: OwnerPage }) {
-  const { owner: { words }, goods } = useTexts(cards), language = useLanguage(), says = now as Says
+export function Now({ page: { says: now, holds } }: { readonly page: OwnerPage }) {
+  const { owner: { words }, goods } = useTexts(cards), language = useLanguage(), says = now as Says, [held, another] = holds
   const isServing = says.code === 'owner.serve' || says.code === 'owner.finishing', name = 'product' in says ? nameOf(says.product)[language] : 'furniture' in says ? furnitureName(says.furniture, language) : null
   const big = `strong -my-1 min-h-0 py-1 tracking-[-0.02em] ${name && name.length > LONG ? 'text-2xl leading-[1.05]' : 'text-[32px] leading-[1.1]'}`
   return (
@@ -58,14 +58,23 @@ function Now({ page: { says: now, holds: [held] } }: { readonly page: OwnerPage 
             {'product' in says ? <ProductName product={says.product} className={big} /> : 'furniture' in says && <ThingName of={says.furniture} className={big} />}
           </>
         )}
-        {held
+        {held && another
           ? (
+            // due colli: una tessera per uno, dal primo che poserà (ME-58)
+            <ul className="mt-2.5 grid grid-cols-2 gap-2 text-center text-base leading-[1.1] low:mt-1.5 low:text-sm low:leading-none">
+              {[held, another].map(({ product, units }, i) => (
+                <li key={i} className="min-w-0">
+                  <Picture className="h-10.5 w-full low:h-6"><Cutout model={product} /></Picture>
+                  <span className="sr-only">{nameOf(product)[language]} </span><b className="strong mt-1 block whitespace-nowrap low:mt-0.5">{goods.words.units({ units })}</b><span className="sr-only"> {words.holding}</span>
+                </li>
+              ))}
+            </ul>
+          ) : held ? (
             <div className="mt-3 flex items-center gap-2.75 text-base leading-[1.2] low:mt-1.5">
               <Picture className="h-14 w-15.5 shrink-0 low:h-10 low:w-12"><Cutout model={held.product} /></Picture>
               <span><span className="sr-only">{nameOf(held.product)[language]} </span><b className="strong block text-[19px]">{goods.words.units({ units: held.units })}</b>{words.holding}</span>
             </div>
-          )
-          : <span className="mt-2.5 block text-muted-foreground low:mt-1.5">{words.empty}</span>}
+          ) : <span className="mt-2.5 block text-muted-foreground low:mt-1.5">{words.empty}</span>}
       </div>
     </Tile>
   )

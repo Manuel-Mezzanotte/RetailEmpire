@@ -324,7 +324,7 @@ test('ME-58, AS-89: due colli di prodotti diversi in un viaggio: nessuno sparisc
     if (back) goods.forEach((product, i) => toShelf(state, [one, other][i], 1, product, 1))
     const shop = await working(state, ...(back ? goods.map((_, i): Order => [ASKED + i * 0.02, restock([one, other][i], 1)]) : [[ASKED, work({ kind: 'store' })] as const]))
     let two = 0, open = 0, grounded = 0, walked = 0
-    shop.run(back ? 19 : 9, () => {
+    shop.run(back ? 21 : 9, () => {
       const at = `a ${shop.time().toFixed(2)} secondi`, held = shop.held(), floor = held.filter(({ y }) => y < 0.01)
       // il primo mezzo secondo di strada li sta ancora riprendendo da terra
       walked = shop.motion.action(shop.row) === ACTION.walk ? walked + FRAME : 0

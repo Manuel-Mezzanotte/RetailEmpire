@@ -160,7 +160,7 @@ test('formati.md, 6: sul camion si contano i colli rimasti a bordo, e se non è 
 
 test('formati.md, 6: il proprietario ha in mano un collo del prodotto che sta portando; da fermo non ha pulsanti', () => {
   const { says, holds: inHand, can } = owner.full
-  assert.deepEqual([says, inHand, can], [{ code: 'owner.restock', product: 'spaghetti' }, [{ product: 'spaghetti', units: getProduct('spaghetti').crate }], { stop: null, putBack: null }])
+  assert.deepEqual([says, inHand, can], [{ code: 'owner.restock', product: 'spaghetti' }, [{ product: 'spaghetti', units: getProduct('spaghetti').crate }, { product: 'fresh-milk', units: getProduct('fresh-milk').crate }], { stop: null, putBack: null }])
   assert.deepEqual([owner.empty.holds, owner.empty.can satisfies Can<'stop' | 'putBack'>], [[], { stop: hidden, putBack: hidden }])
   assert.ok(owner.full.at > DAY)
 })

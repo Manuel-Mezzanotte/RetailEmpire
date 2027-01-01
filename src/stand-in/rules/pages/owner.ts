@@ -21,8 +21,8 @@ function sayingOf(shop: FakeShop): Saying {
 }
 
 export const owner: FakePage<OwnerPage> = {
-  /** Porta un collo di spaghetti in sala. */
-  full: { page, at, says: { code: 'owner.restock', product: 'spaghetti' }, holds: [{ product: 'spaghetti', units: 20 }], can: { stop: null, putBack: null } },
+  /** Porta in sala un collo di spaghetti, e nello stesso viaggio uno di latte per il lavoro dopo (ME-58). */
+  full: { page, at, says: { code: 'owner.restock', product: 'spaghetti' }, holds: [{ product: 'spaghetti', units: 20 }, { product: 'fresh-milk', units: 24 }], can: { stop: null, putBack: null } },
   /** Fermo, con le mani vuote: non c'è nemmeno un pulsante. */
   empty: { page, at, says: { code: 'owner.idle' }, holds: [], can: { stop: { code: 'impossible' }, putBack: { code: 'impossible' } } },
   read(shop) {
