@@ -112,7 +112,7 @@ La posa di un arredo e ogni lavoro sull'edificio si confermano con il clic (CO-4
 |---|---|---|---|---|
 | Negozio (SC-28) | È sempre lì | Guardare, scegliere, mandare il proprietario | 1 | – |
 | Barra in alto (SC-29) | È sempre lì; sotto il tablet non si usa | Leggere i numeri, aprire e chiudere, pausa | 1 | 2: stelle, soldi impegnati |
-| Barra in basso (SC-32) | Come quella in alto | Aprire il tablet | 1 | 3: Personale, Regole |
+| Barra in basso (SC-32) | Come quella in alto | Aprire il tablet | 1 | 2: Clienti; 3: Personale, Regole |
 | Comandi della vista (SC-34) | In basso a sinistra | Alzare i muri, guardare da fuori, ritrovarsi | 1 | 4: piani, percorsi |
 | Lista dei lavori (SC-231) | Sopra la barra in basso, da sola, quando un lavoro aspetta | Cambiare l'ordine, togliere un lavoro, farlo subito | 1 | – |
 | Posa (SC-40) | Con «Compra», «Sposta», «Sostituisci» | Mettere un arredo o un pezzo di muro al suo posto | 1 | 2: porzioni di edificio, «Demolisci», posti auto, corsie, progetti; 4: piani |
@@ -155,7 +155,7 @@ La posa di un arredo e ogni lavoro sull'edificio si confermano con il clic (CO-4
 
 **SC-22 · Nuova partita.** A sinistra le scelte, a destra l'insegna come verrà sulla facciata, con l'avatar scelto in piedi accanto alla porta. È già tutto scelto tranne il nome: «Crea partita» si accende quando il nome va bene (PA-19). In una finestra da 1152 le due colonne si stringono. L'aspetto è in [e-pagine](../finestre/e-pagine.webp). `fase 1 · guida 4 · dec. 90`
 
-**SC-189 · 💡 Ciò che poi non cambia.** Accanto a «Crea partita» si legge «Simbolo, avatar e difficoltà poi non si cambiano.» (PA-24, PA-26); nella fase 1 la frase è senza la difficoltà. Accanto alle tre difficoltà una ⓘ apre la tabella di PA-25, detta in percentuale: «Pazienza dei clienti +30%, normale, −25%» ([f2-prodotto](../finestre/f2-prodotto.webp)). `fase 1 · guida 4 · dec. 42, 104`
+**SC-189 · 💡 Ciò che poi non cambia.** Accanto a «Crea partita» si legge «Simbolo, avatar e difficoltà poi non si cambiano.» (PA-24, PA-26); nella fase 1 la frase è senza la difficoltà. Accanto alle tre difficoltà una ⓘ apre la tabella di PA-25, detta in percentuale, con tre righe: «Pazienza dei clienti», «Spese di ogni giorno» e «Prezzi accettati». Per esempio «Pazienza dei clienti +30%, normale, −25%» ([f2-prodotto](../finestre/f2-prodotto.webp)). `fase 1 · guida 4 · dec. 42, 104`
 
 **SC-190 · 💡 I colori hanno un nome.** Accanto ai sei quadratini è scritto il nome di quello scelto. Il colore già preso in una riga è spento nell'altra (PA-21). *Perché: per chi confonde i colori il blu e il viola sono quasi uguali.* `fase 1 · guida 4`
 
@@ -199,7 +199,7 @@ Fra due copie diverse, su quella arrivata più in là si legge «Più avanti», 
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ [3 !!]  Liv. 12 ▓▓▓░░ 4 PS   36.480 €   ★ 2,5   Sabato 11:24 · giorno 34   Aperto  [II] [*] [?]│
+│ [3 !!]  Liv. 12 ▓▓▓░░        36.480 €   ★ 2,5   Sabato 11:24 · giorno 34   Aperto  [II] [*] [?]│
 ├────────────────────────────────────────────────────────────────────────────────────────────────┤
 │                                                                  ┌───────────────────────────┐ │
 │                                                                  │ Frigorifero a due porte ✕ │ │
@@ -218,7 +218,7 @@ Fra due copie diverse, su quella arrivata più in là si legge «Più avanti», 
 └───────────────────────────┴──────────────────────────────────┴─────────────────────────────────┘
 ```
 
-In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingranaggio e «?». Le stelle arrivano nella fase 2.
+In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingranaggio e «?». Le stelle e il pulsante «Clienti» arrivano nella fase 2, i punti sviluppo nella 3 (SC-29, SC-32).
 
 **SC-29 · La barra in alto.** Le voci stanno sempre in quest'ordine, da sinistra. `fase 1 · guida 6 · dec. 85`
 
@@ -241,7 +241,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 **SC-194 · 💡 La barra in alto ci sta sempre.** XP, giorno e anno non sono mai in vista: si leggono fermando il mouse sulla loro voce, o arrivandoci con Tab (SC-167), e chi legge ad alta voce li sente sempre. Dalla fase 2 ci sono anche le stelle e i soldi impegnati, pure nella finestra piccola ([f2-negozio](../finestre/f2-negozio.webp)); con i numeri più lunghi si tolgono i soldi impegnati. Livello, saldo, ora e stato restano sempre. *Perché:* nelle tavole la barra ha solo ciò che serve mentre si gioca, e il negozio resta a tutto schermo. `fase 1 · guida 6 · dec. 85`
 
-**SC-32 · La barra in basso.** Dalla fase 3 i pulsanti sono cinque: Costruisci, Prodotti, Personale, Regole, Finanze. Prima sono tre, perché la squadra non c'è ancora: Costruisci, Prodotti, Finanze. `fase 1 · guida 6`
+**SC-32 · La barra in basso.** Dalla fase 3 i pulsanti sono cinque: Costruisci, Prodotti, Personale, Regole, Finanze. Prima la squadra non c'è ancora: nella fase 1 sono tre, Costruisci, Prodotti e Finanze; nella 2 si aggiunge Clienti ([f2-negozio](../finestre/f2-negozio.webp)). `fase 1 · guida 6 · dec. 104`
 
 **SC-33 · 💡 Un numero sul pulsante.** Dice quante decisioni aspettano: i prodotti da riordinare su «Prodotti» (ME-70, ME-105), le paghe arretrate su «Personale» (SQ-93), le proposte pronte su «Regole» (SV-36). Se non aspetta niente, il numero non c'è. `fase 2 · guida 55 e 90`
 
@@ -363,7 +363,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 | Corsia, marciapiede e gli altri pezzi del piazzale | Per una corsia, da che parte vanno le auto: «Le auto vanno verso destra» | – | 2 |
 | Cliente | SC-65; nella fase 1 solo il suo inventario | Dalla fase 3 Fermalo, se è uscito senza pagare (SC-69) | 1 |
 | Portacestini, fila di carrelli | «Cestini per tutti», «Carrelli per tutti»: «Non finiscono mai». Poi quanti pezzi ci stanno, prima e dopo: da 4 a 12, da 12 a tutta la spesa (CL-65, CL-70) | – | 2 |
-| Spesa abbandonata; dalla fase 3 anche la merce ripresa a un ladro, se non c'era posto (SQ-183) | Che cosa contiene, di quali reparti, da quando è lì; se è tutto pieno, che aspetta un posto (CL-104) | Recupera prodotti | 2 |
+| Spesa abbandonata; dalla fase 3 anche la merce ripresa a un ladro, se non c'era posto (SQ-183) | Che cosa contiene, di quali reparti, quanto vale, da quando è lì. Raccolta, ma se è tutto pieno: «Non c'è posto», «Va a posto da sola appena si libera un ripiano.» (CL-104) | Recupera prodotti e «Chi l'ha lasciata», che apre la visita (SC-66); se aspetta un posto, solo Portami lì | 2 |
 | Arredo che aiuta | Che cosa cambia, con le parole di CL-77; se si misura, prima e adesso: «1 minuto», «mezzo minuto» | – | 2 |
 | Decorazione, luce, pianta | Quante caselle rende più belle, che si vedono anche a terra (CL-162); quanto vale «Ambiente e servizi» e i punti di bellezza di questo pezzo (CL-34) | – | 2 |
 | Arredo di scena | «Rende vero il negozio, non cambia i conti.» (CA-19) | – | 2 |
@@ -482,7 +482,7 @@ Ordina, la scheda di un prodotto e Magazzino sono in [e-prodotti](../finestre/e-
 - **La riga del carrello,** in fondo, c'è anche quando è vuoto. *Perché:* se comparisse con il primo collo, i pulsanti scapperebbero da sotto il mouse.
 - **A quanto si vende** un pezzo qui non c'è scritto: il prezzo giusto lo scopre chi gioca.
 
-**SC-209 · 💡 I sacchetti.** Frutta e verdura sfuse si contano a sacchetti: in Ordina si legge «20 sacchetti, ne hai 12» al posto di «20 pezzi, ne hai 12» (SC-77), e nella scheda del prodotto il prezzo è «al sacchetto» (CA-22). `fase 2 · guida 10 e 54`
+**SC-209 · 💡 I sacchetti.** Frutta e verdura sfuse si contano a sacchetti: in Ordina si legge «20 sacchetti, ne hai 12» al posto di «20 pezzi, ne hai 12» (SC-77), e nella scheda del prodotto il prezzo è «al sacchetto» (CA-22). Le banane si contano a caschi e le fragole a vaschette; angurie e meloni restano a pezzi ([f2-catalogo](../finestre/f2-catalogo.webp)). `fase 2 · guida 10 e 54`
 
 **SC-78 · Il carrello.** «Guarda e paga» mette al posto della griglia i prodotti sul nastro di una cassa, con «−», numero e «+» sotto ognuno, e a destra lo scontrino dell'ordine con le voci di ME-28. Fino a quattro prodotti il nastro è uno, fino a dieci sono due, poi diventano tessere e lo scontrino si riassume per reparto. Il pulsante dice la cifra: «Paga 34,50 €». Se non c'è posto per tutto, sotto compare l'ordine più piccolo di ME-32, da accettare con un clic, e nello scontrino si legge «7 colli, ce ne stanno 6» 💡. Pagato, al posto del carrello si vedono gli ordini inviati (SC-79): si legge subito quando arriva. Il collo di buste di ME-113 si paga anche se i soldi non bastano: il saldo dopo l'ordine si legge sotto zero. `fase 1 · guida 10 · dec. 70`
 
@@ -500,7 +500,7 @@ Ordina, la scheda di un prodotto e Magazzino sono in [e-prodotti](../finestre/e-
 
 **SC-82 · Prezzi.** Una tessera per ogni prodotto sbloccato, tre per fila: immagine, costo, consigliato, prezzo e quanto resta di un pezzo. Un prodotto non ancora aperto (ME-24) non c'è, a meno che ne sia rimasta della merce 💡: allora resta fino all'ultimo pezzo, perché la si sta vendendo. Nelle fasi 1 e 2 è aperto tutto ciò che è costruito (SV-21): si controlla nella fase 2, e l'elenco si accorcia davvero con l'albero, nella 3. Il prezzo si scrive lì, o si cambia con «−» e «+», e ciò che resta cambia mentre si scrive. «Torna al consigliato» compare solo se è diverso. `fase 1 · guida 57 · dec. 96`
 
-**SC-84 · La scheda di un prodotto.** È il posto dove si arriva cliccando il suo nome e, nella scheda di uno scaffale, tutto il suo riquadro (SC-60). Le voci stanno in quest'ordine. Anche le buste di carta ne hanno una, con le casse al posto dei ripiani e senza prezzo né vendite. L'aspetto della fase 2 è in [f2-prodotto](../finestre/f2-prodotto.webp): giorni, incasso, costo, guadagno e ore di ripiano vuoto stanno nella pagina delle vendite, che si apre da «venduti» o da «non trovati». *Perché le vendite di sette giorni: da lì chi gioca si accorge da solo che un prezzo è troppo alto.* Se il prodotto non è ancora aperto, e questa è merce rimasta (ME-24), «Ordina» non c'è. `fase 1 · guida 51, 53 e 55 · dec. 74, 83`
+**SC-84 · La scheda di un prodotto.** È il posto dove si arriva cliccando il suo nome e, nella scheda di uno scaffale, tutto il suo riquadro (SC-60). Nella fase 1 le voci stanno in quest'ordine, dalla 2 in quello della tavola. Anche le buste di carta ne hanno una, con le casse al posto dei ripiani e senza prezzo né vendite. L'aspetto della fase 2 è in [f2-prodotto](../finestre/f2-prodotto.webp): giorni, incasso, costo, guadagno e ore di ripiano vuoto stanno nella pagina delle vendite, che si apre da «venduti» o da «non trovati». *Perché le vendite di sette giorni: da lì chi gioca si accorge da solo che un prezzo è troppo alto.* Se il prodotto non è ancora aperto, e questa è merce rimasta (ME-24), «Ordina» non c'è. `fase 1 · guida 51, 53 e 55 · dec. 74, 83`
 
 | Che cosa si legge | Che cosa si può fare | Fase |
 |---|---|---|
@@ -554,7 +554,7 @@ Ordina, la scheda di un prodotto e Magazzino sono in [e-prodotti](../finestre/e-
 
 **SC-94 · Recensioni.** Le stelle, con accanto la media dei voti; fino a 40 recensioni anche «25 su 40», con una ⓘ (CL-121). Poi quante sono per ogni voto, le tre cose che hanno alzato le stelle e le tre che le hanno abbassate (CL-123), con due o tre parole e quante visite: «Ha trovato tutto», «Prezzi buoni», «Fila corta»; «Prodotto mancante», «Attesa alla cassa», «Negozio spoglio». Infine le ultime recensioni: nome, ora, voto, frase. Ogni recensione apre la scheda di chi l'ha scritta. L'aspetto è in [f2-quartiere](../finestre/f2-quartiere.webp). `fase 2 · guida 11 e 48 · dec. 104`
 
-**SC-95 · Attrattiva.** Il numero su cento e le sei voci con la loro barra. La più debole è già aperta: si vedono le sue parti, che cosa le ha abbassate (CL-37) e «Portami lì» accanto a ognuna. In fondo si legge a chi importa di più (CL-36): «Pesa il doppio per le famiglie e per gli appassionati di tecnologia». `fase 2 · guida 46 · dec. 104`
+**SC-95 · Attrattiva.** Il numero su cento e le sei voci con la loro barra. La più debole è già aperta: si vedono le sue parti, che cosa le ha abbassate (CL-37) e «Portami lì» accanto a ognuna. In fondo si legge a chi importa di più (CL-36): «Pesa il doppio per le famiglie»; dalla fase 4, quando arrivano (CL-21), anche «e per gli appassionati di tecnologia». `fase 2 · guida 46 · dec. 104`
 
 **SC-210 · 💡 Chi è rimasto a casa.** Dentro «Scelta e disponibilità» si legge quanti gruppi non sono venuti perché non vendi niente che gli serve, con i tre prodotti che cercavano di più (CL-37, CL-145). Ognuno apre la sua scheda, da cui si ordina. *Perché: chi vende una cosa sola deve poter scoprire quanti clienti si perde.* `fase 2 · guida 46 · dec. 44`
 
@@ -752,7 +752,7 @@ Ordina, la scheda di un prodotto e Magazzino sono in [e-prodotti](../finestre/e-
 | i | Il computer fa fatica | Con la qualità Bassa il negozio scorre meglio. | Impostazioni › Gioco | SC-154 | 1 |
 | i | Il gioco è stato aggiornato | Ricarica quando vuoi: la partita si salva prima. | «Ricarica» | SC-128 | 1 |
 | i | Il conto di sabato è pronto | Soldi di sabato: +43,20 €. | Conto; dalla fase 2 Riepilogo | SO-34, CL-136 | 1 |
-| i | 5 clienti non hanno trovato niente | Il prodotto più cercato: Latte fresco. | Rinunce | CL-145 | 2 |
+| i | 5 clienti non hanno trovato niente | Il più cercato: Olio d'oliva | Rinunce | CL-145 | 2 |
 | i | Marta non ha turni questa settimana | La paga resta intera. | Turni | SQ-88 | 3 |
 | i | C'è una proposta di turni | È per la settimana prossima: guarda e conferma. | Deleghe | SV-36, SV-52 | 5 |
 
