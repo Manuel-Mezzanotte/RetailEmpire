@@ -19,6 +19,7 @@ export * from './numbers/growth'
 export * from './numbers/limits'
 export * from './numbers/money'
 export * from './numbers/names'
+export * from './numbers/neighbourhood'
 export * from './numbers/notices'
 export * from './numbers/time'
 
