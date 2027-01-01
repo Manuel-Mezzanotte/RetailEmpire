@@ -15,7 +15,7 @@ import { runningShop } from './running'
 const FRAME = 1 / 60, RICE: CatalogId = 'rice', FLOUR: CatalogId = 'flour'
 const spot = (x: number, scale = 1): Spot => ({ x, y: 1, z: 0, turn: 0, scale })
 /** Il collo fra le braccia sta a 5, a terra a 6; la mano a 10. Chi li ha è lontano: qui nessuno gli gira intorno. */
-const HANDS: Hands = { crate: () => spot(5), piece: () => spot(10, 1.4), stands: () => [5, 100], body: () => [5, 100] }, FLOOR = spot(6)
+const HANDS: Hands = { crate: () => spot(5), piece: () => spot(10, 1.4), stands: () => [5, -100], faces: () => 0, body: () => [5, 100] }, FLOOR = spot(6)
 function person(): { carried: Carried; loose: Set<Loose>; at: (time: number) => Loose[] } {
   const loose = new Set<Loose>(), carried = new Carried({ carry: (one) => { loose.add(one); return one }, drop: (one) => { loose.delete(one) }, crateHigh: () => 0.3 })
   return { carried, loose, at: (time) => { carried.update(time, HANDS); return [...loose] } }
@@ -119,7 +119,7 @@ test('ME-51, AS-99: un pezzo tolto dal ripiano passa per la mano e finisce nel c
 
 test('AS-99: anche un pezzo gira intorno a chi lavora, fra il collo che ha dietro e la mano che ha davanti', () => {
   // lui sta in 0, 0; la mano destra è avanti a 70 centimetri, il collo a terra dietro di lui, da una parte o dall'altra
-  const hand: Spot = { x: -0.1, y: 0.9, z: 0.7, turn: 0, scale: 1 }, hands: Hands = { crate: () => hand, piece: () => hand, stands: () => [0, 0], body: () => [0, 0] }
+  const hand: Spot = { x: -0.1, y: 0.9, z: 0.7, turn: 0, scale: 1 }, hands: Hands = { crate: () => hand, piece: () => hand, stands: () => [0, 0], faces: () => 0, body: () => [0, 0] }
   for (const [x, z] of [[0.4, -0.4], [-0.4, -0.4], [0.52, -0.56], [-0.52, -0.68]]) for (const stows of [false, true]) {
     const { carried, loose } = person(), shelf = { ...hand, z: 1 }
     carried.open(RICE, 5, [{ x, y: 0, z, turn: 0, scale: 1 }], 0)
@@ -167,18 +167,29 @@ test('negozio-3d, 7.6: se il gesto si interrompe il pezzo è di nuovo sul ripian
   assert.equal(at(0.1).length, 2)
   carried.giveBack(null, 0.12)
   assert.equal(at(0.12).length, 0)
-  // lo stesso per un collo che stava per posare: è di nuovo fra le sue braccia, e solo lì
+  // un collo che stava per posare torna fra le sue braccia da dov'era arrivato, e c'è solo lui
   const crate = { what: 'crate', products: [RICE], fill: 0 } as const
   carried.hold(crate, 1)
   carried.lay(RICE, spot(5.6), 2, true, HANDS)
-  assert.equal(at(1.95).length, 1)
+  const [{ x: reached }] = at(1.95)
+  assert.ok(reached > 5.2)
   carried.giveBack(crate, 1.96)
-  assert.deepEqual([carried.loaded, at(1.96).map(({ x }) => x)], [true, [5]])
+  assert.equal(carried.loaded, true)
+  const [{ x: first }, ...more] = at(1.96)
+  assert.ok(Math.abs(first - reached) < 1e-9 && more.length === 0, 'non salta')
+  assert.deepEqual(at(2.4).map(({ x }) => x), [5])
+  // e uno che aveva appena preso torna al suo posto, e lì sparisce: da allora si vede quello dello scarico
+  carried.lift(FLOUR, 12, spot(5.6), 3, HANDS)
+  assert.ok(at(3.1).length === 2 && !carried.returns)
+  carried.giveBack(crate, 3.5)
+  const back = at(3.6).find(({ product }) => product === FLOUR)
+  assert.ok(carried.returns && back && back.x > 5 && back.x < 5.6)
+  assert.deepEqual([at(3.8).length, carried.returns], [1, false])
 })
 
 test('AS-99: da terra alle braccia, e viceversa, il collo gira intorno a chi lo porta: non gli passa attraverso', () => {
   // lui sta in 0, 0 e guarda verso z; le braccia tengono il collo a 40 centimetri, e a terra sta dietro di lui, da una parte o dall'altra
-  const ahead: Spot = { x: 0, y: 0.7, z: 0.4, turn: 0, scale: 1 }, hands: Hands = { crate: () => ahead, piece: () => ahead, stands: () => [0, 0], body: () => [0, 0] }
+  const ahead: Spot = { x: 0, y: 0.7, z: 0.4, turn: 0, scale: 1 }, hands: Hands = { crate: () => ahead, piece: () => ahead, stands: () => [0, 0], faces: () => 0, body: () => [0, 0] }
   for (const [x, z] of [[0.4, -0.4], [-0.4, -0.4], [0.52, -0.56], [0, -0.52], [1, 0]]) {
     const { carried, loose } = person(), down = { x, y: 0, z, turn: 0, scale: 1 }
     carried.hold({ what: 'crate', products: [RICE], fill: 3 }, 0)

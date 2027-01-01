@@ -13,7 +13,7 @@ import type { Reach, Shift, Timing } from './acting'
 import { Acting, EACH_PIECE, STILL, doorAt, freeAt, gesturePoint, graspAt, motionOf, movementFor, reachFor, shiftAt, takenAt, timesIn, touchAt, touchesBy } from './acting'
 import { BAG, bagColors, drawSymbol } from './bag'
 import type { Hands, Spot } from './carried'
-import { Carried, passing } from './carried'
+import { Carried } from './carried'
 import type { Items } from './clothes'
 import { FACE_LAYERS, drawFaces, faceOf, outfitOf, stoutOf } from './clothes'
 import { Doors } from './doors'
@@ -74,6 +74,8 @@ const FLIES = [0.25, 0.4] as const, AT_LEAST = 0.2
 const HALF_CRATE: Place = [0.26, 0.19], HIGH_CRATE = 0.38
 /** Ciò che si fa stando in un posto dove ci può essere già qualcuno. In cassa no: lì ognuno ha il suo. */
 const STANDS: ReadonlySet<number> = new Set([ACTION.take, ACTION.stock, ACTION.miss, ACTION.idle, ACTION.wait, ACTION.build, ACTION.crate])
+/** I gesti che muovono della merce. */
+const TOUCHES: ReadonlySet<number> = new Set([ACTION.take, ACTION.stock, ACTION.crate])
 /** Mezzo corpo, in metri: quanto posto serve a chi sta in piedi. */
 const BODY = 0.22
 /** La chiave di chi monta: acciaio, e il manico arancione. Ce l'ha in mano solo mentre lavora. */
@@ -119,6 +121,8 @@ interface Person {
   settled: At | null
   /** Il gesto è finito: fin quando si aspetta il numero delle regole. */
   waits: number | null
+  /** Il collo che aveva appena preso sta tornando al suo posto, e lì non si vede ancora. */
+  returns: boolean
   readonly carried: Carried
   readonly hands: Hands
 }
@@ -198,8 +202,8 @@ export class Cast {
     const before = this.all.get(row)
     if (before) this.leave(before)
     const { person, face } = shown, items = dress(person), look: Look = { height: 1, stout: stoutOf(items), face: faceOf(items, face) }
-    const hands: Hands = { crate: () => this.crateAt(one), piece: (product) => this.pieceAt(one, product), stands: () => [this.play.motion.x[row], this.play.motion.z[row]], body: () => this.groundOf(row) }
-    const one: Person = { who, row, items, tall: tall(person) / 1000, look, since, until: Infinity, gesture: null, aside: STILL, settled: null, pathX: this.play.motion.x[row], pathZ: this.play.motion.z[row], passer: { x: this.play.motion.x[row], z: this.play.motion.z[row], speedX: 0, speedZ: 0, busy: false, holds: false, yaw: 0, laden: false, toX: 0, toZ: 0, asideX: 0, asideZ: 0, toChest: 0, toHead: 0, chest: 0, head: 0, placeX: 0, placeZ: 0, stoodX: 0, stoodZ: 0, sideX: 0, sideZ: 0, mates: new Map() }, waits: null, carried: new Carried(this.goods), hands }
+    const hands: Hands = { crate: () => this.crateAt(one), piece: (product) => this.pieceAt(one, product), stands: () => [this.play.motion.x[row], this.play.motion.z[row]], faces: () => this.play.motion.restYaw(row), body: () => this.groundOf(row) }
+    const one: Person = { who, row, items, tall: tall(person) / 1000, look, since, until: Infinity, gesture: null, aside: STILL, settled: null, pathX: this.play.motion.x[row], pathZ: this.play.motion.z[row], passer: { x: this.play.motion.x[row], z: this.play.motion.z[row], speedX: 0, speedZ: 0, busy: false, holds: false, yaw: 0, laden: false, toX: 0, toZ: 0, asideX: 0, asideZ: 0, toChest: 0, toHead: 0, chest: 0, head: 0, placeX: 0, placeZ: 0, stoodX: 0, stoodZ: 0, sideX: 0, sideZ: 0, mates: new Map() }, waits: null, returns: false, carried: new Carried(this.goods), hands }
     this.all.set(row, one)
     this.dress(one)
     this.acting.forget(row)
@@ -282,7 +286,7 @@ export class Cast {
     const { motion } = this.play, { row } = one, action = motion.action(row)
     const loop = LOOPS[action]
     if (loop) return this.plain(one, loop)
-    if (action !== ACTION.take && action !== ACTION.stock && action !== ACTION.crate) return null
+    if (!TOUCHES.has(action)) return null
     const slot = motion.furniture(row), shelf = motion.shelf(row), units = motion.units(row), puts = motion.puts(row), kept = this.furniture.get(slot)
     // allo scarico e nei moduli si muovono i colli, dai ripiani della sala i pezzi
     const crates = action === ACTION.crate && (slot === NONE || (!!kept && getFurniture(kept.look.model).category === 'stockroom'))
@@ -360,9 +364,12 @@ export class Cast {
   /** Ciò che aveva mosso torna com'era per le regole: il pezzo che stava prendendo è di nuovo sul ripiano, e solo lì. */
   private giveBack(one: Person): void {
     one.waits = null
-    this.stock.settle(one.who)
     one.carried.giveBack(this.play.shop.people.get(one.who)?.holds ?? null, this.time)
+    one.returns = one.carried.returns
+    if (!one.returns) this.stock.settle(one.who)
   }
+  /** Il collo è di nuovo al suo posto, e lì si rivede. */
+  private comesBack(one: Person): void { one.returns = false; this.stock.settle(one.who) }
   /** Ciò che le mani hanno già toccato, dopo `passed` secondi. */
   private anticipate(one: Person, gesture: Gesture, passed: number): void {
     const { action, slot, shelf, units, product, puts, crates, motion, times, start } = gesture, { carried, hands } = one
@@ -383,7 +390,7 @@ export class Cast {
       const by = touchAt(gesture.let, motion, times), to = this.goods.spotOf(slot, shelf, here() - share(units, times, gesture.gone) + share(units, times, gesture.let + 1))
       if (!to) break
       if (crates) {
-        if (passed < by - passing(hands.crate(), to)) break
+        if (passed < by - carried.reaches(product, to, start + passed, hands)) break
         carried.lay(product, to, start + by, ++gesture.let === times.count, hands)
       } else {
         // un pezzo alla volta esce dal collo e aspetta la mano: è ciò che si vede di tutti quelli che sistema in quella presa
@@ -411,7 +418,10 @@ export class Cast {
     this.doors.update(seconds, (slot, part, much) => this.furniture.open(slot, part, much))
     this.people.update(this.play.motion, this.acting, this.feet)
     this.people.show(near)
-    for (const one of this.all.values()) one.carried.update(time, one.hands)
+    for (const one of this.all.values()) {
+      one.carried.update(time, one.hands)
+      if (one.returns && !one.carried.returns) this.comesBack(one)
+    }
   }
 
   private act(one: Person, seconds: number, near: boolean): void {
@@ -427,6 +437,8 @@ export class Cast {
     }
     if (one.waits !== null && time > one.waits) this.giveBack(one)
     if (!one.gesture) {
+      // se ricomincia subito, il collo è già tornato al suo posto
+      if (one.returns && TOUCHES.has(action)) { one.carried.land(); this.comesBack(one) }
       one.gesture = this.begin(one)
       if (one.gesture?.action === ACTION.build) this.dress(one)
       // se ne comincia subito un altro il numero di quello di prima è già arrivato, insieme a questo
