@@ -109,3 +109,8 @@ test('i numeri di CL-47: quanti pezzi secondo il prezzo; di Bevande e di Forno e
 test('i numeri di CL-65: quattro pezzi in mano, dodici in un cestino', () => {
   assert.deepEqual(catalog.CARRIES, { hand: 4, basket: 12 })
 })
+
+test('i numeri di CL-21 e CL-132: i due reparti della tecnologia; le visite di sette giorni, le date di ventotto e gli ultimi sei prodotti', () => {
+  assert.deepEqual(catalog.TECH_DEPARTMENTS.map((id) => catalog.nameOf(id).it), ['Elettronica', 'Elettrodomestici'])
+  assert.deepEqual([catalog.VISITS_KEPT, catalog.REMEMBERED], [7, { days: 28, products: 6 }])
+})

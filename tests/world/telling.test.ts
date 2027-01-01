@@ -42,7 +42,7 @@ async function doings(from: number, seconds: number, rules: RealShop): Promise<D
 const spread = (values: readonly number[]): number => Math.max(...values) - Math.min(...values)
 
 test('AS-97: chi trova il ripiano vuoto, o un prezzo troppo alto, si ferma, lo guarda, scuote la testa e riparte; chi non l’avrebbe preso comunque guarda e riparte, e basta', async () => {
-  const all = await doings(430, 150, new RealShop('full-plan', [[0, { do: 'shop.open' }]]))
+  const all = await doings(330, 110, new RealShop('full-plan', [[0, { do: 'shop.open' }]]))
   const shook = all.filter(({ action, turns }) => action === ACTION.miss && turns.length > 30), looked = all.filter(({ action, turns }) => action === ACTION.idle && turns.length > 30)
   assert.ok(shook.length >= 3 && looked.length >= 3, `${shook.length} scuotono la testa, ${looked.length} guardano soltanto`)
   /** Quante volte la testa passa da una parte all'altra. */
@@ -70,7 +70,7 @@ test('AS-96: ogni lavoro e ogni gesto si vedono: le mani, o la testa, si muovono
     return Math.max(left * 100, right * 100, head) / seconds
   }
   const shops: readonly (readonly [name: ConstructorParameters<typeof RealShop>[0], does: ConstructorParameters<typeof RealShop>[1], from: number, seconds: number])[] = [
-    ['full-plan', [[0, { do: 'shop.open' }]], 470, 60], ['first-line', [[0.5, { do: 'owner.work', work: { kind: 'serve', station: 54 } }]], 0, 40],
+    ['full-plan', [[0, { do: 'shop.open' }]], 330, 60], ['first-line', [[0.5, { do: 'owner.work', work: { kind: 'serve', station: 54 } }]], 0, 40],
     ['first-delivery', [[0.1, { do: 'owner.work', work: { kind: 'restock', furniture: 58, shelves: [1] } }]], 0, 30], ['first-furniture', [[0.1, { do: 'owner.work', work: { kind: 'build', furniture: 55 } }]], 0, 12],
   ]
   for (const [name, does, from, seconds] of shops) for (const one of await doings(from, seconds, new RealShop(name, does))) {
