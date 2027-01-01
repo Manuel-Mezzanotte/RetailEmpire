@@ -50,8 +50,6 @@ test('SC-79: un camion per consegna, dal primo che arriva, con l’ora, quanto m
   await inOrder(async (page) => {
     await sent(page).click()
     assert.deepEqual(await trucks(page), [['09:50', 'tra 1 ora e 10 minuti', '1 collo', 'Riso', '10 pezzi'], ['10:40', 'tra 2 ore', '2 colli', 'Spaghetti', '20 pezzi', 'Penne', '24 pezzi']])
-    const [near, far] = await Promise.all((await tablet(page).locator('[style*="truck-side"]').all()).map(where))
-    assert.ok(near.x > far.x + 100, `${near.x} e ${far.x}`)
   }, 'show=full')
   // e con le regole vere: pagato, si vede subito
   await inOrder(async (page) => {
@@ -62,14 +60,14 @@ test('SC-79: un camion per consegna, dal primo che arriva, con l’ora, quanto m
     await tablet(page).getByText('tra 1 ora e 59 minuti', { exact: true }).waitFor()
     // il camion scorre: in due secondi, che sono due minuti, va avanti a ogni fotogramma di meno di un punto, e non torna mai indietro
     const moves = async (seconds: number): Promise<number[]> => {
-      const at = await tablet(page).locator('[style*="truck-side"]').evaluate((truck, seconds) => new Promise<number[]>((done) => {
-        const seen: number[] = [], start = performance.now(), look = (now: number): void => {
+      const at = await tablet(page).locator('[style*="truck-side"]').evaluate(async (truck, seconds) => {
+        const seen: number[] = [], start = performance.now()
+        while (performance.now() - start < seconds * 1000) {
+          await new Promise((next) => { requestAnimationFrame(next) })
           seen.push(truck.getBoundingClientRect().x)
-          if (now - start < seconds * 1000) requestAnimationFrame(look)
-          else done(seen)
         }
-        requestAnimationFrame(look)
-      }), seconds)
+        return seen
+      }, seconds)
       return at.slice(1).map((x, index) => x - at[index])
     }
     const going = await moves(2), still = going.filter((step) => step === 0).length, sum = going.reduce((all, step) => all + step, 0)
@@ -78,6 +76,12 @@ test('SC-79: un camion per consegna, dal primo che arriva, con l’ora, quanto m
     await page.keyboard.press('Space')
     await page.waitForTimeout(500)
     assert.deepEqual((await moves(0.5)).filter((step) => step !== 0), [])
+    // chi parte dopo sta più indietro
+    await goTo(page, 'Ordina')
+    await order(page, ['Farina'])
+    await tablet(page).locator('[style*="truck-side"]').nth(1).waitFor()
+    const [near, far] = await Promise.all((await tablet(page).locator('[style*="truck-side"]').all()).map(where))
+    assert.ok(near.x > far.x + 5, `${near.x} e ${far.x}`)
   }, 'rules=real&game=full-plan')
 })
 

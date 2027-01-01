@@ -1,6 +1,7 @@
 'use client'
 
 import { Plus } from 'lucide-react'
+import { useState } from 'react'
 import { nameOf } from '@/catalog'
 import type { DockPage } from '@/shared/pages/dock'
 import type { ShelfCard } from '@/shared/pages/furniture'
@@ -40,7 +41,7 @@ const isMissing = (why: Reason | null): boolean => why?.code === 'impossible'
 /** Che cosa si è scelto e che cosa se ne può fare (SC-59, SC-60). */
 export function ShelfActions(props: ShelfActionsProps) {
   const shelves = props.chosen.map((shelf) => props.page.shelves[shelf - 1])
-  return isRack(props.page.model) ? <Modules key={props.page.id} {...props} shelves={shelves} /> : <OnShow {...props} shelves={shelves} />
+  return isRack(props.page.model) ? <Modules key={`${props.page.id} ${props.chosen}`} {...props} shelves={shelves} /> : <OnShow {...props} shelves={shelves} />
 }
 
 interface AboutProps extends ShelfActionsProps { readonly shelves: readonly ShelfCard[] }
@@ -99,6 +100,8 @@ function OnShow(props: AboutProps) {
 function Modules(props: AboutProps) {
   const { page, dock, chosen, shelves, onAssign, takesFocus, spotsOpen = false, move } = props
   const { buttons } = useTexts(cards).thing, waits = useWaits(dock)
+  // si decide quando lo si sceglie: in un modulo vuoto la merce arriva da sola, e la scheda non si deve muovere sotto il puntatore
+  const [hadGoods] = useState(chosen.length < page.shelves.length && shelves[0].product !== null)
   // senza averne scelto uno si parla di quelli che un prodotto ce l'hanno: gli altri hanno già il loro «Metti un prodotto»
   const withGoods = (of: readonly number[]): readonly number[] => of.filter((shelf) => page.shelves[shelf - 1].product !== null)
   const mine = withGoods(chosen), used = mine.length || !spotsOpen ? mine : withGoods(page.shelves.map((_, index) => index + 1)), about = used.length ? used : chosen, assign = together(about.map((shelf) => page.shelves[shelf - 1]), 'assign')
@@ -106,7 +109,7 @@ function Modules(props: AboutProps) {
   return (
     <>
       {/* scelto un modulo, si legge che cosa c'è dentro, e da lì si va alla sua scheda (SC-60) */}
-      {chosen.length < page.shelves.length && shelves[0].product !== null && <Chosen {...props} />}
+      {hadGoods && <Chosen {...props} />}
       {waits && dock && <AtDock page={dock} />}
       {waits && dock ? <Store page={dock} /> : !spotsOpen && used.length === 0 && !assign && <NextStep icon={Plus} onClick={() => onAssign(chosen)} takesFocus={takesFocus}>{buttons.assign}</NextStep>}
       {/* «Cambia prodotto» compare da sola, quando nei moduli vuoti entra la prima merce */}
