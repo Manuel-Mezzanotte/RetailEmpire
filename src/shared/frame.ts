@@ -136,6 +136,7 @@ export interface PersonLook {
   readonly look: number              // da questo numero la vista ricava viso, capelli e abiti
   readonly wardrobe: number          // l'edizione del guardaroba con cui è nato
   readonly profile?: Profile         // solo i clienti: quello con cui è nato il gruppo. Chi diventa abituale tiene i suoi vestiti (AS-84): lo dice la scheda
+  readonly woman?: boolean           // solo i clienti: se chi fa la spesa è una donna. Lo dice `whoIs`, come il nome (src/shared/names.ts)
   readonly travel?: Travel           // solo i clienti: con che cosa è arrivato oggi (CL-03)
   readonly role?: CatalogId          // dalla fase 3: la divisa
   readonly companions: number        // quante persone sono con lui
