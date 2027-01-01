@@ -57,7 +57,7 @@ test('formati.md, 6: il carrello è quello di SC-77 e SC-78, e i conti tornano',
 
 test('formati.md, 6: gli ordini inviati sono quello di prima e il carrello appena pagato, con quanto manca a minuti interi', () => {
   const { at, deliveries } = orders.full
-  assert.deepEqual(deliveries.map(({ arrives, left }) => [plain(format.it.hour(arrives)), plain(format.it.duration(left))]), [['09:50', '1 ora e 10 minuti'], ['10:40', '2 ore']])
+  assert.deepEqual(deliveries.map(({ arrives, left }) => [plain(format.it.hour(arrives)), plain(format.it.duration(left))]), [['11:10', '1 ora e 10 minuti'], ['12:00', '2 ore']])
   for (const { arrives, left, goods } of deliveries) {
     assert.equal(arrives - at, left)
     for (const { product: id, units, crates: many } of goods) assert.equal(many, crates(id, units))

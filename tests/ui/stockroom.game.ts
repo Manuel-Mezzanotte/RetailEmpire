@@ -49,7 +49,9 @@ test('SC-70: in alto ci sono le pagine della sezione aperta, e si vede quale si 
 test('SC-79: un camion per consegna, dal primo che arriva, con l’ora, quanto manca, i colli e i prodotti; più è vicino e più è avanti sulla strada', async () => {
   await inOrder(async (page) => {
     await sent(page).click()
-    assert.deepEqual(await trucks(page), [['09:50', 'tra 1 ora e 10 minuti', '1 collo', 'Riso', '10 pezzi'], ['10:40', 'tra 2 ore', '2 colli', 'Spaghetti', '20 pezzi', 'Penne', '24 pezzi']])
+    assert.deepEqual(await trucks(page), [['11:10', 'tra 1 ora e 10 minuti', '1 collo', 'Riso', '10 pezzi'], ['12:00', 'tra 2 ore', '2 colli', 'Spaghetti', '20 pezzi', 'Penne', '24 pezzi']])
+    const [near, far] = await Promise.all((await tablet(page).locator('[style*="truck-side"]').all()).map(where))
+    assert.ok(near.x > far.x + 5, `${near.x} e ${far.x}`)
   }, 'show=full')
   // e con le regole vere: pagato, si vede subito
   await inOrder(async (page) => {
