@@ -583,7 +583,7 @@ test('SC-13 e SC-04: nelle schede ogni nome si clicca, anche nel motivo di un pu
   /** Il «‹»: dice il nome della pagina da cui si è venuti. */
   const back = (page: Page, to: string): Locator => button(page, `Indietro: ${to}`)
   /** Clicca un nome, controlla dove si è arrivati, e torna indietro. */
-  const thereAndBack = async (page: Page, name: Locator, product: string, from: string): Promise<void> => {
+  const thereAndBack = async (page: Page, name: { click(): Promise<void> }, product: string, from: string): Promise<void> => {
     await name.click()
     await tablet(page, 'Prodotti').getByRole('heading', { name: product, exact: true }).waitFor()
     await back(page, from).click()
@@ -594,15 +594,25 @@ test('SC-13 e SC-04: nelle schede ogni nome si clicca, anche nel motivo di un pu
     // il primo clic ha scelto un ripiano: da lì se ne sceglie un altro, e si va via da quello
     await openCard(page, 'Frigorifero a due porte 1', 8, 2)
     await shelf(page, 9).getByRole('button').click()
-    await thereAndBack(page, button(page, 'Mozzarella').first(), 'Mozzarella', 'Frigorifero a due porte 1')
+    const row = button(page, /^Mozzarella \d/)
+    await thereAndBack(page, row, 'Mozzarella', 'Frigorifero a due porte 1')
+    // tutta la riga, anche il prezzo in fondo
+    await thereAndBack(page, row.getByText('€'), 'Mozzarella', 'Frigorifero a due porte 1')
     assert.deepEqual([(await about(page))[0], await yellow(page)], ['Mozzarella', [9]])
     // con «Tutto» non si parla di un prodotto solo, e non c'è un nome da cliccare
     await button(page, 'Tutto').click()
     assert.deepEqual([await about(page), await button(page, 'Tutti i ripiani').count()], [['Tutti i ripiani'], 0])
-    // dove il ripiano è uno solo il nome è accanto al prodotto
+    // dove il ripiano è uno solo si clicca tutto il riquadro: l'immagine in basso a sinistra, il prezzo, e Invio da tastiera (SC-60)
     await openCard(page, 'Scaffale a parete piccolo 1', 2, 2)
-    await thereAndBack(page, button(page, 'Couscous').first(), 'Couscous', 'Scaffale a parete piccolo 1')
+    const tile = button(page, /^Couscous/)
+    for (const click of [() => tile.click({ position: { x: 40, y: 150 } }), () => tile.getByText('€').click(), () => tile.press('Enter')]) await thereAndBack(page, { click }, 'Couscous', 'Scaffale a parete piccolo 1')
   })
+  await inShop(async (page) => {
+    // scelto un modulo del retro, sotto compare la riga del suo prodotto
+    await openCard(page, 'Scaffale industriale piccolo 1', 16, 2)
+    await shelf(page, 2).getByRole('button').click()
+    await thereAndBack(page, button(page, /^Penne \d/), 'Penne', 'Scaffale industriale piccolo 1')
+  }, FULL)
   await inShop(async (page) => {
     await openCard(page, 'Scarico', 18, 9)
     await thereAndBack(page, button(page, 'Riso'), 'Riso', 'Scarico')

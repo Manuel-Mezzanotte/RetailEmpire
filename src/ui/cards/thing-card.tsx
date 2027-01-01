@@ -62,12 +62,12 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
   // finché la pagina nuova non è arrivata resta quella di prima: fra la scheda e ciò che ne prende il posto non si vede mai un riquadro vuoto
   const { page: last } = useLastPage<ThingPage | AssignPage | SalePage>(shop, step === 'sale' ? { page: 'sale', of } : step === 'assign' ? { page: 'assign', of, shelves: doing.about } : { page: 'furniture', of })
   // si chiedono insieme: la scheda di uno scaffale del retro compare già con ciò che aspetta allo scarico (ME-46), e quella di uno scaffale in
-  // sala con il prezzo del suo prodotto e quanti ce ne sono in magazzino. Se no crescerebbero un attimo dopo. Si chiedono anche mentre c'è
+  // sala con il prezzo del suo prodotto e quanti ce ne sono in magazzino; scelto un modulo del retro, il prezzo del suo. Se no crescerebbero un attimo dopo. Si chiedono anche mentre c'è
   // l'elenco, o la domanda: così tornando ci sono già
-  const dock = usePage<DockPage>(shop, { page: 'dock' }), behind = last?.page === 'assign' || last?.page === 'sale' ? from : last, shown = behind?.page === 'furniture' && !isRack(behind.model) ? behind : null
+  const dock = usePage<DockPage>(shop, { page: 'dock' }), behind = last?.page === 'assign' || last?.page === 'sale' ? from : last, shown = behind?.page === 'furniture' && (!isRack(behind.model) || doing.shelves) ? behind : null
   const product = shown?.shelves.length ? shown.shelves[wanted(shown)[0] - 1].product : null
   const { page: goods } = useLastPage<ProductPage | DockPage>(shop, product ? { page: 'product', of: product } : { page: 'dock' })
-  const page = last?.page === 'furniture' && (isRack(last.model) ? dock : goods) === undefined ? undefined : last
+  const page = last?.page === 'furniture' && (goods === undefined || (isRack(last.model) && dock === undefined)) ? undefined : last
   // che cosa è scelto si decide una volta, appena si sa che cosa c'è sul ripiano cliccato: mentre lo si riempie la scelta non cambia da sola
   if (kept?.open !== open && shelf !== null && page?.page === 'furniture') setKept({ ...doing, shelves: chosenBy(shelf, page.shelves) })
   useEffect(() => { if (kept) left.set(kept.open, kept) }, [kept])

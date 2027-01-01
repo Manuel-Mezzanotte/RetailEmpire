@@ -1,7 +1,7 @@
 // La porta del negozio (docs/tecnica/formati.md, 11), uguale per il mondo vero e per la mappa piatta: il giro dei fotogrammi, il
 // mouse, la mano, gli avvisi alla pagina. Chi disegna sta dietro a `Painter`, e legge tutto da `Scene`.
 import { getFurniture, getStructure } from '../catalog'
-import type { Cell, Edge, Facing, PerMille, Place } from '../shared/basics'
+import type { Cell, Edge, Facing, PerMille, Place, Time } from '../shared/basics'
 import { cellFrom } from '../shared/basics'
 import type { PaintSpot } from '../shared/commands'
 import type { PageState } from '../shared/envelopes'
@@ -199,6 +199,8 @@ class Stage implements Staged, Gestures {
     if (scene && !scene.play.receive(f)) this.resync()
     this.tell({ is: 'spare', segments: f.segments })
   }
+
+  time(): Time { return (this.scene?.play.clock.time ?? 0) * 1000 }
 
   close(): void {
     cancelAnimationFrame(this.request)

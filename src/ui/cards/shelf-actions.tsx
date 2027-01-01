@@ -1,20 +1,21 @@
 'use client'
 
 import { Plus } from 'lucide-react'
+import { nameOf } from '@/catalog'
 import type { DockPage } from '@/shared/pages/dock'
 import type { ShelfCard } from '@/shared/pages/furniture'
 import type { ProductPage } from '@/shared/pages/product'
 import type { Rack } from '@/shared/pages/stockroom'
 import type { Reason } from '@/shared/reasons'
 import { cards, format } from '@/text'
-import { ProductName } from '../game/names'
+import { useOpenProduct } from '../game/names'
 import { useLanguage, useTexts } from '../language'
 import { Badge, PriceTag } from '../parts/amount'
+import { leaveAfterClick } from '../parts/button'
 import { Actions, changeProduct, takeBack as takeBackLook, type Action } from './actions'
 import { AtDock, Store, useWaits } from './at-dock'
 import { useChosenName } from './chosen-name'
 import { isRack, together } from './layout'
-import { TITLE } from './linked'
 import { NextStep, OnIt, OwnerButton } from './main-button'
 
 interface ShelfActionsProps {
@@ -44,18 +45,27 @@ export function ShelfActions(props: ShelfActionsProps) {
 
 interface AboutProps extends ShelfActionsProps { readonly shelves: readonly ShelfCard[] }
 
-/** Di che cosa si parla, se i ripiani sono più di uno: «Latte fresco · 3 ripiani scelti» e il prezzo (SC-60, SC-E2). */
+/** Di che cosa si parla, se i ripiani sono più di uno: «Latte fresco · 3 ripiani scelti» e il prezzo (SC-60, SC-E2). Se è un prodotto solo, tutta la riga apre la sua scheda. */
 function Chosen({ page, chosen, shelves, goods }: AboutProps) {
-  const { words } = useTexts(cards).shelves, { fullMoney } = format[useLanguage()], name = useChosenName(page, chosen), [{ product, label }] = shelves
+  const { words } = useTexts(cards).shelves, language = useLanguage(), { fullMoney } = format[language], name = useChosenName(page, chosen), open = useOpenProduct(), [{ product, label }] = shelves
   // tutti lo stesso prodotto: se ne legge il nome; se no «Porta destra», «Tutti i ripiani»
-  const isOne = product !== null && shelves.every((shelf) => shelf.product === product), after = !isOne || shelves.length > 1 || label === product ? null : label ? words.then({ product: label }) : words.thenNothing
+  const isOne = product !== null && shelves.every((shelf) => shelf.product === product), after = !isOne || isRack(page.model) || shelves.length > 1 || label === product ? null : label ? words.then({ product: label }) : words.thenNothing
+  if (!isOne) return <p className="flex min-h-7.75 items-center px-1.5 text-[19px] leading-tight"><b className="strong">{name}</b></p>
   return (
-    <div className="flex min-h-7.75 items-center gap-2.5 px-1.5 text-[19px] leading-tight">
-      {isOne ? <ProductName product={product} className={TITLE} /> : <b className="strong">{name}</b>}
-      {isOne && shelves.length > 1 && shelves.length < page.shelves.length && <Badge className="rounded-[9px] px-2.5 py-0.75 text-base leading-tight">{words.several({ shelves: shelves.length })}</Badge>}
+    <button
+      type="button"
+      // alta come un pulsante (SC-171), ma la riga occupa quanto quella senza un prodotto
+      className="group -my-[0.5px] flex min-h-8 w-full cursor-pointer items-center gap-2.5 rounded-lg px-1.5 text-left text-[19px] leading-tight"
+      onClick={(event) => {
+        leaveAfterClick(event)
+        open(product)
+      }}
+    >
+      <b className="strong underline-offset-4 transition-colors group-hover:text-primary group-hover:underline group-focus-visible:underline">{nameOf(product)[language]}</b>
+      {shelves.length > 1 && shelves.length < page.shelves.length && <Badge className="rounded-[9px] px-2.5 py-0.75 text-base leading-tight">{words.several({ shelves: shelves.length })}</Badge>}
       {after && <span className="text-base text-muted-foreground">{after}</span>}
-      {isOne && goods?.product === product && goods.price && <PriceTag className="ml-auto text-lg leading-tight">{fullMoney(goods.price.price)}</PriceTag>}
-    </div>
+      {goods?.product === product && goods.price && <PriceTag className="ml-auto text-lg leading-tight">{fullMoney(goods.price.price)}</PriceTag>}
+    </button>
   )
 }
 
@@ -86,7 +96,8 @@ function OnShow(props: AboutProps) {
 }
 
 /** Uno scaffale del retro: i suoi moduli si riempiono da soli alla consegna. Si dà loro un prodotto, e ciò che aspetta allo scarico si porta dentro. */
-function Modules({ page, dock, chosen, onAssign, takesFocus, spotsOpen = false, move }: AboutProps) {
+function Modules(props: AboutProps) {
+  const { page, dock, chosen, shelves, onAssign, takesFocus, spotsOpen = false, move } = props
   const { buttons } = useTexts(cards).thing, waits = useWaits(dock)
   // senza averne scelto uno si parla di quelli che un prodotto ce l'hanno: gli altri hanno già il loro «Metti un prodotto»
   const withGoods = (of: readonly number[]): readonly number[] => of.filter((shelf) => page.shelves[shelf - 1].product !== null)
@@ -94,6 +105,8 @@ function Modules({ page, dock, chosen, onAssign, takesFocus, spotsOpen = false, 
   const change = changeProduct(page.model, page.shelves[about[0] - 1].product, { name: buttons.change, short: buttons.changeShort, can: used.length > 0 ? assign : { code: 'impossible' }, does: () => onAssign(about), takesFocus })
   return (
     <>
+      {/* scelto un modulo, si legge che cosa c'è dentro, e da lì si va alla sua scheda (SC-60) */}
+      {chosen.length < page.shelves.length && shelves[0].product !== null && <Chosen {...props} />}
       {waits && dock && <AtDock page={dock} />}
       {waits && dock ? <Store page={dock} /> : !spotsOpen && used.length === 0 && !assign && <NextStep icon={Plus} onClick={() => onAssign(chosen)} takesFocus={takesFocus}>{buttons.assign}</NextStep>}
       {/* «Cambia prodotto» compare da sola, quando nei moduli vuoti entra la prima merce */}

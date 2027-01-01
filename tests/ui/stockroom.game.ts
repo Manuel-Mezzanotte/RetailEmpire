@@ -60,6 +60,24 @@ test('SC-79: un camion per consegna, dal primo che arriva, con l’ora, quanto m
     assert.deepEqual(await trucks(page), [['09:00', 'tra 2 ore', '4 colli', 'Spaghetti', '40 pezzi', 'Sale', '20 pezzi', 'Buste di carta', '100 pezzi']])
     await page.keyboard.press('Space')
     await tablet(page).getByText('tra 1 ora e 59 minuti', { exact: true }).waitFor()
+    // il camion scorre: in due secondi, che sono due minuti, va avanti a ogni fotogramma di meno di un punto, e non torna mai indietro
+    const moves = async (seconds: number): Promise<number[]> => {
+      const at = await tablet(page).locator('[style*="truck-side"]').evaluate((truck, seconds) => new Promise<number[]>((done) => {
+        const seen: number[] = [], start = performance.now(), look = (now: number): void => {
+          seen.push(truck.getBoundingClientRect().x)
+          if (now - start < seconds * 1000) requestAnimationFrame(look)
+          else done(seen)
+        }
+        requestAnimationFrame(look)
+      }), seconds)
+      return at.slice(1).map((x, index) => x - at[index])
+    }
+    const going = await moves(2), still = going.filter((step) => step === 0).length, sum = going.reduce((all, step) => all + step, 0)
+    assert.ok(going.length > 30 && Math.min(...going) >= 0 && Math.max(...going) < 1 && still < going.length / 10 && sum > 5, JSON.stringify({ frames: going.length, still, least: Math.min(...going), most: Math.max(...going), sum }))
+    // in pausa finisce il quinto di secondo che la vista ha da parte, e poi sta fermo
+    await page.keyboard.press('Space')
+    await page.waitForTimeout(500)
+    assert.deepEqual((await moves(0.5)).filter((step) => step !== 0), [])
   }, 'rules=real&game=full-plan')
 })
 

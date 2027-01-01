@@ -892,6 +892,7 @@ export interface World {
   // la partita
   open(all: Snapshot, camera: PageState['camera'] | null): Promise<void>   // SC-25. Con null la vista resta dov'è: dopo un salto, o dopo un `resync`
   frame(f: Frame): void
+  time(): Time                                                             // l'istante che si vede adesso: scorre a ogni fotogramma, e in pausa sta fermo (SC-79)
   close(): void
   // come si guarda
   settings(s: { quality: 'high' | 'medium' | 'low'; language: 'it' | 'en'; calm: boolean }): void     // calm: meno movimento (AS-107)

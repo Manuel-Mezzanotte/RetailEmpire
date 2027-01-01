@@ -137,7 +137,7 @@ export const bars = {
       label: 'I pezzi di muro',
       // SC-44: che cosa c'è già lì, e quanto torna (CO-128)
       instead: ({ piece, back }: { piece: CatalogId; back: Cents }) => `Al posto di: ${nameOf(piece).it}, ${back === 0 ? 'non torna niente' : `${plural(back / 100, 'torna', 'tornano')} ${money(back)}`}`,
-      placed: ({ placed, spent }: { placed: number; spent: Cents }) => `${plural(placed, 'Messo 1 pezzo', `Messi ${count(placed)} pezzi`)}, ${plural(spent / 100, 'speso', 'spesi')} ${money(spent)}`,
+      placed: ({ placed, spent }: { placed: number; spent: Cents }) => `${plural(placed, 'Messo 1 pezzo', `Messi ${count(placed)} pezzi`)}, ${spent < 0 ? plural(-spent / 100, 'tornato', 'tornati') : plural(spent / 100, 'speso', 'spesi')} ${money(Math.abs(spent))}`,
     },
   },
   /** «Dipingi» (SC-51). */

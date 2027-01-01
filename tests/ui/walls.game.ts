@@ -76,7 +76,8 @@ test('SC-44: un pezzo per clic, e resta in mano: la barra dice quanto costa e qu
     await says(page, `${said(SMALL)}, restano ${said(left)}`)
     await page.mouse.click(x, y)
     await balance(page, said(left))
-    await says(page, `Messi 3 pezzi, spesi ${said(2 * WINDOW + SMALL)}`)
+    // «spesi» è ciò che è uscito dal saldo, non il prezzo pieno (SO-14)
+    await says(page, `Messi 3 pezzi, spesi ${said(START - left)}`)
     assert.equal(await tablet(page).count(), 0)
     // finito, si ricomincia da zero
     await page.keyboard.press('Escape')

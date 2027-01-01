@@ -15,22 +15,28 @@ interface ProductNameProps {
   readonly children?: string
   readonly className?: string
 }
+/** Apre la scheda di un prodotto (SC-84); con il «‹» si torna alla pagina da cui si è partiti. */
+export function useOpenProduct(): (product: CatalogId) => void {
+  const { controls } = useShop(), from = usePageName()
+  return (product) => controls.go({ to: 'products', at: { page: { of: product } } }, from)
+}
+
 /** Il nome di un prodotto: cliccandolo si apre la sua pagina (SC-13, SC-84). */
 export function ProductName({ product, children, className }: ProductNameProps) {
-  const { controls } = useShop(), from = usePageName(), name = nameOf(product)[useLanguage()]
-  return <Name className={className} onClick={() => controls.go({ to: 'products', at: { page: { of: product } } }, from)}>{children ?? name}</Name>
+  const open = useOpenProduct(), name = nameOf(product)[useLanguage()]
+  return <Name className={className} onClick={() => open(product)}>{children ?? name}</Name>
 }
 
 /** L'immagine di un prodotto, dove il suo nome non è scritto accanto: riempie il suo `Picture`, e porta dove porterebbe il nome (SC-13). */
 export function ProductSpot({ product }: Pick<ProductNameProps, 'product'>) {
-  const { controls } = useShop(), from = usePageName(), name = nameOf(product)[useLanguage()]
+  const open = useOpenProduct(), name = nameOf(product)[useLanguage()]
   return (
     <button
       type="button" aria-label={name} title={name}
       className="absolute inset-0 cursor-pointer rounded-[inherit]"
       onClick={(event) => {
         leaveAfterClick(event)
-        controls.go({ to: 'products', at: { page: { of: product } } }, from)
+        open(product)
       }}
     />
   )
