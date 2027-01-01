@@ -10,7 +10,7 @@ import drawing
 
 DARK, BAND, LINE, CAPITALS = '#103536', 0.12, 1.04, 0.69
 MOST, GAP, PILE, BIGGEST, HANDY, CROOKED = 40, 0.02, 0.6, 2, 1.0, 0.07
-BELOW, PLUMP, STEP = 0.7, 1.6, 0.02
+BELOW, PLUMP, STEP, COVER, RISE, AIR = 0.7, 1.6, 0.02, 0.56, 0.7, 0.006
 
 
 def table(name, key):
@@ -78,55 +78,62 @@ def shelve(boards, size, stacks, capacity):
     return [s for _, s in spots[:wanted]], scale
 
 
-def heap(boards, size, capacity):
-    """I freschi sfusi, a mucchio, come `heapUp` di shelving.ts: i posti, dal primo che si riempie, e di quanto sono ingranditi."""
+def heap(boards, size, capacity, lay='heap'):
+    """I freschi, come `heapUp` di shelving.ts: i posti, dal primo che si riempie, e di quanto sono ingranditi. lay: a mucchio, a tegole o a strati."""
     wanted = min(capacity, MOST)
     handy = sorted(boards, key=lambda b: abs(b[2] - HANDY))
     chosen, best = None, 0
     for i in range(round((PLUMP - 1) / STEP) + 1):
         scale = 1 + i * STEP
         k = [v * scale for v in size]
-        beds = [(b, bed(b, *k)) for b in handy]
+        beds = [(b, bed(b, *k, lay)) for b in handy]
         below = sum(c * n - (0 if even else n // 2) for _, (c, n, _, even, _, _) in beds)
-        spots = [spot for b, plan in beds for spot in heap_on(b, plan, *k)]
-        good = min(wanted, len(spots)) * 1e6 + (1e4 if below <= wanted * BELOW else 0) + min(below, wanted) * scale * scale if below else 0
+        spots = [spot for b, plan in beds for spot in heap_on(b, plan, *k, lay)]
+        good = min(wanted, len(spots)) * 1e6 + (1e4 if lay == 'heap' and below <= wanted * BELOW else -1e4 * math.ceil(wanted / below) if lay == 'layers' else 0) + min(below, wanted) * scale * scale if below else 0
         if good > best * (1 + 1e-9):
             chosen, best = (spots, scale), good
     spots, scale = chosen
     spots.sort(key=lambda s: s[0])
-    around = math.pi if size[0] == size[1] else CROOKED
+    around = math.pi if size[0] == size[1] else min(CROOKED, AIR / max(size[:2]) / scale) if lay == 'layers' else CROOKED
     return [(*at, math.degrees((((i * 7919 + 31) % 97) / 48 - 1) * around)) for i, (_, at) in enumerate(spots[:wanted])], scale
 
 
-def bed(b, wide, deep, high):
+def bed(b, wide, deep, high, lay):
     """Lo strato di sotto: colonne, file, se sono sfalsate, se sono tutte uguali, e i due passi."""
-    columns = math.floor(b[3] / wide + 1e-6)
+    air = AIR if lay == 'layers' else 0
+    columns = math.floor((b[3] + air) / (wide + air) + 1e-6)
     if columns < 1 or deep > b[4] + 1e-6 or high > b[5] + 1e-6:
         return 0, 0, False, True, 0, 0
-    roomy = columns > 1 and b[3] >= (columns + 0.5) * wide - 1e-6
-    shifted = roomy or columns > 3
-    lines = 1 + math.floor((b[4] - deep) / (deep * (math.sqrt(0.75) if shifted else 1)) + 1e-6)
+    roomy = lay == 'heap' and columns > 1 and b[3] >= (columns + 0.5) * wide - 1e-6
+    shifted = roomy or (lay == 'heap' and columns > 3)
+    step = deep + air if lay == 'layers' else deep * (COVER if lay == 'tiles' else math.sqrt(0.75) if shifted else 1)
+    lines = 1 + math.floor((b[4] - deep) / step + 1e-6)
     even = not shifted or (roomy and lines > 1)
-    across = (b[3] - wide) / (columns - (0.5 if shifted and even else 1)) if columns > 1 else 0
+    across = wide + air if lay == 'layers' else (b[3] - wide) / (columns - (0.5 if shifted and even else 1)) if columns > 1 else 0
     return columns, lines, shifted, even, across, (b[4] - deep) / (lines - 1) if lines > 1 else 0
 
 
-def heap_on(b, plan, wide, deep, high):
-    """I posti di un'asse, tre strati al massimo: (ordine, (x, y, z))."""
+def heap_on(b, plan, wide, deep, high, lay):
+    """I posti di un'asse: (ordine, (x, y, z)). A strati quanti ce ne stanno, se no tre al massimo."""
     (x0, y0, z0, w, d, clear), (columns, lines, shifted, even, across, along), spots = b, plan, []
     a, c = across / wide, along / deep
     into = ((c * c - a * a / 4) / (2 * c) if shifted else c / 2) if lines > 1 else 0
-    rise = high * max(0.3, math.sqrt(max(0, 1 - into ** 2 - (a * a / 4 if shifted else 0))))
+    rise = high * (1 if lay == 'layers' else RISE if lay == 'tiles' else max(0.3, math.sqrt(max(0, 1 - into ** 2 - (a * a / 4 if shifted else 0)))))
 
     def put(layer, line, column, half):
         x = (wide / 2 - w / 2 if shifted and even else -(columns - 1) / 2 * across) + (column + half) * across
-        y = d / 2 - deep / 2 - (line * along + (into * deep if layer == 1 else 0))
-        spots.append(((layer, math.hypot(x, y)) if layer else (0, line, abs(x)), (x0 + x, y0 - y, z0 + layer * rise)))
+        y = d / 2 - deep / 2 - (line * along + (into * deep if layer == 1 and lay != 'layers' else 0))
+        spots.append(((0, line, abs(x)) if not layer else (layer, -line, abs(x)) if lay == 'layers' else (layer, math.hypot(x, y)), (x0 + x, y0 - y, z0 + layer * rise)))
     for line in range(lines):
         odd = 0.5 if shifted and line % 2 else 0
         here = columns - (1 if odd and not even else 0)
         for column in range(here):
             put(0, line, column, odd)
+        if lay == 'layers':
+            for layer in range(1, math.floor(clear / high + 1e-6)):
+                for column in range(here):
+                    put(layer, line, column, 0)
+            continue
         if line < lines - 1 and rise + high <= clear + 1e-6:
             for column in range(here - 1 if shifted else here):
                 put(1, line, column, odd + 0.5 if shifted else 0)

@@ -60,7 +60,7 @@ def glass_counter(m, item):
 
     many, gap = item.shelves, 0.018
     lane = inside / many
-    deep0, deep1 = y0 + 0.088, y1 - 0.045
+    deep0, deep1 = y0 + (0.150 if iced_ else 0.088), y1 - 0.045       # davanti al pesce resta una striscia di ghiaccio, con i limoni
     if iced_:
         iced(m, inside + 0.004, lane, many, y0 + 0.002, y1 - 0.020, deep0, deep1)
     for k in range(many):
@@ -89,7 +89,7 @@ def iced(m, inside, lane, many, y0, y1, deep0, deep1):
         m.box((0, (y0 + y1) / 2, (low + TOP) / 2), (inside + 0.004, y1 - y0, ICE), 'ice', ch=0, skip=('-z', '-x', '+x', '-y', '+y'))
         return
     columns = [-inside / 2] + [x for k in range(many) for x in (-inside / 2 + lane * (k + t) for t in (.045, .27, .50, .73, .955, 1))]
-    rows = [y0, y0 + .05, deep0 + .008, *[deep0 + (deep1 - deep0) * t for t in (.13, .26, .38, .50, .62, .74, .87)], deep1 - .008, y1]
+    rows = [y0, y0 + .05, y0 + .10, deep0 + .008, *[deep0 + (deep1 - deep0) * t for t in (.13, .26, .38, .50, .62, .74, .87)], deep1 - .008, y1]
     seam = lambda i: i % 6 == 0
     high = {}
     for i, x in enumerate(columns):
@@ -108,11 +108,15 @@ def iced(m, inside, lane, many, y0, y1, deep0, deep1):
         for y in [y0 + .05 + (y1 - y0 - .1) * t for t in (.14, .32, .50, .68, .86)]:
             if abs(x) < inside / 2 - .01:
                 flake(m, x + dice.uniform(-.008, .008), y + dice.uniform(-.03, .03), TOP + .016, dice.uniform(.011, .017), dice)
-    for k in range(1, many):
+    for k in range(many + 1):
         x = -inside / 2 + lane * k
-        slice_of_lemon(m, x, y0 + .040, TOP + .040, .034, 40)
-        parsley(m, x - .030, y0 + .052, TOP + .018, dice)
-        parsley(m, x + .030, y0 + .050, TOP + .018, dice)
+        if 0 < k < many:
+            parsley(m, x, y0 + .066, TOP + .020, dice, 1.35)
+            slice_of_lemon(m, x + .060, y0 + .060, TOP + .046, .040, 44, -8)
+            parsley(m, x + dice.uniform(-.006, .006), y1 - .075, TOP + .022, dice, 1.1)
+        if k < many:
+            slice_of_lemon(m, x + lane / 2 - .035, y0 + .052, TOP + .040, .036, 38, 10)
+            parsley(m, x + lane / 2 + .035, y0 + .070, TOP + .014, dice)
 
 
 def flat(m, t, zone):
@@ -130,20 +134,20 @@ def flake(m, x, y, z, r, dice):
         flat(m, (foot[q], foot[(q + 1) % 4], tip), 'ice' if q % 2 else 'shine')
 
 
-def slice_of_lemon(m, x, y, z, r, lean):
+def slice_of_lemon(m, x, y, z, r, lean, spin):
     """Mezzo limone appoggiato sul ghiaccio, con il taglio verso chi guarda."""
     since = len(m.v)
     m.lathe((x, y, z - .004), [(r * .55, -r * .55), (r, 0)], 'lemon', seg=10, caps=(True, False))
     m.lathe((x, y, z - .004), [(r, 0), (r * .84, .0016)], 'lemon', seg=10, caps=(False, False))
     m.lathe((x, y, z - .004), [(r * .84, .0016), (r * .80, .0020)], 'pulp', seg=10, caps=(False, True))
-    m.tilt(since, (x, y, z), lean)
+    m.tilt(since, (x, y, z), lean, spin)
 
 
-def parsley(m, x, y, z, dice):
+def parsley(m, x, y, z, dice, big=1):
     """Un ciuffo di prezzemolo: cinque foglie aperte a ventaglio."""
     for q in range(5):
         a = math.tau * q / 5 + dice.uniform(-.2, .2)
-        c, s, r = math.cos(a), math.sin(a), dice.uniform(.024, .032)
+        c, s, r = math.cos(a), math.sin(a), dice.uniform(.024, .032) * big
         root, left, right, tip = (x, y, z), (x + r * .6 * c - r * .42 * s, y + r * .6 * s + r * .42 * c, z + .014), (x + r * .6 * c + r * .42 * s, y + r * .6 * s - r * .42 * c, z + .014), (x + r * c, y + r * s, z + .008)
         for t in ((root, right, left), (left, right, tip)):
             flat(m, t, 'herb')

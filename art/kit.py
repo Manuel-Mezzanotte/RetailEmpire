@@ -123,7 +123,7 @@ class Model:
         self.zones, self.zone_info = [], {}
         self.pivots, self.hooks = [], []
         self.stacks = False
-        self.loose = False                                          # merce sfusa: nel gioco sta a mucchio
+        self.lay = None                                             # solo i freschi: come stanno nel gioco, 'heap', 'tiles' o 'layers'
         self.mark = 0.0                                             # il quarto numero dei vertici che si aggiungono da qui in poi
         self.grid = None                                            # in quante parti si divide un metro nei `prism`: numeri corti, che si comprimono meglio
         self._part = 0

@@ -204,7 +204,7 @@ def single(near, far, **extras):
     root['zones'] = [near.zone_info[z] for z in near.zones]
     entry = {'triangles': [near.triangles(), far.triangles()], 'zones': near.zones,
              'points': [h['name'] for h in near.hooks] + [p['name'] for p in near.pivots]}
-    return entry | {sign: True for sign in ('stacks', 'loose') if getattr(near, sign)}, {'export_animations': False, 'export_texcoords': any(near.uv)}
+    return entry | ({'stacks': True} if near.stacks else {}) | ({'lay': near.lay} if near.lay else {}), {'export_animations': False, 'export_texcoords': any(near.uv)}
 
 
 def export(path, texcoords=False, **more):

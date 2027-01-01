@@ -640,7 +640,7 @@ def meat_tray(m, item):
     """Una vaschetta di carne: il vassoio ha il secondo colore, e la pellicola tesa sopra brilla. Foglio: tutto ciò che si vede da sopra."""
     m.define_zone('body', 'second', rough=0.6)
     m.define_zone('label', 'main', rough=0.14)
-    m.stacks = True
+    m.lay = 'layers'                                            # in vetrina a strati: prima tutto il piano
     w, d, h = mm(item)
     sheet, corners = paper(m, w, d), 1 if m.lod else 3
     lip = h * .70

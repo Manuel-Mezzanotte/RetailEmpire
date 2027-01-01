@@ -253,7 +253,7 @@ def fill(root, shelf, item, units):
     me = pack(f'{MODELS}/shapes/{item.shape}.glb', item.name, GOODS[item.name], k)
     with open(os.path.join(ROOT, MODELS, 'index.json'), encoding='utf-8') as f:
         entry = json.load(f)['files'][f'shapes/{item.shape}']
-    spots, scale = stock.heap(boards, item.size, capacity) if entry.get('loose') else stock.shelve(boards, item.size, entry.get('stacks', False), capacity)
+    spots, scale = stock.heap(boards, item.size, capacity, entry['lay']) if 'lay' in entry else stock.shelve(boards, item.size, entry.get('stacks', False), capacity)
     shown = len(spots) if units is None else 0 if units <= 0 else min(len(spots), max(1, math.ceil(units * len(spots) / capacity)) if capacity > len(spots) else units)
     print(f'· {code}, ripiano {shelf}: {shown} {item.name} su {capacity}, ingranditi {scale:.2f}')
     for x, y, z, turn in spots[:shown]:
