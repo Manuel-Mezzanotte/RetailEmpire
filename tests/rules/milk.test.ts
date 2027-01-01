@@ -33,8 +33,8 @@ test('CL-E1: il latte, dall’inizio alla fine: entra un cliente, prende una bot
   assert.deepEqual([milk(state), bags(state)], [24, 100])
   until(state, 'arriva qualcuno che vuole il latte', () => state.people.some(({ visit }) => visit?.list.some(({ product }) => product === MILK)))
   const buyer = state.people.find(({ visit }) => visit?.list.some(({ product }) => product === MILK))!
-  // è qualcuno che ne vuole una: quante, è a sorte (CL-12)
-  Object.assign(buyer.visit!, { list: [{ product: MILK, units: 1, went: null }] })
+  // è qualcuno che ne vuole una: quante, è a sorte (CL-47)
+  Object.assign(buyer.visit!, { list: [{ product: MILK, units: 1, matters: 'essential', went: null }] })
   assert.deepEqual([comesFrom(buyer), basketOf(buyer), buyer.look >= 0], [[14, 18], [], true], 'arriva dalla strada, a mani vuote')
   until(state, 'la prende', () => basketOf(buyer).length > 0)
   assert.deepEqual([milk(state), basketOf(buyer), state.money.balance], [23, [{ product: MILK, units: 1, price: 160 }], balance], 'è nel suo inventario, e non l’ha ancora pagata')
@@ -42,10 +42,12 @@ test('CL-E1: il latte, dall’inizio alla fine: entra un cliente, prende una bot
   until(state, 'paga', () => sales(state).length > 0)
   const [{ about, amount, lines }] = sales(state)
   assert.deepEqual([about, amount, lines], [TILL, 160, [{ product: MILK, units: 1, price: 160 }, { product: 'paper-bags', units: 1, price: 0 }]])
-  assert.deepEqual([state.money.balance - balance, state.growth.xp - xp, bags(state), milk(state)], [160, 2, 99, 23])
+  // intanto qualcun altro può aver già preso il suo: ogni bottiglia è nel frigo, o con chi l'ha presa, o pagata
+  const others = state.people.flatMap(({ goods }) => goods).reduce((sum, { units }) => sum + units, 0)
+  assert.deepEqual([state.money.balance - balance, state.growth.xp - xp, bags(state), milk(state) + others], [160, 2, 99, 23])
   assert.deepEqual([buyer.visit!.leaving, state.lines.flatMap(({ people }) => people).some(({ who }) => who === buyer.id)], [true, false], 'se ne va')
   until(state, 'esce dal lotto', () => !state.people.includes(buyer))
-  assert.equal(state.money.balance - balance, 160 * sales(state).length)
+  assert.equal(state.money.balance - balance, sales(state).reduce((sum, sale) => sum + sale.amount, 0))
 })
 
 test('CL-14: lo stesso negozio, aperto due volte, fa la stessa giornata; e i soldi, il latte e le buste tornano fino all’ultimo (CL-143, PA-94)', () => {
@@ -62,8 +64,8 @@ test('CL-14: lo stesso negozio, aperto due volte, fa la stessa giornata; e i sol
     assert.deepEqual([fingerprint(again), fingerprint(reopened)], [fingerprint(state), fingerprint(state)], `alle ${hour}`)
   }
   const sold = sales(state).reduce((sum, { lines }) => sum + (lines ?? []).reduce((all, { product, units }) => (product === MILK ? all + units : all), 0), 0)
-  // le 24 bottiglie si vendono tutte, a una o due per volta; alle 20:00 si chiude con della gente dentro: alle 21:00 non c'è più nessuno
-  assert.deepEqual([milk(state), sold, sales(state).length, bags(state)], [0, 24, 16, 84])
+  // le 24 bottiglie si vendono tutte, da una a quattro per volta; alle 20:00 si chiude con della gente dentro: alle 21:00 non c'è più nessuno
+  assert.deepEqual([milk(state), sold, sales(state).length, bags(state)], [0, 24, 15, 85])
   assert.equal(state.money.balance - balance, 24 * 160)
   assert.deepEqual([state.shop.state, state.people.length, state.lines], ['closed', 1, []])
 })

@@ -1,7 +1,7 @@
 // I clienti del quaderno: chi vorrebbe venire, con che lista e quanto accetta, rifatti da capo leggendo i capitoli 4 e 5 e copiando i numeri
 // a mano. Dal gioco si prendono solo i dadi (docs/tecnica/regole.md, 4), perché la sorte dev'essere la stessa.
 import { pick, roll, textId, type Stream } from '../../src/shared/dice'
-import type { CatalogId, Cents, Id } from '../../src/shared/basics'
+import type { CatalogId, Cents } from '../../src/shared/basics'
 
 /** Un minuto di gioco, e un giorno. */
 export const MIN = 1_000, DAY = 1_440 * MIN
@@ -15,52 +15,108 @@ export const SOLD: Readonly<Record<CatalogId, readonly [price: Cents, aisle: 'P'
   'fresh-milk': [160, 'F', 3], 'lactose-free-milk': [210, 'F', 1], yogurt: [110, 'F', 3], butter: [310, 'F', 2], cream: [190, 'F', 1], mozzarella: [350, 'F', 2],
   ricotta: [240, 'F', 2], eggs: [330, 'F', 3], pudding: [140, 'F', 1], 'fresh-pasta': [390, 'F', 2],
 }
-/** I flussi della tabella dei tiri: il minuto, la prima mezz'ora, quanti articoli, che cosa serve, in che ordine, da dove, quanti pezzi, il prezzo massimo. */
-const [MINUTE, FIRST_HALF_HOUR, HOW_MANY, NEEDED, ORDER, FROM, PIECES, MOST] = [11, 15, 20, 24, 25, 26, 27, 29] as unknown as readonly Stream[]
+/** I flussi della tabella dei tiri, con i numeri di regole.md, 4. */
+const LOOK = 2, COMES = 10, MINUTE = 11, PEOPLE = 13, THRESHOLD = 14, FIRST_HALF_HOUR = 15, HOW_MANY = 20, BIG_SHOP = 21, BUDGET = 22, ANYWAY = 23, NEEDED = 24, ORDER = 25, FROM = 26, PIECES = 27, MATTERS = 28, MOST = 29
+const draw = (n: number, seed: number, stream: number, ...about: readonly number[]): number => pick(n, seed, stream as unknown as Stream, ...about as [number])
+/** Quale riga esce, se ognuna ha tante probabilità su cento. */
+const outOf100 = (chances: readonly number[], ...about: Parameters<typeof draw> extends [number, ...infer Rest] ? Rest : never): number => { const ticket = draw(100, ...about); return chances.findIndex((_, i) => ticket < chances.slice(0, i + 1).reduce((a, b) => a + b, 0)) }
 
-/** CL-12 e CL-15: 130 persone in un giorno medio, per il numero del giorno; da lunedì, che è il giorno 1. */
-const A_DAY = [104, 117, 111, 130, 150, 156, 143]
-/** CL-16, la riga «Tutti» e quella del fine settimana: su cento, e l'ora in cui la fascia finisce. */
-const ENDS = [6, 8, 10, 12, 14, 16, 18, 20, 22, 24], WEEK = [1, 2, 11, 14, 13, 11, 21, 21, 5, 1], WEEKEND = [1, 2, 10, 13, 9, 17, 28, 14, 4, 2]
+/**
+ * CL-05, CL-08 e CL-16, profilo per profilo: quanti gruppi in ogni zona (Vicini, Quartiere, Dintorni, Lontani), ogni quanti giorni, da quanti a
+ * quanti articoli, da quanti a quanti euro, il passo su cento, in quanti sono su cento visite, e le ore dal lunedì al venerdì.
+ */
+const PROFILES = {
+  student: { homes: [170, 300, 210, 105], every: 10, items: [2, 4], euros: [8, 20], pace: 110, people: [80, 20], hours: [1, 2, 6, 8, 20, 20, 18, 14, 8, 3] },
+  worker: { homes: [220, 465, 520, 335], every: 10, items: [3, 6], euros: [12, 40], pace: 120, people: [100], hours: [1, 4, 5, 5, 30, 6, 14, 27, 6, 2] },
+  family: { homes: [140, 405, 1_090, 1_785], every: 10, items: [7, 12], euros: [60, 180], pace: 90, people: [0, 60, 30, 10], hours: [0, 1, 10, 14, 6, 10, 28, 26, 4, 1] },
+  senior: { homes: [205, 210, 145, 70], every: 7, items: [3, 8], euros: [20, 60], pace: 70, people: [75, 25], hours: [0, 3, 36, 32, 6, 8, 11, 4, 0, 0] },
+  wealthy: { homes: [55, 150, 365, 660], every: 14, items: [6, 14], euros: [100, 400], pace: 100, people: [60, 40], hours: [0, 1, 8, 22, 10, 13, 22, 18, 5, 1] },
+  visitor: { homes: [392, 476, 448, 672], every: 28, items: [1, 4], euros: [15, 60], pace: 90, people: [65, 35], hours: [2, 2, 9, 15, 16, 14, 17, 15, 7, 3] },
+  techFan: { homes: [0, 165, 450, 740], every: 56, items: [1, 3], euros: [200, 1_500], pace: 100, people: [75, 25], hours: [0, 0, 5, 10, 14, 15, 24, 25, 6, 1] },
+} as const
+type Who = keyof typeof PROFILES
+/** Di ogni gruppo il profilo e la zona, contata da 0: in fila, una riga dopo l'altra (CL-08). */
+const HOMES: readonly { readonly who: Who; readonly zone: number }[] = (Object.keys(PROFILES) as Who[]).flatMap((who) => PROFILES[who].homes.flatMap((many, zone) => Array.from({ length: many }, () => ({ who, zone }))))
+/** CL-15: il numero del giorno, su cento; da lunedì, che è il giorno 1. */
+const A_DAY = [80, 90, 85, 100, 115, 120, 110]
+/** CL-16: l'ora in cui finisce ogni fascia, e la riga del sabato e della domenica. */
+const ENDS = [6, 8, 10, 12, 14, 16, 18, 20, 22, 24], WEEKEND = [1, 2, 10, 13, 9, 17, 28, 14, 4, 2]
+/** L'attrattiva dei giri 1 e 2 è sempre 52 (docs/fasi/fase-2.md, 6), e i due numeri di ogni zona sono in CL-03. */
+const ATTRACTION = 52, ZONES = [[0, 60], [50, 88], [60, 96], [70, 104]]
+const weekdayOf = (day: number): number => (day - 1) % 7
+
+/** AS-82: il numero da cui vengono viso e vestiti. */
+export const looksLike = (seed: number, group: number): number => roll(seed, LOOK as unknown as Stream, group)
+/** CL-05: quanto dura un passo, in millesimi di minuto. Il proprietario ne fa 2,5 al minuto. */
+export const stepOf = (group: number): number => Math.round(400 / (PROFILES[HOMES[group].who].pace / 100))
+/** CL-05: in quanti sono oggi. */
+export const manyOf = (seed: number, { group, day }: Pick<Hope, 'group' | 'day'>): number => 1 + outOf100(PROFILES[HOMES[group].who].people, seed, PEOPLE, group, day)
 
 export interface Hope { readonly group: number; readonly day: number; readonly at: number }
 
-/** Tutti quelli che un giorno vorrebbero venire (il giorno 1 comincia da 0). */
-export function hopesOf(seed: number, day: number): readonly Hope[] {
-  const weekday = (day - 1) % 7, bands = weekday < 5 ? WEEK : WEEKEND
-  return Array.from({ length: A_DAY[weekday] }, (_, group) => {
-    const ticket = pick(100, seed, MINUTE, group, day), band = bands.findIndex((_, i) => ticket < bands.slice(0, i + 1).reduce((a, b) => a + b, 0))
-    const from = band === 0 ? 0 : ENDS[band - 1] * 60 * MIN, wide = ENDS[band] * 60 * MIN - from
-    return { group, day, at: (day - 1) * DAY + from + pick(wide, seed, MINUTE, group, day, 1) }
+/**
+ * CL-15, CL-16, CL-18, CL-146: chi un giorno vorrebbe venire, e ne vale la pena (il giorno 1 comincia da 0). `isNew`: il negozio non ha ancora finito
+ * sette giorni di apertura, e i Vicini vengono un quarto di più.
+ */
+export function hopesOf(seed: number, day: number, isNew: boolean): readonly Hope[] {
+  const weekday = weekdayOf(day)
+  return HOMES.flatMap(({ who, zone }, group) => {
+    const { every, hours } = PROFILES[who], more = (who === 'family' && weekday >= 5 ? 1.25 : 1) * (isNew && zone === 0 ? 1.25 : 1)
+    if (draw(every * 1_000, seed, COMES, group, day) >= A_DAY[weekday] * 10 * more) return []
+    const [nobody, everybody] = ZONES[zone]
+    if (draw((everybody - nobody) * 1_000, seed, THRESHOLD, group, day) >= (ATTRACTION - nobody) * 1_000) return []
+    const band = outOf100(weekday < 5 ? hours : WEEKEND, seed, MINUTE, group, day), from = band === 0 ? 0 : ENDS[band - 1] * 60 * MIN, wide = ENDS[band] * 60 * MIN - from
+    return [{ group, day, at: (day - 1) * DAY + from + draw(wide, seed, MINUTE, group, day, 1) }]
   })
 }
 /** CL-17: chi voleva venire nella mezz'ora prima dell'apertura arriva in un istante a sorte della prima mezz'ora. */
-export const putOff = (seed: number, { group, day }: Hope, opening: number): Hope => ({ group, day, at: opening + pick(30 * MIN, seed, FIRST_HALF_HOUR, group, day) })
+export const putOff = (seed: number, { group, day }: Hope, opening: number): Hope => ({ group, day, at: opening + draw(30 * MIN, seed, FIRST_HALF_HOUR, group, day) })
 
 /**
  * SO-08 con il prezzo uguale al consigliato: 1 ÷ (1 + e^(7 × (1 − 1,17))) fa 0,767. Su mille clienti in fila dal meno generoso, i primi 233
  * non lo prendono.
  */
 const REFUSE = 1_000 - Math.round(1_000 / (1 + Math.exp(7 * (1 - 1.17))))
-export const agrees = (seed: number, { group, day }: Pick<Hope, 'group' | 'day'>, product: CatalogId): boolean => pick(1_000, seed, MOST, group, day, textId(product)) >= REFUSE
+export const agrees = (seed: number, { group, day }: Pick<Hope, 'group' | 'day'>, product: CatalogId): boolean => draw(1_000, seed, MOST, group, day, textId(product)) >= REFUSE
 
-/** Un articolo della lista, e quanti pezzi ne vuole. */
-export interface Want { readonly product: CatalogId; readonly units: number }
+/** Un articolo della lista: quanti pezzi ne vuole, e quanto gli importa. */
+export interface Want { readonly product: CatalogId; readonly units: number; readonly matters: 'essential' | 'normal' | 'optional' }
+/** Se sono ancora i primi sette giorni di apertura, e se è già entrato negli ultimi 28 (CL-40, CL-145). */
+export interface When { readonly isNew: boolean; readonly knows: boolean }
 /**
- * CL-12, CL-39, CL-40, CL-43, CL-144: la lista di uno, da ciò che i clienti chiedono e da ciò che ha un ripiano in sala. Vuota se resta a
- * casa. Uno o due articoli, da uno a tre se in sala ci sono almeno quattro prodotti; di ognuno uno o due pezzi.
+ * CL-39…48, CL-144, CL-145: la lista di uno, da ciò che i clienti chiedono e da ciò che ha un ripiano in sala. Vuota se resta a casa. Qui si
+ * vendono solo dispensa e banco frigo: per loro gli appassionati di tecnologia non partono (CL-21), e solo i clienti anziani li preferiscono.
  */
-export function wantsOf(seed: number, { group, day }: Pick<Hope, 'group' | 'day'>, asked: ReadonlySet<CatalogId>, shown: ReadonlySet<CatalogId>): readonly Want[] {
-  // 2,5 volte il peso, su cento: il peso è 13 per il banco frigo e 9 per la dispensa, per la richiesta
-  const needs = Object.keys(SOLD).filter((product) => asked.has(product) && pick(40_000, seed, NEEDED, group, day, textId(product)) < (SOLD[product][1] === 'F' ? 13 : 9) * SOLD[product][2] * 1_000)
-  const inOrder = needs.map((product) => ({ product, turn: roll(seed, ORDER, group, day, textId(product)) })).sort((a, b) => a.turn - b.turn).map(({ product }) => product)
-  const onShelves = shown.size === 0 ? inOrder : inOrder.filter((product) => shown.has(product)), list: CatalogId[] = []
-  if (onShelves.length === 0) return []
-  for (let place = 0; place <= pick(shown.size >= 4 ? 3 : 2, seed, HOW_MANY, group, day); place++) {
-    const among = pick(10, seed, FROM, group, day, place) < 9 ? onShelves : inOrder, next = among.find((product) => !list.includes(product))
+export function wantsOf(seed: number, { group, day }: Pick<Hope, 'group' | 'day'>, asked: ReadonlySet<CatalogId>, shown: ReadonlySet<CatalogId>, { isNew, knows }: When): readonly Want[] {
+  const { who } = HOMES[group]
+  if (who === 'techFan') return []
+  // 2,5 volte il peso, su cento: il peso è 13 per il banco frigo e 9 per la dispensa, per la richiesta, per 4 se preferisce il reparto
+  const needs = Object.keys(SOLD).filter((product) => asked.has(product) && draw(40_000, seed, NEEDED, group, day, textId(product)) < (SOLD[product][1] === 'F' ? 13 : 9) * SOLD[product][2] * (who === 'senior' ? 4 : 1) * 1_000)
+  const inOrder = needs.map((product) => ({ product, turn: roll(seed, ORDER as unknown as Stream, group, day, textId(product)) })).sort((a, b) => a.turn - b.turn).map(({ product }) => product)
+  const onShelves = isNew && shown.size === 0 ? inOrder : inOrder.filter((product) => shown.has(product)), list: CatalogId[] = []
+  if (inOrder.length === 0) return []
+  if (onShelves.length === 0 && (isNew || knows || draw(2, seed, ANYWAY, group, day) === 1)) return []
+  for (let place = 0; place < howMany(seed, { group, day }, shown.size, isNew); place++) {
+    const sure = isNew ? draw(10, seed, FROM, group, day, place) < 9 : draw(100, seed, FROM, group, day, place) < 85
+    const next = (sure && onShelves.length > 0 ? onShelves : inOrder).find((product) => !list.includes(product))
     if (next !== undefined) list.push(next)
   }
-  return list.map((product) => ({ product, units: 1 + pick(2, seed, PIECES, group, day, textId(product)) }))
+  return list.map((product, place) => ({
+    product, units: 1 + outOf100(SOLD[product][0] < 300 ? [45, 35, 15, 5] : [85, 15], seed, PIECES, group, day, textId(product)),
+    matters: place === 0 ? 'essential' : (['essential', 'normal', 'optional'] as const)[outOf100([20, 45, 35], seed, MATTERS, group, day, textId(product))],
+  }))
+}
+/** CL-40, CL-41, CL-42: quanti articoli, al massimo. */
+function howMany(seed: number, { group, day }: Pick<Hope, 'group' | 'day'>, products: number, isNew: boolean): number {
+  if (isNew) return 1 + draw(2, seed, HOW_MANY, group, day)
+  const { who } = HOMES[group], isBig = who === 'family' && draw(5, seed, BIG_SHOP, group, day) < (weekdayOf(day) >= 5 ? 3 : 1), [least, most] = isBig ? [14, 24] : PROFILES[who].items
+  const share = Math.min(1_000, 400 + Math.floor(600 * Math.sqrt(products / 240))), items = Math.round(((least + draw(most - least + 1, seed, HOW_MANY, group, day)) * share) / 1_000)
+  return Math.max(1, products < 12 ? Math.min(items, Math.ceil(products / 2)) : items)
+}
+/** CL-49: quanto ha con sé; se la lista costa di più, quel costo e il 10%. */
+export function purseOf(seed: number, { group, day }: Pick<Hope, 'group' | 'day'>, list: readonly Want[]): Cents {
+  const [least, most] = PROFILES[HOMES[group].who].euros, has = least * 100 + draw((most - least) * 100 + 1, seed, BUDGET, group, day), cost = list.reduce((sum, { product, units }) => sum + units * SOLD[product][0], 0)
+  return cost > has ? Math.round(cost * 1.1) : has
 }
 
 /** SV-05, SV-06, SV-08: a che livello si è, e con quanti XP e punti, dopo averne presi tanti in tutto. */
@@ -77,4 +133,3 @@ export function levelWith(earned: number): { readonly level: number; readonly xp
 /** Il conto di un giorno come lo tiene il quaderno. */
 export interface Tally { receipts: number; income: Cents; goods: Cents; bags: Cents; closing: number; readonly causes: Map<string, number> }
 export const newTally = (): Tally => ({ receipts: 0, income: 0, goods: 0, bags: 0, closing: 0, causes: new Map() })
-export type Who = Id

@@ -10,7 +10,7 @@ import type { Command } from '../../src/shared/commands'
 import type { Reply } from '../../src/shared/reasons'
 import { BAGS, CHECKOUT, MODELS, PRODUCTS, beside, indoors, letter, passes, type Cell, type Spot } from './by-hand'
 import { Roads } from './by-hand-roads'
-import { DAY, MIN, SOLD, agrees, hopesOf, levelWith, newTally, putOff, wantsOf, type Hope, type Tally } from './by-hand-visitors'
+import { DAY, MIN, SOLD, agrees, hopesOf, levelWith, looksLike, manyOf, newTally, purseOf, putOff, stepOf, wantsOf, type Hope, type Tally } from './by-hand-visitors'
 import { clock, inLot } from './shop'
 
 /** L'ultima riga del lotto, quella lungo la strada (CO-51). */
@@ -41,7 +41,12 @@ export class CrowdWatcher {
   private readonly start: { readonly xp: number }
   /** Un comando ha appena cambiato qualcosa: chi era a metà di un gesto ci può ripensare. */
   private shaken = false
-  private readonly hopes = new Map<number, readonly Hope[]>()
+  private readonly hopes = new Map<string, readonly Hope[]>()
+  /** In quanti giorni finiti il negozio ha aperto (CL-40, CL-146). */
+  private openDays = 0
+  /** Di ogni gruppo già uscito, in che giorno era venuto l'ultima volta e quante visite ha fatto; e chi, di quelli che ci sono, è già entrato (CL-132, CL-134). */
+  private readonly known = new Map<number, { last: number; visits: number }>()
+  private readonly entered = new Set<Id>()
   /** L'orario del quaderno (PA-60…66): se vale già, se è aperto, se lo ha deciso il giocatore, se una fascia aspetta una cassa pronta. */
   private readonly hours: { week: State['shop']['week']; started: boolean; open: boolean; byHand: boolean; waiting: boolean }
 
@@ -121,6 +126,7 @@ export class CrowdWatcher {
     const { state, old } = this
     if (Math.floor(state.now / DAY) === Math.floor(old.now / DAY)) return
     this.tally = newTally()
+    if (this.photo) this.openDays++
     this.inside = new Set(state.people.flatMap(({ visit, since, from, cell }) => (visit && !(this.isNow(since) && from !== null && same(inLot(from), inLot(cell))) ? [visit.group] : [])))
     this.photo = old.shop === 'open' ? this.picture() : null
     this.count('mezzanotte')
@@ -177,7 +183,7 @@ export class CrowdWatcher {
     this.count('chiude')
   }
 
-  /** CL-12, CL-13, CL-16, CL-17, CL-39, CL-40: arriva chi doveva, con la sua lista, e nessun altro. */
+  /** CL-02, CL-05, CL-13, CL-16, CL-17, CL-18, CL-39, CL-40, CL-49, AS-82: arriva chi doveva, con la sua lista, il suo aspetto e i suoi soldi, e nessun altro. */
   private arrivals(): void {
     const { state, old } = this, born = this.customers().filter(({ id }) => !old.people.some((one) => one.id === id)), changes = old.shop !== state.shop.state
     const mine: Hope[] = []
@@ -188,7 +194,10 @@ export class CrowdWatcher {
     }
     for (const hope of mine) {
       if (!this.photo || this.photo.asked.size === 0) this.photo = this.picture()
-      const list = wantsOf(state.seed, hope, this.photo.asked, this.photo.shown), person = born.find(({ visit }) => visit!.group === hope.group && visit!.day === hope.day)
+      // chi non è ancora uscito non torna (CL-02)
+      if (old.people.some(({ id, visit }) => visit?.group === hope.group && state.people.some((one) => one.id === id))) { this.count('resta a casa: è già nel lotto'); continue }
+      const last = this.known.get(hope.group)?.last ?? -Infinity, when = { isNew: this.openDays < 7, knows: last >= today(this.from) - 28 }
+      const list = wantsOf(state.seed, hope, this.photo.asked, this.photo.shown, when), person = born.find(({ visit }) => visit!.group === hope.group && visit!.day === hope.day)
       if (!list.some(({ product }) => agrees(state.seed, hope, product))) {
         this.right(!person, list.length === 0 ? 'non gli serviva niente, e viene lo stesso' : 'non prenderebbe niente, e viene lo stesso', hope, list)
         this.count(list.length === 0 ? 'resta a casa: niente gli serve' : 'resta a casa: troppo caro')
@@ -197,8 +206,10 @@ export class CrowdWatcher {
       // nello stesso istante in cui si apre o si chiude vale quello che è successo prima
       if (!person && changes) continue
       if (!person) return this.wrong('doveva arrivare, e non c’è', hope, list)
-      this.right(seenAs(person.visit!.list.map(({ product, units }) => ({ product, units }))) === seenAs(list), 'ha un’altra lista', person.visit!.list, list)
-      this.right(person.look === hope.group % 20, 'non è il suo turno di aspetto', person.look, hope)
+      this.right(seenAs(person.visit!.list.map(({ product, units, matters }) => ({ product, units, matters }))) === seenAs(list), 'ha un’altra lista', person.visit!.list, list)
+      this.right(person.look === looksLike(state.seed, hope.group), 'ha un altro aspetto', person.look, hope)
+      const party = person.visit!.party, is = { people: manyOf(state.seed, hope), travel: 'foot', budget: purseOf(state.seed, hope, list), carrier: 'hand' }
+      this.right(party !== null && seenAs({ people: party.people, travel: party.travel, budget: party.budget, carrier: party.carrier }) === seenAs(is) && this.isNow(party.came), 'sono in un altro numero, o con altri soldi', party, is)
       const at = inLot(person.from ?? person.cell), least = Math.min(...DOORS.map((door) => this.roads.steps(door, STREET, 'customer')))
       this.right(at[1] === CURB && Math.min(...DOORS.map((door) => this.roads.steps(door, [at], 'customer'))) === least, 'non compare dove un ingresso è più vicino', at)
       this.count(hope.day === today(this.from) && this.hoped(hope.day).some(({ at }) => this.isNow(at)) ? 'arriva' : 'arriva, rimandato')
@@ -210,6 +221,7 @@ export class CrowdWatcher {
 
   private customer(person: PersonState, before: PersonState | undefined): void {
     const visit = person.visit!, line = this.lineOf(person), at = inLot(person.cell)
+    if (letter(at) === 'S') this.entered.add(person.id)
     this.right(letter(at) !== '' && 'S.=vp'.includes(letter(at)) && !this.isFull(at), 'sta dove non si può', at)
     if (before && person.cell !== before.cell && this.isShut(inLot(before.cell))) this.pushed(person, before)
     else if (person.from !== null && this.isNow(person.since) && (before?.from !== person.from || before.since !== person.since)) this.step(person, before)
@@ -239,13 +251,13 @@ export class CrowdWatcher {
     this.count('spostato da un arredo')
   }
 
-  /** PA-115, PA-116, CL-61: una casella ogni 0,4 minuti, sulla strada più corta verso la meta giusta. */
+  /** PA-115, PA-116, CL-05, CL-61: una casella ogni 0,4 minuti, diviso il suo passo, sulla strada più corta verso la meta giusta. */
   private step(person: PersonState, before: PersonState | undefined): void {
     const from = inLot(person.from!), to = inLot(person.cell), visit = person.visit!, line = this.lineOf(person)
     if (person.goal === null) return this.wrong('fa un passo senza una meta', person)
     const goal = inLot(person.goal), side = ([0, 1, 2, 3] as const).find((one) => same(beside(from, one), to))
     this.right(side !== undefined && passes(from, to, 'customer'), 'fa un passo che non si può', from, to)
-    this.right(person.wake === person.since + 400 && person.facing === side, 'un passo dura 0,4 minuti, e si guarda avanti', person)
+    this.right(person.wake === person.since + stepOf(visit.group) && person.facing === side, 'un passo dura quanto dice il suo profilo, e si guarda avanti', person, stepOf(visit.group))
     const ways = [before?.heading ?? null, null].map((heading) => this.roads.route(from, [goal], 'customer', heading)?.[0])
     this.right(ways.includes(side), 'non prende la strada giusta', { from, to, goal, ways })
     if (visit.leaving) {
@@ -289,8 +301,8 @@ export class CrowdWatcher {
         this.right(gesture.units >= 1 && lefts.some((left) => gesture.units === Math.min(wants, left)), 'non ne prende quanti ne vuole, o quanti ce ne sono', gesture, wants, lefts)
         this.right(agrees(this.state.seed, whose, gesture.product) && gesture.price === SOLD[gesture.product][0], 'lo prende, ma per lui è troppo caro o il prezzo è un altro', gesture)
         this.right(lasts === ((MODELS[piece.model].doors ? 3 : 1.5) + 0.25 * (gesture.units - 1)) * MIN, 'prende in un altro tempo', lasts, piece.model, gesture.units)
-        if (gesture.units > 1) this.count('ne prende due')
-        else if (wants > 1) this.count('ne voleva due, e ne resta uno')
+        if (gesture.units > 1) this.count('ne prende più d’uno')
+        if (wants > gesture.units) this.count('ne voleva di più, e non bastano')
       } else {
         const wanted: Went = agrees(this.state.seed, whose, gesture.product) ? 'missing' : 'without', empty = Math.min(...lefts) < 1
         this.right(gesture.went === 'missing' ? empty : gesture.went === wanted, 'si accorge di un’altra cosa', gesture, wanted, lefts)
@@ -323,9 +335,16 @@ export class CrowdWatcher {
     }
   }
 
-  /** CO-51: sparisce solo sulla strada, e solo chi se ne stava andando. */
+  /** CO-51, CL-132, CL-134: sparisce solo sulla strada, e solo chi se ne stava andando; se era entrato ne resta un ricordo. */
   private gone(person: PersonState): void {
     this.right(person.kind === 'customer' && person.visit!.leaving && inLot(person.cell)[1] === CURB, 'è sparito', person)
+    const { group, party, taken } = person.visit!, before = this.known.get(group), mine = this.state.groups.find(({ id }) => id === group), past = this.state.history.visits.find(({ id }) => id === person.id)
+    if (this.entered.has(person.id)) {
+      const came = today(party!.came), now = { last: came, visits: (before?.visits ?? 0) + 1 }
+      this.known.set(group, now)
+      this.right(mine?.visits === now.visits && mine.last === came, 'del suo gruppo non c’è il ricordo giusto', mine, now)
+      this.right(past !== undefined && this.isNow(past.left) && seenAs(past.taken) === seenAs(taken), 'della sua visita non resta la storia giusta', past, person)
+    } else this.right(past === undefined && (mine?.visits ?? 0) === (before?.visits ?? 0), 'non è mai entrato, e lo si ricorda', past)
     this.count('è uscito')
   }
 
@@ -443,8 +462,9 @@ export class CrowdWatcher {
 
   private customers(): readonly PersonState[] { return this.state.people.filter(({ kind }) => kind === 'customer') }
   private hoped(day: number): readonly Hope[] {
-    let all = this.hopes.get(day)
-    if (!all) this.hopes.set(day, all = hopesOf(this.state.seed, day))
+    const isNew = this.openDays < 7, name = `${day} ${isNew}`
+    let all = this.hopes.get(name)
+    if (!all) this.hopes.set(name, all = hopesOf(this.state.seed, day, isNew))
     return all
   }
   private lineOf({ id }: PersonState, when: Copy | State = this.state): State['lines'][number] | undefined { return when.lines.find(({ people, coming }) => coming.includes(id) || people.some(({ who }) => who === id)) }

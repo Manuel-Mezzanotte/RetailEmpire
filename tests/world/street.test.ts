@@ -1,5 +1,5 @@
 // Chi arriva e chi se ne va a piedi (docs/tecnica/negozio-3d.md, 7.6), con i clienti e le regole veri: il negozio pronto con il frigo, aperto
-// subito. In tre minuti ne arrivano una decina, e due tornano a casa senza latte.
+// subito. In cinque minuti ne arrivano quasi trenta, e qualcuno torna a casa senza latte.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { RealShop } from '../../src/stand-in/world'
@@ -12,7 +12,7 @@ test('negozio-3d, 7.6: chi arriva e chi se ne va a piedi compare e sparisce sul 
   const shop = await runningShop(0, new RealShop('first-fridge', [[0, { do: 'shop.open' }]])), { motion, rows, shop: play } = shop.play, owner = rows.get(play.owner()?.who ?? -1)
   const seen = new Map<number, { x: number; z: number; size: number; least: number; since: number }>(), came: number[] = [], went: number[] = []
   let now = 0
-  shop.run(172, () => {
+  shop.run(300, () => {
     now += 1 / 60
     const standing = shop.cast.standing.filter(({ row }) => row !== owner)
     for (const { row, size } of standing) {
@@ -25,7 +25,8 @@ test('negozio-3d, 7.6: chi arriva e chi se ne va a piedi compare e sparisce sul 
         came.push(row)
       } else {
         const step = Math.hypot(x - one.x, z - one.z)
-        assert.ok(step < 0.0465, `in un fotogramma fa ${step.toFixed(3)} metri`)
+        // il più svelto è un lavoratore, al 120% del passo del proprietario (CL-05)
+        assert.ok(step < 0.0465 * 1.2, `in un fotogramma fa ${step.toFixed(3)} metri`)
         assert.ok(z > EDGE - 0.05 || size > 0.99, `dentro il lotto è grande ${size.toFixed(2)}`)
       }
       // il marciapiede è largo due metri: più in là passano le automobili
@@ -39,6 +40,6 @@ test('negozio-3d, 7.6: chi arriva e chi se ne va a piedi compare e sparisce sul 
       seen.delete(row)
     }
   })
-  assert.ok(came.length >= 8 && went.length === 2, `${came.length} arrivati, ${went.length} andati via`)
+  assert.ok(came.length >= 8 && went.length >= 2, `${came.length} arrivati, ${went.length} andati via`)
   assert.equal(motion.lost, 0)
 })
