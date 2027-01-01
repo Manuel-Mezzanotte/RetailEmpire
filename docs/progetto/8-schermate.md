@@ -265,7 +265,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
    │   Costruisci   Prodotti   Finanze    │
 ```
 
-- **Una figurina** è la miniatura di ciò su cui si lavora (AS-41), con in un angolo il segno del lavoro: una chiave per «Monta», un collo per chi porta merce, uno scontrino per «Servi». Quella in corso è la prima, con un bordo più spesso (AS-30).
+- **Una figurina** è la miniatura di ciò su cui si lavora (AS-41), con in un angolo il segno del lavoro: una chiave per «Monta», un collo per chi porta merce, uno scontrino per «Servi» e, dalla fase 2, un cestino per «Recupera prodotti» (CL-103). Quella in corso è la prima, con un bordo più spesso (AS-30).
 - **Passandoci sopra** compaiono, appena più in alto, il nome, «Monta: Scaffale a parete piccolo 2», e la ✕.
 - **Un clic** lo fa subito. **La ✕** lo toglie; su quello in corso ferma solo quello, e si passa al prossimo.
 - **Trascinando** una figurina a sinistra o a destra si cambia l'ordine. Se una passa davanti alla prima, comincia subito e quella interrotta diventa la seconda. «Servi» non si trascina, e niente gli va oltre (PA-34).
@@ -1413,5 +1413,5 @@ Ogni regola dei capitoli da 1 a 7 è qui, oppure nella tabella dopo. Le schermat
 | 107 | SC-12, SC-18, SC-20, SC-21, SC-25, SC-26, SC-211 |
 | 113 | SC-12, SC-19, SC-26, SC-27, SC-31, SC-153, SC-192, SC-221 |
 | Altre | 4, 11, 15, 17, 23, 24, 25, 26, 27, 28, 31, 35, 37, 39, 40, 42, 45, 46, 47, 53, 54, 56, 57, 58, 59, 61, 62, 65, 68, 69, 73, 74, 75, 76, 78, 80, 83, 87, 93, 95, 96 e 116: regole singole, con la pagina scritta accanto |
-| Decisioni | 37 SC-63; 39 SC-42, SC-69, SC-199; 40 SC-44, SC-45, SC-195, SC-216; 41 SC-47, SC-213; 42 SC-189; 43 SC-140; 44 SC-210; 46 SC-45, SC-62; 47 SC-51, SC-73; 49 SC-175, SC-179; 51 SC-204; 53 SC-48, SC-213; 54 SC-69, SC-229, SC-230; 57 SC-150, SC-152; 59 SC-143; 66 SC-59, SC-77, SC-131, SC-175, SC-E15; 75 SC-231; 82 SC-155; 85 SC-10, SC-13, SC-29, SC-51, SC-54, SC-56, SC-70, SC-86, SC-89, SC-124, SC-133, SC-135, SC-155, SC-171, SC-194; 86 SC-64; 87 SC-72, SC-77; 90 SC-21, SC-22; 91 SC-21; 92 SC-155; 94 SC-59; 95 SC-86, SC-87, SC-89, SC-131, SC-141; 96 SC-82; 97 SC-60, SC-79, SC-84 |
+| Decisioni | 37 SC-63; 39 SC-42, SC-69, SC-199; 40 SC-44, SC-45, SC-195, SC-216; 41 SC-47, SC-213; 42 SC-189; 43 SC-140; 44 SC-210; 46 SC-45, SC-62; 47 SC-51, SC-73; 49 SC-175, SC-179; 51 SC-204; 53 SC-48, SC-213; 54 SC-69, SC-229, SC-230; 57 SC-150, SC-152; 59 SC-143; 66 SC-59, SC-77, SC-131, SC-175, SC-E15; 75 SC-231; 82 SC-155; 85 SC-10, SC-13, SC-29, SC-51, SC-54, SC-56, SC-70, SC-86, SC-89, SC-124, SC-133, SC-135, SC-155, SC-171, SC-194; 86 SC-64; 87 SC-72, SC-77; 90 SC-21, SC-22; 91 SC-21; 92 SC-155; 94 SC-59; 95 SC-86, SC-87, SC-89, SC-131, SC-141; 96 SC-82; 97 SC-60, SC-79, SC-84; 98 SC-87; 100 SC-84, SC-86, SC-97; 101 SC-59; 104 SC-46, SC-47, SC-59, SC-65, SC-74, SC-75, SC-80, SC-87, SC-92, SC-94, SC-95, SC-97, SC-141, SC-189, SC-195, SC-214, SC-216, SC-224 |
 | Dal piano | SC-15, SC-128, SC-159, SC-166, SC-167, SC-187, SC-193, SC-207 |

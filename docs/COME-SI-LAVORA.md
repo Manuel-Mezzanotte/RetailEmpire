@@ -34,7 +34,7 @@ Vale per i pezzi delle officine, per le basi e per l'apertura di ogni giro. Basi
 ### Quando un pezzo è finito
 
 - Tutte le regole assegnate sono costruite, e **ognuna ha almeno una prova che porta il suo codice nel nome** (`CL-12: …`). Un controllo automatico elenca le regole della fase rimaste senza prova. Quelle che si possono giudicare solo guardando stanno in un elenco a parte, per chi chiude la fase.
-- Gli «Esempi che devono tornare» dei capitoli danno esattamente quei numeri.
+- Gli «Esempi che devono tornare» dei capitoli danno esattamente quei numeri. Fanno eccezione quelli che vengono da una simulazione, per esempio CL-19, CL-137 e CL-E13 💡: lì conta che il gioco dia la stessa figura, non lo stesso numero. *Perché:* li ha dati un altro programma, con altri tiri a sorte.
 - Tutti i controlli del progetto passano.
 - I testi ci sono in italiano e in inglese.
 - Nessun numero di gioco è scritto a mano fuori dal catalogo e dai valori delle regole.

@@ -421,7 +421,7 @@ Il primo gioca per arrivare presto al nome Direzione (SV-125): 280 persone insie
 | Personale, sull'incasso | 6% | 23% | 21% | 15% | 16% |
 | Full-time che servono | mezzo | 6 | 18 | 37 | 42 |
 | Utile al giorno | 250 € | 640 € | 2.440 € | 8.400 € | 8.600 € |
-| Speso nella tappa | 4.870 € | 22.600 € | 113.000 € | 356.000 € | 144.000 € |
+| Speso nella tappa | 5.280 € | 23.500 € | 111.000 € | 348.000 € | 144.000 € |
 
 **SO-76 · 💡 I valori di partenza e che cosa spostano.** Ogni riga cambia una cosa sola. La partita normale dura 92 ore. `fase 5 · guida 66`
 

@@ -1,6 +1,6 @@
 # Le partite automatiche
 
-Per chi scrive `npm run play:auto`, e per chi ne legge i risultati. **Quali numeri devono uscire** lo dice il capitolo 5, «Quanto dura la partita» (SO-78, da SO-71 a SO-84). Qui c'è **come si gioca** per ottenerli: chi sono i quattro giocatori finti, che cosa comprano, in che ordine, e quali altri negozi si mettono a confronto.
+Per chi scrive `npm run play:auto`, e per chi ne legge i risultati. **Nella fase 2 servono a trovare errori e conti che non tornano,** non a misurare quanto si guadagna (sezione 1). **Quali numeri devono uscire** nelle altre fasi lo dice il capitolo 5, «Quanto dura la partita» (SO-78, da SO-71 a SO-84). Qui c'è **come si gioca** per ottenerli: chi sono i quattro giocatori finti, che cosa comprano, in che ordine, e quali altri negozi si mettono a confronto.
 
 ✅ vuol dire provato con i modelli del 25 dicembre 2026: programmi che rifanno clienti, conti e magazzino, ma non fanno camminare nessuno. Che cosa semplificano è nella sezione 10. 💡 è una scelta nostra, ❓ è da provare nel gioco vero.
 
@@ -13,9 +13,8 @@ I codici a tre cifre, come 017, sono gli arredi di [arredi.csv](../catalogo/arre
 | Fase | Partita | Che cosa deve dire |
 |---|---|---|
 | 1 | I tre giocatori delle prime settimane, per 21 giorni, senza portacestini, frutta, dipendente, tasse e utenze | Con le liste di CL-12 e senza olio il primo frigo arriva il giorno 11, 11 o 17, e gli utili sono quelli della tabella di SO-71 ✅ |
-| 2 | Gli stessi, fino alla fine del Negozietto | SO-71, SO-80; SO-72, le prime due settimane. Senza dipendente e con 500 € in cassa finiva il giorno 19 per i primi due, il 24 per il tranquillo: da rifare, adesso finisce più tardi (decisione 83) |
-| 2 | Gli stessi, con il prestito più grande appena si può chiedere | Il Negozietto non finisce prima del giorno 15 ✅ (SO-55) |
-| 2 | Un negozietto di quattro settimane, con tutti i prezzi più bassi o più alti, nelle tre difficoltà | SO-11, la colonna del Negozietto |
+| 2 | Gli stessi, per trenta giorni, nelle tre difficoltà, con utenze, tasse e un prestito | **Nessun guadagno da confrontare** 💡. Ogni mezzanotte i conti tornano: saldo = partenza + soldi di tutti i giorni (SO-34); arrivati = entrati + rinunce fuori; entrati = acquisti + uscite senza acquisti (CL-133). Nessuno resta fermo, nessuna mossa dà errore, e la partita si riapre identica. *Perché:* quanto dura il Negozietto lo giudica Manuel giocando (SO-78) |
+| 2 | Le partite pronte della fase ([fase-2.md](../fasi/fase-2.md), 7), per una settimana | Gli stessi conti, con il negozio grande e pieno |
 | 3 | I quattro giocatori, fino alla fine del Minimarket | Le prime due righe di SO-74, la seconda colonna di SO-75 |
 | 3 | I negozi a confronto, con i prodotti delle fasi 1, 2 e 3 | SO-81, le righe della fase 3 |
 | 3 | Il negozio del normale a fine Minimarket, con e senza sicurezza | SO-85, la colonna del Minimarket |
@@ -73,11 +72,11 @@ Dopo quei tre prodotti si va nell'ordine di [prodotti.csv](../catalogo/prodotti.
 
 L'ordine della sera arriva prima dell'apertura, quelli del giorno dopo due ore.
 
-**Che cosa compra la sera.** Al massimo sei cose, in quest'ordine. Tiene da parte ciò che dice la tabella, un decimo dell'utile della settimana per le tasse e la parte di paga già maturata. Ai punti 2, 3, 4 e 5, se i soldi non bastano, si ferma e aspetta; negli altri passa al punto dopo.
-1. Il portacestini (175), 90 €.
-2. Gli scaffali piccoli (001) fino a quelli della tabella, uno per prodotto: 150 € più 35 € per la merce.
-3. Uno scaffale di deposito (118), se per lui viene prima del frigo.
-4. Il frigo a una porta (016), quando ha 2 PS: 1.000 € più 150 € per la merce. Ci mette i primi cinque prodotti del Banco frigo, nell'ordine di prodotti.csv: uova e mozzarella renderebbero di più, ma vengono dopo. *Perché così:* con quelle due la terza settimana di SO-71 sembrava più ricca. Subito dopo lo scaffale di deposito, se non l'ha già.
+**Che cosa compra la sera.** Al massimo sei cose, in quest'ordine. Tiene da parte ciò che dice la tabella, un decimo dell'utile della settimana per le tasse e la parte di paga già maturata. Ai punti da 1 a 5, se i soldi non bastano, si ferma e aspetta; negli altri passa al punto dopo.
+1. Gli scaffali piccoli (001) fino a quelli della tabella, uno per prodotto: 150 € più 35 € per la merce.
+2. Uno scaffale di deposito (118), se per lui viene prima del frigo.
+3. Il frigo a una porta (016), quando ha 2 PS: 1.000 € più 150 € per la merce. Ci mette i primi cinque prodotti del Banco frigo, nell'ordine di prodotti.csv: uova e mozzarella renderebbero di più, ma vengono dopo. *Perché così:* con quelle due la terza settimana di SO-71 sembrava più ricca. Subito dopo lo scaffale di deposito, se non l'ha già.
+4. Dalla fase 2 il portacestini (175), 500 €: uno solo, per sempre (decisione 101). Dalla 3 quando ha il suo nodo.
 5. Il primo dipendente, se nell'ultima settimana ha guadagnato in media più di 70 € al giorno. È il part-time che costa meno fra i cinque candidati di quel giorno (SQ-13), da 250 a 325 € a settimana: sta alla cassa dalle 16:00 alle 20:00, da mercoledì a domenica.
 6. Un altro scaffale di deposito, uno a sera, se oggi un ordine non ci stava, cioè il tablet ha rifiutato almeno un collo, e quel prodotto finisce in meno di un giorno. I freschi non contano: lì non ci vanno.
 7. Le cassette di frutta (034), quando ha 1 PS: 80 € più 30 €, una per prodotto, fino a venti prodotti in sala. Lo stesso punto apre anche la Verdura.
@@ -117,27 +116,27 @@ Il costo comprende gli arredi e la merce per riempirli, non l'edificio. Le casel
 |---|---|---|---|---|---|
 | 1 | Minimarket | Secondo frigo, a due porte | 1.425 € | – | 017, merce 175 € |
 | 2 | Minimarket | Il resto della frutta | 560 € | 30 | 037, 042, merce 150 € |
-| 3 | Minimarket | Verdura | 1.150 € | 30 | tutto il reparto (sezione 6), più 175 |
-| 4 | Minimarket | Deposito, sala pausa, seconda cassa, carrelli | 2.100 € | – | 118, 130, 138, 4 × 139, 147, 108, 177 |
+| 3 | Minimarket | Verdura | 1.060 € | 30 | tutto il reparto (sezione 6) |
+| 4 | Minimarket | Deposito, sala pausa, seconda cassa, carrelli | 3.620 € | – | 118, 130, 138, 4 × 139, 147, 108, 177 |
 | 5 | Minimarket | Due scaffali grandi di magazzino | 1.850 € | – | 2 × 120 |
-| 6 | Minimarket | Terreno piccolo e 4 posti | 6.250 € | – | terreno 3.000 €, lavori 2.500 € con lampione e attraversamento, 177, 130 |
+| 6 | Minimarket | Terreno piccolo e 4 posti | 5.770 € | – | terreno 3.000 €, lavori 2.500 € con lampione e attraversamento, 130 |
 | 7 | Minimarket | Colazione | 2.100 € | 45 | tutto il reparto (sezione 6) |
 | 8 | Minimarket | Bevande | 4.150 € | 60 | tutto il reparto (sezione 6), più 149, 150 |
 | 9 | Supermercato | Conserve | 2.000 € | 45 | tutto il reparto (sezione 6) |
 | 10 | Supermercato | Scaffalature portapallet | 5.850 € | – | 2 × 122, 130 |
 | 11 | Supermercato | Snack | 2.000 € | 45 | tutto il reparto (sezione 6) |
-| 12 | Supermercato | Secondo terreno piccolo e 4 posti | 6.000 € | – | terreno 3.000 €, lavori 2.500 €, 177 |
+| 12 | Supermercato | Secondo terreno piccolo e 4 posti | 5.520 € | – | terreno 3.000 €, lavori 2.500 € |
 | 13 | Supermercato | Celle per freschi e surgelati | 8.200 € | – | 125, 126 |
 | 14 | Supermercato | Surgelati | 4.000 € | 60 | tutto il reparto (sezione 6) |
 | 15 | Supermercato | Terza cassa, a nastro | 1.800 € | – | 109, 115, 116, 117 |
 | 16 | Supermercato | Carne e pesce | 6.200 € | 60 | tutto il reparto (sezione 6) |
 | 17 | Supermercato | Luci, piante, insegne | 3.500 € | – | 282, 6 × 199, 201, 2 × 250 |
-| 18 | Supermercato | Terreno medio e 16 posti | 23.390 € | – | terreno 10.000 €, 16 posti, raccordi 1.200 €, 177 media, 175, 130 |
+| 18 | Supermercato | Terreno medio e 16 posti | 22.100 € | – | terreno 10.000 €, 16 posti, raccordi 1.200 €, 130 |
 | 19 | Supermercato | Pulizia della casa | 1.700 € | 60 | tutto il reparto (sezione 6) |
 | 20 | Supermercato | Cura personale | 1.700 € | 60 | tutto il reparto (sezione 6) |
 | 21 | Supermercato | Animali | 2.000 € | 60 | tutto il reparto (sezione 6) |
 | 22 | Supermercato | Secondo terreno medio | 10.000 € | – | solo il terreno, per l'edificio |
-| 23 | Supermercato | Altri 8 posti | 5.820 € | – | 8 posti, 177 |
+| 23 | Supermercato | Altri 8 posti | 5.340 € | – | 8 posti |
 | 24 | Supermercato | Seconda gondola per le bevande | 1.600 € | 12 | 006, merce 150 € |
 | 25 | Supermercato | Carrelli merci e quarta cassa | 4.500 € | – | 3 × 131, 109, 115, 116, 117 |
 | 26 | Supermercato | Guardia, varco, telecamere | 5.200 € | – | 163, 2 × 168, 2 × 165, 171, 4 × 170 |
@@ -150,16 +149,16 @@ Il costo comprende gli arredi e la merce per riempirli, non l'edificio. Le casel
 | 33 | Ipermercato | Altre 3 casse a nastro | 6.400 € | – | 2 × 109, 110, 3 × 116, 115, 3 × 170 |
 | 34 | Ipermercato | Forno | 5.500 € | 90 | tutto il reparto (sezione 6) |
 | 35 | Ipermercato | Bagni, panche, decorazioni | 8.400 € | – | 2 × 192, 4 × 187, 188, 193, 8 × 199 |
-| 36 | Ipermercato | Terreno grande e 24 posti | 51.860 € | – | terreno 30.000 €, 24 posti, raccordi 1.200 €, 179, 175, 2 × 130, 2 × 131 |
+| 36 | Ipermercato | Terreno grande e 24 posti | 49.470 € | – | terreno 30.000 €, 24 posti, raccordi 1.200 €, 2 × 130, 2 × 131 |
 | 37 | Ipermercato | Altri ripiani per ciò che va via prima | 13.800 € | 60 | 3 × 006, 020, 038, 039, 3 × 007, 027, 4 × 046, 050, merce 700 € |
 | 38 | Ipermercato | Secondo piano: scale e montacarichi | 40.700 € | – | 135, 129, 2 × 149, 2 × 150, scala fissa da 3.000 € |
 | 39 | Ipermercato | Moda | 6.200 € | 170 | tutto il reparto (sezione 6) |
 | 40 | Ipermercato | Bricolage | 4.500 € | 140 | tutto il reparto (sezione 6) |
 | 41 | Ipermercato | Sport | 6.000 € | 170 | tutto il reparto (sezione 6) |
-| 42 | Ipermercato | 32 posti e una rastrelliera | 24.830 € | – | 32 posti, 264, 179, 175, 130, 131 |
+| 42 | Ipermercato | 32 posti e una rastrelliera | 22.440 € | – | 32 posti, 264, 130, 131 |
 | 43 | Ipermercato | Elettronica | 15.200 € | 170 | tutto il reparto (sezione 6) |
-| 44 | Ipermercato | Secondo terreno grande e 16 posti | 43.040 € | – | terreno 30.000 €, 16 posti, raccordi 1.200 €, 177 media |
-| 45 | Ipermercato | Altre 4 casse, due automatiche | 20.150 € | – | 2 × 112, 2 × 110, 114, 179, 2 × 115, 2 × 116, 2 × 117, 4 × 170 |
+| 44 | Ipermercato | Secondo terreno grande e 16 posti | 41.840 € | – | terreno 30.000 €, 16 posti, raccordi 1.200 € |
+| 45 | Ipermercato | Altre 4 casse, due automatiche | 17.850 € | – | 2 × 112, 2 × 110, 114, 2 × 115, 2 × 116, 2 × 117, 4 × 170 |
 | 46 | Ipermercato | Elettrodomestici | 10.000 € | 200 | tutto il reparto (sezione 6) |
 | 47 | Ipermercato | Arredamento | 12.000 € | 280 | tutto il reparto (sezione 6) |
 | 48 | Ipermercato | Acquisti, responsabile turni, sicurezza | 7.900 € | – | 153, 155, 164, 4 × 166, 2 × 165, 138, 4 × 139 |
@@ -174,7 +173,7 @@ I lavori per i posti auto: quattro posti lungo la strada costano 2.500 € (CO-E
 Dal secondo piano in poi (n. 38) ogni casella nuova si costruisce di sopra. Chi segue l'elenco ci mette Moda, Bricolage, Sport, Elettronica, Elettrodomestici e Arredamento; il magazzino resta al piano terra.
 
 **I pezzi senza i quali il negozio si ferma** sono già dentro gli acquisti: non servono sere in più ✅.
-- Con i posti auto arrivano le file di carrelli (177 e 179) e i portacestini (175). «177 media» è la fila media: 20 carrelli invece di 8.
+- Cestini e carrelli non finiscono mai (decisione 101): il portacestini (175) si compra una volta, alla fine del Negozietto, la fila di carrelli (177) una volta, con il n. 4. Nelle simulazioni se ne compravano altri a ogni parcheggio: i costi qui sono quelli nuovi, le ore di SO-74 quelle di prima. In tutto si spende l'1% in meno 💡.
 - Ogni persona che rifornisce ha il suo carrello (130) e, dal n. 25, il suo transpallet (131). Con un transpallet solo mancano 20 articoli su cento alla fine del Supermercato e 26 alla fine dell'Ipermercato, invece di 8.
 - Dal n. 26 ogni cassa ha il suo disattivatore (170).
 - Bevande e Forno nascono con più ripiani che prodotti, 20 per 14 e 18 per 10, perché se ne prende il doppio (CL-47).
@@ -186,9 +185,9 @@ Dal secondo piano in poi (n. 38) ogni casella nuova si costruisce di sopra. Chi 
 
 | Alla fine di | Speso nella tappa | Caselle di edificio | di cui al piano terra | Caselle di terreno | Posti auto | Moduli di magazzino |
 |---|---|---|---|---|---|---|
-| Minimarket | 22.585 € | 275 | 275 | 648 | 8 | 30 |
-| Supermercato | 113.010 € | 737 | 737 | 2.304 | 36 | 96 |
-| Ipermercato | 356.230 € | 2.307 | 1.177 | 5.760 | 108 | 144 |
+| Minimarket | 23.535 € | 275 | 275 | 648 | 8 | 30 |
+| Supermercato | 110.760 € | 737 | 737 | 2.304 | 36 | 96 |
+| Ipermercato | 347.950 € | 2.307 | 1.177 | 5.760 | 108 | 144 |
 | Direzione | 143.900 € | 2.307 | 1.177 | 5.760 | 148 | 144 |
 
 **Che cosa salta chi gioca senza un acquisto inutile:** i numeri 17, 27, 34, 35, 38, 40, 41, 45, 49, 51, 52, 53.

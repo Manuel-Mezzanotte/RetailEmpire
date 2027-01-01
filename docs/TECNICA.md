@@ -436,7 +436,7 @@ Cresce con il gioco: ogni fase scrive le voci di ciò che aggiunge (SC-157…159
 
 **La prova più importante** è quella delle mosse a caso. Un programma fa mosse qualsiasi, anche assurde: compra, sposta, vende, salva e riapre, chiude il negozio con la gente dentro. Dopo ogni mossa si rifanno tutti i controlli di [regole.md](tecnica/regole.md), 12. *Perché:* in AI Giants le prove dei singoli pezzi erano tutte verdi, mentre il difetto più grave stava fra un pezzo e l'altro.
 
-**Le partite automatiche** dicono in quante ore vere si arriva a ogni tappa, dove ci si annoia e dove ci si blocca. Chi sono i giocatori finti, che cosa comprano e quali numeri devono uscire è in [partite-automatiche.md](tecnica/partite-automatiche.md). Qui c'è solo come si lanciano. 💡
+**Le partite automatiche** dicono in quante ore vere si arriva a ogni tappa, dove ci si annoia e dove ci si blocca. **Nella fase 2 no** 💡: cercano errori e conti che non tornano, perché quanto si guadagna lo giudica Manuel giocando (SO-78). Chi sono i giocatori finti, che cosa comprano e quali numeri devono uscire è in [partite-automatiche.md](tecnica/partite-automatiche.md). Qui c'è solo come si lanciano. 💡
 
 - **Con `--early`** i tre giocatori delle prime settimane giocano 20 volte a testa: circa 1.250 giornate da negozietto. *Perché a ogni consegna:* costano poco. Nel prototipo mille durano 2 secondi ✅; con le regole vere, tutte insieme, forse una decina ❓.
 - **Senza opzioni** ci sono anche le partite intere: una per giocatore, nel Medio, fino all'ultima tappa che c'è in quella fase. Girano insieme, una per processore. Una giornata da ipermercato chiede circa un secondo ✅, con le regole vere forse da tre a cinque ❓: una partita intera dura quindi da 10 a 20 minuti.
