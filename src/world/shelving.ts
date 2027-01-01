@@ -95,6 +95,68 @@ export function shelveCrates(boards: readonly Board[], crate: Omit<Piece, 'stack
   return spotsOn(fromTop, fits, fits.map(({ columns }) => Math.min(columns, wanted)), piece, scale, ({ board, line, layer, x }) => [board, line, layer, Math.abs(x - handX)], wanted)
 }
 
+/** Nel mucchio: quanta parte dei pezzi sta sotto, al massimo, e quanto si ingrandiscono. */
+const BELOW = 0.7, PLUMP = 1.6, STEP = 0.02
+/** Lo strato di sotto di un mucchio: colonne, file e passi, da centro a centro. `shifted`: ogni fila sta nei vuoti di quella davanti. `even`: le file hanno tutte lo stesso numero di pezzi. */
+interface Bed { readonly board: Board; readonly columns: number; readonly lines: number; readonly shifted: boolean; readonly even: boolean; readonly across: number; readonly along: number }
+function bedOn(board: Board, piece: Omit<Piece, 'stacks'>, scale: number): Bed {
+  const wide = piece.width * scale, deep = piece.depth * scale, columns = Math.floor(board.width / wide + 1e-6)
+  if (columns < 1 || deep > board.depth + 1e-6 || piece.height * scale > board.clear + 1e-6) return { board, columns: 0, lines: 0, shifted: false, even: true, across: 0, along: 0 }
+  // se avanza mezzo posto le file sfalsate sono intere; se no una sì e una no perde un pezzo, e con poche colonne si vedrebbe il buco
+  const roomy = columns > 1 && board.width >= (columns + 0.5) * wide - 1e-6, shifted = roomy || columns > 3
+  const lines = 1 + Math.floor((board.depth - deep) / (deep * (shifted ? Math.sqrt(0.75) : 1)) + 1e-6), even = !shifted || (roomy && lines > 1)
+  const across = columns > 1 ? (board.width - wide) / (columns - (shifted && even ? 0.5 : 1)) : 0
+  return { board, columns, lines, shifted, even, across, along: lines > 1 ? (board.depth - deep) / (lines - 1) : 0 }
+}
+/** Quanti pezzi stanno nello strato di sotto. */
+const inBed = ({ columns, lines, even }: Bed): number => columns * lines - (even ? 0 : Math.floor(lines / 2))
+
+/**
+ * La merce sfusa, a mucchio: i pezzi si toccano, le file stanno una nei vuoti dell'altra, e sopra ce n'è un secondo strato (AS-146). Quanti
+ * sono lo dice la stessa regola di `shelve`. Nessuno si sposta mai: prima spariscono quelli in cima, dal bordo verso il mezzo, poi le file dietro.
+ */
+export function heapUp(boards: readonly Board[], piece: Omit<Piece, 'stacks'>, capacity: number, handX = 0): Shelving {
+  const wanted = Math.min(capacity, MOST)
+  if (!boards.length || wanted <= 0) return NOTHING
+  const handy = boards.toSorted((a, b) => Math.abs(a.y - HANDY) - Math.abs(b.y - HANDY))
+  let chosen: { readonly scale: number; readonly beds: readonly Bed[] } | undefined, best = 0
+  for (let step = 0; step <= Math.round((PLUMP - 1) / STEP); step++) {
+    const scale = 1 + step * STEP, beds = handy.map((board) => bedOn(board, piece, scale)), below = beds.reduce((sum, bed) => sum + inBed(bed), 0)
+    // prima di tutto si devono vedere tutti; poi sotto non più di sette su dieci, così sopra c'è il mucchio; poi il fondo coperto il più possibile
+    const all = Math.min(wanted, beds.reduce((sum, bed) => sum + heapOn(bed, piece, scale).length, 0))
+    const good = below ? all * 1e6 + (below <= wanted * BELOW ? 1e4 : 0) + Math.min(below, wanted) * scale * scale : 0
+    if (good > best * (1 + 1e-9)) { chosen = { scale, beds }; best = good }
+  }
+  if (!chosen) return shelve(boards, { ...piece, stacks: false }, capacity, handX)
+  const { scale, beds } = chosen, spots = beds.flatMap((bed, i) => heapOn(bed, piece, scale).map((spot) => ({ ...spot, order: spot.layer ? [spot.layer, spot.far, i] : [0, spot.line, i, Math.abs(spot.x - handX)] })))
+  spots.sort((a, b) => a.order.reduce((found, value, k) => found || (Math.abs(value - b.order[k]) > 1e-9 ? value - b.order[k] : 0), 0))
+  const count = Math.min(spots.length, wanted), flat = new Float32Array(count * 4), around = piece.width === piece.depth ? Math.PI : CROOKED
+  for (let i = 0; i < count; i++) flat.set([spots[i].x, spots[i].y, spots[i].z, (spots[i].back ? Math.PI : 0) + shake(i) * around], i * 4)
+  return { scale, spots: flat, count }
+}
+
+interface InHeap { readonly x: number; readonly y: number; readonly z: number; readonly back: boolean; readonly layer: number; readonly line: number; readonly far: number }
+/** I posti di un'asse, tre strati al massimo. Il secondo sta nei vuoti del primo, alto quanto basta per posarci; il terzo sopra i pezzi del primo. */
+function heapOn({ board, columns, lines, shifted, even, across, along }: Bed, piece: Omit<Piece, 'stacks'>, scale: number): InHeap[] {
+  const front = board.back ? -1 : 1, wide = piece.width * scale, deep = piece.depth * scale, high = piece.height * scale, out: InHeap[] = []
+  const a = across / wide, b = along / deep || 1
+  // in unità di un pezzo: quanto più in là della sua fila sta un vuoto, e quanto è lontano dai pezzi che ha intorno
+  const into = shifted ? (b * b - (a * a) / 4) / (2 * b) : b / 2, apart = shifted ? Math.hypot(into, a / 2) : into
+  const rise = high * Math.max(0.3, Math.sqrt(Math.max(0, 1 - apart * apart)))
+  const put = (layer: number, line: number, column: number, half: number): void => {
+    const x = (shifted && even ? wide / 2 - board.width / 2 : (-(columns - 1) / 2) * across) + (column + half) * across
+    const z = board.depth / 2 - deep / 2 - (line * along + (layer === 1 ? into * deep : 0))
+    out.push({ x: board.x + front * x, y: board.y + layer * rise, z: board.z + front * z, back: Boolean(board.back), layer, line, far: Math.hypot(x, z) })
+  }
+  for (let line = 0; line < lines; line++) {
+    const odd = shifted && line % 2 === 1 ? 0.5 : 0, here = columns - (odd && !even ? 1 : 0)
+    for (let column = 0; column < here; column++) put(0, line, column, odd)
+    if (line < lines - 1 && rise + high <= board.clear + 1e-6) for (let column = 0; column < (shifted ? here - 1 : here); column++) put(1, line, column, shifted ? odd + 0.5 : 0)
+    if (line > 0 && line < lines - 1 && 2 * rise + high <= board.clear + 1e-6) for (let column = shifted ? 1 : 0; column < here - (shifted ? 1 : 0); column++) put(2, line, column, odd)
+  }
+  return out
+}
+
 /** Quanti mazzetti ha la pila delle buste di una cassa, quando è piena (AS-149). */
 export const BUNDLES = 10
 /** La pila delle buste: una sola, in mezzo alla sua asse, grande quanto ci sta. Cala dall'alto. */

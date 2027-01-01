@@ -54,6 +54,8 @@ export interface Model {
   readonly takes: readonly Stand[]
   /** Solo le confezioni: un pezzo può stare sopra un altro. */
   readonly stacks: boolean
+  /** Solo i freschi sfusi: sul ripiano stanno a mucchio. */
+  readonly loose?: boolean
 }
 
 export const EMPTY: Form = { opaque: null, glass: null }

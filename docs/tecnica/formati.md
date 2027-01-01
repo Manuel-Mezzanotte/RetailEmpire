@@ -816,6 +816,7 @@ export interface ModelFile {
   readonly hash: string; readonly bytes: number; readonly triangles: readonly [near: number, far: number]
   readonly zones: readonly string[]; readonly points: readonly string[]
   readonly stacks?: true                                                   // solo le forme: un pezzo può stare sopra un altro
+  readonly loose?: true                                                    // solo i freschi sfusi: sul ripiano stanno a mucchio
 }
 /** paint-names.json: la chiave è il nome italiano del catalogo. */
 export type PaintNames = Readonly<Record<string, { readonly name: string; readonly start: string }>>

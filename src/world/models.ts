@@ -54,7 +54,7 @@ export function siteModels(list: ModelIndex = index as unknown as ModelIndex, ad
     asked.set(key, model)
     return model
   }
-  return { load: (key) => once(key, async (file) => ({ ...(await readModel(file)), stacks: list.files[key].stacks === true })), pack: (key) => once(key, readPack), people: () => once('people', readPeople) }
+  return { load: (key) => once(key, async (file) => ({ ...(await readModel(file)), stacks: list.files[key].stacks === true, loose: list.files[key].loose === true })), pack: (key) => once(key, readPack), people: () => once('people', readPeople) }
 }
 
 /** Che cosa scaricare: arredi, forme delle confezioni e dei colli, i fogli stampati sulle confezioni, i muri, l'insegna, ciò che sta intorno, il camion, le persone. */

@@ -20,7 +20,7 @@ import type { Copy } from './series'
 import { SERIES, Series } from './series'
 import type { Box } from './shaper'
 import type { Shelving } from './shelving'
-import { drawn, pileUp, shelve, shelveCrates } from './shelving'
+import { drawn, heapUp, pileUp, shelve, shelveCrates } from './shelving'
 
 /** I colori di un prodotto, e i suoi strati nelle due serie di etichette. */
 export interface ProductLook { readonly main: string; readonly second: string; readonly layer: number }
@@ -287,6 +287,7 @@ function layoutOf(model: Model, shelf: number, product: CatalogId, crate: boolea
   const boards = model.boards.filter((board) => board.shelf === shelf), [width, depth, height] = crate ? boxSize(shape) : sizeOf(product)
   const stand = model.takes.find(({ boards: reached }) => !reached.length || reached.includes(shelf)), hand = (stand?.x ?? 0) + HAND * (boards[0]?.back ? -1 : 1)
   if (crate) return shelveCrates(boards, { width, depth, height }, capacity, hand)
+  if (shape.loose) return heapUp(boards, { width, depth, height }, capacity, hand)
   return isSupply(product) ? pileUp(boards, { width, depth, height }) : shelve(boards, { width, depth, height, stacks: shape.stacks }, capacity, hand)
 }
 /** Le misure vere di una scatola, come `sizeOf`. Il nastro e l'etichetta, che sporgono di un filo, non contano. */
