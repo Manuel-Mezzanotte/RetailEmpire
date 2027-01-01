@@ -10,9 +10,9 @@ const GAMES = 20, WEEK = 7
 const OFF = 0.3, FEW_DAYS = 2
 
 const EXPECTED = {
-  expert: { third: 0, fridge: 11, rack: 12, profit: [51, 86, 115, 173] },
-  normal: { third: 1, fridge: 11, rack: 12, profit: [38, 82, 106, 169] },
-  calm: { third: 2, fridge: 17, rack: 6, profit: [23, 69, 100, 123] },
+  expert: { third: 0, fridge: 11, rack: 11, profit: [54, 87, 122, 177] },
+  normal: { third: 1, fridge: 11, rack: 12, profit: [41, 84, 113, 175] },
+  calm: { third: 2, fridge: 17, rack: 6, profit: [25, 72, 101, 133] },
 } as const
 const NAMES = { expert: 'l’esperto', normal: 'il giocatore normale', calm: 'il tranquillo' } as const
 

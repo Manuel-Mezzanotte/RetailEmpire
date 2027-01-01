@@ -95,22 +95,23 @@ export function play(style: Style, seed: number, days: number): Played {
   const line = () => state.lines.find(({ checkout }) => checkout === till)?.people ?? [], receipts = (): number => sum(state.money.days.map((one) => one.receipts))
   let doing: 'trip' | 'customer' | null = null, loaded = false, paid = 0, noticed: number | null = null
   const same = (one: OwnerWork, other: OwnerWork): boolean => JSON.stringify(one) === JSON.stringify(other)
-  /** Si accorge che c'è da fare altro, e ci mette un attimo prima di cliccare; ciò che faceva prima lo toglie dalla lista. */
-  function work(next: OwnerWork, as: typeof doing): void {
+  /** Si accorge che c'è da fare altro, e ci mette un attimo prima di cliccare; ciò che faceva prima lo toglie dalla lista. `also`: subito dopo, nello stesso viaggio. */
+  function work(next: OwnerWork, as: typeof doing, also?: OwnerWork): void {
     const mine = state.tasks.filter(({ who }) => who === ownerOf(state).id), isDoing = mine.length > 0 && same(mine[0].work, next)
     if (!isDoing) {
       noticed ??= minute()
       if (minute() - noticed < style.pause) return
       if (send({ do: 'owner.work', work: next }) !== null) for (const { id } of mine) if (state.tasks.some((one) => one.id === id)) send({ do: 'owner.drop', task: id })
     }
+    if (also && !state.tasks.some((one) => same(one.work, also))) send({ do: 'owner.work', work: also })
     noticed = null
     doing = as
   }
-  /** Il ripiano più vuoto fra quelli in cui ci sta quasi un collo, e il collo c'è. */
-  function emptiest(): Held | null {
+  /** I ripiani in cui ci sta quasi un collo, e il collo c'è, dal più vuoto: a mano se ne portano due (ME-58). */
+  function emptiest(): OwnerWork[] {
     const all = held.filter((one) => isReady(one) && shelfOf(one).label === one.product && behind(one.product) > 0 && room(one) - unitsOn(one) >= Math.min(getProduct(one.product).crate * 0.8, room(one) * 0.6))
     const full = (one: Held): number => shelfOf(one).units / room(one)
-    return all.length ? all.reduce((a, b) => (full(a) <= full(b) ? a : b)) : null
+    return all.sort((a, b) => full(a) - full(b)).map((one) => ({ kind: 'restock', furniture: one.in, shelves: [one.shelf] }))
   }
   function decide(): void {
     const owner = ownerOf(state), task = state.tasks.find(({ who }) => who === owner.id), waiting = line(), carries = owner.goods.length > 0
@@ -124,11 +125,12 @@ export function play(style: Style, seed: number, days: number): Played {
     }
     const parcel = state.furniture.find((one) => one.state === 'parcel')
     if (parcel && waiting.length === 0) return work({ kind: 'build', furniture: parcel.id }, null)
-    if (at(till).state === 'ready' && bags() < 20 && behind(BAGS) > 0) { loaded = false; return work({ kind: 'restock', furniture: till, shelves: [1] }, 'trip') }
-    const empty = emptiest(), isTold = doing === 'customer' && paid === receipts()
+    const [empty, next] = emptiest()
+    if (at(till).state === 'ready' && bags() < 20 && behind(BAGS) > 0) { loaded = false; return work({ kind: 'restock', furniture: till, shelves: [1] }, 'trip', empty) }
+    const isTold = doing === 'customer' && paid === receipts()
     if (waiting.length && isTold) return
     if (waiting.length && (waiting.length >= 2 || state.now - waiting[0].since >= 6 * MINUTE || !empty)) { paid = receipts(); return work({ kind: 'serve', station: till }, 'customer') }
-    if (empty) { loaded = false; return work({ kind: 'restock', furniture: empty.in, shelves: [empty.shelf] }, 'trip') }
+    if (empty) { loaded = false; return work(empty, 'trip', next) }
     if (at(till).state === 'ready') work({ kind: 'serve', station: till }, null)
   }
 

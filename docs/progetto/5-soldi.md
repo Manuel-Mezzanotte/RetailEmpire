@@ -337,20 +337,22 @@ Questi numeri vengono da partite simulate. Servono a controllare il gioco quando
 
 **SO-78 · 💡 Di quanto possono sbagliare.** I numeri simulati non contano le buste di carta, che tolgono all'utile circa il 2%, o meno. Valgono con uno scarto: il 10% per i negozi di SO-75 e le ore di SO-74, il 30% per le prime settimane, la metà in più o in meno per le rinunce. Se una partita automatica esce da questi limiti si toccano le leve di SO-76. `fase 2 · guida 66`
 
-**SO-71 · 💡 Le prime settimane.** Sono tre modi di giocare, tutti senza prestiti. L'esperto apre con tre scaffali, riordina quattro volte al giorno e tiene da parte poco; il normale apre con due; il tranquillo tiene sempre una riserva e compra una sera su due. I numeri vengono dalle regole vere, venti partite per giocatore, e il giorno è quello in cui ci è arrivata metà delle partite. *Perché così lenta: è voluto (decisione 83). Il primo frigo si deve guadagnare.* **Da rimisurare:** qui il proprietario porta ancora un collo per viaggio. Con due (ME-58) la partenza è più svelta: quando la regola è nel gioco si rifanno le partite e si scrivono i numeri nuovi, senza compensare (decisione 94). `fase 1 · guida 58, 66 · dec. 71, 72, 83, 94`
+**SO-71 · 💡 Le prime settimane.** Sono tre modi di giocare, tutti senza prestiti. L'esperto apre con tre scaffali, riordina quattro volte al giorno e tiene da parte poco; il normale apre con due; il tranquillo tiene sempre una riserva e compra una sera su due. I numeri vengono dalle regole vere, venti partite per giocatore, e il giorno è quello in cui ci è arrivata metà delle partite. *Perché così lenta: è voluto (decisione 83). Il primo frigo si deve guadagnare.* Il proprietario porta due colli per viaggio (ME-58): la partenza è un po' più svelta, e non si compensa niente (decisione 94). `fase 1 · guida 58, 66 · dec. 71, 72, 83, 94`
 
 | | Esperto | Normale | Tranquillo |
 |---|---|---|---|
 | Secondo scaffale | prima di aprire | prima di aprire | prima di aprire |
 | Terzo scaffale | prima di aprire | giorno 1 | giorno 2 |
 | Primo frigo, 1.000 € | giorno 11 | giorno 11 | giorno 17 |
-| Scaffale di deposito | giorno 12 | giorno 12 | giorno 6 |
-| Utile del primo giorno | 51 € | 38 € | 23 € |
-| Utile al giorno, prima settimana | 86 € | 82 € | 69 € |
-| Utile al giorno, seconda settimana | 115 € | 106 € | 100 € |
-| Utile al giorno, terza settimana | 173 € | 169 € | 123 € |
+| Scaffale di deposito | giorno 11 | giorno 12 | giorno 6 |
+| Utile del primo giorno | 54 € | 41 € | 25 € |
+| Utile al giorno, prima settimana | 87 € | 84 € | 72 € |
+| Utile al giorno, seconda settimana | 122 € | 113 € | 101 € |
+| Utile al giorno, terza settimana | 177 € | 175 € | 133 € |
 
-**Misurata di nuovo il 29 dicembre 2026,** con i giocatori finti di `tests/rules/player.ts`. Prima la terza settimana dava 195 €, 191 € e 127 €. Il gioco non è cambiato: è cambiato che cosa mettono nel frigo. Prima c'erano uova e mozzarella, adesso ci sono i primi cinque prodotti del Banco frigo, come dice la regola ([partite-automatiche.md](../tecnica/partite-automatiche.md), 3): latte, latte senza lattosio, yogurt, burro e panna. I clienti e gli scontrini sono gli stessi, ma latte senza lattosio e panna si chiedono meno e rendono meno: lo scontrino medio dell'esperto passa da 4,85 a 4,19 €. Le altre differenze, pochi euro e i giorni del tranquillo, le fa la sorte: lui compra una sera su due, e con cento partite il deposito torna al giorno 4.
+**Misurata di nuovo il 1° gennaio 2027,** con due colli per viaggio: i giocatori finti di `tests/rules/player.ts` rifornendo un ripiano ne mettono in lista anche un secondo. Con un collo solo gli utili erano 51, 86, 115 e 173 € per l'esperto, 38, 82, 106 e 169 € per il normale, 23, 69, 100 e 123 € per il tranquillo. Il frigo arriva negli stessi giorni: lo si paga con ciò che si vende, e a mancare sono i clienti e non le mani. Chi clicca un ripiano alla volta, come prima, guadagna quanto prima.
+
+**La misura del 29 dicembre 2026.** Prima la terza settimana dava 195 €, 191 € e 127 €. Il gioco non è cambiato: è cambiato che cosa mettono nel frigo. Prima c'erano uova e mozzarella, adesso ci sono i primi cinque prodotti del Banco frigo, come dice la regola ([partite-automatiche.md](../tecnica/partite-automatiche.md), 3): latte, latte senza lattosio, yogurt, burro e panna. I clienti e gli scontrini sono gli stessi, ma latte senza lattosio e panna si chiedono meno e rendono meno: lo scontrino medio dell'esperto passa da 4,85 a 4,19 €. Le altre differenze, pochi euro e i giorni del tranquillo, le fa la sorte: lui compra una sera su due, e con cento partite il deposito torna al giorno 4.
 
 In ore vere, il giocatore normale compra il frigo dopo circa due ore e tre quarti. Quasi ogni sera ha i soldi per uno scaffale piccolo e un collo di riso, che insieme costano 172 €. La difficoltà non cambia questi numeri: conta dalla fase 2 (PA-24).
 

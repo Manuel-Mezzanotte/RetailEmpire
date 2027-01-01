@@ -85,7 +85,7 @@ L'ordine della sera arriva prima dell'apertura, quelli del giorno dopo due ore.
 
 I punti 7 e 8 aspettano se negli ultimi due giorni i clienti hanno trovato meno di 75 articoli su 100: prima si riempie ciò che c'è già.
 
-**Che cosa fa durante il giorno.** Se in una cassa restano meno di 50 buste ce le porta subito. Va alla cassa se ci sono due gruppi in fila, se il primo aspetta da 6 minuti o se non c'è niente da rifornire. Altrimenti riempie il ripiano più vuoto, un collo alla volta. Dalla fase 3, se non serve né l'una né l'altra cosa, pulisce. Ogni volta che cambia lavoro è il giocatore a dirglielo, e passano i secondi della tabella: anche per tornare alla cassa si preme «Servi» (PA-34). Finché resta lì, invece, serve un cliente dopo l'altro. ✅ Il normale gli dà una quarantina di incarichi al giorno.
+**Che cosa fa durante il giorno.** Se in una cassa restano meno di 50 buste ce le porta subito. Va alla cassa se ci sono due gruppi in fila, se il primo aspetta da 6 minuti o se non c'è niente da rifornire. Altrimenti riempie il ripiano più vuoto, e subito dopo clicca anche il secondo più vuoto: nello stesso viaggio porta un collo per ognuno (ME-58). Anche con le buste porta un altro collo. Dalla fase 3, se non serve né l'una né l'altra cosa, pulisce. Ogni volta che cambia lavoro è il giocatore a dirglielo, e passano i secondi della tabella: anche per tornare alla cassa si preme «Servi» (PA-34). Finché resta lì, invece, serve un cliente dopo l'altro. ✅ Il normale gli dà una quarantina di incarichi al giorno.
 
 **Il Negozietto finisce** la sera in cui ha il frigo, il dipendente e venti prodotti (SO-80). A quel punto ha circa cinque scaffali di deposito. ✅
 
