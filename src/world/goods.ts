@@ -91,6 +91,7 @@ export class Goods {
   /** Come stanno i pezzi di un prodotto dentro il suo collo aperto. */
   private readonly packed = new Map<CatalogId, Shelving>()
   private readonly stale = new Set<string>()
+  private readonly high = new WeakMap<Model, number>()
   private readonly landing = new Landing()
   private readonly packs: Material
   private readonly crates: Material
@@ -189,6 +190,12 @@ export class Goods {
   /** Un pezzo o un collo che si muove. Resta finché non si chiama `drop`. */
   carry(loose: Loose): Loose { this.loose.add(loose); return loose }
   drop(loose: Loose): void { this.loose.delete(loose) }
+  /** Quanto è alto il collo di un prodotto, in metri: chi ne porta due li tiene uno sopra l'altro. */
+  crateHigh(product: CatalogId): number {
+    const box = this.shapeOf(`shapes/${crateFor(product)}`), high = this.high.get(box) ?? boxSize(box)[2]
+    this.high.set(box, high)
+    return high
+  }
 
   /** Un fotogramma. `calm`: niente cresce (AS-107). `true`: ciò che sta fermo è cambiato, e le ombre sono da rifare. */
   update(near: boolean, seconds = 0, calm = false): boolean {

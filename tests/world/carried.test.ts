@@ -17,7 +17,7 @@ const spot = (x: number, scale = 1): Spot => ({ x, y: 1, z: 0, turn: 0, scale })
 /** Il collo fra le braccia sta a 5, a terra a 6; la mano a 10. Chi li ha è lontano: qui nessuno gli gira intorno. */
 const HANDS: Hands = { crate: () => spot(5), piece: () => spot(10, 1.4), stands: () => [5, 100], body: () => [5, 100] }, FLOOR = spot(6)
 function person(): { carried: Carried; loose: Set<Loose>; at: (time: number) => Loose[] } {
-  const loose = new Set<Loose>(), carried = new Carried({ carry: (one) => { loose.add(one); return one }, drop: (one) => { loose.delete(one) } })
+  const loose = new Set<Loose>(), carried = new Carried({ carry: (one) => { loose.add(one); return one }, drop: (one) => { loose.delete(one) }, crateHigh: () => 0.3 })
   return { carried, loose, at: (time) => { carried.update(time, HANDS); return [...loose] } }
 }
 
@@ -53,7 +53,7 @@ const piece = (seen: readonly Loose[]): readonly number[] | null => { const [one
 test('ME-63, AS-99: un pezzo esce dal collo a terra, passa per la mano e arriva sul ripiano proprio quando la mano tocca', () => {
   const { carried, at } = person(), shelf: Spot = { ...spot(12), turn: 1 }
   carried.hold({ what: 'crate', products: [RICE], fill: 3 }, 0)
-  carried.put(FLOOR, 0)
+  carried.put([FLOOR], 0)
   assert.equal(piece(at(0.9)), null)
   carried.give(RICE, shelf, 1, 1.4, 2)
   assert.deepEqual(piece(at(1)), [6, 0.7, 1], 'nasce dentro il collo, piccolo la metà, già girato come sul ripiano')
@@ -75,25 +75,26 @@ test('ME-63, AS-99: il collo si apre quando tocca terra e si richiude quando le 
   const { carried, at } = person(), open = (time: number): number | undefined => at(time)[0]?.open
   carried.inside = 4
   carried.hold({ what: 'crate', products: [RICE], fill: 3 }, 0)
+  carried.use(RICE)
   assert.equal(open(0.5), undefined, 'fra le braccia è chiuso')
-  carried.put(FLOOR, 1)
+  carried.put([FLOOR], 1)
   assert.deepEqual([open(1.1), open(1.3), open(1.36)], [undefined, undefined, 4], 'mentre lo appoggia è ancora chiuso')
   carried.inside = 1
   assert.equal(open(2), 1)
   // lo ha appoggiato per fare altro, per esempio montare
   carried.inside = null
   assert.equal(open(2.5), undefined)
-  carried.put('arms', 3)
+  carried.put(null, 3)
   assert.deepEqual([open(3.01), open(4)], [undefined, undefined])
   // lo riappoggia, lo vuota, e per le regole non ce l'ha più
-  carried.put(FLOOR, 5)
+  carried.put([FLOOR], 5)
   carried.inside = 0
   assert.equal(open(6), 0)
   carried.hold(null, 6)
   assert.equal(open(6.1), 0, 'non si richiude mentre sparisce')
   assert.equal(at(6.3).length, 0)
   // chi toglie la merce da un ripiano ne apre uno, e poi lo posa allo scarico
-  carried.open(RICE, FLOOR, 7)
+  carried.open(RICE, 5, [FLOOR], 7)
   assert.equal(open(7.05), 0)
   carried.lay(RICE, spot(20), 9, true, HANDS)
   assert.equal(open(8.95), undefined, 'allo scarico va chiuso')
@@ -101,7 +102,7 @@ test('ME-63, AS-99: il collo si apre quando tocca terra e si richiude quando le 
 
 test('ME-51, AS-99: un pezzo tolto dal ripiano passa per la mano e finisce nel collo; se il collo non c’è più resta nella mano', () => {
   const { carried, at } = person()
-  carried.open(RICE, FLOOR, 1)
+  carried.open(RICE, 5, [FLOOR], 1)
   carried.take(RICE, spot(0), 2, 9, 0.25)
   assert.deepEqual(piece(at(2)), [0, 1, 0])
   for (const time of [2.1, 2.18]) assert.deepEqual(piece(at(time)), [10, 1.4, 0], 'in un decimo è nella mano')
@@ -121,7 +122,7 @@ test('AS-99: anche un pezzo gira intorno a chi lavora, fra il collo che ha dietr
   const hand: Spot = { x: -0.1, y: 0.9, z: 0.7, turn: 0, scale: 1 }, hands: Hands = { crate: () => hand, piece: () => hand, stands: () => [0, 0], body: () => [0, 0] }
   for (const [x, z] of [[0.4, -0.4], [-0.4, -0.4], [0.52, -0.56], [-0.52, -0.68]]) for (const stows of [false, true]) {
     const { carried, loose } = person(), shelf = { ...hand, z: 1 }
-    carried.open(RICE, { x, y: 0, z, turn: 0, scale: 1 }, 0)
+    carried.open(RICE, 5, [{ x, y: 0, z, turn: 0, scale: 1 }], 0)
     if (stows) carried.take(RICE, shelf, 1, 9, 0.25)
     else carried.give(RICE, shelf, 1, 1.25, 1.7)
     let before: Loose | null = null, seen = 0
@@ -181,10 +182,10 @@ test('AS-99: da terra alle braccia, e viceversa, il collo gira intorno a chi lo 
   for (const [x, z] of [[0.4, -0.4], [-0.4, -0.4], [0.52, -0.56], [0, -0.52], [1, 0]]) {
     const { carried, loose } = person(), down = { x, y: 0, z, turn: 0, scale: 1 }
     carried.hold({ what: 'crate', products: [RICE], fill: 3 }, 0)
-    for (const [where, from] of [[down, 1], ['arms', 2]] as const) {
+    for (const [where, from] of [[[down], 1], [null, 2]] as const) {
       carried.put(where, from)
       let before: { x: number; z: number } | null = null, passed = 0
-      for (let time = from; time < from + 0.4; time += FRAME) {
+      for (let time = from; time < from + 0.5; time += FRAME) {
         carried.update(time, hands)
         const [crate] = loose, far = Math.hypot(crate.x, crate.z)
         // proprio da dietro non si sa da che parte girare: lì ci passa attraverso, ed è il posto che si usa solo in una nicchia
@@ -202,7 +203,7 @@ test('AS-89: chi rifornisce ha il collo fra le braccia, lo appoggia a terra ment
   carried.hold({ what: 'crate', products: [RICE], fill: 3 }, 0)
   assert.deepEqual(at(0).map(({ x, crate }) => [x, crate]), [[5, true]])
   assert.equal(carried.loaded, true)
-  carried.put(FLOOR, 1)
+  carried.put([FLOOR], 1)
   const [half] = at(1.175)
   assert.ok(half.x > 5.4 && half.x < 5.6, 'ci passa in poco più di un terzo di secondo')
   assert.equal(at(1.351)[0].x, 6)
@@ -210,8 +211,8 @@ test('AS-89: chi rifornisce ha il collo fra le braccia, lo appoggia a terra ment
   // svuotandosi il collo è sempre lo stesso: resta a terra, non torna in braccio
   carried.hold({ what: 'crate', products: [RICE], fill: 2 }, 1.5)
   assert.deepEqual(at(1.5).map(({ x }) => x), [6])
-  carried.put('arms', 2)
-  assert.equal(at(2.351)[0].x, 5)
+  carried.put(null, 2)
+  assert.equal(at(2.451)[0].x, 5, 'e un po’ di più per riprenderlo')
   carried.hold({ what: 'crate', products: [FLOUR], fill: 3 }, 4)
   assert.deepEqual(at(4).map(({ product }) => product), [FLOUR])
   carried.drop()
@@ -221,7 +222,7 @@ test('AS-89: chi rifornisce ha il collo fra le braccia, lo appoggia a terra ment
 test('AS-99: il collo che le mani hanno toccato parte da dov’era, arriva fra le braccia senza saltare e si raddrizza con calma', () => {
   const quarter = Math.PI / 2, { carried, at } = person()
   // a terra, 40 centimetri più in là e un metro più in basso, girato di un quarto
-  carried.lift(RICE, { x: 4.6, y: 0, z: 0, turn: quarter, scale: 1 }, 3, HANDS)
+  carried.lift(RICE, 10, { x: 4.6, y: 0, z: 0, turn: quarter, scale: 1 }, 3, HANDS)
   assert.equal(carried.loaded, true)
   assert.deepEqual(at(3).map(({ x, y, z, turn, scale }) => [x, y, z, turn, scale]), [[4.6, 0, 0, quarter, 1]])
   let before = 0, turned = quarter
@@ -236,7 +237,7 @@ test('AS-99: il collo che le mani hanno toccato parte da dov’era, arriva fra l
   assert.deepEqual(at(3.5).map(({ x, y, turn }) => [x, y, turn]), [[5, 1, 0]])
   // quello di uno scaffale è girato dall'altra parte: davanti e dietro sono uguali, e non fa mezzo giro
   const other = person()
-  other.carried.lift(RICE, { x: 4.6, y: 1, z: 0, turn: Math.PI, scale: 1 }, 0, HANDS)
+  other.carried.lift(RICE, 10, { x: 4.6, y: 1, z: 0, turn: Math.PI, scale: 1 }, 0, HANDS)
   for (const time of [0, 0.1, 0.3, 2]) assert.ok(Math.abs(other.at(time)[0].turn - Math.PI) < 1e-9)
 })
 
@@ -263,9 +264,80 @@ test('AS-99: il collo che si posa arriva al suo posto proprio quando le mani lo 
   assert.deepEqual([carried.loaded, at(4.95).length, at(5).length], [true, 2, 1])
 })
 
+/** I colli che si vedono: il prodotto, dove stanno (5 le braccia, 6 e 7 a terra), a che altezza, e quanti pezzi si vedono dentro quello aperto. */
+const crates = (seen: readonly Loose[]): readonly unknown[] => seen.filter(({ crate }) => crate).map(({ product, x, y, open }) => [product, x, Math.round(y * 100) / 100, ...(open === undefined ? [] : [open])])
+
+test('AS-89: due colli stanno uno sopra l’altro, sopra quello che poserà per primo; quando resta uno solo scende fra le mani', () => {
+  const { carried, at } = person()
+  carried.lift(RICE, 10, { ...spot(4.9), y: 0 }, 1, HANDS)
+  // per alzare il secondo appoggia il primo, e poi lo riprende: gli va sopra
+  carried.use(null)
+  carried.put([FLOOR, spot(7)], 2, true)
+  assert.deepEqual(crates(at(2.5)), [[RICE, 6, 1]])
+  carried.lift(FLOUR, 10, { ...spot(4.9), y: 0 }, 2.5, HANDS)
+  carried.put([FLOOR, spot(7)], 2.6, true)
+  assert.deepEqual(crates(at(2.9)), [[RICE, 6, 1], [FLOUR, 5, 1]])
+  carried.hold({ what: 'crate', products: [RICE, FLOUR], fill: 0 }, 3)
+  carried.put(null, 3)
+  assert.deepEqual([crates(at(3.5)), carried.loaded], [[[RICE, 5, 1.3], [FLOUR, 5, 1]], true])
+  // posa quello di sopra: l'altro intanto è a terra
+  carried.use(RICE)
+  carried.put([FLOOR, spot(7)], 4, true)
+  assert.deepEqual(crates(at(4.5)), [[RICE, 5, 1], [FLOUR, 6, 1]])
+  carried.lay(RICE, spot(5.6), 5, true, HANDS)
+  carried.hold({ what: 'crate', products: [FLOUR], fill: 0 }, 5)
+  carried.put(null, 5)
+  assert.deepEqual(crates(at(5.5)), [[FLOUR, 5, 1]])
+  // se l'ordine cambia si scambiano, senza saltare
+  carried.hold({ what: 'crate', products: [RICE, FLOUR], fill: 0 }, 6)
+  at(7)
+  carried.hold({ what: 'crate', products: [FLOUR, RICE], fill: 0 }, 7)
+  assert.ok(at(7 + FRAME).every(({ y }) => y > 1 && y < 1.3))
+  assert.deepEqual(crates(at(8)), [[FLOUR, 5, 1.3], [RICE, 5, 1]])
+})
+
+test('AS-89: mentre sistema un ripiano i due colli sono tutti e due a terra, e si apre solo quello che serve', () => {
+  const { carried, at } = person(), places = [FLOOR, spot(7)]
+  carried.hold({ what: 'crate', products: [RICE, FLOUR], fill: 0 }, 0)
+  carried.use(FLOUR)
+  carried.inside = 4
+  carried.put(places, 1)
+  assert.deepEqual([crates(at(2)), carried.loaded], [[[RICE, 7, 1], [FLOUR, 6, 1, 4]], false], 'quello che serve sta nel posto migliore')
+  // vuoto, sparisce; con l'altro lavora da dove sta
+  carried.hold({ what: 'crate', products: [RICE], fill: 0 }, 3)
+  carried.use(RICE)
+  carried.put(places, 3)
+  assert.deepEqual(crates(at(3.5)), [[RICE, 7, 1, 4]])
+  // due colli uguali: se ne apre uno
+  const same = person()
+  same.carried.hold({ what: 'crate', products: [RICE, RICE], fill: 0 }, 0)
+  same.carried.use(RICE)
+  same.carried.inside = 2
+  same.carried.put(places, 0)
+  assert.deepEqual(crates(same.at(1)), [[RICE, 6, 1, 2], [RICE, 7, 1]])
+  // chi monta li appoggia tutti e due, chiusi
+  same.carried.put(null, 2)
+  same.carried.use(null)
+  same.carried.put(places, 3)
+  assert.deepEqual(crates(same.at(4)), [[RICE, 6, 1], [RICE, 7, 1]])
+})
+
+test('ME-51 e ME-59: la merce tolta da un ripiano finisce nel collo che ha già, finché ci sta; poi ne apre un altro', () => {
+  const { carried, at } = person(), places = [FLOOR, spot(7)]
+  carried.open(RICE, 6, places, 0)
+  carried.open(RICE, 4, places, 1)
+  assert.equal(at(1.5).length, 1)
+  carried.open(RICE, 1, places, 2)
+  assert.deepEqual(crates(at(2.5)).map((one) => (one as readonly unknown[])[1]), [6, 7])
+  // lo stesso alzandoli: due mezzi colli ne fanno uno
+  const dock = person()
+  for (const time of [0, 1]) dock.carried.lift(RICE, 5, { ...spot(4.9), y: 0 }, time, HANDS)
+  assert.equal(dock.at(2).length, 1)
+})
+
 test('ME-51: il collo in cui si mette la merce di un ripiano si apre lì a terra; vuoto, si rimpicciolisce dove sta', () => {
   const { carried, at } = person()
-  carried.open(RICE, FLOOR, 2)
+  carried.open(RICE, 5, [FLOOR], 2)
   assert.deepEqual(at(2).map(({ x, scale }) => [x, scale]), [[6, 0]])
   assert.ok(at(2.1)[0].scale > 0.3 && at(2.1)[0].scale < 0.5)
   const [open] = at(2.25)

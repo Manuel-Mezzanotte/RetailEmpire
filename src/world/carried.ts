@@ -1,7 +1,9 @@
 // Ciò che una persona ha con sé (AS-89, AS-90, decisione 64; docs/tecnica/negozio-3d.md, 4.2 e 7.5). Un pezzo appena preso lascia il
 // ripiano, segue la mano per un attimo e sparisce nell'inventario del cliente, che si legge cliccandolo. Il collo di chi rifornisce passa
 // fra le sue braccia quando le mani lo toccano, e resta lì, o a terra mentre fa altro; un pezzo ne esce, passa per la mano e arriva sul
-// ripiano, o il contrario. Chi ha pagato ha la busta. Calcolo puro: dove sono le mani lo dice chi muove la persona.
+// ripiano, o il contrario. Se sono due stanno uno sopra l'altro, sopra quello che poserà per primo; a terra uno accanto all'altro. Chi ha
+// pagato ha la busta. Calcolo puro: dove sono le mani lo dice chi muove la persona.
+import { getGoods } from '../catalog'
 import type { CatalogId } from '../shared/basics'
 import type { Holding } from '../shared/frame'
 import type { Goods, Loose } from './goods'
@@ -12,15 +14,20 @@ const REACHES = 0.18, FOLLOWS = 0.22, VANISHES = 0.2
 /** Se poi va nel collo, nella mano ci passa appena. In quanto va dalla mano al ripiano quando lo si posa. E quant'è piccolo dentro il collo. */
 const TO_CRATE = { reaches: 0.1, follows: 0.08 } as const, PLACES = 0.15, INSIDE = 0.5
 /**
- * In quanto un collo compare a terra, o vuoto ci sparisce; in quanto passa dalle braccia a terra, e viceversa, girando intorno a chi lo porta;
+ * In quanto un collo compare a terra, o vuoto ci sparisce; in quanto passa dalle braccia a terra, girando intorno a chi lo porta, e un po' di
+ * più al contrario, perché intanto lui si gira e riparte;
  * e in quanto passa fra le braccia e il suo posto, quando le mani lo toccano. In secondi.
  */
-const APPEARS = 0.25, SETS_DOWN = 0.35
+const APPEARS = 0.25, SETS_DOWN = 0.35, PICKS_UP = 0.45
 export const HANDS_OVER = 0.12
 /** Se il suo posto è lontano ci mette di più: non va mai più svelto di così, in metri al secondo. Strada facendo si alza un po'. */
 const FASTEST = 5, ARC = 0.2
 /** Fra le braccia si raddrizza con calma, in tanti secondi. */
 const TURNS = 0.4
+/** Quello di sopra sale e scende quando sotto ne arriva o ne va via uno: in metri al secondo. */
+const RISES = 2.5
+/** Due colli a terra più vicini di così, in metri, si toccano: il più grande è profondo e alto 38 centimetri. */
+const TOUCHING = 0.37
 
 export interface Spot { readonly x: number; readonly y: number; readonly z: number; readonly turn: number; readonly scale: number }
 /** Un collo sta fra le due braccia, che si muovono, o fermo in un posto. */
@@ -31,8 +38,12 @@ export type Where = 'arms' | Spot
  */
 export interface Hands { crate(): Spot; piece(product: CatalogId): Spot; stands(): readonly [x: number, z: number]; body(): readonly [x: number, z: number] }
 
-/** `round`: fra le braccia è girato dall'altra parte. Una scatola è uguale davanti e dietro: si tiene come la si trova, senza farla girare. */
-interface Crate { readonly loose: Loose; readonly where: Where; readonly from: Where; readonly since: number; readonly lasts: number; readonly round: boolean }
+/**
+ * `round`: fra le braccia è girato dall'altra parte. Una scatola è uguale davanti e dietro: si tiene come la si trova, senza farla girare.
+ * `up`: quanto sta sopra le mani, perché sotto ce n'è un altro; `null`, non si sa ancora. `units`: quanti pezzi ci sono dentro, per sapere
+ * se ce ne stanno altri; quello che c'era già conta come pieno.
+ */
+interface Crate { loose: Loose; where: Where; from: Where; since: number; lasts: number; round: boolean; up: number | null; units: number }
 /**
  * Un pezzo che passa per la mano: da un posto sul ripiano, o dal collo; e poi in un altro posto, nel collo, o in nessuno, perché sparisce.
  * `turn`: resta sempre girato come sul ripiano. Gli istanti: quando parte, da quando segue la mano, quando la lascia e quando arriva.
@@ -46,59 +57,90 @@ interface Piece {
 export const passing = (from: Spot, to: Spot): number => Math.max(HANDS_OVER, Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z) / FASTEST)
 
 export class Carried {
-  private crate: Crate | null = null
+  /** I suoi colli, dal primo che poserà: fra le braccia è quello che sta sopra (AS-89). */
+  private crates: Crate[] = []
+  /** Quello che serve a ciò che sta facendo: lo svuota, lo riempie o lo posa. Gli altri stanno a terra, chiusi. */
+  private used: Crate | null = null
   /** I colli che vanno a un posto, e quando ci arrivano spariscono: lì si vede quello del ripiano. */
   private passing: readonly Crate[] = []
   private pieces: readonly Piece[] = []
   /** Dove ha appena posato un collo, e quando: se le regole dicono che ha ancora della merce, lo riprende da lì. */
-  private laid: { readonly at: Spot; readonly by: number } | null = null
+  private laid: { readonly product: CatalogId; readonly at: Spot; readonly by: number } | null = null
   private paid = false
-  /** Quanti pezzi si vedono nel collo quando è a terra, aperto. `null`: lo ha solo appoggiato, e resta chiuso. */
+  /** Quanti pezzi si vedono nel collo che serve, quando è a terra, aperto. `null`: lo ha solo appoggiato, e resta chiuso. */
   inside: number | null = null
   /** L'istante che si è appena disegnato. */
+  private drawn = 0
 
-  constructor(private readonly goods: Pick<Goods, 'carry' | 'drop'>) {}
+  constructor(private readonly goods: Pick<Goods, 'carry' | 'drop' | 'crateHigh'>) {}
 
   /** Ha pagato: porta la busta. */
   get bag(): boolean { return this.paid }
-  /** Ha un collo, fra le braccia o a terra lì accanto. */
-  get product(): CatalogId | null { return this.crate?.loose.product ?? null }
-  /** Ha il collo fra le braccia: cammina tenendolo davanti. */
-  get loaded(): boolean { return this.crate?.where === 'arms' }
+  /** Ha un collo fra le braccia: cammina tenendolo davanti. */
+  get loaded(): boolean { return this.crates.some(({ where }) => where === 'arms') }
 
   /** Ciò che dicono le regole. Di ciò che un cliente ha preso (`units`) non si disegna niente. */
   hold(holds: Holding | null, time: number): void {
-    const product = holds?.what === 'crate' ? holds.products?.[0] : undefined
+    const { laid } = this, rest = [...this.crates]
     this.paid = holds?.what === 'bag'
-    if (this.crate?.loose.product === product) return
-    // a terra è rimasto vuoto: si rimpicciolisce e sparisce
-    if (this.crate && !product && this.crate.where !== 'arms') this.passing = [...this.passing, { ...this.crate, from: this.crate.where, where: { ...this.crate.where, scale: 0 }, since: time, lasts: APPEARS }]
-    else if (this.crate) this.goods.drop(this.crate.loose)
-    const back = this.laid && time < this.laid.by + APPEARS * 4 ? this.laid.at : null
-    this.crate = product ? { loose: this.loose(product, true), where: 'arms', from: back ?? 'arms', since: time, lasts: back ? APPEARS : 0, round: false } : null
+    this.crates = (holds?.what === 'crate' ? holds.products ?? [] : []).map((product): Crate => {
+      const nth = rest.findIndex(({ loose }) => loose.product === product)
+      if (nth >= 0) return rest.splice(nth, 1)[0]
+      const back = laid?.product === product && time < laid.by + APPEARS * 4 ? laid.at : null
+      return { loose: this.loose(product, true), where: 'arms', from: back ?? 'arms', since: time, lasts: back ? APPEARS : 0, round: false, up: null, units: getGoods(product).crate }
+    })
     this.laid = null
+    for (const one of rest) {
+      if (one === this.used) this.used = null
+      // a terra è rimasto vuoto: si rimpicciolisce e sparisce
+      if (one.where !== 'arms') this.passing = [...this.passing, { ...one, from: one.where, where: { ...one.where, scale: 0 }, since: time, lasts: APPEARS }]
+      else this.goods.drop(one.loose)
+    }
   }
-  /** Sposta il collo, se ne ha uno: a terra, o di nuovo fra le braccia. */
-  put(where: Where, time: number): void {
-    if (this.crate && (this.crate.where === 'arms') !== (where === 'arms')) this.crate = { ...this.crate, where, from: this.crate.where, since: time, lasts: SETS_DOWN }
+  /** Comincia qualcosa: gli serve il collo di questo prodotto, o nessuno. */
+  use(product: CatalogId | null): void { this.used = product ? this.crates.find(({ loose }) => loose.product === product) ?? null : null }
+  /**
+   * Sposta i colli: a terra, ognuno nel primo di quei posti che è libero, cominciando da quello che serve; senza posti, di nuovo fra le
+   * braccia. `keeps`: quello che serve resta comunque fra le braccia.
+   */
+  put(places: readonly Spot[] | null, time: number, keeps = false): void {
+    const { used, crates } = this
+    for (const one of used && crates.length > 1 ? [used, ...crates.filter((other) => other !== used)] : crates) {
+      const down = places !== null && !(keeps && one === used)
+      if ((one.where !== 'arms') === down) continue
+      const where = down ? this.freeOf(places) : 'arms'
+      Object.assign(one, { where, from: one.where, since: time, lasts: down ? SETS_DOWN : PICKS_UP } satisfies Partial<Crate>)
+    }
   }
-  /** Le mani hanno toccato un collo che stava lì, all'istante `since`: da adesso ce l'ha lui. Ne aveva già uno: quello nuovo ci finisce dentro. */
-  lift(product: CatalogId, from: Spot, since: number, hands: Hands): void {
-    const arms = hands.crate(), one: Crate = { loose: this.loose(product, true), where: 'arms', from, since, lasts: passing(from, arms), round: Math.abs(turnBetween(arms.turn, from.turn)) > Math.PI / 2 }
-    if (this.crate) this.passing = [...this.passing, one]
-    else this.crate = one
+  /** Il primo di quei posti dove non c'è già un suo collo. */
+  private freeOf(places: readonly Spot[]): Spot { return places.find(({ x, y, z }) => !this.crates.some(({ where }) => where !== 'arms' && Math.hypot(where.x - x, where.y - y, where.z - z) < TOUCHING)) ?? places[0] }
+  /** In quale suo collo ci stanno ancora tanti pezzi di quel prodotto. */
+  private roomFor(product: CatalogId, units: number): Crate | undefined { return this.crates.find((one) => one.loose.product === product && one.units + units <= getGoods(product).crate) }
+  /** Le mani hanno toccato un collo che stava lì, all'istante `since`: da adesso ce l'ha lui. Se ci stanno, i pezzi finiscono in quello che ha già. */
+  lift(product: CatalogId, units: number, from: Spot, since: number, hands: Hands): void {
+    const arms = hands.crate(), into = this.roomFor(product, units)
+    const one: Crate = { loose: this.loose(product, true), where: 'arms', from, since, lasts: passing(from, arms), round: Math.abs(turnBetween(arms.turn, from.turn)) > Math.PI / 2, up: 0, units }
+    if (into) { into.units += units; this.passing = [...this.passing, one] }
+    else { this.crates = [...this.crates, one]; this.used = one }
   }
-  /** Apre un collo vuoto lì a terra, per metterci ciò che toglie da un ripiano: cresce in un attimo. Se ne ha già uno usa quello. */
-  open(product: CatalogId, at: Spot, since: number): void {
-    this.crate ??= { loose: this.loose(product, true), where: at, from: { ...at, scale: 0 }, since, lasts: APPEARS, round: false }
+  /** Apre un collo vuoto lì a terra, per metterci ciò che toglie da un ripiano: cresce in un attimo. Se ci stanno in quello che ha già usa quello. */
+  open(product: CatalogId, units: number, places: readonly Spot[], since: number): void {
+    const into = this.roomFor(product, units), at = this.freeOf(places)
+    this.used = into ?? { loose: this.loose(product, true), where: at, from: { ...at, scale: 0 }, since, lasts: APPEARS, round: false, up: null, units: 0 }
+    this.used.units += units
+    if (!into) this.crates = [...this.crates, this.used]
   }
-  /** Le mani lasciano un collo in quel posto, dove arriva all'istante `by`. `all`: era l'ultimo, e fra le braccia non resta niente. */
+  /** Le mani lasciano un collo in quel posto, dove arriva all'istante `by`. `all`: era l'ultimo del gesto, e fra le braccia non c'è più. */
   lay(product: CatalogId, to: Spot, by: number, all: boolean, hands: Hands): void {
-    const lasts = passing(hands.crate(), to), same = all && this.crate?.loose.product === product ? this.crate : null
-    this.passing = [...this.passing, { loose: same?.loose ?? this.loose(product, true), where: to, from: same?.where ?? 'arms', since: by - lasts, lasts, round: same?.round ?? false }]
-    if (same) same.loose.open = undefined
-    this.laid = { at: to, by }
-    if (same) this.crate = null
+    const lasts = passing(hands.crate(), to), same = all ? this.crates.find(({ loose }) => loose.product === product) : undefined
+    // se lo stava ancora riprendendo da terra parte da dov'è arrivato
+    const from: Where = same && by - lasts < same.since + same.lasts ? { x: same.loose.x, y: same.loose.y, z: same.loose.z, turn: same.loose.turn, scale: same.loose.scale } : 'arms'
+    this.passing = [...this.passing, { loose: same?.loose ?? this.loose(product, true), where: to, from, since: by - lasts, lasts, round: same?.round ?? false, up: same?.up ?? 0, units: 0 }]
+    this.laid = { product, at: to, by }
+    if (!same) return
+    same.loose.open = undefined
+    this.crates = this.crates.filter((one) => one !== same)
+    if (this.used === same) this.used = null
   }
   /**
    * La mano ha toccato un pezzo che stava lì, all'istante `since`. Il gesto finisce a `by`: il pezzo sparisce prima che la persona riparta.
@@ -126,11 +168,19 @@ export class Carried {
 
   /** Mette ogni cosa al suo posto di adesso. */
   update(time: number, hands: Hands): void {
-    const { crate } = this, arrives = crate ? crate.since + crate.lasts : 0
-    if (crate) {
-      place(crate, time, hands)
+    const rises = Math.max(0, time - this.drawn) * RISES
+    this.drawn = time
+    // dal basso: l'ultimo che poserà è quello che tiene con le mani, e gli altri gli stanno sopra
+    let under = 0
+    for (let i = this.crates.length - 1; i >= 0; i--) {
+      const one = this.crates[i], held = one.where === 'arms', there = time >= one.since + one.lasts
+      // chi va a terra parte da dove stava; chi è già lì sa dove andrà
+      if (one.up === null || (!held && there)) one.up = under
+      else if (held) one.up += Math.max(-rises, Math.min(rises, under - one.up))
+      if (held) under += this.goods.crateHigh(one.loose.product)
+      place(one, time, hands)
       // si apre quando tocca terra, e si richiude quando le mani lo riprendono. Quello che compare lì per terra nasce aperto
-      crate.loose.open = crate.where !== 'arms' && (crate.from !== 'arms' || time >= arrives) ? this.inside ?? undefined : undefined
+      one.loose.open = one === this.used && !held && (one.from !== 'arms' || there) ? this.inside ?? undefined : undefined
     }
     if (this.passing.length) this.passing = this.passing.filter((one) => {
       if (time > one.since + one.lasts - 1e-6) { this.goods.drop(one.loose); return false }
@@ -145,7 +195,7 @@ export class Carried {
   }
   /** Un pezzo adesso: verso la mano, nella mano, o dalla mano al suo posto. */
   private pass({ loose, from, to, turn, since, held, leaves, arrives }: Piece, time: number, hands: Hands): void {
-    const hand = hands.piece(loose.product), out = time > leaves, other = out ? to : from, box = this.crate?.loose
+    const hand = hands.piece(loose.product), out = time > leaves, other = out ? to : from, box = (this.used ?? this.crates.at(0))?.loose
     // dentro il collo; se il collo non c'è più, si resta nella mano
     const there: Spot = other === 'crate' ? (box ? { x: box.x, y: box.y, z: box.z, turn, scale: hand.scale * INSIDE } : hand) : other ?? { ...hand, scale: 0 }
     const part = Math.max(0, Math.min(1, out ? (time - leaves) / (arrives - leaves) : (time - since) / Math.max(held - since, 1e-6)))
@@ -189,8 +239,8 @@ function bend(loose: Loose, from: Spot, to: Spot, part: number, body: readonly [
   loose.y += ARC * Math.hypot(to.x - from.x, to.z - from.z) * Math.sin(Math.PI * part)
 }
 /** Un collo adesso: fermo dove sta, o mentre ci va. */
-function place({ loose, where, from, since, lasts, round }: Crate, time: number, hands: Hands): void {
-  const arms = hands.crate(), held: Spot = round ? { ...arms, turn: arms.turn + Math.PI } : arms, at = (one: Where): Spot => (one === 'arms' ? held : one)
+function place({ loose, where, from, since, lasts, round, up }: Crate, time: number, hands: Hands): void {
+  const arms = hands.crate(), held: Spot = { ...arms, y: arms.y + (up ?? 0) * arms.scale, turn: round ? arms.turn + Math.PI : arms.turn }, at = (one: Where): Spot => (one === 'arms' ? held : one)
   const after = (long: number): number => (lasts > 0 ? Math.min(1, Math.max(0, (time - since) / long)) : 1), part = after(lasts), turned = after(where === 'arms' ? Math.max(lasts, TURNS) : lasts)
   const to = at(where), start = turned < 1 ? at(from) : to
   move(loose, start, to, part)

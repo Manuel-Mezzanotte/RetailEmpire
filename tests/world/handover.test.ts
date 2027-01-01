@@ -316,6 +316,45 @@ test('ME-52, AS-99: «Rifornisci» dal retro: prende il collo dal modulo quando 
   assert.ok(ended > 8 && last?.[1] === 0, 'sparisce da terra, non fra le braccia')
 })
 
+test('ME-58, AS-89: due colli di prodotti diversi in un viaggio: nessuno sparisce, si raddoppia o salta, e camminando stanno uno sopra l’altro', async () => {
+  for (const back of [false, true]) {
+    const state = shopWith(['wall-shelf-small', 3, 2, S], ...DRY), [other, one] = state.furniture.slice(-3).map(({ id }) => id), goods: readonly CatalogId[] = ['rice', 'flour'], before = new Map<CatalogId, Loose>()
+    goods.forEach((product, i) => toDock(state, 3 + i, product, getGoods(product).crate))
+    standAt(state, 16, 10)
+    if (back) goods.forEach((product, i) => toShelf(state, [one, other][i], 1, product, 1))
+    const shop = await working(state, ...(back ? goods.map((_, i): Order => [ASKED + i * 0.02, restock([one, other][i], 1)]) : [[ASKED, work({ kind: 'store' })] as const]))
+    let two = 0, open = 0, grounded = 0, walked = 0
+    shop.run(back ? 19 : 9, () => {
+      const at = `a ${shop.time().toFixed(2)} secondi`, held = shop.held(), floor = held.filter(({ y }) => y < 0.01)
+      // il primo mezzo secondo di strada li sta ancora riprendendo da terra
+      walked = shop.motion.action(shop.row) === ACTION.walk ? walked + FRAME : 0
+      // finché non si svuotano sono sempre due, fra lo scarico, i moduli, le braccia e per terra
+      if (!back) assert.equal(shop.crates().length, 2, at)
+      assert.ok(held.length <= 2, `${at} ne ha ${held.length}`)
+      for (const product of goods) {
+        const mine = held.filter((one) => one.product === product), [now] = mine, old = before.get(product)
+        assert.ok(mine.length <= 1, `${at} ${product} si vede ${mine.length} volte`)
+        if (now && old) assert.ok(Math.hypot(now.x - old.x, now.y - old.y, now.z - old.z) < (walked > 0.5 ? 0.13 : 0.3), `${at} il collo di ${product} salta`)
+        if (now) before.set(product, { ...now })
+        else before.delete(product)
+      }
+      if (walked > 0.5 && held.length === 2) {
+        two++
+        const [upper, lower] = [held.find(({ product }) => product === goods[0]), held.find(({ product }) => product === goods[1])]
+        assert.ok(upper && lower && upper.y - lower.y > 0.2 && Math.hypot(upper.x - lower.x, upper.z - lower.z) < 0.02, `${at} non sono uno sopra l’altro`)
+      }
+      if (floor.length === 2) { grounded++; assert.ok(Math.hypot(floor[0].x - floor[1].x, floor[0].z - floor[1].z) > 0.37, `${at} a terra si toccano`) }
+      const opened = held.filter((one) => one.open !== undefined)
+      assert.ok(opened.length <= 1, `${at} ne ha aperti ${opened.length}`)
+      if (opened.length) open++
+    })
+    assert.ok(two > 60, `due colli insieme per ${two} fotogrammi`)
+    assert.ok(back ? grounded > 30 && open > 60 : open === 0, `a terra in due per ${grounded} fotogrammi, e uno aperto per ${open}`)
+    assert.equal(shop.held().length, 0)
+    assert.deepEqual(atDock(state), Array(6).fill(null))
+  }
+})
+
 test('ME-63, AS-99: a ogni presa un pezzo esce dal collo, passa per la mano e arriva sul ripiano; «Riporta in magazzino» fa il contrario', async () => {
   const [, rack] = DRY, [, cold] = COLD, twin: Piece = ['fridge-double-door', 6, 2, S]
   // quante prese: due in 2,5 secondi, tre in 4,5, una se i pezzi stanno in una mano; dietro un'anta un secondo e mezzo in più
