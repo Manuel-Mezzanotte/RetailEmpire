@@ -35,7 +35,10 @@ test('regole, 4: ogni flusso ha il suo numero, e nessuno si ripete', () => {
   const numbers = Object.values(STREAM)
   assert.equal(new Set(numbers).size, numbers.length)
   // riscritti a mano: un numero cambiato cambierebbe la sorte di ogni partita
-  assert.deepEqual(STREAM, { minute: 11, firstHalfHour: 15, items: 20, needed: 24, listOrder: 25, fromShelves: 26, units: 27, maxPrice: 29 })
+  assert.deepEqual(STREAM, {
+    name: 1, look: 2, patience: 3, leavesAll: 4, takesSimilar: 5, buysOnImpulse: 6, wantsToCome: 10, minute: 11, people: 13, threshold: 14,
+    firstHalfHour: 15, items: 20, bigShop: 21, budget: 22, comesAnyway: 23, needed: 24, listOrder: 25, fromShelves: 26, units: 27, matters: 28, maxPrice: 29,
+  })
 })
 
 test('regole, 4: ogni flusso usato è nella tabella del documento', () => {

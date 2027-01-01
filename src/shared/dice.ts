@@ -7,6 +7,7 @@
  * lo stesso numero scritto in due posti cambierebbe la sorte senza nessun errore.
  */
 export const STREAM = {
+  name: 1,            // di ogni gruppo: chi fa la spesa, donna o uomo, nome e cognome (CL-02)
   look: 2,            // di ogni gruppo: il numero da cui vengono viso e vestiti (AS-82)
   patience: 3,        // di ogni gruppo: quanta pazienza ha (CL-09)
   leavesAll: 4,       // di ogni gruppo: se gli manca un essenziale, lascia tutto? (CL-06)
