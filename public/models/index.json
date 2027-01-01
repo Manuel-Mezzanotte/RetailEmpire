@@ -44,7 +44,7 @@
     "shapes/shape-flat-can": {"hash": "7ba54959", "bytes": 14412, "triangles": [178, 38], "zones": ["body", "label"], "points": [], "stacks": true},
     "shapes/shape-glass-bottle": {"hash": "6bcbedac", "bytes": 14168, "triangles": [176, 48], "zones": ["body", "cap", "label"], "points": []},
     "shapes/shape-glass-bottle--red-wine": {"hash": "80c7d6fe", "bytes": 14076, "triangles": [174, 48], "zones": ["body", "cap", "label"], "points": []},
-    "shapes/shape-glass-bottle--sparkling-wine": {"hash": "9b882291", "bytes": 14492, "triangles": [178, 48], "zones": ["body", "cap", "label"], "points": []},
+    "shapes/shape-glass-bottle--sparkling-wine": {"hash": "0cf9ae91", "bytes": 14492, "triangles": [178, 48], "zones": ["body", "cap", "label"], "points": []},
     "shapes/shape-glass-bottle--tomato-puree": {"hash": "2c986fa6", "bytes": 13956, "triangles": [174, 60], "zones": ["body", "cap", "label"], "points": []},
     "shapes/shape-glass-bottle--white-wine": {"hash": "bd592398", "bytes": 14080, "triangles": [174, 48], "zones": ["body", "cap", "label"], "points": []},
     "shapes/shape-gusset-bag": {"hash": "c47f5b6c", "bytes": 11044, "triangles": [108, 28], "zones": ["body", "cap", "label"], "points": []},
