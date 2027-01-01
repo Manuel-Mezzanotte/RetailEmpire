@@ -14,6 +14,8 @@ import { Picture } from '../parts/picture'
 export const SHOWN_DAYS = 7
 /** Il posto dei nomi dei giorni, sotto, e quello dell'ultima cifra, sopra. Il resto dell'altezza se lo dividono i giorni verdi e quelli rossi, con la stessa misura. */
 const NAMES = 30, FIGURE = 24, FREE = `(100% - ${NAMES + FIGURE}px)`
+/** Da «−10.000» in su la cifra si stringe: accanto ce n'è un'altra. */
+const LONG = 6
 
 interface WeekProps {
   /** Il giorno che si guarda, e i suoi soldi: sono già nella pagina, mentre quelli degli altri arrivano un attimo dopo. */
@@ -59,7 +61,7 @@ export function Week({ chosen, money, today, onDay }: WeekProps) {
                         className={cn('absolute inset-x-1.5 rounded-lg', cents < 0 ? (isChosen ? 'bg-[#a8232f]' : 'bg-[#dc4a55]') : isChosen ? 'bg-[#0f8a56]' : 'bg-[#6fcaa0]')}
                         style={{ height: `calc(${heightOf(cents)})`, ...(cents < 0 ? { top: `calc(100% - (${ground}))` } : { bottom: `calc(${ground})` }) }}
                       />
-                      <span className={cn('absolute inset-x-0', cents > 0 ? 'text-[#0a6b41]' : cents < 0 ? 'text-loss' : 'text-muted-foreground')} style={{ bottom: `calc(${ground} + 5px + ${heightOf(Math.max(0, cents))})` }}>{round(cents)}</span>
+                      <span className={cn('absolute inset-x-0', cents > 0 ? 'text-[#0a6b41]' : cents < 0 ? 'text-loss' : 'text-muted-foreground', round(cents).length > LONG && 'font-condensed tracking-[-0.02em]')} style={{ bottom: `calc(${ground} + 5px + ${heightOf(Math.max(0, cents))})` }}>{round(cents)}</span>
                     </>
                   )}
                   <span className={cn('absolute inset-x-0 bottom-1', isChosen ? 'strong text-foreground' : 'text-muted-foreground')}>{day === today ? words.today : words.shortDay({ day })}</span>

@@ -93,17 +93,17 @@ test('SC-86, SO-34: cliccando una colonna si apre il conto di quel giorno, e con
 
 test('SC-86: una colonna sale se il saldo è cresciuto e scende se è calato, ed è alta quanto i suoi soldi; un giorno a zero non ne ha', async () => {
   await inFinance(async (page) => {
-    await column(page, /giorno 9: −3,50 €$/).waitFor()
-    // gli utili della partita pronta: 54,40 · 27,55 · 2,90 · 0 · 0 · −3,50 · 2,85
+    await column(page, /giorno 9: −76,70 €$/).waitFor()
+    // giovedì, venerdì e sabato si vende, martedì si ordina della merce, e oggi si compra un arredo: è il giorno più rosso
     const tall = await columns(page).evaluateAll((all) => all.map((one) => {
-      const bar = one.children[0].getBoundingClientRect(), ground = one.closest('ul')?.previousElementSibling?.getBoundingClientRect().top ?? 0
-      return { up: Math.round(ground - bar.top), down: Math.round(bar.bottom - ground), said: one.textContent }
-    }))
-    assert.deepEqual(tall.map(({ said }) => said), ['+54Gio', '+28Ven', '+3Sab', '0Dom', '0Lun', '−4Mar', '+3Oggi'])
-    const [thursday, friday, , sunday, monday, tuesday] = tall
-    assert.ok(Math.abs(friday.up / thursday.up - 27.55 / 54.4) < 0.03, JSON.stringify(tall))
-    assert.ok(Math.abs(tuesday.down / thursday.up - 3.5 / 54.4) < 0.03 && tuesday.up <= 2, JSON.stringify(tall))
-    assert.ok([sunday, monday].every(({ up, down }) => up <= 2 && down <= 2), JSON.stringify(tall))
+      const bar = one.children[0].getBoundingClientRect(), ground = one.closest('ul')?.previousElementSibling?.getBoundingClientRect().bottom ?? 0
+      return { up: ground - bar.top, down: bar.bottom - ground, said: one.textContent, label: one.getAttribute('aria-label') ?? '' }
+    })), size = tall[6].down / 298.4
+    assert.deepEqual(tall.map(({ said }) => said), ['+163Gio', '+85Ven', '+9Sab', '0Dom', '0Lun', '−77Mar', '−298Oggi'])
+    for (const { up, down, label } of tall) {
+      const money = cents(label) / 100
+      assert.ok(Math.abs(up - Math.max(0, money) * size) < 1.5 && Math.abs(down + Math.min(0, money) * size) < 1.5, JSON.stringify({ label, up, down, size }))
+    }
   })
 })
 

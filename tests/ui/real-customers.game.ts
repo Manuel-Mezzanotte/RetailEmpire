@@ -28,14 +28,14 @@ const watched = async (page: Page, state: State): Promise<{ readonly twins: Twin
   return { watcher, twins: await Twins.of(page, state, FAST, { pass: (to) => watcher.pass((to - state.now) / 1_000), did: (command, reply) => watcher.did(command, reply) }) }
 }
 /** «Finanze» dice il conto che tiene il quaderno, un cliente alla volta, e ogni movimento di oggi con il saldo che c'era subito dopo. */
-async function financeSays(page: Page, { tally }: CrowdWatcher, moves: readonly (readonly [what: string, amount: number])[], before: number): Promise<void> {
+async function financeSays(page: Page, { tally }: CrowdWatcher, moves: readonly (readonly [what: string, amount: number])[], before: number, paid: { readonly goods: number; readonly furniture: number }): Promise<void> {
   await button(page, 'Finanze').click()
   const finance = tablet(page, 'Finanze'), part = async (name: string): Promise<string[]> => (await lines(finance.getByRole('region', { name, exact: true }))).map((line) => line.replaceAll('\u2060', ''))
   await finance.getByRole('button', { name: 'Conto', exact: true }).click()
   const money = await part('Conto'), row = (name: string): number => cents(money[money.indexOf(name) - 1])
-  // di merce oggi non se n'è comprata; ciò che non è uno scontrino è l'arredo venduto, che sta in «Costruzioni» anche se fa entrare dei soldi
-  const back = moves.filter(([what]) => what !== '1 scontrino').reduce((sum, [, one]) => sum + one, 0)
-  assert.deepEqual(['Incassi', 'Merce comprata', 'Costruzioni', 'Trasporto', 'Soldi di oggi'].map(row), [tally.income, 0, back, 0, tally.income + back], money.join(' / '))
+  // quanto si era pagato per cominciare; poi, ciò che non è uno scontrino è l'arredo venduto, e si toglie dalle costruzioni
+  const building = moves.filter(([what]) => what !== '1 scontrino').reduce((sum, [, one]) => sum + one, paid.furniture)
+  assert.deepEqual(['Incassi', 'Merce comprata', 'Costruzioni', 'Trasporto', 'Soldi di oggi'].map(row), [tally.income, paid.goods, building, 0, tally.income + paid.goods + building], money.join(' / '))
   const people = await finance.locator('dl').first().locator('dd').allInnerTexts(), causes = [...tally.causes.values()].reduce((sum, many) => sum + many, 0)
   assert.deepEqual(people, [String(tally.receipts), String(causes + tally.closing)])
   const why = (await finance.locator('li[data-money=missed]').allInnerTexts()).join('\n'), closing = (await part('Vendite perse')).find((line) => line.startsWith('Il negozio chiudeva')), number = (line = '0'): number => parseInt(line.replace(/^\D+/, ''), 10)
@@ -55,7 +55,7 @@ async function barSays(page: Page, { money, growth }: State, english = false): P
 test('CL-86, CL-90, CL-160, PA-60, PA-67, PA-69, PA-70, SO-06, SO-34, SC-57, SC-59, SC-86 e SC-89: due casse, una con due buste: si apre, si serve, finite le buste si passa all’altra e la fila ci va da sola; si vende un arredo con un cliente davanti, si chiude con la gente dentro, e i soldi tornano al centesimo', async () => {
   const { state, ids } = furnishedShop(8, ...FULL, ['checkout-compact', 8, 9, 1, ['paper-bags', 2]], ['checkout-compact', 12, 6, 0, ['paper-bags', 40]]), gondola = ids[2], [one, two] = ids.slice(5)
   await playing(state, async (page) => {
-    const { twins, watcher } = await watched(page, state), before = state.money.balance, already = state.money.rows.length, press = (name: string) => card(page).getByRole('button', { name, exact: true }).click()
+    const { twins, watcher } = await watched(page, state), before = state.money.balance, already = state.money.rows.length, paid = (kind: string) => state.money.rows.slice(0, already).reduce((sum, row) => sum + (row.kind === kind ? row.amount : 0), 0), press = (name: string) => card(page).getByRole('button', { name, exact: true }).click()
     /** Di una cassa si leggono quanti sono in fila, gli scontrini e le buste. */
     const tillSays = async (id: Id, says?: string): Promise<void> => {
       const { read, beside } = await twins.card(piece(twins.here, id)), waiting = lineAt(twins.here, id), many = receipts(twins.here, id).length
@@ -103,7 +103,7 @@ test('CL-86, CL-90, CL-160, PA-60, PA-67, PA-69, PA-70, SO-06, SO-34, SC-57, SC-
     // il saldo è quello dell'inizio, più ogni scontrino, più l'arredo venduto
     const rows = receipts(now)
     assert.equal(now.money.balance, before + rows.reduce((sum, { lines: sold }) => sum + sold.reduce((total, { units, price }) => total + units * price, 0), 0) + value)
-    await financeSays(page, watcher, now.money.rows.slice(already).map(({ kind, lines: sold }) => (kind === 'sale' ? ['1 scontrino', sold.reduce((total, { units, price }) => total + units * price, 0)] : ['Gondola doppia piccola', value])), before)
+    await financeSays(page, watcher, now.money.rows.slice(already).map(({ kind, lines: sold }) => (kind === 'sale' ? ['1 scontrino', sold.reduce((total, { units, price }) => total + units * price, 0)] : ['Gondola doppia piccola', value])), before, { goods: paid('goods'), furniture: paid('furniture') })
     assert.deepEqual([now.money.days[0].receipts, piece(now, one).shelves[0].units + piece(now, two).shelves[0].units], [rows.length, 42 - rows.length])
   })
 })
