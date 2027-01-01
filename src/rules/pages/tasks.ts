@@ -3,7 +3,7 @@ import type { Id } from '../../shared/basics'
 import type { TaskItem, TasksPage } from '../../shared/pages/tasks'
 import { ownerOf } from '../people/owner'
 import { named } from '../plan/names'
-import { getById, type FurnitureState, type PersonState, type State, type TaskState } from '../state'
+import { findById, getById, type FurnitureState, type PersonState, type State, type TaskState } from '../state'
 import { anew } from '../goods/reserved'
 import { carryingFor } from '../tasks/jobs'
 
@@ -14,7 +14,9 @@ export function tasks(state: State): TasksPage {
 
 /** Su che cosa si lavora: un arredo o, se si porta della merce, il suo prodotto. Chi rifornisce ripiani di prodotti diversi lavora su tutto l'arredo. */
 function subjectOf(state: State, person: PersonState, task: TaskState): TaskItem['on'] {
-  const { work } = task, piece = (id: Id): FurnitureState => getById(state.furniture, id, 'l’arredo')
+  const { work } = task, piece = (id: Id): FurnitureState => getById(state.furniture, id, 'l’arredo'), carried = task.trips.at(0)
+  // l'arredo è stato venduto, e la merce che era in mano sta tornando al suo posto: di quel lavoro resta solo lei (PA-129)
+  if ((work.kind === 'restock' || work.kind === 'takeBack') && !findById(state.furniture, work.furniture)) return carried ? { product: carried.product } : null
   switch (work.kind) {
     case 'build': case 'takeBack': return named(piece(work.furniture))
     case 'serve': return named(piece(work.station))
@@ -26,7 +28,7 @@ function subjectOf(state: State, person: PersonState, task: TaskState): TaskItem
     case 'restockProduct': return { product: work.product }
     // il collo di cui si occupa; per uno che aspetta, il primo che prenderebbe adesso
     case 'putBack': case 'store': {
-      const trip = task.trips.at(0) ?? carryingFor(work)?.plan(state, person, work, [], anew(person)) ?? null
+      const trip = carried ?? carryingFor(work)?.plan(state, person, work, [], anew(person)) ?? null
       return trip && { product: trip.product }
     }
   }

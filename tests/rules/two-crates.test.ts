@@ -5,6 +5,7 @@ import { getProduct } from '../../src/catalog'
 import { advance, readPage, type State } from '../../src/rules'
 import type { CatalogId, Id } from '../../src/shared/basics'
 import type { OwnerPage } from '../../src/shared/pages/owner'
+import type { TasksPage } from '../../src/shared/pages/tasks'
 import { inHand, label, restock, standAt, story, work } from './errands'
 import { E, N, S, put, shopWith } from './placing'
 import { must, pass } from './shop'
@@ -94,6 +95,20 @@ test('ME-65 e PA-129: se il lavoro del secondo collo esce dalla lista torna solo
   must(state, { do: 'owner.drop', task: state.tasks[1].id })
   story(state)
   assert.deepEqual([shelves.map((shelf) => onShelves(state, shelf)[0]), atDock(state).slice(0, 2), inHand(state)], [[['penne', 24], null], [null, ['rice', 10]], []])
+})
+
+test('PA-129, SC-231: venduto lo scaffale di uno dei due colli, quel collo torna indietro e l’altro va avanti; e la lista si legge sempre', () => {
+  for (const which of [0, 1]) {
+    const { state, shelves } = shop('penne', 'rice'), other = 1 - which
+    for (const shelf of shelves) must(state, restock(shelf, 1))
+    untilHolding(state, 2)
+    must(state, { do: 'furniture.sell', furniture: shelves[which], value: 0 })
+    while (state.tasks.length > 0) {
+      assert.ok((readPage(state, { page: 'tasks' }) as TasksPage).tasks.every(({ on }) => on !== null && 'product' in on))
+      pass(state, 0.5)
+    }
+    assert.deepEqual([onShelves(state, shelves[other]), atDock(state)[which], atDock(state)[other], inHand(state)], [[[['penne', 24], ['rice', 10]][other]], [['penne', 24], ['rice', 10]][which], null, []])
+  }
 })
 
 test('ME-58: il posto del secondo collo è suo appena parte: un altro lavoro non lo può prendere, e quello di chi aspetta senza merce sì (PA-129)', () => {
