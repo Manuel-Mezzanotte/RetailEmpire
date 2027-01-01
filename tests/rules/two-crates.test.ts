@@ -33,7 +33,7 @@ test('ME-E12: quattro colli su quattro ripiani della stessa casella sono due via
   const products: readonly CatalogId[] = ['penne', 'spaghetti', 'rice', 'flour']
   let minutes = 0
   for (const pair of [products.slice(0, 2), products.slice(2)]) {
-    const state = shopWith([SHELF, 2, 2, S], [SHELF, 2, 4, N], [RACK, 16, 8, S]), [one, two, rack] = state.furniture.slice(-3).map(({ id }) => id), start = state.now
+    const state = shopWith([SHELF, 2, 2, S], [SHELF, 2, 4, N], [RACK, 16, 10, N]), [one, two, rack] = state.furniture.slice(-3).map(({ id }) => id), start = state.now
     pair.forEach((product, i) => { label(state, [one, two][i], product); toShelf(state, rack, 1 + i, product, getProduct(product).crate) })
     standAt(state, 16, 9)
     for (const shelf of [one, two]) must(state, restock(shelf, 1))
