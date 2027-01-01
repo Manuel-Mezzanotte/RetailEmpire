@@ -1,14 +1,14 @@
 // I tre avvisi che raccontano una cosa successa (docs/tecnica/regole.md, 10): li apre chi la fa succedere.
 import type { Time } from '../../shared/basics'
 import type { NoticeData } from '../../shared/notices'
-import { profitOf } from '../money/days'
+import { moneyOf } from '../money/days'
 import { named } from '../plan/names'
 import type { DayAccount, FurnitureState, NoticeState, State } from '../state'
 import { dayOf } from '../time/clock'
 import { open } from './notices'
 
-/** Il conto di un giorno è pronto (SO-34). */
-export const dayClosed = (state: State, { day, profit }: DayAccount): void => open(state, { code: 'day.closed', about: null, data: { day, profit: profitOf(profit) } })
+/** Il conto di un giorno è pronto, con i soldi di quel giorno (SO-34). */
+export const dayClosed = (state: State, account: DayAccount): void => open(state, { code: 'day.closed', about: null, data: { day: account.day, profit: moneyOf(account) } })
 
 /** Un arredo è montato (CO-63). */
 export const furnitureReady = (state: State, piece: FurnitureState): void => open(state, { code: 'furniture.ready', about: piece.id, data: { furniture: named(piece) } })

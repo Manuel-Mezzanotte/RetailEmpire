@@ -63,7 +63,7 @@ test('CL-55: una vendita persa vale tutta la lista ai prezzi di adesso, per ognu
   pass(state, 12)
   // il primo cercava riso e sale, 3,00 + 0,75 €; il secondo due pacchi di riso, 6,00 €
   assert.deepEqual(causes(state).map(({ cause, product, customers, lost }) => [cause, product, customers, lost]), [['missing', 'rice', 2, 975]])
-  assert.deepEqual([state.money.balance, pageOf(state).rows.map(({ amount }) => amount)], [balance, [0, 0, 0, 0, 0, 0]])
+  assert.deepEqual([state.money.balance, pageOf(state).rows.map(({ amount }) => amount), state.money.days[0].profit], [balance, [0, 0, 0, 0, 0], { income: 0, goods: 0, bags: 0, transport: 0 }])
 
   // chi esce per un prezzo: quello che ha visto, non quello che avrebbe pagato
   const dear = sala([4, 'rice', 5]), three = shopper(dear.state, ['rice'], [4, 3])

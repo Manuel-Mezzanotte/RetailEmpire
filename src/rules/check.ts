@@ -19,6 +19,7 @@ import { pointsFor, xpForNext } from './growth/levels'
 import { isBuilt } from './growth/open'
 import { isSomeoneInside, whyNotOpen } from './hours/opening'
 import { isWithin } from './hours/week'
+import { boxesOf, moneyOf } from './money/days'
 import { rangeOf, tagOf } from './money/prices'
 import { isEvent, isOpen, subjectOf } from './notices/notices'
 import { FACINGS, cellBeside, edgeNumber, edgeOf, edgesFrom, fromRuns } from './plan/cells'
@@ -116,10 +117,14 @@ function* pricesHold(state: State): Iterable<Problem> {
   }
 }
 
-/** Saldo = capitale iniziale + tutti i movimenti; ogni riga dice i suoi pezzi, e il conto di un giorno è la somma delle sue (SO-16, SO-29). */
+/** Saldo = capitale iniziale + i soldi di tutti i giorni, e ogni movimento è in una casella del Conto (SO-34); ogni riga dice i suoi pezzi, e il conto di un giorno è la somma delle sue (SO-16, SO-29). */
 function* moneyAdds({ money }: State): Iterable<Problem> {
-  const all = money.days.flatMap((day) => day.kinds).reduce((sum, { amount }) => sum + amount, money.start)
+  const all = money.days.reduce((sum, day) => sum + moneyOf(day), money.start)
   if (all !== money.balance) yield { rule: 'SO-29', says: `il saldo è ${money.balance}, i movimenti fanno ${all}` }
+  for (const day of money.days) {
+    const { income, goods, building, transport } = boxesOf(day), boxes = income + goods + building + transport
+    if (boxes !== moneyOf(day)) yield { rule: 'SO-34', says: `giorno ${day.day}: il saldo è cambiato di ${moneyOf(day)}, le caselle del Conto fanno ${boxes}` }
+  }
   let before: number | null = null
   for (const { day, kind, amount, profit, after, lines } of money.rows) {
     if (before !== null && before + amount !== after) yield { rule: 'SO-29', says: `giorno ${day}, ${kind}: da ${before}, con ${amount}, il saldo non fa ${after}` }

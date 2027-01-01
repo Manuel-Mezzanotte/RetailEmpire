@@ -7,7 +7,7 @@ import type { Facts } from '../notices'
 import type { NoticeTexts } from '../sentences'
 import { endingOf } from './endings'
 
-const { money, count, hour, weekday } = format.it
+const { money, change, count, hour, weekday } = format.it
 const name = (furniture: Named): string => furnitureName(furniture, 'it')
 
 function whatToDo(missing: Facts['product.missing']): string {
@@ -88,7 +88,7 @@ export const notices: NoticeTexts = {
     first: plural(delivery.crates, 'È arrivato 1 collo', `Sono arrivati ${count(delivery.crates)} colli`),
     second: whereTheyAre(delivery),
   }),
-  'day.closed': ({ day, profit }) => ({ first: `Il conto di ${weekday(day)} è pronto`, second: `Utile ${money(profit)}.` }),
+  'day.closed': ({ day, profit }) => ({ first: `Il conto di ${weekday(day)} è pronto`, second: `Soldi di ${weekday(day)}: ${change(profit)}.` }),
   'game.slow': { first: 'Il computer fa fatica', second: 'Con la qualità Bassa il negozio scorre meglio.' },
   'game.updated': { first: 'Il gioco è stato aggiornato', second: 'Ricarica quando vuoi: la partita si salva prima.' },
 }

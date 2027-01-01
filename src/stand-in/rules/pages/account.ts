@@ -6,12 +6,12 @@ import type { Examples } from './index'
 const page = 'account', FRIDAY = 32 * DAY
 
 export const account: Examples<AccountPage> = {
-  /** Il venerdì di cui parla l'avviso di `notices`: 43,20 € di utile. I movimenti di quel giorno sono in `ledger`. */
+  /** Il venerdì di cui parla l'avviso di `notices`: 28,40 €. I movimenti di quel giorno sono in `ledger`. */
   full: {
     page, at: 33 * DAY + hours(11) + minutes(24), day: 33, today: false, previous: 32, next: 34,
     rows: [
-      { row: 'income', amount: 9_880 }, { row: 'goods', amount: -5_060 }, { row: 'margin', amount: 4_820 },
-      { row: 'bags', amount: -200 }, { row: 'transport', amount: -300 }, { row: 'profit', amount: 4_320 },
+      { row: 'income', amount: 9_880 }, { row: 'goods', amount: -6_740 }, { row: 'building', amount: 0 }, { row: 'transport', amount: -300 },
+      { row: 'total', amount: 2_840 },
     ],
     receipts: 40, without: 11, closing: 1,
     causes: [
@@ -33,7 +33,7 @@ export const account: Examples<AccountPage> = {
   /** Il primo minuto di una partita. */
   empty: {
     page, at: hours(7), day: 1, today: true, previous: null, next: null,
-    rows: (['income', 'goods', 'margin', 'bags', 'transport', 'profit'] as const).map((row) => ({ row, amount: 0 })),
+    rows: (['income', 'goods', 'building', 'transport', 'total'] as const).map((row) => ({ row, amount: 0 })),
     receipts: 0, without: 0, causes: [], closing: 0,
   },
 }

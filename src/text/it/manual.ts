@@ -106,10 +106,10 @@ export const manual: readonly ManualEntry[] = [
     ],
   },
   {
-    id: 'account', section: 'Conti', question: 'Ho guadagnato o perso?', lines: [
-      { text: 'Clicca il saldo, in alto. Nel conto del giorno guarda l’utile.', goTo: { page: 'account' } },
-      { text: 'Contano solo i pezzi venduti. La merce che hai ancora non è persa.', goTo: { page: 'account' } },
-      { text: 'Gli arredi non sono nel conto. Ogni entrata e ogni spesa, una per una, sta nel Registro.', goTo: { page: 'ledger' } },
+    id: 'account', section: 'Conti', question: 'Dove sono andati i miei soldi?', lines: [
+      { text: 'Clicca il saldo, in alto: nel conto del giorno leggi quanti ne sono entrati, e per che cosa sono usciti.', goTo: { page: 'account' } },
+      { text: 'Il giorno che compri merce o arredi è rosso, ed è normale. La merce ti torna in soldi quando la vendi.', goTo: { page: 'account' } },
+      { text: 'Ogni entrata e ogni spesa, una per una, sta nel Registro.', goTo: { page: 'ledger' } },
       { text: 'Più in basso ci sono le vendite perse: chi è uscito a mani vuote, quanto avrebbe speso, e perché.', goTo: { page: 'account' } },
     ],
   },

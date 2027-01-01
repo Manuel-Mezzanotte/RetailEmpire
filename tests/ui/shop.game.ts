@@ -275,11 +275,11 @@ test('SC-29: il saldo si clicca e apre il conto di oggi, anche se si stava guard
     const pays = top(page).getByRole('button', { name: /€$/ }), finance = page.getByRole('dialog', { name: 'Finanze' })
     assert.ok((await where(pays)).height >= 36)
     await pays.click()
-    const today = finance.getByRole('heading', { name: /^Utile di oggi, / })
+    const today = finance.getByRole('heading', { name: /^Soldi di oggi, / })
     await today.waitFor()
     // si guarda ieri, si chiude: dal saldo si torna a oggi
     await finance.getByRole('button', { name: 'Il giorno prima' }).click()
-    await finance.getByRole('heading', { name: /^Utile di martedì, giorno 9$/ }).waitFor()
+    await finance.getByRole('heading', { name: /^Soldi di martedì, giorno 9$/ }).waitFor()
     await page.keyboard.press('Escape')
     await pays.click()
     await today.waitFor()

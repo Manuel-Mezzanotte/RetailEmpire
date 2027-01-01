@@ -160,8 +160,8 @@ test('la campana di SC-28 e la sua finestrella: alle 11:24 del giorno 34 manca i
   // posto per dodici colli di riso, e per nient'altro
   toShelf(state, rack, 1, 'rice', 80)
   advance(state, today - 1_000)
-  // il giorno 33 si guadagnano 43,20 €
-  receipt(state, [line('rice', 15, 488)])
+  // il giorno 33 entrano 28,40 €
+  receipt(state, [line('rice', 10, 284)])
   advance(state, clock(10, 0))
   const lately = (): readonly Notice[] => read<NoticesPage>(state, 'notices')!.notices
   must(state, { do: 'notice.read', notices: lately().filter(({ data }) => data.day !== 33).map(({ id }) => id) })

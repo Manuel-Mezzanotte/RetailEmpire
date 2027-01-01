@@ -1,7 +1,7 @@
-// «Conto» (SC-86): il conto di un giorno, con le righe di SO-34 e chi è uscito senza comprare.
+// «Conto» (SC-86): il conto di un giorno, con le caselle di SO-34 e chi è uscito senza comprare.
 import type { PageRequest } from '../../shared/pages'
 import type { AccountPage, AccountRow, Cause } from '../../shared/pages/account'
-import { openAccount } from '../money/days'
+import { boxesOf, moneyOf, openAccount } from '../money/days'
 import { toMissing } from '../notices/shown'
 import type { CauseTotal, DayAccount, State } from '../state'
 
@@ -16,12 +16,12 @@ export function account(state: State, { of }: PageRequest): AccountPage | null {
   }
 }
 
-/** Nel loro ordine, con il segno: ciò che toglie è sotto zero. */
-function rowsOf({ profit: { income, goods, bags, transport } }: DayAccount): readonly AccountRow[] {
-  const margin = income + goods
+/** Nel loro ordine, con il segno: ciò che esce è sotto zero. */
+function rowsOf(one: DayAccount): readonly AccountRow[] {
+  const { income, goods, building, transport } = boxesOf(one)
   return [
-    { row: 'income', amount: income }, { row: 'goods', amount: goods }, { row: 'margin', amount: margin },
-    { row: 'bags', amount: bags }, { row: 'transport', amount: transport }, { row: 'profit', amount: margin + bags + transport },
+    { row: 'income', amount: income }, { row: 'goods', amount: goods }, { row: 'building', amount: building }, { row: 'transport', amount: transport },
+    { row: 'total', amount: moneyOf(one) },
   ]
 }
 /** «Portami lì» (CL-98): per ciò che mancava dove porta anche il suo avviso; per un prezzo a «Prezzi», già su quel prodotto (SC-161). */

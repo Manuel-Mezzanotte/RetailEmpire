@@ -457,19 +457,20 @@ test('SC-126 e SC-131: una cassa montata dice che da lì si serve, uno scaffale 
   assert.equal(all(state, 'furniture.ready').length, 1)
 })
 
-test('SO-34 e SC-126: a mezzanotte il conto del giorno è un avviso, con l’utile di quel giorno; letto, è finito', () => {
+test('SO-34 e SC-126: a mezzanotte il conto del giorno è un avviso, con i soldi di quel giorno; letto, è finito', () => {
   const state = newShop()
   buyGoods(state, ['rice', 2], ['salt', 1])
   advance(state, DAY - 1)
   assert.deepEqual(all(state, 'day.closed'), [])
   advance(state, DAY)
   const closed = last(state, 'day.closed')
-  // il trasporto pesa subito, la merce quando si vende (SO-17)
-  assert.deepEqual([closed.level, closed.about, closed.since, about(closed)], ['info', null, DAY, [{ day: 1, profit: -(150 + 3 * 50) }, { page: { page: 'account', of: 1 } }]])
+  // due colli di riso da dieci a 2 €, uno di sale da venti a 0,40 €, e il trasporto: si paga tutto quel giorno (SO-17)
+  const spent = 2 * 10 * 200 + 20 * 40 + 150 + 3 * 50
+  assert.deepEqual([closed.level, closed.about, closed.since, about(closed)], ['info', null, DAY, [{ day: 1, profit: -spent }, { page: { page: 'account', of: 1 } }]])
   read(state, closed)
   assert.equal(last(state, 'day.closed').until, DAY)
   advance(state, 2 * DAY)
-  assert.deepEqual(all(state, 'day.closed').map(({ data, until }) => [data, until]), [[{ day: 2, profit: 0 }, null], [{ day: 1, profit: -300 }, DAY]])
+  assert.deepEqual(all(state, 'day.closed').map(({ data, until }) => [data, until]), [[{ day: 2, profit: 0 }, null], [{ day: 1, profit: -spent }, DAY]])
 })
 
 test('SC-130: quelli finiti, e quelli che nessuno ha letto, si ritrovano per sette giorni; un problema che c’è ancora resta', () => {

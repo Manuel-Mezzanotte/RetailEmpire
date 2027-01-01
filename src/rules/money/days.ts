@@ -1,11 +1,23 @@
 // I conti dei giorni (SO-34): quello aperto, e ciò che ci si scrive oltre ai soldi.
 import { LEDGER_DAYS } from '../../catalog'
 import type { CatalogId, Cents } from '../../shared/basics'
+import type { MoneyKind } from '../../shared/money'
 import type { CauseMoment } from '../../shared/pages/account'
 import type { DayAccount, State } from '../state'
 import { dayOf } from '../time/clock'
 
-/** Le righe del conto che si sommano nell'utile, nel loro ordine. */
+/** In quale casella del Conto sta ogni voce del registro (SO-17, SO-34): una sola, e nessuna resta fuori. Il trasporto si toglie dal suo ordine. */
+const BOX_OF: Readonly<Record<MoneyKind, 'income' | 'goods' | 'building'>> = { sale: 'income', goods: 'goods', furniture: 'building', works: 'building', land: 'building', resale: 'building' }
+/** Le caselle di un giorno, con il segno: ciò che esce è sotto zero. Si ricavano anche per i giorni di una partita vecchia. */
+export function boxesOf({ kinds, profit: { transport } }: DayAccount): { income: Cents; goods: Cents; building: Cents; readonly transport: Cents } {
+  const boxes = { income: 0, goods: 0 - transport, building: 0, transport }
+  for (const { kind, amount } of kinds) boxes[BOX_OF[kind]] += amount
+  return boxes
+}
+/** I soldi di un giorno: di quanto è cambiato il saldo (SO-34). */
+export const moneyOf = ({ kinds }: DayAccount): Cents => kinds.reduce((sum, { amount }) => sum + amount, 0)
+
+/** Ciò che si somma nell'utile (SO-17). Il gioco lo calcola ma nella fase 1 non lo mostra: serve alle tasse, agli XP e alle statistiche (SO-16). */
 export const PROFIT_ROWS = ['income', 'goods', 'bags', 'transport'] as const
 export const profitOf = (profit: DayAccount['profit']): Cents => PROFIT_ROWS.reduce((sum, row) => sum + profit[row], 0)
 
