@@ -81,14 +81,14 @@ test('ME-36, ME-40, ME-46, ME-50, ME-54, ME-65 e SC-59: nella finestra più picc
     assert.equal(piece(now, till).shelves[0].units, 140)
     saysWhatIsThere((await twins.card(piece(now, till))).read, piece(now, till))
 
-    // di tutta la gondola: si ferma appena ha in mano qualcosa, lo rimette dov'era, e poi ricomincia
+    // di tutta la gondola: si ferma quando ha in mano due colli di farina (ME-58), ognuno nella sua tessera, li rimette dov'erano, e poi ricomincia
     await twins.card(piece(now, gondola))
     await press('Tutto')
     await twins.gives('«Riporta in magazzino»', () => press('Riporta in magazzino'), { do: 'owner.work', work: { kind: 'takeBack', furniture: gondola, shelves: [1, 2] } })
-    now = await twins.until('ha in mano la merce della gondola', (at) => owner(at).goods.length > 0)
+    now = await twins.until('ha in mano la merce della gondola', (at) => owner(at).goods.some(({ units }) => units > 12))
     const held = owner(now).goods.map(({ product, units }) => `${product} ${units}`)
     const you = await twins.owner()
-    assert.deepEqual([you.includes('in mano'), you.filter((line) => /^\d+ pezzi$/.test(line)).map((line) => parseInt(line, 10))], [true, owner(now).goods.map(({ units }) => units)], held.join())
+    assert.deepEqual([you.includes('in mano'), you.filter((line) => /^\d+ pezzi$/.test(line)).map((line) => parseInt(line, 10)), held], [true, [12, 12], ['flour 24']])
     await twins.gives('«Fermati»', () => press('Fermati'), { do: 'owner.stop' })
     now = await twins.until('si è fermato', (at) => !working(at) && owner(at).from === null)
     assert.deepEqual([owner(now).goods.map(({ product, units }) => `${product} ${units}`), goods(now)], [held, all])
