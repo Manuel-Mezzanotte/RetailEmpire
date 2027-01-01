@@ -18,19 +18,20 @@ const games = readdirSync(FOLDER).filter((file) => file.endsWith('.format-5.json
   return { file, saved, before: rows(saved) as Before }
 })
 const visitors = ({ people }: Pick<State, 'people'>): readonly PersonState[] => people.filter(({ visit }) => visit !== null)
+/** La stessa cosa senza una voce. */
+const without = (thing: object, key: string): object => Object.fromEntries(Object.entries(thing).filter(([name]) => name !== key))
 const reopened = (state: State): State => unpack(JSON.parse(JSON.stringify(pack(state))) as SavedGame)
 
 test('salvataggi, 3 e CL-12: chi era nel lotto resta chi era, con lo stesso numero, lo stesso aspetto e la stessa lista, e non diventa un gruppo del quartiere', () => {
   let many = 0
   for (const { file, saved, before } of games) {
     const state = unpack(saved)
-    assert.deepEqual(state.people.map(({ visit, ...person }) => [person, visit && { ...visit, list: visit.list.map(({ matters: _, ...article }) => article) }]),
+    assert.deepEqual(state.people.map(({ visit, ...person }) => [person, visit && { ...visit, list: visit.list.map((article) => without(article, 'matters')) }]),
       before.people.map(({ visit, ...person }) => [person, visit && { ...visit, party: null }]), file)
     for (const { visit } of visitors(state)) assert.ok(visit!.list.every(({ matters }) => matters === 'normal'), file)
     many += visitors(state).length
     // i conti, il registro, le vendite, gli arredi e le file sono quelli di prima
-    const { visits: _, ...history } = state.history
-    for (const [now, then] of [[state.money, before.money], [history, before.history], [state.furniture, before.furniture], [state.lines, before.lines], [state.tasks, before.tasks], [state.growth, before.growth]]) assert.deepEqual(now, then, file)
+    for (const [now, then] of [[state.money, before.money], [without(state.history, 'visits'), before.history], [state.furniture, before.furniture], [state.lines, before.lines], [state.tasks, before.tasks], [state.growth, before.growth]]) assert.deepEqual(now, then, file)
     assert.deepEqual([state.groups, state.history.visits, state.visits.late, state.visits.inside, state.visits.photo], [[], [], [], [], before.visits.photo], file)
     assert.deepEqual(check(state), [], file)
   }
@@ -67,8 +68,8 @@ test('salvataggi, 3 e PA-94: ogni partita vecchia, aperta, va avanti un giorno e
 
 /** Com'era scritta nel formato 5. */
 function asBefore(state: State): SavedGame {
-  const { groups: _, visits: { openDays: __, ...visits }, history: { visits: ___, ...history }, ...rest } = state
-  return JSON.parse(JSON.stringify({ ...pack({ ...rest, visits, history } as unknown as State), format: 5 })) as SavedGame
+  const old = { ...without(state, 'groups'), visits: without(state.visits, 'openDays'), history: without(state.history, 'visits') }
+  return JSON.parse(JSON.stringify({ ...pack(old as unknown as State), format: 5 })) as SavedGame
 }
 
 test('salvataggi, 3, CL-40 e CL-146: i giorni di apertura sono quelli finiti in cui si sa che è venuto qualcuno', () => {

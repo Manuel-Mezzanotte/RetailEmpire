@@ -175,6 +175,65 @@ test('un controllo sulle cause si accorge di una contata due volte, di una lista
   visiting('quella di un ripiano, ed era il prezzo', ['CL-99'], { list: went('price'), moment: photo })
 })
 
+test('un controllo sui gruppi si accorge di chi non abita nel quartiere, di uno che c’è due volte e di orari che non vengono uno dopo l’altro (CL-02, CL-14, CL-143)', () => {
+  const party = { people: 1, travel: 'foot', budget: 3_000, carrier: 'hand', came: 420_000, entered: null, paid: null } as const
+  const coming = (what: string, rules: readonly string[], ...visits: readonly Partial<VisitState>[]): void => breaks(what, rules, ({ state }) => {
+    for (const visit of visits) {
+      const person = come(state, { ...visit, group: 5 })
+      Object.assign(person.visit!, { group: visit.group ?? 5 })
+      if (visit.party?.entered === null) Object.assign(person, { cell: cellNumber(at(14, 16)) })
+      setWake(state, 'person', person, state.now + 1_000)
+    }
+  })
+  coming('uno che arriva, uno che è dentro e un passante della fase 1', [], { party }, { party: { ...party, entered: 420_050 }, group: 6 }, { group: 5, party: null })
+  coming('un gruppo che non c’è', ['CL-02'], { party, group: 99_999 })
+  coming('un gruppo di nessuno', ['CL-02'], { party: { ...party, people: 0 } })
+  coming('lo stesso gruppo due volte, anche se di un altro giorno', ['CL-14'], { party }, { party, day: 0 })
+  coming('un gruppo di domani', ['CL-14'], { party, day: 2 })
+  coming('arrivato da un’ora che deve ancora venire', ['CL-143'], { party: { ...party, came: 430_000 } })
+  coming('entrato prima di arrivare', ['CL-143'], { party: { ...party, entered: 419_999 } })
+  coming('ha pagato, e non ha preso niente', ['CL-143'], { leaving: true, party: { ...party, entered: 420_050, paid: 420_060 } })
+  breaks('in mezzo alla sala, e non è mai entrato', ['CL-143'], ({ state }) => { setWake(state, 'person', come(state, { group: 5, party }), state.now + 1_000) })
+  breaks('deve arrivare un gruppo che non c’è', ['CL-02'], ({ state }) => {
+    toShelf(state, put(state, ['checkout-compact', 9, 9, E]), 1, 'paper-bags', 5)
+    openNow(state)
+    state.visits.late.push({ group: 99_999, day: 1, at: state.now + 900_000 })
+  })
+})
+
+test('un controllo sui ricordi si accorge di una visita senza il suo gruppo, di un gruppo senza visite e di una storia che non può essere (CL-132)', () => {
+  const visit = { id: 1, look: 0, wardrobe: 1, group: 5, day: 1, people: 1, travel: 'foot', budget: 3_000, carrier: 'hand', came: 420_000, entered: 420_010, paid: 420_060, left: 420_090, moment: null } as const
+  const group = { id: 5, wardrobe: 1, visits: 1, first: 1, last: 1, days: 1, spent: 300, departments: [{ department: 'dept-pantry', units: 1 }], recent: ['rice'] }
+  const past = (what: string, rules: readonly string[], visitChange: object | null = {}, groupChange: object | null = {}): void => breaks(what, rules, ({ state }) => {
+    const id = newId(state)
+    if (visitChange) state.history.visits.push({ ...visit, list: [], taken: [{ product: 'rice', units: 1, price: 300 }], id, ...visitChange })
+    if (groupChange) state.groups.push({ ...structuredClone(group), ...groupChange })
+  })
+  past('una visita, e il suo gruppo', [])
+  past('un gruppo di cui non si conserva più la visita', [], null)
+  past('una visita di nessuno', ['CL-132'], {}, null)
+  past('di un gruppo che non c’è', ['CL-132'], { group: 99_999 }, { id: 99_999 })
+  breaks('di chi è ancora nel lotto', ['CL-132'], ({ state, owner }) => {
+    state.history.visits.push({ ...visit, list: [], taken: [{ product: 'rice', units: 1, price: 300 }], id: owner.id })
+    state.groups.push(structuredClone(group))
+  })
+  past('di chi deve ancora nascere', ['CL-132'], { id: 99_999 })
+  past('di nessuna persona', ['CL-132'], { people: 0 })
+  past('uscito prima di entrare', ['CL-132'], { left: 420_005 })
+  past('uscito da un’ora che deve ancora venire', ['CL-132'], { left: 430_000 })
+  past('ha pagato, e non ha preso niente', ['CL-132'], { taken: [] })
+  past('un gruppo che non è mai venuto', ['CL-132'], null, { visits: 0 })
+  past('venuto l’ultima volta prima della prima', ['CL-132'], null, { first: 2 })
+  past('venuto domani', ['CL-132'], null, { last: 2 })
+  past('l’ultimo giorno non è venuto', ['CL-132'], null, { days: 2 })
+  past('si ricorda di ventinove giorni', ['CL-132'], null, { days: 2 ** 28 + 1 })
+  past('ha speso, e non si sa per che cosa', ['CL-132'], null, { recent: [] })
+  past('ha comprato, e non ha speso', ['CL-132'], null, { spent: 0 })
+  past('lo stesso prodotto due volte fra gli ultimi', ['CL-132'], null, { recent: ['rice', 'rice'] })
+  past('sette prodotti', ['CL-132'], null, { recent: ['rice', 'penne', 'salt', 'sugar', 'flour', 'vinegar', 'polenta'] })
+  breaks('due gruppi scambiati di posto', ['CL-132'], ({ state }) => { state.groups.push({ ...structuredClone(group), id: 6 }, structuredClone(group)) })
+})
+
 test('il conto del giorno si controlla anche per i sette giorni passati, che hanno ancora le righe; prima no', () => {
   const { state } = smallShop()
   for (let day = 2; day <= 12; day++) {
