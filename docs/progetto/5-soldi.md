@@ -43,7 +43,7 @@ I prezzi di ogni prodotto e di ogni arredo sono nel catalogo (`docs/catalogo/`).
 
 **SO-10 · 💡 La difficoltà.** Moltiplica tutto il prezzo massimo del cliente (PA-25). Per un latte da 1,60 €, chi nel Medio arriva a 1,92 € nel Facile arriva a 2,11 € e nel Difficile a 1,73 €. `fase 2 · guida 4`
 
-**SO-11 · 💡 Non c'è un prezzo furbo.** Cambiando tutti i prezzi insieme, l'utile non sale mai più del 5%. *Perché: il prezzo deve restare una scelta. Chi alza perde clienti, chi abbassa deve servirne di più per guadagnare meno.* `fase 2 · guida 4, 57, 66`
+**SO-11 · 💡 Non c'è un prezzo furbo.** Cambiando tutti i prezzi insieme, l'utile non sale mai più del 5%. *Perché: il prezzo deve restare una scelta. Chi alza perde clienti, chi abbassa deve servirne di più per guadagnare meno.* Le tabelle vengono da simulazioni fatte prima di costruire il gioco: spiegano la regola, e nella fase 2 nessuna prova le misura 💡. *Perché: quanto si guadagna lo giudica Manuel giocando, e i prezzi fini li ritocca lui.* `fase 2 · guida 4, 57, 66`
 
 | Tutti i prezzi, nel Medio | Negozietto | Minimarket | Supermercato | Ipermercato |
 |---|---|---|---|---|
@@ -55,7 +55,7 @@ I prezzi di ogni prodotto e di ogni arredo sono nel catalogo (`docs/catalogo/`).
 | +20% | −29% | −28% | −34% | −40% |
 | +30% | −41% | −51% | −67% | −64% |
 
-La tabella dice quanto cambia l'utile di una giornata. Stesso negozio e stessi arredi, quattro settimane con i prezzi nuovi, media delle ultime due. Le persone si pagano per le ore che servono: con più clienti sono di più. Sono ammessi 5 punti di scarto nelle righe del 5%, 10 nelle altre. Nella fase 2 si prova la colonna del Negozietto, nella 5 le altre. Nelle altre due difficoltà, vicino al consigliato:
+La tabella dice quanto cambia l'utile di una giornata. Stesso negozio e stessi arredi, quattro settimane con i prezzi nuovi, media delle ultime due. Le persone si pagano per le ore che servono: con più clienti sono di più. Se nella fase 5 si riprovano, sono ammessi 5 punti di scarto nelle righe del 5%, 10 nelle altre. Nelle altre due difficoltà, vicino al consigliato:
 
 | Difficoltà e prezzi | Negozietto | Minimarket | Supermercato | Ipermercato |
 |---|---|---|---|---|
@@ -104,7 +104,7 @@ La tabella dice quanto cambia l'utile di una giornata. Stesso negozio e stessi a
 
 ## Che cosa si paga, e quando
 
-**SO-16 · Saldo e utile sono due numeri diversi.** Il saldo è il denaro che si può spendere. L'utile dice quanto si è guadagnato o perso in un giorno, anche se i soldi si muovono prima o dopo. Il Conto dice i soldi (SO-34). L'utile il gioco lo calcola ogni giorno, ma nella fase 1 non lo mostra: serve dalla 2, per tasse, XP, prestiti e statistiche. *Perché: Manuel vuole leggere ciò che vede succedere al saldo (decisione 95).* `fase 1 · guida 62 · dec. 95`
+**SO-16 · Saldo e utile sono due numeri diversi.** Il saldo è il denaro che si può spendere. L'utile dice quanto si è guadagnato o perso in un giorno, anche se i soldi si muovono prima o dopo. Il Conto dice i soldi (SO-34). L'utile il gioco lo calcola ogni giorno, ma nella fase 1 non lo mostra; dalla 2 si legge in una riga sotto il Conto (SO-35), e serve per tasse, XP, prestiti e statistiche. *Perché: Manuel vuole leggere ciò che vede succedere al saldo (decisione 95).* `fase 1 · guida 62 · dec. 95, 98`
 
 L'utile di un giorno: incassi − costo dei pezzi venduti − costo delle buste uscite con la spesa − trasporto degli ordini del giorno; dalla fase 2 − utenze, − merce persa, − interessi; dalla 3 − detergenti, − un settimo delle paghe e le penali. È quello che dice la colonna «Utile» di SO-17.
 
@@ -220,13 +220,17 @@ La prova riesce se la merce rubata è quella della tabella, con uno scarto del 2
 - **Una casella può andare al contrario** 💡. Se vendendo arredi torna più di quanto si è speso, «Costruzioni» è verde con il «+», e davanti ha un «+» al posto del «−».
 - **Un giorno in cui si compra tanto è rosso, ed è normale.** Dalla fase 3 lo è anche il lunedì delle paghe.
 - **Un ordine confermato non si annulla** (ME-29). Se un giorno si potrà, ciò che torna si toglierà da «Merce comprata» e da «Trasporto» 💡.
-- **Merce venduta, margine, buste usate, merce persa e interessi** non sono soldi che si muovono oggi, o non in quella cifra: riguardano l'utile (SO-16), e nel Conto non ci sono.
+- **Merce venduta, margine, buste usate, merce persa e interessi** non sono soldi che si muovono oggi, o non in quella cifra: riguardano l'utile (SO-16), e fra le caselle non ci sono. Dalla fase 2 se ne legge solo il risultato, nella riga di SO-35.
 
-**SO-35 · 💡 L'utile è sempre prima delle tasse.** Nel Conto, in una riga a parte, si legge quanto si mette da parte per le tasse (SO-25). «Prima delle tasse» vale ovunque si parli di utile, anche per gli XP (SV-04). **Dove si legge l'utile lo sceglie Manuel prima della fase 2:** la domanda è in [DECISIONI.md](../DECISIONI.md), «Ancora aperte». `fase 2 · guida 61, 62 · dec. 95`
+**SO-35 · 👤 L'utile in una riga sotto il Conto.** «Utile della settimana 420 €, tasse da mettere da parte 42 €» (SO-24, SO-25). Le caselle restano quelle di SO-34. *Perché: chi paga le tasse vede da dove viene la cifra, e il Conto continua a dire i soldi.* `fase 2 · guida 61, 62 · dec. 95, 98`
+
+- **L'utile è quello del periodo scelto** 💡: «Utile di venerdì 64,10 €» nel conto di un giorno.
+- **Le tasse si leggono solo nella settimana** 💡. *Perché: una giornata in perdita abbassa le tasse delle altre, e giorno per giorno la somma non tornerebbe.*
+- **È sempre prima delle tasse** 💡, ovunque si parli di utile, anche per gli XP (SV-04). Sotto zero si legge con il meno, e le tasse sono 0 €.
 
 **SO-77 · 💡 Quanto si conserva.** Le vendite di ogni prodotto restano giorno per giorno per 56 giorni, cioè un anno di gioco, poi settimana per settimana. I numeri ora per ora, cioè gente, fila e voci del conto, restano 28 giorni; quelli di un solo piano, reparto o prodotto 7. I totali di ogni giorno restano per sempre. *Perché: un salvataggio con ogni riga di un anno sarebbe troppo grande.* `fase 2 · guida 12, 50, 51`
 
-**SO-36 · 💡 Giorno, settimana, stagione.** Per ognuno si leggono le caselle di SO-34, scontrini e scontrino medio, cioè incassi ÷ scontrini. Margine e utile ci sono per tutti e tre, calcolati come in SO-16; dove si leggono dipende dalla risposta di SO-35. La settimana va da lunedì a domenica; la stagione dura 14 giorni (PA-51). `fase 2 · guida 51`
+**SO-36 · 💡 Giorno, settimana, stagione.** Per ognuno si leggono le caselle di SO-34, scontrini e scontrino medio, cioè incassi ÷ scontrini. L'utile c'è per tutti e tre, calcolato come in SO-16, nella riga di SO-35. Il margine si legge solo prodotto per prodotto (SO-40) 💡, perché nel Conto Manuel non lo vuole (decisione 95). La settimana va da lunedì a domenica; la stagione dura 14 giorni (PA-51). `fase 2 · guida 51`
 
 **SO-37 · Confrontare due periodi.** Si confrontano solo periodi della stessa durata. `fase 2 · guida 51`
 
@@ -236,9 +240,9 @@ La prova riesce se la merce rubata è quella della tabella, con uno scarto del 2
 
 **SO-40 · Il dettaglio di un prodotto.** Pezzi venduti, incasso, costo, margine e margine di un pezzo. La redditività è il margine diviso l'incasso. Trasporto e personale restano fuori. `fase 2 · guida 51, 53`
 
-**SO-41 · Cercati, comprati, persi.** Per ogni prodotto si legge quanti clienti lo cercavano, quanti l'hanno comprato e perché gli altri no: mancava, costava troppo, il cliente se n'è andato prima. «Costava troppo» comprende chi non l'avrebbe preso nemmeno al prezzo consigliato (CL-149). Da ogni caso si apre la visita. `fase 2 · guida 22, 51, 53`
+**SO-41 · 👤 Venduti e non trovati.** Per ogni prodotto si legge quanti pezzi se ne sono venduti e quanti clienti non l'hanno trovato, perché mancava. Da ogni caso non trovato si apre la visita. **Sul prezzo non c'è nessun numero,** né quanti lo cercavano né quanti l'hanno lasciato lì: «lo capisci da quanto vendi e da che cosa dicono i clienti». *Perché: con quei numeri si ricava subito il prezzo giusto, che deve scoprire chi gioca.* La guida li mostrava: qui si cambia. `fase 2 · guida 22, 51, 53 · dec. 100`
 
-**SO-42 · La classifica dei prodotti.** Si ordinano per richieste, vendite, casi persi, margine in euro o margine per casella. `fase 2 · guida 51`
+**SO-42 · La classifica dei prodotti.** Si ordinano per incasso 💡, pezzi venduti, non trovati, margine in euro o margine per casella. «Richieste» e «casi persi» della guida non ci sono: direbbero quanti lasciano un prodotto per il prezzo (SO-41). `fase 2 · guida 51 · dec. 100`
 
 **SO-43 · 💡 Quante caselle occupa un prodotto.** Sono quelle dei suoi arredi, in proporzione ai ripiani che gli sono assegnati: metà dei ripiani di una gondola da 4 caselle vale 2 caselle. `fase 2 · guida 51`
 
@@ -323,7 +327,7 @@ La prova riesce se la merce rubata è quella della tabella, con uno scarto del 2
 
 **SO-65 · Aperta non vuol dire alla portata.** Una cosa sbloccata nell'albero può ancora costare troppo. Resta in vista con il suo prezzo e quanto manca. `fase 1 · guida 59`
 
-**SO-66 · 💡 Quanto costerà ogni giorno.** Accanto al totale di un acquisto si leggono le utenze in più al giorno. Dalla fase 3, se è una postazione, si legge anche un settimo della paga di un full-time da tre stelle, con scritto «se assumi». `fase 2 · guida 59`
+**SO-66 · 💡 Quanto costerà ogni giorno.** Ingrandendo l'edificio, accanto al totale si leggono le utenze in più al giorno. Per un arredo no: le utenze dipendono solo da caselle e ore (SO-21), e direbbe sempre zero. Dalla fase 3, se è una postazione, si legge anche un settimo della paga di un full-time da tre stelle, con scritto «se assumi». `fase 2 · guida 59`
 
 **SO-67 · 💡 Quante vendite servono.** Si legge anche a quanti scontrini corrisponde la spesa: il prezzo diviso il margine di uno scontrino medio degli ultimi sette giorni. `fase 2 · guida 23, 59`
 
@@ -333,9 +337,9 @@ La prova riesce se la merce rubata è quella della tabella, con uno scarto del 2
 
 ## Quanto dura la partita
 
-Questi numeri vengono da partite simulate. Servono a controllare il gioco quando sarà costruito, con le partite automatiche.
+Questi numeri vengono da partite simulate, quasi tutte fatte prima di costruire il gioco: dicono com'è stato pensato. **Nella fase 2 non si misura quanto si guadagna né quanto dura il Negozietto** 💡: lo giudica Manuel giocando. Le partite automatiche cercano errori e conti che non tornano ([partite-automatiche.md](../tecnica/partite-automatiche.md), 1). *Perché: la partenza lenta è voluta (decisione 83), i prezzi li ritocca lui, e una misura da rifare a ogni cambiamento costa giorni.*
 
-**SO-78 · 💡 Di quanto possono sbagliare.** I numeri simulati non contano le buste di carta, che tolgono all'utile circa il 2%, o meno. Valgono con uno scarto: il 10% per i negozi di SO-75 e le ore di SO-74, il 30% per le prime settimane, la metà in più o in meno per le rinunce. Se una partita automatica esce da questi limiti si toccano le leve di SO-76. `fase 2 · guida 66`
+**SO-78 · 💡 Di quanto possono sbagliare.** I numeri simulati non contano le buste di carta, che tolgono all'utile circa il 2%, o meno. Valgono con uno scarto: il 10% per i negozi di SO-75 e le ore di SO-74, il 30% per le prime settimane, la metà in più o in meno per le rinunce. Fuori da questi limiti si guardano le leve di SO-76, ma nella fase 2 nessuno li misura. `fase 2 · guida 66`
 
 **SO-71 · 💡 Le prime settimane.** Sono tre modi di giocare, tutti senza prestiti. L'esperto apre con tre scaffali, riordina quattro volte al giorno e tiene da parte poco; il normale apre con due; il tranquillo tiene sempre una riserva e compra una sera su due. I numeri vengono dalle regole vere, venti partite per giocatore, e il giorno è quello in cui ci è arrivata metà delle partite. *Perché così lenta: è voluto (decisione 83). Il primo frigo si deve guadagnare.* Il proprietario porta due colli per viaggio (ME-58): la partenza è un po' più svelta, e non si compensa niente (decisione 94). `fase 1 · guida 58, 66 · dec. 71, 72, 83, 94`
 
@@ -356,7 +360,7 @@ Questi numeri vengono da partite simulate. Servono a controllare il gioco quando
 
 In ore vere, il giocatore normale compra il frigo dopo circa due ore e tre quarti. Quasi ogni sera ha i soldi per uno scaffale piccolo e un collo di riso, che insieme costano 172 €. La difficoltà non cambia questi numeri: conta dalla fase 2 (PA-24).
 
-**Da rimisurare.** Il portacestini, che arriva nella fase 2, e il primo dipendente, nella 3. Prima della decisione 83 il portacestini si comprava il giorno 1, e il dipendente arrivava il giorno 8, 9 o 14: adesso arriva più tardi.
+**Che cosa cambia dopo la fase 1.** Il portacestini, 500 €, si può comprare dalla fase 2 (decisione 101), il primo dipendente dalla 3. Prima della decisione 83 il dipendente arrivava il giorno 8, 9 o 14: adesso arriva più tardi. Questi numeri non si rimisurano.
 
 **SO-72 · 💡 Mai solo aspettare.** Finché resta un reparto da aprire, 98 sere su 100 c'è qualcosa di utile che si può comprare entro quattro giorni di gioco (un'ora vera), contando anche un prestito; nelle altre si aspetta al massimo sei giorni. Nelle prime due settimane basta un giorno, senza prestiti. «Utile» vuol dire che fa salire il guadagno di ogni giorno, o che fa posto a ciò che lo fa salire: un terreno, uno scaffale di magazzino. *Perché: la guida chiede di misurare quanto passa fra due decisioni utili.* `fase 5 · guida 66`
 
@@ -366,7 +370,7 @@ In ore vere, il giocatore normale compra il frigo dopo circa due ore e tre quart
 
 **SO-80 · 💡 Quando finisce una tappa, in questi conti.** Quando il negozio è diventato quello della sua colonna in SO-75; chi salta degli acquisti (SO-82) finisce la tappa con l'ultimo acquisto della sua riga. Per il Negozietto servono il primo frigo, il primo dipendente e venti prodotti; nella fase 2, al posto del primo dipendente, bastano 500 € in cassa per il primo stipendio (SV-125). Il nome che si legge sul tablet segue quella regola, e può cambiare prima o dopo. `fase 2 · guida 66, 90`
 
-**SO-74 · Quante ore.** La prima colonna è l'obiettivo della guida, le altre vengono da partite simulate nel Medio. Una giornata sono 15 minuti veri, 12 di apertura e 3 di preparazione: le notti si saltano e le pause non si contano. Il Negozietto si misura già nella fase 2, e durerà più di così: queste ore sono di prima della decisione 83, che sposta il primo frigo cinque o sei giorni più in là. Le altre tappe dalla fase 3, quando ci sono la squadra e le paghe. *Perché: la guida conta le ore «di gioco attivo». Chi mette in pausa per costruire con calma ci mette di più.* `fase 5 · guida 14, 66`
+**SO-74 · Quante ore.** La prima colonna è l'obiettivo della guida, le altre vengono da partite simulate nel Medio. Una giornata sono 15 minuti veri, 12 di apertura e 3 di preparazione: le notti si saltano e le pause non si contano. Il Negozietto durerà più di così: queste ore sono di prima della decisione 83, che sposta il primo frigo cinque o sei giorni più in là. Quanto dura davvero lo dice Manuel, giocando alla fine della fase 2. Le altre tappe si guardano dalla fase 3, quando ci sono la squadra e le paghe. *Perché: la guida conta le ore «di gioco attivo». Chi mette in pausa per costruire con calma ci mette di più.* `fase 5 · guida 14, 66`
 
 | Tappa | Guida | Senza un acquisto inutile | Esperto | Normale | Tranquillo |
 |---|---|---|---|---|---|
@@ -479,7 +483,7 @@ Lo stesso vale per i reparti di tutti i giorni, provati insieme a quelli che l'a
 | 1,60 € | 26 | 41,60 € | 26,00 € |
 | 1,90 € | 16 | 30,40 € | 20,80 € |
 
-**SO-E2 · Il latte in un giorno (guida 51).** 26 bottiglie vendute: incasso 41,60 €, costo 15,60 €, margine 26,00 €, 1,00 € a bottiglia, redditività 62,5%. Lo cercavano 34 clienti: 8 casi persi.
+**SO-E2 · Il latte in un giorno (guida 51).** 26 bottiglie vendute: incasso 41,60 €, costo 15,60 €, margine 26,00 €, 1,00 € a bottiglia, redditività 62,5%. Nella sua pagina si legge «Venduti 26» e «Non trovati 8» (SO-41).
 
 **SO-E3 · Una settimana di incassi (guida 51).** 720 + 810 + 780 + 930 + 1.050 + 1.200 + 990 = 6.480 €. Il sabato ha 480 € di margine e 100 € di utile: i conti sono in SO-E5. Scegliendolo si apre il suo Conto, che dice i soldi (SO-34).
 
@@ -509,7 +513,7 @@ Lo stesso vale per i reparti di tutti i giorni, provati insieme a quelli che l'a
 | 1 collo di buste di carta (100 buste) | 5 € | 523 € |
 | Trasporto di 5 colli | 4 € | 519 € |
 
-Con ciò che resta si compra un terzo scaffale con la sua merce, dalla fase 2 anche un portacestini (90 €), oppure si tiene da parte.
+Con ciò che resta si compra un terzo scaffale con la sua merce, oppure si tiene da parte. Un portacestini (500 €, dalla fase 2) qui non conviene: lascerebbe 19 €.
 
 Il Conto di quel giorno, prima di aprire (SO-34): Incassi 0 − Merce comprata 77 − Costruzioni 900 − Trasporto 4 = −981 €. E 1.500 − 981 = 519 €, il saldo.
 
@@ -529,7 +533,7 @@ Il Conto di quel giorno, prima di aprire (SO-34): Incassi 0 − Merce comprata 7
 
 Il saldo finale è 1.860 €. La merce in negozio vale 240 € in più: 1.000 comprati − 760 usciti. Per le tasse si mettono da parte 10 €.
 
-Nel Conto di quel giorno si legge la colonna del saldo: Incassi 1.200 − Merce comprata 1.000 − Spese fisse 100 − Personale 240 = −140 €. I 100 € di utile restano calcolati (SO-16).
+Nel Conto di quel giorno si legge la colonna del saldo: Incassi 1.200 − Merce comprata 1.000 − Spese fisse 100 − Personale 240 = −140 €. Dalla fase 2 i 100 € di utile si leggono nella riga sotto (SO-35).
 
 **SO-E11 · Quanto ci vuole (guida 63).** Mancano 10.000 € e l'utile medio è 200 € al giorno: 50 giorni.
 
