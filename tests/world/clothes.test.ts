@@ -10,15 +10,15 @@ import wardrobe from '../../src/shared/wardrobe.json'
 import { Acting } from '../../src/world/acting'
 import type { Items, Mood } from '../../src/world/clothes'
 import symbols from '../../src/shared/symbols/shop.json'
-import { drawSymbol } from '../../src/world/bag'
-import { FACE_LAYERS, drawFaces, faceOf, outfitOf, stoutOf } from '../../src/world/clothes'
+import { broughtBy, drawSymbol } from '../../src/world/bag'
+import { FACE_LAYERS, drawFaces, faceOf, headOf, outfitOf, stoutOf } from '../../src/world/clothes'
 import { Feet } from '../../src/world/feet'
 import type { Layers } from '../../src/world/layers'
 import { Wardrobe } from '../../src/world/materials'
 import type { PeopleModel, Wear } from '../../src/world/model'
 import { Motion } from '../../src/world/motion'
 import { Palette } from '../../src/world/palette'
-import { PERSON_COLORS, People } from '../../src/world/people'
+import { PERSON_COLORS, People, type Look, type Outfit } from '../../src/world/people'
 import { LEVELS } from '../../src/world/quality'
 import { diskModels } from './disk'
 import { runningShop } from './running'
@@ -46,9 +46,9 @@ async function crowd() {
   const table = (texture: DataTexture, row: number): ArrayLike<number> => { const { data, width } = texture.image; return (data as Uint8Array).subarray(row * width * 4, (row + 1) * width * 4) }
   return {
     all, model: full, palette,
-    put(row: number, items: Items, more: readonly (typeof BAG)[] = []): void {
+    put(row: number, items: Items, more: Outfit['wears'] = [], its: Partial<Look> = {}): void {
       const outfit = outfitOf(items)
-      all.dress(row, { ...outfit, wears: [...outfit.wears, ...more] }, { height: 1, stout: stoutOf(items), face: faceOf(items, 'calm') })
+      all.dress(row, { ...outfit, wears: [...outfit.wears, ...more] }, { height: 1, stout: stoutOf(items), face: faceOf(items, 'calm'), head: 1, stoop: 0, ...its })
       all.update(motion, acting, feet)
     },
     color: (row: number, column: number): string => `#${[...Array.prototype.slice.call(table(palette.colors, row), column * 4, column * 4 + 3) as number[]].map((byte) => byte.toString(16).padStart(2, '0')).join('')}`,
@@ -63,7 +63,7 @@ test('modelli, 8.2: con cappello, occhiali e busta insieme ogni zona di ogni pez
   const { all, model, palette, put, color } = await crowd()
   put(3, EVERYTHING, [BAG])
   put(4, without('hat', 'glasses'))
-  for (const { image } of [palette.colors, palette.finish]) assert.equal(image.width, 22)
+  for (const { image } of [palette.colors, palette.finish]) assert.equal(image.width, 31)
   const seen = Object.fromEntries((all.group.children as Mesh[]).map(({ name, geometry }) => {
     const part = (geometry.getAttribute('aPart') as BufferAttribute).array[0], wear = model.pieces.get(name)
     assert.ok(wear)
@@ -77,6 +77,37 @@ test('modelli, 8.2: con cappello, occhiali e busta insieme ogni zona di ogni pez
   assert.equal(color(3, columnAt(1, 0)), '#010101')
   // il corpo è tutto pelle e viso: non prende colori da nessun pezzo
   for (const wear of [model.pieces.get('body')!.near, model.pieces.get('body')!.far]) assert.deepEqual(zonesOf(wear), [0, 1])
+})
+
+test('modelli, 8.2: l’oggetto del profilo si porta insieme a cestino e carrello, e la spesa ha sei colori suoi', async () => {
+  const { all, model, put, color } = await crowd(), its = { main: '#212121', second: '#222222' }
+  const gear = item('gear', 'gear_backpack', '#141414', '#151515', '#161616'), loads = ['', '_few', '_half', '_full']
+  for (const what of ['basket', 'cart'] as const) for (const fill of [0, 1, 2, 3] as const) {
+    const more = broughtBy({ what, fill }, its)
+    assert.deepEqual(more.map(({ part, shape }) => [part, shape]), [['more', what], ...(fill ? [['load', `${what}${loads[fill]}`]] : [])])
+    for (const { shape } of more) assert.ok(model.pieces.has(shape), `in people.glb non c’è «${shape}»`)
+    put(3, [...EVERYTHING, gear], more)
+    const colors = (name: string): string[] => {
+      const mesh = (all.group.children as Mesh[]).find((one) => one.name === name), wear = model.pieces.get(name)
+      assert.ok(mesh && wear, name)
+      return [...new Set([...zonesOf(wear.near), ...zonesOf(wear.far)])].map((zone) => color(3, columnAt(zone, (mesh.geometry.getAttribute('aPart') as BufferAttribute).array[0])))
+    }
+    assert.deepEqual(colors('gear_backpack'), ['#141414', '#151515', '#161616'])
+    assert.deepEqual(colors(what).sort(), [...more[0].colors].sort(), what)
+    // la spesa non prende i colori di nessun altro, e ogni sua zona ne ha uno
+    if (fill) for (const one of colors(more[1].shape)) assert.ok(more[1].colors.includes(one), `${more[1].shape}: ${one}`)
+  }
+  assert.equal(broughtBy({ what: 'basket', fill: 3 }, its)[1].colors.length, 6)
+  assert.deepEqual(broughtBy({ what: 'bag', fill: 0 }, its).map(({ shape }) => shape), ['bag'])
+})
+
+test('AS-84, AS-86: la testa è un numero solo: di quanto è più grande, o di quanto sta più avanti', async () => {
+  const { put, numbers } = await crowd()
+  assert.deepEqual(headOf({ size: 1_100, ahead: 0 }), { head: 1.1, stoop: 0 })
+  for (const [row, its, written] of [[3, { head: 1.2 }, 0.2], [4, { stoop: 0.04 }, -0.04], [5, {}, 0]] as const) {
+    put(row, EVERYTHING, [], its)
+    assert.ok(Math.abs(numbers(row)[19] - written) < 1e-6, `${numbers(row)[19]}`)
+  }
 })
 
 test('negozio-3d, 6.3: il contorno di una persona mette ogni punto dove lo mette il suo disegno, anche con il cappello', async () => {
@@ -170,7 +201,7 @@ test('AS-87: ognuno ha il viso e la corporatura delle sue voci, e quando le rego
   const shop = await runningShop(60), { play, cast } = shop, table = (cast.recipe.uniforms.uWho.value as DataTexture).image.data as Float32Array, seen = new Set<string>()
   const shapeOf = (person: PersonLook, part: string): string | undefined => dress(person).find((one) => one.part === part)?.shape
   // nel negozio vero la tavolozza ha posto per i colori di tutti i pezzi
-  assert.equal((cast as unknown as { palette: Palette }).palette.colors.image.width, 22)
+  assert.equal((cast as unknown as { palette: Palette }).palette.colors.image.width, 31)
   assert.ok([...play.shop.people.values()].some(({ face }) => face !== 'calm'), 'all’apertura sono tutti tranquilli: la prova non prova niente')
   shop.run(60, () => {
     for (const { who, face, person } of play.shop.people.values()) {
@@ -192,7 +223,7 @@ test('modelli, 8.3: ogni voce del guardaroba si può disegnare, e ogni forma è 
     else if (part === 'build') assert.ok(['slim', 'medium', 'sturdy', 'heavy'].includes(shape), `${id}: «${shape}» non è una corporatura`)
     else if (part === 'skin') assert.equal(colors.length, 1, id)
     else {
-      assert.ok(['hair', 'top', 'pants', 'shoes', 'hat', 'glasses'].includes(part), `${id}: di «${part}» nessuno sa che farsene`)
+      assert.ok(['hair', 'top', 'pants', 'shoes', 'hat', 'glasses', 'gear'].includes(part), `${id}: di «${part}» nessuno sa che farsene`)
       assert.ok(pieces.has(shape), `${id}: in people.glb non c’è «${shape}»`)
       assert.ok(colors.length >= 1 && colors.length <= 3, `${id}: ha ${colors.length} colori`)
     }
