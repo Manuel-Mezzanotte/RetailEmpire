@@ -53,7 +53,7 @@ export function NoticeTile({ notice, onClick, small = false, children }: NoticeT
 
 /** Che cosa fare. I soldi di un giorno hanno il segno e il colore (AS-28). */
 function Second({ notice: { code, data }, children }: { readonly notice: Notice; readonly children: string }) {
-  const { change } = format[useLanguage()], money = Number(data.profit)
+  const { change } = format[useLanguage()], money = Number(data.money)
   if (code !== 'day.closed') return children
   return <>{children.slice(0, children.indexOf(change(money)))}<Amount cents={money} /></>
 }

@@ -23,7 +23,7 @@ export function PictureOf({ notice: { code, about, data }, className }: { readon
   if (place) return <Picture className={className}><Photo {...place} /></Picture>
   if (code === 'day.closed') {
     // verde se i soldi sono cresciuti, rosso se sono calati: accanto c'è la cifra con il suo segno
-    const money = Number(data.profit), tone: PictureTone = money > 0 ? 'gain' : money < 0 ? 'loss' : 'plain'
+    const money = Number(data.money), tone: PictureTone = money > 0 ? 'gain' : money < 0 ? 'loss' : 'plain'
     return <Picture tone={tone} className={className}><span className={money > 0 ? 'text-gain' : money < 0 ? 'text-loss' : ''}><Icon of={PiggyBank} size={30} /></span></Picture>
   }
   if (sign) return <Picture className={className}><Icon of={sign} size={30} /></Picture>

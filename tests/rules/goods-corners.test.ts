@@ -189,7 +189,7 @@ test('ME-26, SO-34, SC-131: di due consegne a cavallo della mezzanotte ognuna è
     ['delivery.arrived', 24, { crates: 12, stockroom: 7, dock: 5 }],
     // il primo giorno si sono pagati uno scaffale da 260 € e due ordini: venti pacchi di riso a 2 €, 84 di zucchero a 0,70 € e 120 di
     // latte a 0,60 €, che fanno 170,80 €, e due trasporti, 1,50 € e due volte 0,50 €, 1,50 € e dodici volte 0,50 €
-    ['day.closed', 24, { day: 1, profit: -(26_000 + 17_080 + 250 + 750) }],
+    ['day.closed', 24, { day: 1, money: -(26_000 + 17_080 + 250 + 750) }],
     ['delivery.arrived', 1_439 / 60, { crates: 2, stockroom: 2, dock: 0 }],
   ])
   game.end()

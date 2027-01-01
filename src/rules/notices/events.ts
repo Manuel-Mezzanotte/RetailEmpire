@@ -8,7 +8,7 @@ import { dayOf } from '../time/clock'
 import { open } from './notices'
 
 /** Il conto di un giorno è pronto, con i soldi di quel giorno (SO-34). */
-export const dayClosed = (state: State, account: DayAccount): void => open(state, { code: 'day.closed', about: null, data: { day: account.day, profit: moneyOf(account) } })
+export const dayClosed = (state: State, account: DayAccount): void => open(state, { code: 'day.closed', about: null, data: { day: account.day, money: moneyOf(account) } })
 
 /** Un arredo è montato (CO-63). */
 export const furnitureReady = (state: State, piece: FurnitureState): void => open(state, { code: 'furniture.ready', about: piece.id, data: { furniture: named(piece) } })

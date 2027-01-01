@@ -109,7 +109,7 @@ test('formati.md, 6: il conto è quello del venerdì di cui parla l’avviso, e 
   assert.deepEqual([euros(amount('transport')), amount('building')], ['−3,00 €', 0])
   assert.equal(amount('total'), sum(ledger.full.rows.filter((row) => dayOf(row.at) === account.full.day).map((row) => row.amount)))
   const notice = PAGES.notices.full.notices.find(({ code }) => code === 'day.closed')!
-  assert.deepEqual([notice.data, notice.goTo.page], [{ day: account.full.day, profit: amount('total') }, { page: 'account', of: account.full.day }])
+  assert.deepEqual([notice.data, notice.goTo.page], [{ day: account.full.day, money: amount('total') }, { page: 'account', of: account.full.day }])
   for (const { rows, day, today, previous, next, at, causes, closing, without } of [account.full, account.empty]) {
     assert.deepEqual(rows.map(({ row }) => row), ['income', 'goods', 'building', 'transport', 'total'], 'l’ordine di SO-34')
     assert.equal(rows.at(-1)!.amount, sum(rows.slice(0, -1).map((row) => row.amount)))

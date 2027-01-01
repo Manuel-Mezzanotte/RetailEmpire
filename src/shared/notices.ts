@@ -37,8 +37,8 @@ export interface NoticeData {
   readonly 'furniture.ready': { readonly furniture: Named; readonly then?: 'product' | 'serve' | 'store' }
   /** Quanti colli sono arrivati in tutto il giorno, quanti sono entrati in magazzino e quanti sono rimasti allo scarico. */
   readonly 'delivery.arrived': { readonly crates: number; readonly stockroom: number; readonly dock: number }
-  /** `profit`: i soldi di quel giorno, cioè di quanto è cambiato il saldo (SO-34). Il nome è di prima della decisione 95, e resta perché sta nei salvataggi. */
-  readonly 'day.closed': { readonly day: number; readonly profit: Cents }
+  /** `money`: i soldi di quel giorno, cioè di quanto è cambiato il saldo (SO-34, decisione 95). */
+  readonly 'day.closed': { readonly day: number; readonly money: Cents }
   // questi tre li aggiunge la pagina, non le regole, e non finiscono nel salvataggio
   readonly 'save.failing': Readonly<Record<never, never>>                           // PA-104
   readonly 'game.slow': Readonly<Record<never, never>>                              // SC-154

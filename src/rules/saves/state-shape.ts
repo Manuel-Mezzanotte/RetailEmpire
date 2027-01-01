@@ -110,7 +110,7 @@ const notice = byCode<NoticeState>({
   'parcel.arrived': object<Of<'parcel.arrived'>>({ ...told, code: oneOf('parcel.arrived'), about: whole, data: object({ furniture: thing }) }),
   'furniture.ready': object<Of<'furniture.ready'>>({ ...told, code: oneOf('furniture.ready'), about: whole, data: object({ furniture: thing }) }),
   'delivery.arrived': object<Of<'delivery.arrived'>>({ ...told, code: oneOf('delivery.arrived'), about: none, data: object({ crates: whole, stockroom: whole, dock: whole }) }),
-  'day.closed': object<Of<'day.closed'>>({ ...told, code: oneOf('day.closed'), about: none, data: object({ day: whole, profit: whole }) }),
+  'day.closed': object<Of<'day.closed'>>({ ...told, code: oneOf('day.closed'), about: none, data: object({ day: whole, money: whole }) }),
 })
 
 export const GAME: Shape<State> = object<State>({

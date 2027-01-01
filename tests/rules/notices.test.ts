@@ -466,11 +466,11 @@ test('SO-34 e SC-126: a mezzanotte il conto del giorno è un avviso, con i soldi
   const closed = last(state, 'day.closed')
   // due colli di riso da dieci a 2 €, uno di sale da venti a 0,40 €, e il trasporto: si paga tutto quel giorno (SO-17)
   const spent = 2 * 10 * 200 + 20 * 40 + 150 + 3 * 50
-  assert.deepEqual([closed.level, closed.about, closed.since, about(closed)], ['info', null, DAY, [{ day: 1, profit: -spent }, { page: { page: 'account', of: 1 } }]])
+  assert.deepEqual([closed.level, closed.about, closed.since, about(closed)], ['info', null, DAY, [{ day: 1, money: -spent }, { page: { page: 'account', of: 1 } }]])
   read(state, closed)
   assert.equal(last(state, 'day.closed').until, DAY)
   advance(state, 2 * DAY)
-  assert.deepEqual(all(state, 'day.closed').map(({ data, until }) => [data, until]), [[{ day: 2, profit: 0 }, null], [{ day: 1, profit: -spent }, DAY]])
+  assert.deepEqual(all(state, 'day.closed').map(({ data, until }) => [data, until]), [[{ day: 2, money: 0 }, null], [{ day: 1, money: -spent }, DAY]])
 })
 
 test('SC-130: quelli finiti, e quelli che nessuno ha letto, si ritrovano per sette giorni; un problema che c’è ancora resta', () => {

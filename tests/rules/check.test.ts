@@ -417,7 +417,7 @@ test('un controllo sugli avvisi si accorge di due aperti per lo stesso problema,
   breaks('due aperti per la pasta', ['SC-125'], ({ state }) => { add(state); add(state) })
   breaks('uno aperto e uno finito', [], ({ state }) => { add(state, { until: state.now }); add(state) })
   breaks('due prodotti', [], ({ state }) => { add(state); add(state, { about: 'rice' } as Partial<NoticeState>) })
-  breaks('due giorni chiusi sono due notizie', [], ({ state }) => { for (const day of [1, 2]) add(state, { code: 'day.closed', about: null, data: { day, profit: 0 } } as Partial<NoticeState>) })
+  breaks('due giorni chiusi sono due notizie', [], ({ state }) => { for (const day of [1, 2]) add(state, { code: 'day.closed', about: null, data: { day, money: 0 } } as Partial<NoticeState>) })
   breaks('uno che nascerà fra un attimo', ['SC-125'], ({ state }) => { add(state, { since: state.now + 1 }) })
   breaks('uno che finirà fra un attimo', ['SC-125'], ({ state }) => { add(state, { until: state.now + 1 }) })
   breaks('uno finito prima di cominciare', ['SC-125'], ({ state }) => { add(state, { until: state.now - 5_001 }) })
@@ -502,7 +502,7 @@ test('un controllo su ciò che si ricava si accorge di chi cambia lo stato senza
 test('un controllo sugli id si accorge dei doppioni e del disordine', () => {
   breaks('due con lo stesso id', ['id'], ({ state }) => { Object.assign(state.deliveries[0], { id: state.people[0].id }) })
   breaks('un avviso con l’id di una persona', ['id'], ({ state }) => {
-    state.notices.push({ id: state.people[0].id, code: 'day.closed', about: null, data: { day: 1, profit: 0 }, since: state.now, until: null, read: false })
+    state.notices.push({ id: state.people[0].id, code: 'day.closed', about: null, data: { day: 1, money: 0 }, since: state.now, until: null, read: false })
   })
   breaks('un elenco in disordine', ['id'], ({ state }) => { state.furniture.reverse() })
   breaks('un id che il contatore deve ancora dare', ['id'], ({ state }) => { Object.assign(state.deliveries[0], { id: state.nextId }) })

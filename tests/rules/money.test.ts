@@ -116,7 +116,7 @@ test('SO-34: il conto si chiude a mezzanotte, e un minuto dopo un incasso è del
   receipt(state, [line('rice', 2)])
   assert.deepEqual(state.money.days.map(({ day, profit: { income }, receipts }) => [day, income, receipts]), [[1, 300, 1], [2, 600, 1]])
   // il giorno finito è pronto da leggere: 3,00 € incassati. Quanto era costato il riso non conta, qui nessuno l'ha comprato oggi
-  assert.deepEqual(state.notices.filter(({ code }) => code === 'day.closed').map(({ data }) => data), [{ day: 1, profit: 300 }])
+  assert.deepEqual(state.notices.filter(({ code }) => code === 'day.closed').map(({ data }) => data), [{ day: 1, money: 300 }])
   sound(state)
 })
 

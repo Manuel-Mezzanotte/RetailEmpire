@@ -88,7 +88,7 @@ export const notices: NoticeTexts = {
     first: plural(delivery.crates, 'È arrivato 1 collo', `Sono arrivati ${count(delivery.crates)} colli`),
     second: whereTheyAre(delivery),
   }),
-  'day.closed': ({ day, profit }) => ({ first: `Il conto di ${weekday(day)} è pronto`, second: `Soldi di ${weekday(day)}: ${change(profit)}.` }),
+  'day.closed': ({ day, money }) => ({ first: `Il conto di ${weekday(day)} è pronto`, second: `Soldi di ${weekday(day)}: ${change(money)}.` }),
   'game.slow': { first: 'Il computer fa fatica', second: 'Con la qualità Bassa il negozio scorre meglio.' },
   'game.updated': { first: 'Il gioco è stato aggiornato', second: 'Ricarica quando vuoi: la partita si salva prima.' },
 }

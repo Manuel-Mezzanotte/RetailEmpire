@@ -32,7 +32,7 @@ export const notices: FakePage<NoticesPage> = {
       noticeOf('delivery.arrived', {
         id: 5_102, level: 'info', about: null, data: { crates: 14, stockroom: 12, dock: 2 }, since: TODAY + hours(10) + minutes(40), goTo: { page: { page: 'stockroom' } },
       }),
-      noticeOf('day.closed', { id: 5_071, level: 'info', about: null, data: { day: 33, profit: 2_840 }, since: TODAY, goTo: { page: { page: 'account', of: 33 } } }),
+      noticeOf('day.closed', { id: 5_071, level: 'info', about: null, data: { day: 33, money: 2_840 }, since: TODAY, goTo: { page: { page: 'account', of: 33 } } }),
     ],
   },
   empty: { page, at, notices: [] },

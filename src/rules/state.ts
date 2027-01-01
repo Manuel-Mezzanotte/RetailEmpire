@@ -308,8 +308,8 @@ export interface NoticeFacts {
   readonly 'parcel.arrived': { readonly about: Id; data: { readonly furniture: Named } }
   readonly 'furniture.ready': { readonly about: Id; data: { readonly furniture: Named } }
   readonly 'delivery.arrived': { readonly about: null; data: { readonly crates: number; readonly stockroom: number; readonly dock: number } }
-  /** `profit`: i soldi di quel giorno, non l'utile (../shared/notices.ts). */
-  readonly 'day.closed': { readonly about: null; data: { readonly day: number; readonly profit: Cents } }
+  /** `money`: i soldi di quel giorno, non l'utile (SO-34). */
+  readonly 'day.closed': { readonly about: null; data: { readonly day: number; readonly money: Cents } }
 }
 export type NoticeCode = keyof NoticeFacts
 /**

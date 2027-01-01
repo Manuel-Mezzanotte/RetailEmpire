@@ -566,7 +566,7 @@ export interface GoTo { readonly furniture?: Id; readonly cell?: Cell; readonly 
 | `parcel.arrived` | `info` | `furniture` |
 | `furniture.ready` | `info` | `furniture`; `then`: `product`, c'è da scegliere un prodotto; `serve`, è una cassa; `store`, è uno scaffale del retro. Dalla fase 2, per gli altri arredi, manca |
 | `delivery.arrived` | `info` | `crates`, `stockroom`, `dock`: quanti colli sono arrivati in tutto il giorno, quanti sono entrati in magazzino e quanti sono rimasti allo scarico. Se la somma non torna, gli altri sono ancora sul camion. `since` è l'ora dell'ultima consegna |
-| `day.closed` | `info` | `day`; `profit`, i soldi di quel giorno: di quanto è cambiato il saldo (SO-34). Il nome è di quando era l'utile, e resta perché è nei salvataggi |
+| `day.closed` | `info` | `day`; `money`, i soldi di quel giorno: di quanto è cambiato il saldo (SO-34) |
 
 Un esempio, del giorno 34 alle 11:24: `{ "id": 5120, "code": "product.missing", "level": "warning", "about": "fresh-milk", "data": { "then": "restock" }, "since": 48204000, "until": null, "read": false, "goTo": { "furniture": 1042 } }`
 
