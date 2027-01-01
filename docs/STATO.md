@@ -2,13 +2,15 @@
 
 **La fase 1, «Il primo negozio», è completa: aspetta che Manuel la provi e dia l'ok per andare su `main`.** Le quattro cose che ha chiesto dopo la sua partita del 31 dicembre (decisioni 94, 95 e 97, e la spesa vera dei muri) sono nel gioco dal 1° gennaio 2027. Questa pagina la aggiorna chi unisce, a ogni unione.
 
-- **La vetrina** è la ventottesima unione, `fb04153f`, su http://localhost:3060, con le partite vere di Manuel. In più rispetto a quella che ha giocato:
+- **La vetrina** è la ventinovesima unione, `aa340c59`, su http://localhost:3060, con le partite vere di Manuel. In più rispetto a quella che ha giocato:
   - **due colli per viaggio**, anche di prodotti diversi, ognuno con il suo posto già tenuto (decisione 94);
   - **il Conto dice i soldi di oggi:** Incassi, Merce comprata, Costruzioni, Trasporto (decisione 95). L'avviso della sera dice la stessa cifra;
   - **il camion di «Ordini inviati» scorre**, un poco a ogni fotogramma, e in pausa sta fermo; **tutto il riquadro del prodotto**, in una scheda, apre la sua pagina (decisione 97);
-  - **la barra dei muri dice la spesa vera**, tolto ciò che torna.
+  - **la barra dei muri dice la spesa vera**, tolto ciò che torna, e nomina tutti e due i pezzi quando ne copre due diversi;
+  - **l'avviso delle consegne conta solo l'ultima** (SC-131): prima sommava la giornata, e diceva «13 allo scarico» quando ce n'erano 6;
+  - **con più ripiani il prodotto scelto è una tessera** con immagine, nome, prezzo e freccia (SC-60).
 - **Le partite di Manuel si aprono tutte.** Il formato dei salvataggi adesso è il 5, e la sua conversione è una sola. Provato su una copia del database, con le quattro partite dei formati 2, 3 e 4: i conti dei giorni passati tornano al centesimo, vanno avanti di un'ora, si salvano e si riaprono uguali.
-- **Le prove:** passa `verify`. Il giro intero nel browser, una volta sola: 458 prove su 460. Le due cadute da sole passano: una è quella della scheda grafica che torna libera; l'altra (SC-136, l'ora del salto che passa) cliccava un istante troppo presto, e adesso aspetta. Le partite a caso: 44 su 45; l'altra contava quanti riempiono uno scaffale in dieci partite, che è sorte, e la sua soglia è rifatta su cento partite.
+- **Le prove:** passa `verify`. Dopo la ventinovesima, nel browser solo i file toccati: 108 su 108. Il giro intero nel browser, una volta sola, alla ventottesima: 458 prove su 460. Le due cadute da sole passano: una è quella della scheda grafica che torna libera; l'altra (SC-136, l'ora del salto che passa) cliccava un istante troppo presto, e adesso aspetta. Le partite a caso: 44 su 45; l'altra contava quanti riempiono uno scaffale in dieci partite, che è sorte, e la sua soglia è rifatta su cento partite.
 - **L'immagine Docker:** `verify:image`, con `--phase 1 --all`, passa tutto, provata su questo Mac. Sul mini PC non è mai stata provata.
 
 **Fase 1, «Il primo negozio»**, cominciata il 25 dicembre 2026 con l'ok di Manuel.
@@ -65,6 +67,8 @@
 - **Una perdita accettata, in una partita vecchia:** chi nel formato 4 aveva un lavoro interrotto con la merce in mano, e dopo l'aggiornamento preme «Rimetti a posto», ritrova quel lavoro ancora in lista. La merce non si perde.
 - **Con il Mac molto carico** qualche prova nel browser può scadere: prima di crederle si rifà da sola. Le ultime: in `tests/ui/walls.game.ts` SC-E11; in `tests/ui/game-screen.game.ts` e in `tests/world/graphics-card.game.ts` quelle della scheda grafica che torna libera; in `tests/ui/opening.game.ts` la notte intera con le regole vere (SC-136, SC-137), caduta una volta sola e mai più in altre quarantacinque.
 - **Chi rifornisce ha un piede per aria** quando si allunga: è il gesto disegnato in Blender (`take_…`), non un errore di calcolo. Si cambia solo se a Manuel non piace.
+- **Se nessuno serve per ore**, i clienti che non entrano in fila si fermano tutti nella stessa casella, uno dentro l'altro (CL-91). La fila vera è della fase 2.
+- **Con lo zoom al massimo e Q** la vista può finire dietro un muro.
 - **Chi cammina verso il suo posto** attraversa ancora per circa mezzo secondo chi è fermo o in fila (decisione 77); oltre una decina di persone nella stessa casella ci si tocca di nuovo.
 - **Mai provati:** l'immagine Docker sul mini PC, e Firefox, Safari e Windows, che guarda Manuel alla fine (decisione 60).
 
@@ -75,8 +79,8 @@
 **Si comincia da ciò che Manuel dice dopo aver giocato.** Con il suo ok: `first-store` su `main` con un commit di unione ([COME-SI-LAVORA.md](COME-SI-LAVORA.md), «I comandi»), `docs/RESOCONTO.md` e la tabella di `docs/PIANO.md`. Poi si aspetta «inizia la fase 2».
 
 1. Si leggono questa pagina, [DECISIONI.md](DECISIONI.md) e [COME-SI-LAVORA.md](COME-SI-LAVORA.md). Il percorso intero di prova, dalla registrazione al primo scontrino, è `tests/journey.game.ts`.
-2. Dentro `first-store` c'è tutto fino alla ventottesima unione, con tutte le finestre della fase 1 sui disegni approvati.
-   - **Rami che non servono più,** perché sono già dentro: `first-store-ui-bricks`, `first-store-ui-cards`, `first-store-ui-tablet`, `first-store-ui-pages`, `first-store-ui-test-a`, `first-store-ui-test-b`, `first-store-ui-test-c`, `first-store-ui-test-d`, `first-store-finish`, `first-store-missing-rules`, `first-store-hard-cases`, quelli della ventitreesima, e gli otto della ventiseiesima: `first-store-new-choices`, `first-store-account-check` (con dentro `first-store-account-games` e `first-store-account-net`), `first-store-last-tablet`, `first-store-new-sounds`, `first-store-new-entry`, `first-store-last-cards`, `first-store-outside-view`, `first-store-examples`; e i quattro della ventisettesima: `first-store-last-touches`, `first-store-awkward-cases`, `first-store-player-windows`, `first-store-player-view`; e i quattro della ventottesima: `first-store-first-game-choices`, `first-store-two-crates`, `first-store-money-of-the-day`, `first-store-small-touches`.
+2. Dentro `first-store` c'è tutto fino alla ventinovesima unione, con tutte le finestre della fase 1 sui disegni approvati.
+   - **Rami che non servono più,** perché sono già dentro: `first-store-ui-bricks`, `first-store-ui-cards`, `first-store-ui-tablet`, `first-store-ui-pages`, `first-store-ui-test-a`, `first-store-ui-test-b`, `first-store-ui-test-c`, `first-store-ui-test-d`, `first-store-finish`, `first-store-missing-rules`, `first-store-hard-cases`, quelli della ventitreesima, e gli otto della ventiseiesima: `first-store-new-choices`, `first-store-account-check` (con dentro `first-store-account-games` e `first-store-account-net`), `first-store-last-tablet`, `first-store-new-sounds`, `first-store-new-entry`, `first-store-last-cards`, `first-store-outside-view`, `first-store-examples`; e i quattro della ventisettesima: `first-store-last-touches`, `first-store-awkward-cases`, `first-store-player-windows`, `first-store-player-view`; e i quattro della ventottesima: `first-store-first-game-choices`, `first-store-two-crates`, `first-store-money-of-the-day`, `first-store-small-touches`; e quello della ventinovesima, `first-store-check-28`.
    - **Non serve più** nemmeno `first-store-world-pending`: le sue due prove dei cartellini sono dentro, il resto non si unisce.
 3. **Che cosa resta delle decisioni 70-81:**
    - **I due pezzi interni della decisione 80**, divisorio con finestra e ingresso interno a due ante, sono nel catalogo ma sono della fase 2.

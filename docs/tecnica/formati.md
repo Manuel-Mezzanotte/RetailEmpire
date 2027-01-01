@@ -489,7 +489,7 @@ export interface ShelfCard {
 - **`product` ha anche il prezzo** (SC-84): `price`, con costo, consigliato e prezzo di un pezzo; `null` per i materiali.
 - **I pezzi venduti negli ultimi sette giorni** (SC-84) sono `soldInWeek`, accanto a `soldToday`, `null` per i materiali. Non serve uno stato salvato nuovo: si sommano gli scontrini dei sette giorni finiti prima di oggi, che il registro tiene già riga per riga, con i loro pezzi (SO-29). Dalla fase 2 li danno le vendite giorno per giorno di SO-77.
 - **Il collo di buste che si ordina sempre** (ME-113): per quell'ordine `can.pay` non è mai `order.noRoom` né `money.short`, `dock` lo conta, e `after` è sotto zero se i soldi non bastano: lì non è `null`. `crates` di `dock` ha un settimo posto solo mentre lì c'è il collo.
-- **`skipped`** non ha `delivery.arrived` fra i suoi avvisi 💡: *perché* quell'avviso conta i colli di tutto il giorno, e accanto a quelli del salto sarebbe un altro numero.
+- **`skipped`** non ha `delivery.arrived` fra i suoi avvisi 💡: *perché* quell'avviso conta solo l'ultima consegna, e accanto a tutti i colli del salto sarebbe un altro numero.
 - **La lista dei lavori** (PA-128, SC-231):
   - *`owner.work`* comincia subito, o va in fondo. Prima di un «Servi» che aspetta 💡: niente gli va oltre (PA-34). Se il proprietario sta servendo va per primo, e quel «Servi» è finito. «Rimetti a posto» va sempre per primo, e il lavoro che portava quella merce esce. Lo spengono `work.listed` e `work.full`, prima dei motivi del lavoro; solo `impossible` viene prima di loro, perché lì il pulsante non esiste.
   - *`owner.sort`* mette `task` davanti a `before`, o in fondo con `null`: sempre prima di «Servi». «Fallo subito» è `before` uguale al primo della lista. È `gone` se uno dei due non c'è più, `impossible` se si chiede a «Servi» di andare in un posto che non è il primo o l'ultimo.
@@ -565,7 +565,7 @@ export interface GoTo { readonly furniture?: Id; readonly cell?: Cell; readonly 
 | `stockroom.full`, `truck.holding` | `warning` | `crates` |
 | `parcel.arrived` | `info` | `furniture` |
 | `furniture.ready` | `info` | `furniture`; `then`: `product`, c'è da scegliere un prodotto; `serve`, è una cassa; `store`, è uno scaffale del retro. Dalla fase 2, per gli altri arredi, manca |
-| `delivery.arrived` | `info` | `crates`, `stockroom`, `dock`: quanti colli sono arrivati in tutto il giorno, quanti sono entrati in magazzino e quanti sono rimasti allo scarico. Se la somma non torna, gli altri sono ancora sul camion. `since` è l'ora dell'ultima consegna |
+| `delivery.arrived` | `info` | `crates`, `stockroom`, `dock`: quanti colli ha portato l'ultima consegna, quanti sono entrati in magazzino e quanti sono rimasti allo scarico. Due camion nello stesso momento sono una consegna sola. Se la somma non torna, gli altri sono ancora sul camion. `since` è l'ora dell'ultima consegna |
 | `day.closed` | `info` | `day`; `money`, i soldi di quel giorno: di quanto è cambiato il saldo (SO-34) |
 
 Un esempio, del giorno 34 alle 11:24: `{ "id": 5120, "code": "product.missing", "level": "warning", "about": "fresh-milk", "data": { "then": "restock" }, "since": 48204000, "until": null, "read": false, "goTo": { "furniture": 1042 } }`
@@ -948,7 +948,7 @@ export type WorldEvent =
       | { is: 'pick'; thing: Thing }                                       // un clic
       | { is: 'walkTo'; cell: Cell }                                       // un clic destro breve (SC-38): la casella indicata, anche se è occupata
       | { is: 'held'; what: Held; at: Place | Edge | null; why: Reason | null   // la sagoma ha cambiato casella o verso
-          replaces?: { piece: CatalogId; back: Cents }; after?: Cents }    // solo un pezzo di muro: che cosa copre; il saldo dopo, con ciò che torna, se i soldi bastano
+          replaces?: { pieces: CatalogId[]; back: Cents }; after?: Cents }    // solo un pezzo di muro: che cosa copre, prima ciò che vale di più; il saldo dopo, con ciò che torna, se i soldi bastano
       | { is: 'place'; what: Held; at: Place | Edge; again: boolean }      // un clic su una sagoma verde; again: con Maiusc (CO-42)
       | { is: 'brush'; spots: readonly PaintSpot[] } | { is: 'tint'; tint: Tint }
     ))
