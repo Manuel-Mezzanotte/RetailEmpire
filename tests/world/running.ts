@@ -49,7 +49,7 @@ export async function runningShop(from = 0, rules: AnyShop = new FakeShop(GAME),
 
   const palette = new Palette(), wardrobe = new Wardrobe(level, palette), labels = { texture: null } as unknown as Layers
   const furniture = new Furniture(library, palette, wardrobe, () => companyOf(play.shop))
-  const goods = new Goods((key) => library.shape(key), palette, wardrobe, { packs: labels, crates: labels }, () => ({ main: '#ffffff', second: '#000000', layer: 0 }), level.always)
+  const goods = new Goods((key) => library.shape(key), palette, wardrobe, { packs: labels, crates: labels }, () => ({ main: '#ffffff', second: '#000000', layer: 0 }), level)
   // ciò che si muove fuori dai ripiani, in questo istante
   const loose = new Set<Loose>(), carry = goods.carry.bind(goods), drop = goods.drop.bind(goods)
   goods.carry = (one) => { loose.add(one); return carry(one) }
