@@ -1,0 +1,175 @@
+"""I disegni della fase 2, con le stesse regole di pictures.py: strati di colore, misure in millimetri, y verso il basso."""
+import math
+import random
+
+from . import pictures as P
+from .pen import circle, free, move, poly, rect
+
+WHITE, CREAM = P.WHITE, P.CREAM
+
+
+def blob(r, seed, bumps=9, rough=.08, ry=None):
+    """Un tondo un po' irregolare, con il centro nell'origine: curve morbide fra punti a distanza diversa."""
+    dice, ry = random.Random(seed), r if ry is None else ry
+    spots = [(math.cos(math.tau * k / bumps) * r * (q := 1 + dice.uniform(-rough, rough)), math.sin(math.tau * k / bumps) * ry * q) for k in range(bumps)]
+    out, n = [spots[0]], bumps
+    for k in range(n):                                                      # da un punto al prossimo con una curva che passa liscia da tutti e due
+        a, b, c, d = spots[k - 1], spots[k], spots[(k + 1) % n], spots[(k + 2) % n]
+        out.append((tuple(q + (s - p) / 6 for p, q, s in zip(a, b, c)), tuple(q - (s - p) / 6 for p, q, s in zip(b, c, d)), c))
+    return out
+
+
+# ---------------------------------------------------------------- conserve
+def plum_tomato(body='#dc3a2c', dark='#a81f1c', light='#ff7d62'):
+    """Un pomodoro lungo già pelato, alto 40: il centro è nell'origine."""
+    shape = free('M0 -18C8.6 -18 13 -11 13 -2C13 9 7.6 20 0 20C-7.6 20 -13 9 -13 -2C-13 -11 -8.6 -18 0 -18Z')
+    return [(dark, [shape]), (body, move([shape], (-1, -1.1), .93)), (light, [free('M-9.8 -2C-9.8 -8 -7 -12.6 -3.4 -13.8C-6 -9.6 -7 -3 -6.2 5C-8.4 4.6 -9.8 1.6 -9.8 -2Z')]),
+            (dark, [free('M5.6 -12C8.4 -6 8.6 3 6 10')], .9), (dark, [circle(0, -15.6, 3.4, 1.5)]), (light, [circle(-.4, -15, 2, .7)])]
+
+
+def tuna(back='#17508f', side='#bfe3f2', belly='#ffffff', fin='#f5c518'):
+    """Un tonno che salta verso sinistra, lungo 74: il centro è nell'origine."""
+    body = free('M-36 2C-28 -9 -12 -14 4 -11.6C14 -10 22 -5.6 28 -.6C24 3.6 14 9 2 10.6C-12 12.4 -28 9.6 -36 2Z')
+    return [(back, [free('M26 -1C30 -7 34 -12 39 -15C36.6 -8 36 -3 37.4 1C39 6 40 10 39.4 14C34 10.6 29 5 26 1.6Z'), free('M-6 -12C-3 -17.6 2 -20 7 -20.6C5 -17 5 -14 6.4 -10.8Z')]),
+            (side, [body]), (back, [free('M-36 2C-28 -9 -12 -14 4 -11.6C14 -10 22 -5.6 28 -.6C18 -3.6 6 -3.6 -6 -1.6C-18 .6 -28 2 -36 2Z')]), (belly, [free('M-33 4.4C-24 6 -8 7.6 8 4.6C15 3.4 21 1.6 25.6 1.4C20 5.6 12 9.2 2 10.6C-11 12.4 -25 10.4 -33 4.4Z')]),
+            (back, [free('M-15 1C-8 3 -3 7.4 0 13.4C-7 12.4 -13.6 7.6 -15 1Z')]), (fin, [free(f'M{x} {y}L{x + 3.2} {y - 2.6}L{x + 3} {y + .8}Z') for x, y in ((11, -8.8), (15.4, -7.2), (19.6, -5))]),
+            (WHITE, [circle(-26.4, -1.8, 2.3)]), ('#20272a', [circle(-26.8, -1.8, 1.3)]), (back, [free('M-20.4 -6C-18 -2.6 -18 2.4 -20 5.6')], .9)]
+
+
+def ring_pull(steel='#dfe6e8', dark='#8d9a9f'):
+    """La linguetta ad anello di una scatoletta, larga 26 e vista da sopra: il perno è nell'origine, l'anello va in giù."""
+    return [(dark, [circle(0, 13.6, 12.6)]), (steel, [circle(0, 12.9, 12.6)]), (dark, [circle(0, 15.2, 8)]), (steel, [rect(-5, -4, 10, 9, 4)]), (dark, [circle(0, 0, 2.2)]), (steel, [circle(-.3, -.4, 1.5)])]
+
+
+def berries(ink='#3c1a63', body='#6a3aa0', light='#b48fdd', green='#5f9a3c'):
+    """Un mucchietto di more e mirtilli con due foglie, largo 54: il centro è nell'origine."""
+    out = P.leaf(24, 14, green, '#c9e29a', -64, (-8, 2)) + P.leaf(24, 14, '#4b8231', '#c9e29a', 60, (8, 1)) + P.leaf(18, 11, '#7bb155', '#c9e29a', -8, (0, -6))
+    for x, y, k in ((-10, 3, 1.1), (8.6, 2, 1.2)):
+        spots = [(x + k * 4.3 * (c - (n - 1) / 2), y + k * 3.7 * (r - 2)) for r, n in enumerate((2, 3, 4, 3, 2)) for c in range(n)]
+        out += [P.dots(ink, spots, 3.1 * k), P.dots(body, [(a - .3, b - .3) for a, b in spots], 2.4 * k), P.dots(light, [(a - 1, b - 1.1) for a, b in spots], .75 * k)]
+    for x, y in ((-20.6, 9), (-1, 12.6), (20, 9.6)):
+        out += [('#1d2f63', [circle(x, y, 5.2)]), ('#3b55a5', [circle(x - .6, y - .7, 4.3)]), ('#1d2f63', [poly([(x + math.cos(a) * r, y - 1 + math.sin(a) * r) for a, r in ((math.tau * k / 10, 2.3 if k % 2 == 0 else 1) for k in range(10))])]), ('#93a6de', [circle(x - 2.4, y - 2.4, .9)])]
+    return out
+
+
+# ---------------------------------------------------------------- bevande
+def hops(body='#8fb04a', dark='#5d7f2b', light='#c3d98a'):
+    """Un cono di luppolo con una foglia, alto 30: il gambo è nell'origine, il cono scende."""
+    out = P.leaf(17, 12, dark, light, -62, (0, 1)) + [(dark, [free('M0 0C.6 -3 2 -5 4.6 -6.4')], 1.3)]
+    for r, (y, n, wide) in enumerate(((24, 1, 0), (20, 2, 6), (15.4, 3, 11), (10.6, 3, 13), (6, 3, 11), (2.4, 2, 6))):
+        for c in range(n):
+            x = (c - (n - 1) / 2) * (wide / max(1, n - 1) if n > 1 else 0)
+            out += moved_leaf(x, y, body if (c + r) % 2 else light, dark)
+    return out
+
+
+def moved_leaf(x, y, color, edge):
+    """Una scaglia del luppolo, con la punta in giù."""
+    scale = free('M0 7C-4.4 4 -4.8 -2.6 0 -4.4C4.8 -2.6 4.4 4 0 7Z')
+    return [(edge, move([scale], (x, y + .7), 1.08)), (color, move([scale], (x, y)))]
+
+
+def citrus(peel='#f5862b', pith='#fff3dc', flesh='#ffa64a', line='#ffd9a3', r=17):
+    """Una fetta tonda di arancia o di limone: il centro è nell'origine."""
+    out = [(peel, [circle(0, 0, r)]), (pith, [circle(0, 0, r * .88)])]
+    for k in range(8):
+        a0, a1, mid = math.tau * (k + .07) / 8, math.tau * (k + .93) / 8, math.tau * (k + .5) / 8
+        far, near = r * .8, r * .13
+        out.append((flesh, [poly([(math.cos(mid) * near, math.sin(mid) * near), (math.cos(a0) * far, math.sin(a0) * far), (math.cos(mid) * far * 1.05, math.sin(mid) * far * 1.05), (math.cos(a1) * far, math.sin(a1) * far)], [.5, 1.6, 4, 1.6])]))
+    return out + [(line, [[(math.cos(a) * r * .34, math.sin(a) * r * .34), ((math.cos(a) * r * .62, math.sin(a) * r * .62),)] for a in (math.tau * (k + .5) / 8 for k in range(8))], .9)]
+
+
+def orange(body='#f5862b', dark='#d9651a', light='#ffb563', green='#4f9a3c'):
+    """Un'arancia intera con due foglie, larga 36: il centro è nell'origine."""
+    return [(dark, [circle(0, 0, 18)]), (body, [circle(-.9, -.9, 16.7)]), (light, [circle(-6.6, -7, 4.6, 3.6)])] + P.leaf(17, 10, green, '#c9e29a', 38, (1, -15)) + P.leaf(14, 8.6, '#6fb54c', '#c9e29a', -52, (0, -15.4))
+
+
+# ---------------------------------------------------------------- patatine, cereali, pizza
+def chip(body='#fbd35e', dark='#d08f22', light='#ffedb0', seed=1):
+    """Una patatina, larga 46: sottile, un po' piegata, con qualche bolla e il bordo tostato. Il centro è nell'origine."""
+    edge, brown = blob(23, seed, 12, .045, 15), '#b06a1c'
+    return [('#b9781f', move([edge], (.4, 1.1))), (body, [edge]), ('#f0b63c', [free('M22 2C20 11 8 15.6 -3 15C-9 14.6 -14 12.6 -17.6 9.4C-8 12 8 9 14 -1C17 -6 17 -9 15.4 -11.4C20 -9 23 -4 22 2Z')]),
+            (light, [free('M-19.6 1C-19 -7 -9 -12.6 2 -12.4C-5 -10.6 -12 -6 -14 3C-16 5.4 -19.6 4.6 -19.6 1Z')]), (dark, [circle(-3, 1, 2.2, 1.5), circle(5.4, -5.6, 1.7, 1.2), circle(1.4, 7.4, 1.5, 1)], .7, 'chiuse'),
+            (brown, move([free('M-21.6 5C-19 11 -14 13.6 -9 14.4C-14 15.4 -21 11 -21.6 5Z'), free('M12 -13C17 -11.4 21 -8 22 -3C23.4 -8 18 -13 12 -13Z')], (0, 0)))]
+
+
+def flake(body='#f2b03d', dark='#c77d1a', light='#ffd883', seed=1):
+    """Un fiocco di cereali, largo 20: il centro è nell'origine."""
+    edge = blob(10, seed, 8, .16, 7.4)
+    return [(dark, move([edge], (0, 1.1))), (body, [edge]), (light, [free('M-6.6 -.6C-5 -4.6 0 -5.6 4.6 -4C0 -3.4 -3.4 -1.4 -5 1.6C-6 1.2 -6.6 .4 -6.6 -.6Z')])]
+
+
+def big_bowl(china='#1f58b5', shade='#17448c', ring='#ffffff', milk='#ffffff', cold='#e3edf3'):
+    """Una tazza larga 150, piena di latte: l'origine è al centro dell'orlo. I cereali ci si mettono sopra."""
+    return [(china, [free('M-76 0C-76 42 -44 70 0 70C44 70 76 42 76 0Z')]), (shade, [free('M76 0C76 42 44 70 0 70C-7 70 -14 69.3 -20.6 68C26 64 56 36 56 0Z')]), (shade, [free('M-26 66H26L30 76H-30Z')]),
+            (ring, [free('M-74.6 12H74.6C74 15.8 73 19.4 71.6 22.8H-71.6C-73 19.4 -74 15.8 -74.6 12Z')]), (china, [circle(0, 0, 76, 15)]), (cold, [circle(0, 1, 70, 11.4)]), (milk, [circle(-2, .2, 66, 9.6)])]
+
+
+def splash(milk='#ffffff', shade='#dbe7ee'):
+    """Il latte che schizza, largo 90 e alto 60: la base è nell'origine."""
+    crown = free('M-42 4C-40 -8 -46 -18 -52 -26C-44 -24 -36 -18 -32 -10C-31 -22 -34 -34 -30 -46C-24 -38 -22 -26 -19 -14C-14 -28 -10 -40 0 -54C4 -42 4 -28 6 -15C12 -24 20 -32 30 -36C26 -26 25 -16 25 -8C32 -14 40 -16 49 -15C43 -8 40 -2 40 5Z')
+    return [(shade, move([crown], (1.4, 1.6))), (milk, [crown]), P.dots(shade, [(-38.6, -40), (14.6, -52.6), (41, -33)], 3.6), P.dots(milk, [(-39.2, -40.6), (14, -53.2), (40.4, -33.6)], 3.1)]
+
+
+def pizza(seed=5):
+    """La base di una margherita vista da sopra, di raggio 100: il cornicione e il pomodoro. Il resto ce lo mette chi la disegna."""
+    crust, sauce = blob(100, seed, 14, .018), blob(83, seed + 1, 12, .03)
+    return [('#a8641f', move([crust], (0, 2.4))), ('#dd9c48', [crust]), ('#f0bd6e', [blob(94, seed + 2, 14, .02)]), ('#d68f3c', [blob(87, seed + 3, 14, .02)]), ('#c8321f', [sauce]), ('#e04a2c', move([sauce], (-1, -1), .955))]
+
+
+def cheese(seed=1):
+    """Un fiocco di mozzarella sciolta, largo 34."""
+    edge = blob(17, seed, 9, .14, 14.6)
+    return [('#e7b45a', [edge]), ('#fff0c2', move([edge], (-.8, -1.2), .9)), ('#fffaf0', [blob(10, seed + 9, 7, .16)])]
+
+
+def cherry():
+    """Mezzo pomodorino, largo 21."""
+    return [('#9c1f18', [circle(0, 1.2, 10.4)]), ('#d9352a', [circle(0, 0, 10.4)]), ('#f2705c', [circle(0, 0, 8)]), ('#ffd9a0', [circle(-3.2, 0, 1.5, 3.2), circle(3.2, 0, 1.5, 3.2)])]
+
+
+def scorch():
+    """Una bruciatura sul cornicione."""
+    return [('#8a4a1a', [blob(5, 40, 7, .2, 3)]), ('#5d2d12', [blob(2.4, 60, 6, .2, 1.5)])]
+
+
+def margherita(seed=5):
+    """Dove sta ogni cosa su una pizza di raggio 100: disegno, x, y, grandezza, gradi."""
+    dice, out = random.Random(seed), []
+    for a in (math.tau * (k + dice.uniform(-.3, .3)) / 15 for k in range(15)):
+        out.append(('scorch', math.cos(a) * 91, math.sin(a) * 91, dice.uniform(.7, 1.3), math.degrees(a) + 90))
+    for i, (x, y) in enumerate(((0, 2), (-38, -28), (34, -40), (44, 18), (-46, 24), (2, -56), (-10, 50), (36, 54), (-62, -2), (64, -12), (-26, 2), (18, 22))):
+        out.append(('cheese-a' if i % 2 else 'cheese-b', x + dice.uniform(-3, 3), y + dice.uniform(-3, 3), dice.uniform(.78, 1.1), dice.uniform(0, 360)))
+    out += [('cherry', x, y, 1, turn) for x, y, turn in ((-22, -46, 20), (52, -40, -30), (22, -14, 60), (-52, 46, 10), (12, 64, 80), (-28, 26, 130), (62, 40, 40), (-66, -30, 0))]
+    return out + [('basil', x, y, 1.45, turn) for x, y, turn in ((-8, -18, 10), (44, 0, 150), (-44, 6, -100), (18, 40, 70))]
+
+
+def snowflake(color='#ffffff', r=12):
+    """Un fiocco di neve: il centro è nell'origine."""
+    lines = []
+    for k in range(6):
+        c, s = math.cos(math.tau * k / 6 + math.pi / 6), math.sin(math.tau * k / 6 + math.pi / 6)
+        at = lambda out, side: (c * out - s * side, s * out + c * side)
+        lines += [[(0, 0), (at(r, 0),)], [at(r * .9, r * .28), (at(r * .6, 0),), (at(r * .9, -r * .28),)]]
+    return [(color, lines, r * .15)]
+
+
+# ---------------------------------------------------------------- carne
+def rib_steak(meat='#b5202b', dark='#85121e', light='#d9454a', fat='#f9eadb', bone='#f3e6d2', marrow='#d9a58f'):
+    """Una costata con l'osso, larga 150 e alta 104: il centro è nell'origine."""
+    edge = free('M-70 6C-76 -22 -58 -48 -24 -50C4 -52 22 -44 42 -40C62 -36 76 -22 73 0C70 24 50 44 22 48C-8 52 -24 40 -44 38C-60 36 -67 22 -70 6Z')
+    lean = free('M-57 2C-60 -20 -44 -38 -20 -40C4 -42 20 -34 38 -30C54 -26 64 -16 62 0C59 18 44 34 20 37C-6 40 -20 28 -36 26C-50 24 -55 14 -57 2Z')
+    eye = free('M-10 -34C10 -36 26 -30 40 -25C52 -20 58 -10 56 2C53 18 38 30 18 32C0 34 -6 22 -12 8C-16 -4 -20 -22 -10 -34Z')
+    lines = ['M-50 -6C-40 -12 -32 -22 -24 -32', 'M-46 14C-36 10 -28 0 -22 -12', 'M0 -26C12 -22 20 -14 24 -4', 'M8 6C18 8 28 4 38 -4', 'M30 -18C38 -14 44 -8 47 0', 'M4 20C14 22 24 20 32 14', 'M-32 20C-26 16 -22 10 -19 4', 'M14 -14C16 -8 16 -4 14 2', 'M38 12C42 10 46 6 48 2']
+    rib = [(('#d8c6ac'), [free('M-74 12C-80 -8 -74 -34 -58 -48C-54 -52 -46 -48 -50 -42C-62 -28 -66 -8 -62 10C-61 18 -72 20 -74 12Z')]), (bone, [free('M-75 10C-80 -9 -74 -34 -59 -47.6C-56 -50 -51 -48 -54 -44C-66 -29 -69 -9 -65 9C-64 15 -73 16 -75 10Z')]), (marrow, [circle(-69.6, 7.6, 3.4, 4.6)])]
+    return [('#e6d2bd', move([edge], (1, 2.6))), (fat, [edge]), (dark, move([lean], (.6, .4), 1.1)), (meat, move([lean], (0, -.9), 1.075)), (fat, [eye], 2.4, 'chiuse'), (light, move([eye], (-.4, -.8), .93)), (meat, move([eye], (1.6, 2), .84)),
+            (fat, [free(t) for t in lines], 1.3), ('#f0b9a8', [free('M-4 -12C2 -8 6 -4 7 2'), free('M26 22C32 20 36 16 39 11'), free('M-42 2C-38 0 -34 -4 -31 -9')], 1.1)] + rib
+
+
+def rosemary(wood='#6b5a35', green='#4b7a3f', light='#7fa964'):
+    """Un rametto di rosmarino lungo 46: parte dall'origine e va in su."""
+    out = [(wood, [free('M0 0C1 -14 -1 -30 2 -44')], 1.4)]
+    for k in range(11):
+        for s in (-1, 1):
+            out += P.leaf(11 - k * .35, 2.6, green if (k + s) % 2 else light, None, s * (46 - k * 2), (.4, -4 - k * 3.6))
+    return out

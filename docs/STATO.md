@@ -10,7 +10,7 @@
 | Disegni delle finestre, otto tavole `f2-*` (decisione 104) | approvati da Manuel |
 | Due prove a vuoto, regole e catalogo messi a posto | fatte |
 | Sosta, persone: otto clienti, un bambino, cestino e carrello (decisione 105) | approvata da Manuel |
-| Sosta, merce: dieci confezioni, due banchi, un'automobile | da approvare |
+| Sosta, merce: quattordici confezioni, i freschi sfusi, i banchi di frutta, pesce e carne, un'automobile (decisione 106) | approvata da Manuel |
 | Basi, tre sottoagenti insieme ([fasi/fase-2.md](fasi/fase-2.md), 2) | da iniziare |
 | Giri 1, 2, 3 e 4 | da iniziare |
 
@@ -90,7 +90,7 @@ Di codice nuovo nel gioco non c'è ancora niente: ciò che segue è la fase 1, c
 
 **Le finestre nuove sono nel gioco.** Il modello resta [finestre/STILE-E.md](finestre/STILE-E.md), i pezzi pronti sono in [finestre/MATTONI.md](finestre/MATTONI.md).
 
-**Il prossimo passo sono le basi della fase 2:** tre pezzi che non toccano gli stessi file, in [fasi/fase-2.md](fasi/fase-2.md), 2. Il ramo della fase è `customers`, nato da `main`. La sosta con Manuel serve ai Modelli prima del giro 1, e non ferma le basi.
+**Il prossimo passo sono le basi della fase 2:** tre pezzi che non toccano gli stessi file, in [fasi/fase-2.md](fasi/fase-2.md), 2. Il ramo della fase è `customers`, nato da `main`. La sosta con Manuel è finita: persone e merce sono approvate (decisioni 105 e 106), e i Modelli possono fare gli altri.
 
 1. Si leggono questa pagina, [DECISIONI.md](DECISIONI.md) e [COME-SI-LAVORA.md](COME-SI-LAVORA.md). Il percorso intero di prova, dalla registrazione al primo scontrino, è `tests/journey.game.ts`.
 2. Dentro `first-store` c'è tutto fino alla ventinovesima unione, con tutte le finestre della fase 1 sui disegni approvati.

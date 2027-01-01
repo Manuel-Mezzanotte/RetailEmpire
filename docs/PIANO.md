@@ -222,7 +222,7 @@ In più ci sono i 36 pezzi dell'edificio, dal muro alla scala mobile, con insegn
 | Ultimo giro della fase 1 | Lasciare Helium in vista per due minuti, mentre l'assistente ci misura la scena di carico |
 | Fase 1, il 30 dicembre 2026 | Scegliere il logo e i suoni: **fatto**, l'insegna con la busta-corona (decisione 91) e i 16 suoni rifatti con Codex (decisione 92) |
 | Fase 2, il 1° gennaio 2027 | Approvare i disegni delle finestre: **fatto**, otto tavole (decisione 104) |
-| Fase 2, all'inizio del primo giro | Guardare la sosta: otto clienti, un bambino, cestini e carrelli, **approvati** (decisione 105); dieci confezioni, un banco di frutta e uno di pesce, un'auto |
+| Fase 2, all'inizio del primo giro | Guardare la sosta, **tutta approvata** (decisioni 105 e 106): otto clienti, un bambino, cestini e carrelli; le prime confezioni, i banchi di frutta, pesce e carne, un'auto |
 | Dopo la fase 2, o a gioco finito | Preparare con Codex i suoni che mancano, da [SUONI.md](SUONI.md) (decisione 103) |
 | Alla fine di ogni fase | Giocare, dire cosa sistemare, dare l'ok per `main` |
 | Fase 4 | Ascoltare e scegliere i brani dei diffusori |

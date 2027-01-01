@@ -889,10 +889,13 @@ export interface ModelIndex {
   readonly files: Readonly<Record<string, ModelFile>>                      // 'furniture/017', 'shapes/shape-bottle', 'shapes/crate-small'
   readonly products: Readonly<Record<CatalogId, string>>                   // solo i prodotti con un file su misura
 }
+/** A mucchio, a tegole, a strati (negozio-3d.md, 4.2). */
+export type FreshLay = 'heap' | 'tiles' | 'layers'
 export interface ModelFile {
   readonly hash: string; readonly bytes: number; readonly triangles: readonly [near: number, far: number]
   readonly zones: readonly string[]; readonly points: readonly string[]
   readonly stacks?: true                                                   // solo le forme: un pezzo può stare sopra un altro
+  readonly lay?: FreshLay                                                  // solo i freschi e la carne: come stanno sul ripiano
 }
 /** paint-names.json: la chiave è il nome italiano del catalogo. */
 export type PaintNames = Readonly<Record<string, { readonly name: string; readonly start: string }>>
