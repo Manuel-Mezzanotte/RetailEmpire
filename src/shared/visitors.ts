@@ -19,7 +19,7 @@ export type CauseName = (typeof CAUSES)[number]
 
 /** Un pensiero (CL-130). Il prodotto c'è quando si pensa a quello. Quelli della pulizia arrivano con la fase 3, in fondo. */
 export type Thought = Readonly<
-  | { is: 'goodPrices' }                                       // «I prezzi mi sembrano buoni.»
+  | { is: 'goodPrices'; product: CatalogId }                   // «I prezzi mi sembrano buoni.»: l'ultimo dei tre che ha preso
   | { is: 'tooDear'; product: CatalogId }                      // «Qui costa troppo.»: il prodotto che ha lasciato
   | { is: 'notFound'; product: CatalogId }                     // «Non trovo il latte.»
   | { is: 'nothingSold' }                                      // «Qui non c'è niente che mi serve.»

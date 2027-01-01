@@ -36,6 +36,7 @@ export const notices: Examples = {
     of(1_001, { furniture: named('green-wall', 1) }),
   ],
   'delivery.arrived': [of(null, { crates: 14, stockroom: 12, dock: 2 }), of(null, { crates: 14, stockroom: 0, dock: 0 })],
+  'customers.foundNothing': [of(null, { customers: 5, product: 'olive-oil' })],
   'day.closed': [of(34, { day: 34, money: 4_320 })],
   'game.slow': [of(null, {})],
   'game.updated': [of(null, {})],
@@ -52,6 +53,7 @@ export const moreNotices: Partial<Examples> = {
     of(null, { crates: 6, stockroom: 0, dock: 6 }), of(null, { crates: 7, stockroom: 1, dock: 6 }), of(null, { crates: 9, stockroom: 3, dock: 4 }),
     of(null, { crates: 1, stockroom: 0, dock: 0 }), of(null, { crates: 8, stockroom: 0, dock: 6 }), of(null, { crates: 5, stockroom: 1, dock: 0 }),
   ],
+  'customers.foundNothing': [of(null, { customers: 1, product: 'fresh-milk' })],
   'day.closed': [of(7, { day: 7, money: -1_200 })],
 }
 
