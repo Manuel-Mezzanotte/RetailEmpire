@@ -4,11 +4,12 @@ import type { Time } from '../../shared/basics'
 import type { Reply } from '../../shared/reasons'
 import { ACTION, NONE, NO_SHELF, SEGMENT_BYTES, writeSegment, type Frame, type Holding } from '../../shared/frame'
 import type { Snapshot } from '../../shared/snapshot'
+import type { Profile } from '../../shared/visitors'
 import type { AnyShop } from './real-shop'
 
 /** Una persona ferma a `x` e `z`, in metri, che guarda verso `turn`, in gradi: 0 verso chi guarda da sud, poi verso est. Con `walks` cammina da quella parte. */
 export interface Posed {
-  readonly profile?: string; readonly look: number
+  readonly profile?: Profile; readonly look: number
   readonly x: number; readonly z: number; readonly turn: number
   readonly walks?: boolean
   readonly holds?: 'basket' | 'cart' | 'bag'; readonly fill?: Holding['fill']
