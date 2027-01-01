@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import { lot } from '@/shared/basics'
 import type { PaintSpot } from '@/shared/commands'
 import type { WorldEvent } from '@/shared/world'
-import type { Order, RunningShop } from '@/stand-in/world'
-import { RealShop, runShop } from '@/stand-in/world'
+import type { Order, Posed, RunningShop } from '@/stand-in/world'
+import { PosedShop, RealShop, runShop, stillShop } from '@/stand-in/world'
 import { createWorld, siteModels } from '@/world'
 
 const QUALITIES = ['high', 'medium', 'low'] as const
@@ -17,6 +17,7 @@ const QUALITIES = ['high', 'medium', 'low'] as const
  * preme M. La barra spaziatrice ferma il tempo, L cambia lingua; con `still` si parte fermi. Con `game` c'è una partita pronta con le regole
  * vere. Con `brush` si dipinge: `walls` le pareti, `floor` il pavimento, `dropper` è il contagocce; `tint` è il numero della tinta, `whole`
  * prende tutta la stanza, Invio applica ed Esc lascia perdere. `remove=col,riga,lato` è «Demolisci» su quel bordo, contando dal lotto. `do` è l'elenco dei suoi ordini: `[[0,{"do":"owner.work",…}]]`, ognuno dopo tanti secondi.
+ * Con `people`, accanto a `game`, al posto delle persone della partita ci sono quelle scritte lì, ferme o in cammino: `[{"profile":"student","look":0,"x":57,"z":72,"turn":0,"holds":"basket","fill":2}]`.
  */
 export function StylePage() {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -53,8 +54,8 @@ export function StylePage() {
     look()
     const held = asked.get('hold'), brush = asked.get('brush')
     const camera = asked.has('x') ? { x: number('x', 57), z: number('z', 72), distance: number('distance', 24), turn: number('turn', 0.3), floor: 0 } : null
-    const game = asked.get('game'), orders = JSON.parse(asked.get('do') ?? '[]') as Order[]
-    runShop(world, camera, number('from', 0), problem, game ? new RealShop(game, orders) : undefined).then((running) => {
+    const game = asked.get('game'), posed = asked.get('people'), orders = JSON.parse(asked.get('do') ?? '[]') as Order[]
+    runShop(world, camera, number('from', 0), problem, game && posed ? new PosedShop(stillShop(game), JSON.parse(posed) as Posed[]) : game ? new RealShop(game, orders) : undefined).then((running) => {
       if (closed) { running.close(); return }
       shop = running
       if (asked.has('still')) shop.pause(true)

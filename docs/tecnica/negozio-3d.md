@@ -150,6 +150,7 @@ La sosta sullo stile (AS-11) è finita il 25 dicembre: Manuel ha scelto le perso
 
 - **Cinque clienti, il proprietario, lo scarico e il camion** vanno da soli. La barra spaziatrice ferma il tempo, L cambia lingua, il clic destro manda il proprietario in una casella.
 - **Nell'indirizzo si sceglie che cosa guardare:** `quality`, `language`, `walls=high`, `grid`, da quanti secondi il negozio è aperto (`from`) e la vista (`x`, `z`, `distance`, `turn`). Lo stesso indirizzo fa vedere sempre la stessa scena. Con `hold` si ha in mano un arredo o un pezzo di muro, scritto con il suo nome nel catalogo; con `late` i modelli che servono dopo l'apertura arrivano solo quando si preme M.
+- **Con `people` ci si mettono le persone che si vuole,** ferme o in cammino, al posto di quelle della partita: un elenco in JSON con profilo, numero, posto, verso e ciò che portano. Accanto a `game` si sceglie il negozio: `first-day` è vuoto, `full-plan` è pieno. Serve a guardare i modelli nuovi. ✅
 - **`/dev/style/pictures` mostra le miniature** (4.6): l'insegna cambia mentre si scrive il nome, e accanto c'è quanto ci ha messo.
 
 ---
