@@ -82,7 +82,7 @@ function* shopTurns(state: State): Iterable<Problem> {
 }
 
 /**
- * Ogni persona ha una sveglia, tranne il proprietario quando è fermo, chi serve e non ha nessuno davanti, e chi aspetta in fila; ogni sagoma ne ha una, gli altri arredi no. Il camion mentre arriva non
+ * Ogni persona ha una sveglia, tranne chi lavora quando è fermo, chi serve e non ha nessuno davanti, e chi aspetta in fila; ogni sagoma ne ha una, gli altri arredi no. Il camion mentre arriva non
  * ne ha: lo ferma la consegna. Nessuna è nel passato (regole.md, 2), né più lontana di un giorno per chi è a metà di qualcosa, se no un
  * passo o un pacco non finirebbero mai. Quanto dura davvero lo guarda check.ts: i minuti di oggi possono non essere quelli di quando si è
  * salvato (salvataggi.md, 3).
@@ -90,7 +90,7 @@ function* shopTurns(state: State): Iterable<Problem> {
 function* wakesRing(state: State): Iterable<Problem> {
   for (const person of state.people) {
     const { id, kind, since, wake, from, goal, gesture } = person
-    const task = taskOf(state, person), still = kind === 'owner' && from === null && goal === null && gesture === null && !task
+    const task = taskOf(state, person), still = kind !== 'customer' && from === null && goal === null && gesture === null && !task
     const waits = from === null && goal === null && (waitsAt(state, person) !== null || (gesture === null && task?.work.kind === 'serve'))
     if (still !== (wake === null) && !waits) yield { rule: 'sveglie', says: `${kind} ${id} ${still ? 'è fermo, e ha una sveglia' : 'non ha una sveglia'}` }
     if ((from !== null || gesture) && wake !== null && wake > since + DAY) yield { rule: 'sveglie', says: `${kind} ${id} è a metà di qualcosa da ${since}, e finisce a ${wake}: più di un giorno dopo` }
