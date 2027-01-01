@@ -425,7 +425,7 @@ Cresce con il gioco: ogni fase scrive le voci di ciò che aggiunge (SC-157…159
 **Come si scrive una prova**
 - Il nome comincia con il codice della regola: `test('CL-12: con tre prodotti in vendita arrivano circa 95 persone in un giorno medio', …)`. Può portarne più di uno, con «, » o « e » in mezzo.
 - **Il codice sta all'inizio solo se la prova dice ciò che dice la regola.** Chi ne controlla solo un numero lo scrive dopo: `i numeri di PA-49 e PA-51: …`. *Perché:* `rules:missing` crederebbe finita una regola che nessuno ha ancora costruito.
-- `rules:missing` legge i codici e le fasi direttamente dai capitoli e da `CATALOGO.md` ✅, il giro e l'officina di ognuno da `docs/fasi/fase-1-regole.csv`. Se i capitoli e quell'elenco non hanno le stesse regole si ferma sempre. *Perché:* una regola aggiunta a metà fase resterebbe senza nessuno che la costruisce.
+- `rules:missing` legge i codici e le fasi direttamente dai capitoli e da `CATALOGO.md` ✅, il giro e l'officina di ognuno da `docs/fasi/fase-1-regole.csv` e, dalla fase 2, da quello di ogni fase, per esempio `fase-2-regole.csv`. Se i capitoli e quell'elenco non hanno le stesse regole si ferma sempre. *Perché:* una regola aggiunta a metà fase resterebbe senza nessuno che la costruisce.
 - **Nella colonna `officina` di quell'elenco** ci può essere solo `Basi`, `Regole`, `Modelli`, `Negozio 3D`, `Sito e tablet`, `Account e server`, `Barre e tablet` o `nessuno`: con un'altra parola il comando si ferma. Di ciò che è di `nessuno` la prova non si cerca.
 - Le regole che si giudicano solo guardando stanno in `by-eye.json`, con il perché. Sono l'elenco di chi chiude la fase.
 - Gli «Esempi che devono tornare» sono prove con il loro codice: `ME-E15: …`. Non portano scritta una fase: quelli che chiedono qualcosa che non c'è ancora stanno in `later.json`, con la fase da cui valgono. Il primo è CO-E7, che usa un arredo della 2 (sezione 12).
@@ -521,7 +521,12 @@ Aprono il gioco in un momento preciso: `npm run dev`, poi `/dev/ready/first-frid
 | `first-delivery` | Lunedì, ore 11:00: quattro colli allo scarico, tre scaffali vuoti nel retro, e un camion che sta entrando. Il latte non ha posto, perché vuole un arredo freddo | 1 |
 | `first-line` | Lunedì, ore 08:34: il negozio è aperto, tre clienti in fila e nessuno alla cassa. Nella cassa 100 buste, altre 100 nel retro. È la partita del primo scontrino | 1 |
 | `full-plan` | I 26 arredi di CO-E7, pieni; nelle casse le buste. Nella fase 1 al posto dei due 037, che arrivano nella 2, ci sono due scaffali 002, rivolti anche loro a nord. Alla fine della fase anche una vetrata, una finestra e due pareti dipinte | 1 |
-| `saturday` | Un supermercato nel sabato pieno | 2 |
+| `neighbourhood` | Un negozietto al giorno 10, con cestini e carrelli, e un gruppo di ogni profilo in sala | 2 |
+| `two-checkouts` | Due casse servite insieme, con le file piene e dei carrelli | 2 |
+| `saturday` | Un supermercato nel sabato pieno: recensioni, rinunce di ogni tipo, spese a terra | 2 |
+| `full-car-park` | Il parcheggio pieno, tre auto che aspettano, una in ingresso | 2 |
+| `in-the-red` | Il saldo sotto zero, con una rata e le tasse che scadono | 2 |
+| `two-hundred` | Un negozio grande con 200 clienti insieme, le auto e la sera | 2 |
 | `night-shift` | Una squadra intera, con un turno che passa la mezzanotte | 3 |
 | `hypermarket` | Tre piani e 400 clienti, all'ora di punta | 4 |
 
@@ -551,6 +556,8 @@ return { pageExtensions: devPages ? ['dev.tsx', 'tsx', 'ts'] : ['tsx', 'ts'], ou
 ---
 
 ## 13. Le basi della fase 1
+
+Quelle della fase 2, che partono da un gioco già fatto, sono in [fasi/fase-2.md](fasi/fase-2.md), 2.
 
 Le preparano **sei sottoagenti insieme**, ognuno con il suo ramo, la sua copia (sezione 17) e le sue cartelle. *Perché:* Manuel vuole che il lavoro si divida sempre, così si fa prima (decisione 31). Un punto è finito quando si vede ciò che c'è scritto in «Fatto quando». Ogni punto è almeno un commit.
 
