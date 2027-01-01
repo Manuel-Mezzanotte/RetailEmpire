@@ -1,6 +1,6 @@
 // Lo stato completo: quando si apre una partita, dopo un salto, e quando la vista lo chiede (docs/tecnica/formati.md, 5).
 import type { CatalogId, Cents, Slot, Time, Tint } from './basics'
-import type { DockCrate, FurnitureLook, Holding, PersonLook, StructureLook } from './frame'
+import type { DockCrate, FurnitureLook, GroundLook, Holding, PersonLook, StructureLook, VehicleLook } from './frame'
 
 export interface Snapshot {
   readonly step: number; readonly now: Time; readonly pace: number; readonly paused: boolean
@@ -21,7 +21,9 @@ export interface Snapshot {
     readonly who: Slot; readonly person: PersonLook; readonly holds: Holding | null
     readonly face: 'happy' | 'calm' | 'upset'; readonly hurry: boolean
   }[]
-  readonly segments: ArrayBuffer    // il tratto in corso di ogni persona e, se c'è, del camion, con i suoi tempi
+  readonly vehicles: readonly { readonly who: Slot; readonly vehicle: VehicleLook }[]   // automobili, moto e biciclette; il camion no
+  readonly ground: readonly GroundLook[]   // le spese a terra, dalla più vecchia
+  readonly segments: ArrayBuffer    // il tratto in corso di ogni persona, di ogni veicolo e, se c'è, del camion, con i suoi tempi
   readonly count: number            // quanti tratti: valgono i primi `count`, come in Frame
   readonly path: Uint16Array        // la strada del proprietario (AS-88), come in `Change`; vuota se è fermo
 }
