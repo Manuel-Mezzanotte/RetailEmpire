@@ -76,7 +76,7 @@ Il giro 3 è il più pieno, e le finestre nuove sono quasi tutte nel 3 e nel 4. 
 | 6 | `dress.ts`, `wardrobe.json`, `motions.json` | I vestiti tirati a sorte per gruppo, edizione 2 (AS-82); bambini e anziani (AS-86); il posto dell'oggetto del profilo (AS-84); i gesti della riga 2 | Regole, Modelli, Negozio 3D | Scena |
 
 - **I primi tre si scrivono per tutta la fase, gli altri giro per giro.** *Perché:* un tratto, una sagoma e una cosa su cui si clicca li leggono regole, vista e tablet insieme, e cambiarli a ogni giro fermerebbe tutti. Una pagina o un comando li usano in due, e si scrivono meglio quando si costruiscono.
-- **Chi aggiunge una voce a un elenco fa compilare chi la legge** con una risposta vuota, «non ancora». *Perché:* TypeScript ferma ogni elenco a cui manca un caso, e così nessuna officina trova il progetto rotto.
+- **Chi aggiunge una voce a un elenco fa compilare chi la legge** con una risposta vuota, «non ancora». *Perché:* TypeScript ferma ogni elenco a cui manca un caso, e così nessuna officina trova il progetto rotto. Quella riga la scrive anche nelle cartelle degli altri due, e solo nella consegna delle righe 1, 2 e 3: per un cambiamento nuovo, per esempio, in `src/world/shop-copy.ts` e in `scripts/rules/play/tell.ts`.
 - **Cestini e carrelli non hanno niente in `FurnitureLook`:** non si contano (decisione 101).
 - **Un nome nuovo che serve a due** dopo le basi lo chiede l'officina al direttore, e lo scrive chi fa l'apertura.
 
@@ -85,7 +85,7 @@ Il giro 3 è il più pieno, e le finestre nuove sono quasi tutte nel 3 e nel 4. 
 | | **Formati** | **Cuore** | **Scena** |
 |---|---|---|---|
 | Che cosa | Le righe da 1 a 5 qui sopra; le frasi che ci vanno, nelle due lingue; le regole finte che sanno farle vedere | I numeri di profili, zone, liste e budget (CL-03…08, 41…49, 146) in `numbers/`; nello stato i gruppi e la visita larga; **la conversione del salvataggio, dal formato 5 al 6**; l'attrattiva provvisoria, 52; le prime due partite pronte (sezione 7) | La riga 6; **una scatola sola come ombra delle confezioni** e i limiti nuovi ([negozio-3d.md](../tecnica/negozio-3d.md), 9); le miniature chieste solo per ciò che si vede (4.6); i modelli su misura di un prodotto, che il gioco non legge ancora ([formati.md](../tecnica/formati.md), 10) |
-| Dove scrive | `src/shared`, tranne i tre file della riga 6; `src/text`; `src/stand-in/rules`; `tests/shared`, `tests/text` | `src/catalog/numbers`, `src/rules`, `src/ready`; `tests/rules`, `tests/saves` | `src/world`, `scripts/world`, `src/stand-in/world`; in `src/shared` i tre file della riga 6; `tests/world` |
+| Dove scrive | `src/shared`, tranne i tre file della riga 6; `src/text`; `src/stand-in/rules` e la mappa piatta, `src/stand-in/world/flat-map.ts`; `tests/shared`, tranne `dress.test.ts`; `tests/text` | `src/catalog/numbers`, `src/rules`, `src/ready`, `scripts/rules/play`; `FORMAT` in `src/server/saves/shapes.ts`, che una prova confronta con quello delle regole; `tests/rules`, `tests/saves` | `src/world`, `scripts/world`, il resto di `src/stand-in/world`; in `src/shared` i tre file della riga 6, con `tests/shared/dress.test.ts`; `tests/world` |
 | Che cosa aspetta | Niente | Le righe 1 e 2. Intanto scrive i numeri | La riga 2 per i gesti. Intanto fa ombra, limiti e miniature |
 | *Fatto quando* | Sulla mappa piatta si vedono una famiglia con il carrello, uno studente con il cestino e un anziano a mano; `customer` ha un esempio per chi compra, chi è in fila e chi è uscito | Un gruppo nasce con profilo, zona, compagni, mezzo e lista, sempre gli stessi con lo stesso seme; tutte le partite di `tests/saves/`, e una copia di quelle di Manuel, si aprono, vanno avanti un giorno e si riaprono uguali | Un gruppo riaperto ha gli stessi vestiti; `full-plan` fa meno chiamate di prima (erano 124 su 130), e una forma di confezione in più ne costa una sola |
 
@@ -132,14 +132,15 @@ Hanno già la loro prova, quindi `rules:missing` non le nomina. **Chi le cambia 
 | 1 | Regole | CL-61 | I tempi di chi prende un cestino o un carrello, e lo riporta |
 | 1 | Regole | SV-21 | L'olio si compra, e la sua famiglia è già aperta per chi ne ha un ripiano |
 | 1 | Sito e tablet | PA-18, SC-22, SC-189 | La difficoltà in «Nuova partita», e che poi non si cambia |
-| 1 | Sito e tablet | SC-09, SC-61, SC-70, SC-73, SC-74, SC-75, SC-77 | Costruisci con dieci categorie e la ricerca; «Che cosa ci metti?» diviso per reparto; la pagina di un arredo con attrattiva e utenze; Ordina con dieci reparti |
+| 1 | Sito e tablet | SC-09, SC-61, SC-70, SC-73, SC-74, SC-75, SC-77 | Costruisci con dieci categorie e la ricerca; «Che cosa ci metti?» diviso per reparto; la pagina di un arredo con i suoi punti di «Ambiente» (gli scontrini per ripagarlo e i giorni che mancano arrivano nel giro 4, con SO-67 e SO-68); Ordina con dieci reparti |
 | 1 | Sito e tablet, Regole | SC-80 | Il magazzino con minimo, massimo e «Da riordinare» |
 | 1 | Sito e tablet, Regole | SC-82 | Solo i prodotti sbloccati (decisione 96). Lo fa già: si controlla |
 | 1 | Negozio 3D, Modelli | AS-81, AS-89, AS-90, AS-96 | Persone fatte a pezzi; la spesa si vede dentro cestini e carrelli, a tre altezze; chi spinge, chi guarda l'ora, i bambini che corrono. «Parlare e indicare» nel giro 2 |
 | 1 | Modelli | AS-32, AS-37 | Le confezioni nuove passano dalla sosta; sul cartellino anche il nome |
+| 1 | Regole | SO-71 | `tests/rules/first-weeks.random.ts` non confronta più i giorni degli acquisti e gli utili: con i gruppi cambiano, e in questa fase non si misurano. Resta che tre settimane passano senza errori e con i conti che tornano |
 | 1 | Regole | CA-16 | Il portacestini costa 500 €, la fila di carrelli 2.000 € |
 | 2 | Regole, Negozio 3D | CO-20, CO-22, CO-33, CO-38, CO-127 | I pezzi interni, le porzioni e le stanze si comprano e si spostano |
-| 2 | Regole | CO-51 | Andata e ritorno si guardano tutti e due; la via del camion svolta una volta sola |
+| 2 | Regole | CO-51 | Andata e ritorno si guardano tutti e due; la via del camion svolta una volta sola. Il fronte delle file di carrelli si tiene libero già nel giro 1, quando si comprano |
 | 2 | Regole | CL-97, CL-98, CL-99 | Le cause nuove, con la loro fotografia; «Prezzo troppo alto» è una sola per tutto il negozio |
 | 2 | Regole, Sito e tablet | SC-84 | «Venduti» e «Non trovati» nella pagina di un prodotto |
 | 2 | Sito e tablet, Regole | PA-31, SC-43, SC-54, SC-59, SC-60, SC-231 | «Recupera prodotti», con il segno del cestino; «Sostituisci»; le schede delle cose nuove; lo scarico si sposta |
@@ -147,7 +148,7 @@ Hanno già la loro prova, quindi `rules:missing` non le nomina. **Chi le cambia 
 | 2 | Negozio 3D | AS-68 | Un terreno comprato perde gli alberi, con la loro ombra |
 | 3 | Regole, Negozio 3D | CL-78 | Le auto passano attraverso chi cammina |
 | 3 | Negozio 3D | AS-60 | Non è più sempre giorno |
-| 3 | Sito e tablet | SC-28, SC-29, SC-71, SC-194 | Le stelle nella barra in alto; «Clienti» in quella in basso |
+| 3 | Sito e tablet | SC-28, SC-29, SC-32, SC-71, SC-194 | Le stelle nella barra in alto, da cui escono i punti sviluppo fino alla fase 3: li dice la finestrella del livello; «Clienti» in quella in basso |
 | 2, 3, 4 | Regole, Sito e tablet | SC-124, SC-131 | A ogni giro i suoi avvisi: fila lunga; parcheggio pieno; saldo sotto zero. Nella finestrella si può scegliere un reparto |
 | 4 | Regole | SO-16, SO-17, SO-34 | Utenze, tasse, rate e merce liquidata nei conti |
 | 4 | Sito e tablet | SC-40, SC-86 | Quanto costerà ogni giorno, nella barra della posa; il Conto come in `f2-soldi` |
