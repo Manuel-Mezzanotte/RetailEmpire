@@ -12,7 +12,7 @@ export function enter(state: State, newcomer: Newcomer): PersonState {
     id: newId(state), visit: null, ...newcomer, from: null, since: state.now, heading: null, goal: null, gesture: null, goods: [], wake: null, order: 0,
   }
   state.people.push(person)
-  tell(state, { is: 'enter', at: state.now, who: slots.take(person.id), person: personLook(person) })
+  tell(state, { is: 'enter', at: state.now, who: slots.take(person.id), person: personLook(state, person) })
   show(state, person)
   return person
 }
