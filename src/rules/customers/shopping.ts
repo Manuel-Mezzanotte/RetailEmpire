@@ -1,0 +1,169 @@
+// La spesa di un cliente (CL-51, CL-58…61, CL-149): a quale ripiano va, che cosa fa quando ci arriva. Si
+// decide da capo a ogni passo e alla fine di ogni gesto: così un ripiano che si svuota, o che cambia posto, non lo coglie mai di sorpresa.
+import { CUSTOMER_TIMES, getFurniture, getProduct } from '../../catalog'
+import type { CatalogId, Facing, Time } from '../../shared/basics'
+import { beside } from '../beside'
+import { goToCheckout, isAtCheckout } from '../checkout/line'
+import { moveUnits } from '../goods/move'
+import { pickedFrom } from '../goods/reserved'
+import { closest, type Spot } from '../goods/shelves'
+import { isBehindDoor, isStorage } from '../goods/storage'
+import { isOver } from '../growth/open'
+import { accepts } from '../money/accept'
+import { priceOf } from '../money/prices'
+import { cellsForShelf, facingTo } from '../plan/access'
+import { planOf, roomUse } from '../plan/plan'
+import { arrivalFrom, roadsTo, stepsFrom } from '../plan/roads'
+import { findById, getById, type AimState, type Gesture, type Missing, type PersonState, type Picking, type State } from '../state'
+import { begin, leaveGesture } from '../tasks/gestures'
+import type { Doing } from '../tasks/job'
+import { checkTrips } from '../tasks/tasks'
+import { setWake } from '../time/wakes'
+import { faceOf } from '../view/looks'
+import { tell } from '../view/news'
+import { stepOn } from '../walk/walk'
+import { giveUp, noteMiss } from './cause'
+import { goHome, visitOf } from './visit'
+
+/** Continua la spesa da dove sta: un passo, un gesto o, finito l'elenco, la cassa o l'uscita. */
+export function goShopping(state: State, person: PersonState): void {
+  forget(state, person)
+  const visit = visitOf(person), aim = visit.aim = aimOf(state, person)
+  if (!aim) return seekNothing(state, person)
+  const places = placesFor(state, aim)
+  // è arrivato: prende, chiunque ci sia lì davanti (CL-60, CL-78)
+  if (places.includes(person.cell)) {
+    const deed = deedAt(state, person, aim)
+    begin(state, person, deed)
+    // da adesso quei pezzi sono suoi: chi li stava andando a togliere di lì guarda se il suo viaggio va ancora bene (ME-51)
+    if (deed.gesture.kind === 'pick') checkTrips(state)
+    return
+  }
+  person.goal = arrivalFrom(roadsTo(planOf(state), places, 'customers'), person.cell, person.heading)
+  stepOn(state, person)
+}
+/** La merce rimasta è finita mentre lui era in giro: la toglie dalla lista. Non gli manca, e se non prende altro non è una vendita persa (CL-39). */
+function forget(state: State, person: PersonState): void {
+  const { list } = visitOf(person), face = faceOf(person), kept = list.filter(({ product, went }) => went !== null || !isOver(state, product))
+  if (kept.length === list.length) return
+  list.splice(0, list.length, ...kept)
+  if (faceOf(person) !== face) tell(state, { is: 'mood', at: state.now, who: beside(state).people.of(person.id), face: faceOf(person), hurry: false })
+}
+/** Un gesto della spesa, e quanto dura (CL-59, CL-61). Un'anta a battente si apre una volta sola, per tutti i pezzi. */
+function doing(state: State, gesture: Shopping, facing: Facing): Doing { return { gesture, facing, lasts: shoppingLasts(state, gesture) } }
+export type Shopping = Picking | Missing
+export const isShopping = (gesture: Gesture): gesture is Shopping => gesture.kind === 'pick' || gesture.kind === 'miss'
+export function shoppingLasts(state: State, gesture: Shopping): Time {
+  const { first, more, swingDoor, miss } = CUSTOMER_TIMES
+  if (gesture.kind === 'miss') return miss
+  const { units, place: { furniture, shelf } } = gesture
+  return first + (units - 1) * more + (isBehindDoor(getById(state.furniture, furniture, 'l’arredo').model, shelf) ? swingDoor : 0)
+}
+
+// ---------------------------------------------------------------- quale ripiano
+
+/** Il ripiano a cui sta andando, se va ancora bene. Se lì non ce n'è più, se non ci si arriva o se non ne ha uno, lo cerca adesso (CL-138, CL-139). */
+function aimOf(state: State, person: PersonState): AimState | null {
+  const { aim } = visitOf(person), spot = aim && spotOf(state, aim)
+  if (aim && spot && leftFor(state, spot, aim.product) > 0 && stepsFrom(roadsTo(planOf(state), placesFor(state, aim), 'customers'), person.cell) !== null) return aim
+  const found = seek(state, person)
+  return found && { furniture: found.furniture.id, shelf: found.shelf, product: found.product }
+}
+/**
+ * Il prossimo articolo, e dove. Di ognuno il ripiano più vicino che ne ha o, se sono tutti vuoti, il più vicino e basta (CL-59); fra gli
+ * articoli, il più vicino a piedi (CL-58). `null` se nessuno di quelli che gli mancano ha un ripiano a cui si arriva.
+ */
+function seek(state: State, person: PersonState): (Spot & { readonly product: CatalogId }) | null {
+  const from = { cell: person.cell, walkers: 'customers' } as const
+  return closest(state, visitOf(person).list.flatMap(({ product, went }) => {
+    const shelves = went === null ? shelvesFor(state, product) : [], full = shelves.filter((spot) => leftFor(state, spot, product) > 0)
+    const best = closest(state, full.length > 0 ? full : shelves, from)
+    return best ? [{ ...best, product }] : []
+  }), from)
+}
+/** I ripiani in sala di un prodotto: quelli con il suo cartellino, e quelli che ne hanno ancora dei pezzi anche se ormai sono di un altro (CL-139). */
+const shelvesFor = (state: State, product: CatalogId): readonly Spot[] => state.furniture.flatMap((furniture) =>
+  (furniture.state !== 'ready' || isStorage(getFurniture(furniture.model)) ? [] : furniture.shelves
+    .flatMap((spot, index) => (spot.label === product || spot.product === product ? [{ furniture, shelf: index + 1 }] : []))))
+/** Quanti pezzi può ancora prendere lui: quelli che un altro cliente sta già prendendo sono dell'altro (ME-05). */
+function leftFor(state: State, { furniture, shelf }: Spot, product: CatalogId): number {
+  const spot = furniture.shelves[shelf - 1]
+  return spot.product === product ? spot.units - pickedFrom(state, { at: 'onShelf', furniture: furniture.id, shelf }) : 0
+}
+/** Le caselle da cui si arriva a quel ripiano (PA-124). */
+function placesFor(state: State, aim: AimState): readonly number[] {
+  const spot = spotOf(state, aim)
+  return spot ? cellsForShelf(planOf(state), spot.furniture, spot.shelf, 'customers') : []
+}
+/** `null` se l'arredo non c'è più. */
+function spotOf(state: State, { furniture: id, shelf }: AimState): Spot | null {
+  const furniture = findById(state.furniture, id)
+  return furniture?.state === 'ready' ? { furniture, shelf } : null
+}
+
+// ---------------------------------------------------------------- davanti al ripiano, e senza un ripiano
+
+/** Prende, oppure si accorge che manca o che costa troppo (CL-51, CL-59, CL-149). */
+function deedAt(state: State, person: PersonState, aim: AimState): Doing {
+  const visit = visitOf(person), { product, shelf } = aim, spot = spotOf(state, aim), wanted = visit.list.find((article) => article.product === product)
+  if (!spot || !wanted) throw new Error(`clienti: ${person.id} non sa che cosa cercare davanti al ripiano ${shelf} di ${aim.furniture}`)
+  const place = { at: 'onShelf', furniture: aim.furniture, shelf } as const, facing = facingTo(spot.furniture, person.cell)
+  const miss = (went: Missing['went']): Doing => doing(state, { kind: 'miss', product, went, price: went === 'missing' ? null : price, place }, facing)
+  const left = leftFor(state, spot, product), price = priceOf(state, product)
+  if (left < 1) return miss('missing')
+  // chi non lo prenderebbe nemmeno al prezzo consigliato ne fa a meno, e non è deluso
+  if (!accepts(state, visit, product, price)) return miss(accepts(state, visit, product, getProduct(product).price) ? 'price' : 'without')
+  return doing(state, { kind: 'pick', product, units: Math.min(wanted.units, left), price, place }, facing)
+}
+
+/** Gli articoli che restano non hanno un ripiano: si accorge che mancano lì dove si trova, ma prima entra (CL-59). Se non ne restano, ha finito. */
+function seekNothing(state: State, person: PersonState): void {
+  const article = visitOf(person).list.find(({ went }) => went === null), plan = planOf(state)
+  if (!article) return finishList(state, person)
+  if (roomUse(plan, person.cell) === 'outside') {
+    const inside = plan.doors.flatMap(({ entrance, cells }) => (entrance ? cells.filter((cell) => roomUse(plan, cell) !== 'outside') : []))
+    person.goal = arrivalFrom(roadsTo(plan, inside, 'customers'), person.cell, person.heading)
+    if (stepOn(state, person)) return
+  }
+  begin(state, person, doing(state, { kind: 'miss', product: article.product, went: 'missing', price: null, place: null }, person.facing))
+}
+/** Ha guardato tutta la lista. Con qualcosa da pagare va alla cassa. Senza niente se ne va, con una causa sola (CL-97). */
+function finishList(state: State, person: PersonState): void {
+  const visit = visitOf(person)
+  if (visit.taken.length > 0) return goToCheckout(state, person)
+  giveUp(state, visit)
+  goHome(state, person)
+}
+
+// ---------------------------------------------------------------- alla fine di un gesto
+
+/** Il pezzo passa a lui adesso, una volta sola (ME-05), al prezzo che ha visto (CL-64). Oppure quell'articolo non lo cerca più. */
+export function finishShopping(state: State, person: PersonState, gesture: Picking | Missing): void {
+  const visit = visitOf(person), { product } = gesture, face = faceOf(person), article = visit.list.find((one) => one.product === product)
+  if (!article) throw new Error(`clienti: ${person.id} non cercava ${product}`)
+  article.went = gesture.kind === 'pick' ? 'taken' : gesture.went
+  if (gesture.kind === 'pick') {
+    const { units, price, place } = gesture
+    visit.taken.push({ product, units, price })
+    moveUnits(state, { product, units, from: place, to: { at: 'withCustomer', person: person.id }, by: person.id })
+  } else noteMiss(state, visit, gesture)
+  visit.aim = null
+  if (faceOf(person) !== face) tell(state, { is: 'mood', at: state.now, who: beside(state).people.of(person.id), face: faceOf(person), hurry: false })
+  // sul ripiano c'è di nuovo posto: chi sta portando della merce ci pensa di nuovo
+  if (gesture.kind === 'pick') checkTrips(state)
+}
+
+/**
+ * La pianta è cambiata (CL-138): un gesto va avanti solo se quel ripiano è ancora lì davanti. Se no ci ripensa subito. Chi è alla cassa segue la sua fila, e chi sta pagando finisce (CL-140).
+ */
+export function shopsAgain(state: State, person: PersonState): void {
+  if (!person.gesture || isAtCheckout(state, person) || goesOnHere(state, person, person.gesture)) return
+  leaveGesture(state, person)
+  setWake(state, 'person', person, state.now)
+}
+/** Se un gesto si può finire da dove sta. Chi si è accorto di un articolo che non ha nessun ripiano non guarda niente: finisce sempre. */
+export function goesOnHere(state: State, { cell, facing, visit }: PersonState, gesture: Gesture): boolean {
+  if (gesture.kind === 'miss' && gesture.place === null) return true
+  const aim = visit?.aim ?? null, spot = aim && spotOf(state, aim)
+  return aim !== null && spot !== null && placesFor(state, aim).includes(cell) && facingTo(spot.furniture, cell) === facing
+}

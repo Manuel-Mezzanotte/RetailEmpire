@@ -104,7 +104,7 @@ Sono quelle di AI Giants, con le correzioni di sicurezza uscite dopo. Si scrivon
 
 Con due correzioni imposte ai pacchetti degli altri (`overrides`): in `@prisma/config`, `deepmerge-ts` 8.0.3 ed `effect` 3.22.6; in `prisma`, `mysql2` 3.27.0.
 
-✅ Insieme fanno 823 pacchetti, senza conflitti e con zero avvisi di sicurezza al 24 dicembre 2026. ❓ L'installazione vera è la prima azione delle basi.
+✅ Insieme fanno 816 pacchetti, installati davvero il 25 dicembre 2026, senza conflitti e con zero avvisi di sicurezza.
 
 - **Next.js mai sotto la 16.5.2.** Il 15 dicembre 2026 sono stati corretti cinque difetti gravi e tre medi. 📖 [nextjs.org, December 2026 security release](https://nextjs.org/blog/december-2026-security-release)
 - **Mai installare un pacchetto senza versione.** `npm install prisma` oggi prende la 8.0.1, mentre `@prisma/client` è alla 7.10.1: il gioco non parte più. ✅ letto nel registro di npm
@@ -123,6 +123,7 @@ docs/                 i documenti; docs/catalogo/ è la fonte di arredi, prodott
 docs/fasi/            per ogni fase, chi costruisce quale regola e in quale giro
 art/                  i programmi di Blender
 public/models/        i .glb e index.json
+public/logo/          il logo che sta accanto al nome
 public/               anche fonts/, music/ e manual/: caratteri, brani, immagini del manuale; e menu/shop.webp, l'immagine del menu
 prisma/               tabelle del database e migrazioni
 scripts/              i comandi, in una cartella per officina: rules/, models/, world/, app/
@@ -140,6 +141,7 @@ src/
   server/             account, salvataggi, database
   app/                pagine e indirizzi del sito (il nome lo vuole Next.js)
   app/dev/            le pagine di sviluppo, che online non esistono (sezione 12)
+  pages/api/models/   la strada dei modelli, l'unica fuori da app/ (sezione 14)
   proxy.ts            le regole di sicurezza di ogni pagina, prima che parta
   stand-in/           le controfigure, in una cartella per officina
 tests/                le prove, divise come src/
@@ -150,25 +152,28 @@ deploy/               la messa online, dalla fase 5
 |---|---|---|
 | `docs/catalogo`, `docs/fasi` | Nessuna: solo tramite il direttore | – |
 | `src/shared` | Nessuna: solo tramite il direttore. Le voci di movimenti, vestiti, simboli e parti da colorare le scrivono i Modelli ([formati.md](tecnica/formati.md), 10) | Niente |
-| `src/catalog`, `scripts/rules` | Regole | `shared` |
+| `src/catalog` | Regole | `shared` |
+| `scripts/rules` | Regole | `shared`, `catalog`, `rules`, `ready`, `text` e la controfigura delle regole. *Perché:* `npm run play` apre una partita e la racconta a parole; `saves:freeze` scrive quelle pronte |
 | `src/rules` | Regole | `shared`, `catalog` |
 | `src/runtime`, `src/ready` | Regole | `rules`, `catalog`, `shared` |
-| `art`, `public/models`, `scripts/models` | Modelli | I CSV del catalogo; in `src/shared` `motions.json`, `wardrobe.json`, `paint-names.json`, `symbols/` e, dalla fase 4, `finishes.json`; il carattere in `public/fonts` |
-| `src/world`, `scripts/world` | Negozio 3D | `shared`, `catalog`, `text`, three.js e una sola porta delle regole: `rules/placement`, il controllo della posa |
+| `art`, `public/models`, `public/logo`, `scripts/models`; in `src/app` solo `favicon.ico` e `apple-icon.png` | Modelli | I CSV del catalogo; in `src/shared` `motions.json`, `wardrobe.json`, `paint-names.json`, `symbols/` e, dalla fase 4, `finishes.json`; il carattere in `public/fonts` |
+| `src/world`, `scripts/world` | Negozio 3D | `shared`, `catalog`, `text`, three.js, l'elenco `public/models/index.json` e una sola porta delle regole: `rules/placement`, il controllo della posa. `scripts/world` usa anche `site.ts` e `commands.ts` di `scripts/app`. *Perché:* `world:limits` misura il gioco costruito, e lì c'è già chi lo costruisce, lo accende e lo spegne, anche se lo si ferma a metà |
 | `src/audio`, `public/music`, `public/menu` | Negozio 3D | `shared` |
 | `src/text`, `public/fonts`, `public/manual` | Sito e tablet | `shared`, `catalog` |
 | `src/save` | Sito e tablet | `shared` |
 | `src/ui` | Sito e tablet | `shared`, `catalog`, `text`, React, Base UI e le porte di `runtime`, `world`, `audio`, `save` |
 | `src/server`, `prisma`, `scripts/app`, `deploy` | Sito e tablet | `shared`, Prisma, better-auth, zod |
 | `src/app`, `src/proxy.ts` | Sito e tablet | `ui`, `server`, `text`, `shared` |
-| `src/app/dev` | Ogni officina la sua sottocartella: `ready` Regole; `models` Modelli; `style` e `load-test` Negozio 3D; `ui` Sito e tablet | Tutto, anche `stand-in` e `ready` |
+| `src/pages/api/models` | Sito e tablet | `server/models`, `shared` |
+| `src/app/dev` | Ogni officina la sua sottocartella: `ready` Regole; `models` Modelli; `style` e `load-test` Negozio 3D; `ui` Sito e tablet | Tutto, anche `stand-in`, `ready` e il processo delle regole, `runtime/worker` |
 | `src/stand-in/…` | Ognuna la sua | Tutto. Nessuno può usarla, tranne le pagine di sviluppo e le prove |
 
-- **Una cartella si usa solo dalla sua porta**, il file `index.ts`. Quello che la porta non mostra è affare suo. `src/runtime` e `src/save` ne hanno due, perché girano in due posti: `client.ts` per la pagina, `worker.ts` che è il processo. Di `src/shared` si importa il file che serve. Fa eccezione `src/server/security-headers.ts`, che `next.config.ts` e `src/proxy.ts` leggono direttamente: dalla porta si accenderebbe anche il database. Com'è divisa dentro lo dicono [regole.md](tecnica/regole.md), 1, [negozio-3d.md](tecnica/negozio-3d.md), 3, e [modelli.md](tecnica/modelli.md), 2.
+- **Una cartella si usa solo dalla sua porta**, il file `index.ts`. Quello che la porta non mostra è affare suo. `src/runtime` e `src/save` ne hanno due, perché girano in due posti: `client.ts` per la pagina, `worker.ts` che è il processo. `runtime/worker` lo usano solo le pagine di sviluppo. *Perché:* le partite pronte e i comandi di sviluppo stanno in un processo loro, in `src/app/dev/ready/`, e così non entrano mai in quello online. Di `src/shared` si importa il file che serve. Anche `src/catalog` ha una seconda porta, `fits.ts`, solo per `scripts/rules`. *Perché:* i controlli di `npm run catalog` chiedono dove può stare un prodotto prima che esista il file generato, che `index.ts` importa. Fanno eccezione due file di `src/server` che si leggono direttamente, perché dalla porta si accenderebbe anche il database: `security-headers.ts`, che serve a `next.config.ts` e a `src/proxy.ts`, e `models.ts`, che serve alla strada dei modelli. Com'è divisa dentro lo dicono [regole.md](tecnica/regole.md), 1, [negozio-3d.md](tecnica/negozio-3d.md), 3, e [modelli.md](tecnica/modelli.md), 2.
 - **`src/text` non conosce né React né le regole.** Lo usano la pagina e il Negozio 3D, che scrive importi e parole sopra le cose. *Perché:* così c'è un modo solo di scrivere i soldi.
+- **Nessun file fa qualcosa solo perché lo si importa.** Un `import './qualcosa'` senza nomi non si scrive: fanno eccezione gli stili e `server-only`. *Perché:* in `package.json` c'è `sideEffects`, che lo promette a chi costruisce il gioco. Così una pagina che usa una frase sola della porta dei testi non si porta dietro tutto il catalogo: ✅ 137 kB da scaricare invece di 174. In cambio, un file importato senza nomi sparirebbe dal gioco senza nessun errore: per questo una prova lo vieta.
 - **I file della radice** (`package.json`, `tsconfig`, `next.config.ts`, `compose.yaml`…) li cambia solo chi unisce. *Perché:* li toccano tutti, ed è lì che nascono i conflitti.
 - **Chi prova** aggiunge file solo in `tests/`, nella cartella dell'officina che sta provando.
-- **Nel primo giro della fase 1 Sito e tablet sono in due**, su due rami. Chi dei due scrive dove è nella sezione 13.
+- **In un giro con molte regole un'officina può essere in due**, ognuno con il suo ramo: nella fase 1 Sito e tablet nei primi due giri, Regole nel secondo. Chi dei due scrive dove è nella sezione 13.
 
 **Il controllo dei confini** è una prova, `tests/boundaries.test.ts`, copiata da AI Giants. Legge gli import di ogni file con il compilatore di TypeScript e si ferma se qualcuno usa ciò che la tabella non permette. In più, dentro `rules`, `catalog` e `shared` vieta:
 
@@ -178,7 +183,7 @@ deploy/               la messa online, dalla fase 5
 - `for…in`, e `Object.keys`, `values` ed `entries` senza un `sort` accanto ([regole.md](tecnica/regole.md), 3);
 - ogni numero scritto a mano diverso da 0, 1, 2 e −1, solo in `rules`.
 
-Le regole si controllano anche con un `tsconfig.rules.json` che non conosce il browser. Così un nome dimenticato come `Node` o `Selection` dà errore, invece di prendere quello del browser.
+Le regole si controllano anche con un `tsconfig.rules.json` che non conosce il browser. Così un nome dimenticato come `Node` o `Selection` dà errore, invece di prendere quello del browser. Un file solo ne resta fuori, `src/shared/saves.ts`, la busta dei salvataggi. *Perché:* usa `TextEncoder` e `TextDecoder`, che ci sono in ogni browser e in Node ma non nel linguaggio, e le regole la busta non la usano: la scrivono `src/save` e il sito. Se un giorno la importassero, il controllo tornerebbe a guardarla e si fermerebbe. ✅
 
 **Il nome del gioco** sta in un file solo, `src/shared/brand.ts` (decisione 21). Una prova lo cerca in tutti gli altri e si ferma se lo trova.
 
@@ -190,8 +195,8 @@ Le regole si controllano anche con un `tsconfig.rules.json` che non conosce il b
 
 `npm run catalog` li trasforma in dati per il gioco:
 
-1. legge tutti i file della cartella: arredi, prodotti, forme, reparti, nodi, ruoli e `struttura.csv`, con muri, porte, tetti, terreni e insegne (CA-39);
-2. fa i controlli elencati in fondo a [CATALOGO.md](CATALOGO.md). Se qualcosa non va si ferma e scrive file, riga, colonna e motivo;
+1. legge gli otto file della cartella: arredi, prodotti, forme, reparti, nodi, ruoli, `materiali.csv`, con ciò che il negozio usa e non vende (CA-42), e `struttura.csv`, con muri, porte, tetti, terreni e insegne (CA-39);
+2. fa i controlli elencati in fondo a [CATALOGO.md](CATALOGO.md). Se qualcosa non va si ferma e scrive file, riga, colonna e motivo. Le tabelle e le frasi di quella pagina che vengono dai CSV non si correggono a mano: le riscrive `npm run catalog -- --page`;
 3. trasforma: denaro, ingombri e misure in numeri interi, colonne e parole di `dati` (CA-06) nei nomi inglesi di [formati.md](tecnica/formati.md), 8, e le parti da colorare in quelli di `src/shared/paint-names.json`. Una colonna, una parola o una parte che nessuno conosce è un errore. `note` e i testi degli anelli (`testo_1`…) non entrano nel gioco: sono per chi costruisce;
 4. scrive `src/catalog/generated/catalog.ts` con la sua impronta.
 
@@ -205,7 +210,8 @@ Le regole si controllano anche con un `tsconfig.rules.json` che non conosce il b
 // src/catalog/numbers/goods.ts
 export const TAKE_CRATE = minutes(1)        // ME-63
 export const PLACE_EVERY = 5                // ME-63: un minuto ogni 5 di ingombro
-export const SWING_DOOR = minutes(0.5)      // ME-63: mezzo minuto in più dietro un'anta che gira
+export const PLACE_SHELF = minutes(0.5)     // ME-63: mezzo minuto in più a ripiano
+export const SWING_DOOR = minutes(1.5)      // ME-63: un altro minuto e mezzo dietro un'anta che gira
 ```
 
 La prova di una regola **riscrive a mano il numero del capitolo**, senza prenderlo da qui. *Perché:* se lo prendesse da qui, una cifra sbagliata passerebbe la prova.
@@ -264,6 +270,7 @@ Le parole italiane sono in [PROGETTO.md](PROGETTO.md). Nel codice si usano solo 
 | A terra | `onGround` | | Passo dell'orologio | `step` |
 | Ingombrante | `bulky` | | Comando, rifiuto, motivo | `command`, `refusal`, `reason` |
 | Ladro | `thief` | | Avviso | `notice` |
+| Materiale | `supply` | | Prodotto o materiale | `goods` |
 
 - **«Fase» nel codice non esiste.** È solo una colonna del catalogo, che dice quando una voce si costruisce.
 - **«Famiglia» ha due significati:** i prodotti che un nodo apre insieme (`productSet`) e il profilo di cliente (`family`).
@@ -300,7 +307,7 @@ Si costruiscono una volta sola, in `src/ui/parts/`, con Base UI e Tailwind come 
 
 ### Le lingue
 
-- `src/text/it/` e `src/text/en/` hanno gli stessi file e le stesse voci. Se ne manca una il gioco non si costruisce.
+- `src/text/it/` e `src/text/en/` hanno gli stessi file e le stesse voci. Se ne manca una il gioco non si costruisce; se manca nel manuale, che è un elenco, si ferma `npm test`.
 - **Regole e server non scrivono mai frasi.** Mandano un codice con i suoi dati, `{ code: 'money.short', missing: 12000 }`, e il testo diventa «Ti mancano 120 €» o «You need €120 more». *Perché:* così la lingua si cambia anche a partita aperta (SC-185), e un salvataggio non contiene parole di una lingua sola.
 - I nomi di arredi e prodotti vengono dal CSV. A che cosa serve un arredo no: la frase sta in `src/text/it/furniture.ts` e `src/text/en/furniture.ts`, una per ogni arredo che si può comprare. Una prova si ferma se ne manca una (SC-222).
 - Importi, ore e percentuali si scrivono solo con `src/text/format.ts` (SC-186). Singolare e plurale con una funzione sola: all'italiano e all'inglese bastano due forme.
@@ -310,17 +317,37 @@ Si costruiscono una volta sola, in `src/ui/parts/`, con Base UI e Tailwind come 
 
 Cresce con il gioco: ogni fase scrive le voci di ciò che aggiunge (SC-157…159).
 
-- Le voci stanno in `src/text/it/manual.ts` e `src/text/en/manual.ts`: `{ id, section, question, lines: { text, goTo? }[], picture? }`. Le righe sono al massimo quattro, ognuna con il suo «Portami lì» (SC-158): `goTo` è una pagina del tablet, scritta come in [formati.md](tecnica/formati.md), 6. Fa eccezione «Primi passi», che ha dieci righe senza «Portami lì» (SC-175).
-- Quale voce si apre da ogni pagina è una tabella in `src/ui`.
+- Le voci stanno in `src/text/it/manual.ts` e `src/text/en/manual.ts`: `{ id, section, question, lines: { text, where?, goTo? }[] }`. L'immagine di ogni riga la sceglie `src/ui/manual/pictures.tsx`. Le righe sono al massimo quattro, ognuna con il suo «Portami lì» (SC-158): `goTo` è una pagina del tablet, scritta come in [formati.md](tecnica/formati.md), 6. Fa eccezione «Primi passi», che ha dieci righe senza «Portami lì» (SC-175): ognuna ha invece `where`, dove si clicca.
+- **Due pagine che esistono solo per `goTo`,** perché il manuale non sa quali arredi ci sono: `checkout` senza `of`, cioè la cassa con più bisogno (senza buste, poi con la fila e nessuno che serve, se no la prima), o Costruisci › Casse se non ce n'è ancora una; `shop`, che chiude il tablet e mostra tutto il negozio, per ciò che si fa cliccando un arredo.
+- Quale voce si apre da ogni pagina, e dove porta ogni riga, sta in `src/ui/manual/where.ts`.
 - Le immagini si prendono dalle partite pronte (sezione 12), e stanno in `public/manual/`.
 - **Una prova si ferma** se le voci delle due lingue non sono le stesse, se manca un «Portami lì» fuori da «Primi passi», o se uno non porta a una pagina che c'è.
 
 ### Suoni e musica
 
-- **I suoni non sono file.** Ognuno è un piccolo programma in `src/audio/sounds/`, che prepara il suono la prima volta che serve (decisione 20). Non pesano niente da scaricare.
-- **Chi li chiede:** il Negozio 3D per ciò che si vede (un passo, un'anta, uno scontrino), il tablet per i suoi avvisi. Il primo non li suona da sé: manda l'avviso `sound` dalla sua porta, e la pagina lo passa a `src/audio`. Le funzioni di tutte e due le porte sono in [formati.md](tecnica/formati.md), 11. Le regole non sanno che i suoni esistono.
-- **Chi decide se si sentono:** `src/audio/mixer.ts`, con i limiti e i quattro volumi di AS-109…119.
+- **I suoni sono file**, scelti da Manuel (AS-109). Gli originali, senza perdita, stanno in `art/sounds/`. `art/sounds/compress.sh` ne rifà le copie compresse in `public/sounds/`: Ogg Opus, un canale solo per ciò che nasce in un punto, 1,5 MB in tutto. ✅
+- **Si scaricano mentre la pagina si apre**, tutti tranne il brusio, e li decomprime il browser, fuori dalla pagina. I due file del brusio arrivano solo la prima volta che c'è gente. *Perché:* pronti da suonare occupano 37 MB, e in un negozio piccolo non servono mai.
+- **Il brusio gira senza scatti.** Ogni file ha un quarto di secondo in più prima e dopo, e il ciclo di 48 secondi gira lì in mezzo (`files.ts`). *Perché:* un file compresso ai bordi si sporca. ✅ Misurato: sulla giuntura non c'è nessun salto.
+- **Chi li chiede:** il Negozio 3D per ciò che si vede (un bip, uno scontrino, il camion), la pagina per gli avvisi e il livello. Il primo non li suona da sé: manda l'avviso `sound` dalla sua porta, e la pagina lo passa a `src/audio`. Le funzioni di tutte e due le porte sono in [formati.md](tecnica/formati.md), 11. Le regole non sanno che i suoni esistono.
+- **Chi decide se si sentono:** `src/audio/mixer.ts` e, per il brusio, `murmur.ts`: conti puri con i limiti di AS-109…119. I volumi di AS-110, con «Tutto a zero» e i volumi iniziali, sono in `volumes.ts`. `speaker.ts` e `crowd.ts` hanno solo i fili di Web Audio.
+
+| Che cosa | Come |
+|---|---|
+| **Lettore, incasso, porta, montaggio, arredo pronto** | Pieni a 4 metri, a zero alla distanza normale (28) e a 10 metri di lato (AS-111) |
+| **Camion** | Lo stesso, ma dura dieci secondi: parte sempre, e il suo volume segue la telecamera. È abbassato di 9 decibel: il file è il più forte di tutti, 4 sopra l'incasso, e qui sta 5 sotto |
+| **Posa, «Non si può»** | Rispondono a un clic: da ogni altezza, più piano salendo, e anche in pausa |
+| **Avvisi, livello, apertura, chiusura** | Uguali da ovunque |
+| **Brusio** (AS-112) | Quante persone ci sono entro 10 metri dal punto che si guarda. Da 10 a 40 si passa da un ciclo all'altro. Il numero si insegue piano, quindi non cambia di colpo e non trema fra nove e dieci |
+| **Un volume a zero** (AS-110) | Quei suoni non partono nemmeno, e non prendono il posto di altri fra i dodici. Spostando una barra cambia subito anche ciò che sta già suonando |
+| **Troppi insieme** (AS-112) | Chi è più vicino prende il posto del più lontano; ciò che riguarda chi gioca passa davanti a tutto |
+| **Mai due volte uguale** (AS-114) | Una variante a caso, mai quella di prima. Altezza e forza non cambiano: restano quelle scelte da Manuel |
+| **File che cominciano in ritardo** | Qualcuno ha qualche centesimo di silenzio davanti: si comincia a leggerlo da lì (`beginsAt`), senza toccare il file |
+| **Due avvisi vicini** (AS-115) | Quelli arrivati insieme si aspettano 80 millesimi, e suona il più grave. Per quattro secondi quelli non più gravi si saltano; uno più grave aspetta che passino 💡 |
+
+- **La prova di un volume** (SC-155) è `sample`: si sente anche in pausa, da lontano e senza una partita aperta. Per «Gente» sono due secondi di brusio, per «Fuori» la frenata.
 - **Il browser vuole prima un gesto.** L'audio si accende al primo clic o tasto. Quello che è successo prima si salta, non si mette in coda. 📖 [MDN, Autoplay](https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Autoplay)
+- **Quel primo clic deve cadere nel menu:** ✅ accendere il motore audio ha fermato la pagina una volta sola, per circa 0,2 secondi, nel Chromium delle prove.
+- **`/dev/sounds`** li fa ascoltare uno per uno, da più vicino e da più lontano, con poca e con tanta gente. Se vanno bene lo dice solo chi li ascolta: le prove guardano quando partono, quanto forte e che i file ci siano.
 - **La musica** arriva nella fase 4: sei brani in `public/music/`, scaricati a pezzi mentre suonano e solo se il volume non è a zero.
 
 ---
@@ -332,8 +359,8 @@ Cresce con il gioco: ogni fase scrive le voci di ciò che aggiunge (SC-157…159
 3. Se la sessione vale ancora si va avanti, altrimenti accesso o registrazione.
 4. Si guarda se in questo browser c'è una copia che il sito non ha, e la si manda ([salvataggi.md](tecnica/salvataggi.md), 5).
 5. Menu, con la partita ferma.
-6. «Scarico i modelli»: solo quelli che servono a quella partita. Se ne manca uno si ferma e propone «Riprova»: il salvataggio non viene toccato.
-7. «Preparo il negozio»: si apre la partita. Prima pianta e arredi, poi merce, poi persone; per ultimi strade, file e prenotazioni, che si ricavano. Intanto si disegna una volta tutto ciò che servirà, per non avere scatti dopo.
+6. «Scarico i modelli»: solo quelli che servono a quella partita. Se manca la rete, se il sito risponde con un errore o se per dieci secondi non arriva niente, si ferma e propone «Riprova» (SC-25): il salvataggio non viene toccato. Se un modello è il sito a non averlo (404), si apre lo stesso con una scatola al suo posto. Il perché è in [negozio-3d.md](tecnica/negozio-3d.md), 4.1.
+7. «Preparo il negozio»: si apre la partita. Prima pianta e arredi, poi merce, poi persone; per ultimi strade e file, che si ricavano. Intanto si disegna una volta tutto ciò che servirà, per non avere scatti dopo.
 8. Il negozio compare, in pausa (PA-48).
 
 ---
@@ -346,7 +373,7 @@ Cresce con il gioco: ogni fase scrive le voci di ciò che aggiunge (SC-157…159
 | La scheda grafica si ferma | Pausa. Il disegno si rifà da solo ([negozio-3d.md](tecnica/negozio-3d.md), 7.6) | Il negozio torna com'era. Se dopo 10 secondi non torna, «Ricarica» | Nome della scheda e quante volte |
 | Manca la rete | Si continua. La copia resta nel browser e riparte da sola | La nuvola sbarrata (SC-31) | L'ora dell'ultimo salvataggio confermato |
 | Non si salva né sul sito né nel browser | Si continua, e si riprova ogni volta | Subito l'avviso di tenere aperta la pagina (PA-104) | Il motivo dei due rifiuti |
-| Un modello non arriva a partita aperta | Si riprova tre volte. Intanto al suo posto c'è una scatola grigia con le sue misure | La scatola | Il nome del file |
+| Un modello non arriva a partita aperta | Lo si chiede tre volte, e intanto al suo posto c'è una scatola grigia con le sue misure. Se manca la rete si richiede ogni 20 secondi; se è il sito a non averlo, la scatola resta | La scatola | Il nome del file |
 | Si rompe una pagina del tablet | Si chiude quel riquadro. Negozio e regole vanno avanti | Il riquadro con «Riprova» 💡 | La pagina e il tipo di errore |
 | Esce una versione nuova mentre si gioca | La pagina lo scopre dal segnale dei 30 secondi, salva e propone di ricaricare | «Il gioco è stato aggiornato.» e «Ricarica» 💡 | La versione vecchia e la nuova |
 | L'accesso è finito | Pausa. La copia resta nel browser | Nome e password sopra la partita (PA-122) | – |
@@ -357,7 +384,17 @@ Cresce con il gioco: ogni fase scrive le voci di ciò che aggiunge (SC-157…159
 
 **Nessun errore si ingoia.** In ogni parte c'è una funzione sola, `report()`. Chi cattura un errore o lo rilancia, o lo passa a lei: una prova legge i `catch` e si ferma se ne trova uno che non fa nessuna delle due cose. Anche un'attesa di cui nessuno guarda l'esito è un errore del controllo del codice.
 
-**Il caso da rifare.** Stesso inizio e stesse mosse danno la stessa partita, quindi ogni blocco si può ripetere. Il browser tiene l'ultima copia fatta o aperta, anche dopo che è arrivata al sito ([salvataggi.md](tecnica/salvataggi.md), 5). Quando le regole si fermano consegnano le mosse fatte da lì in poi (`stopped.moves`, [formati.md](tecnica/formati.md), 9). In sviluppo l'avviso ha un collegamento in più, «Scarica il caso», e `npm run play -- --case <file>` lo rifà fino all'errore. Online al sito arrivano solo tipo di errore, versione e passo: mai la partita.
+**Il caso da rifare.** Stesso inizio e stesse mosse danno la stessa partita, quindi ogni blocco si può ripetere. Il browser tiene l'ultima copia fatta o aperta, anche dopo che è arrivata al sito ([salvataggi.md](tecnica/salvataggi.md), 5). Quando le regole si fermano consegnano le mosse fatte da lì in poi (`stopped.moves`, [formati.md](tecnica/formati.md), 9). In sviluppo l'avviso ha un collegamento in più, «Scarica il caso» ([formati.md](tecnica/formati.md), 10), e `npm run play -- --case <file>` lo rifà fino all'errore. Online al sito arrivano solo tipo di errore, versione e passo: mai la partita.
+
+**La versione del gioco** si legge da `process.env.NEXT_PUBLIC_BUILD`: sono i primi sette caratteri del commit. La mette `next.config.ts` mentre si costruisce, e dice `dev` se git non c'è. Finisce in `build` di ogni partita salvata e nella risposta di `POST /api/play` ([salvataggi.md](tecnica/salvataggi.md), 2 e 6). Dentro Docker git non c'è: la passa chi costruisce l'immagine, con `--build-arg NEXT_PUBLIC_BUILD=…`, e senza la costruzione si ferma. *Perché:* se tutte le versioni si chiamassero `dev`, chi gioca non saprebbe mai che ne è uscita una nuova.
+
+**Account e partite: ciò che le finestre trovano pronto.** Tutto passa da `Saves` (`src/ui/game-page/saves.ts`): `client` fa, `state` e `view` dicono.
+
+- **Partita aperta altrove** (PA-105…107): `client.open` e `client.begin` rispondono `elsewhere`, e con `take` si continua qui; `state.elsewhere` dice che la partita è passata di là, `client.resume(play)` la riprende, `keeper.keep({ …, moves: true })` la conserva. Le finestrelle di oggi sono in `another-window.tsx`.
+- **«Elimina»** (PA-98, SC-215): la conferma mostra `view.onSite[slot - 1]` e tutte le `view.here` di quello slot; poi `client.erase({ slot, saw, copies })` con i loro codici. `changed`: la conferma si rifà. Se era la partita aperta, dopo il sì `keeper.erased()`.
+- **Eliminare l'account** (PA-11, PA-12): `removeAccount(player, password, client)` di `src/ui/entry/requests.ts` lo elimina dal sito e poi da questo browser.
+- **Accesso finito** (PA-122, PA-125): `state.access` è `over` o `another`; rientrato lo stesso account, `client.wake()` fa ripartire subito ciò che aspetta.
+- **Versione nuova** (SC-128): `state.build` è quella del sito, da confrontare con `NEXT_PUBLIC_BUILD`.
 
 **Che cosa non si scrive mai nei registri** è in [salvataggi.md](tecnica/salvataggi.md), 9.
 
@@ -367,7 +404,7 @@ Cresce con il gioco: ogni fase scrive le voci di ciò che aggiunge (SC-157…159
 
 | Che cosa | Comando | Quando | Al massimo |
 |---|---|---|---|
-| Codice, tipi, costruzione con il database spento | `npm run check` | A ogni consegna | 2 minuti |
+| Codice, tipi, costruzione con il database spento e senza i segreti, come dentro Docker | `npm run check` | A ogni consegna | 2 minuti |
 | Regole, catalogo, testi, confini, calcoli del 3D, tablet | `npm test` | A ogni consegna | 1 minuto |
 | Server e database | `npm run test:server` | A ogni consegna | 1 minuto |
 | Modelli, e l'elenco di quelli che mancano | `npm run models:check` | A ogni consegna | 10 secondi |
@@ -386,12 +423,15 @@ Cresce con il gioco: ogni fase scrive le voci di ciò che aggiunge (SC-157…159
 **`--phase 1` stampa, `--phase 1 --all` si ferma.** Vale per `models:check` e per `rules:missing`: con la prima si legge che cosa manca ancora in quella fase, con la seconda ci si ferma se l'elenco non è vuoto. A fine fase `verify:image -- --phase 1 --all` li lancia tutti e due così, prima di costruire. Senza opzioni non li lancia: alla fine delle basi manca ancora quasi tutto.
 
 **Come si scrive una prova**
-- Il nome comincia con il codice della regola: `test('CL-12: con tre prodotti in vendita arrivano circa 95 persone in un giorno medio', …)`. Può portarne più di uno.
+- Il nome comincia con il codice della regola: `test('CL-12: con tre prodotti in vendita arrivano circa 95 persone in un giorno medio', …)`. Può portarne più di uno, con «, » o « e » in mezzo.
+- **Il codice sta all'inizio solo se la prova dice ciò che dice la regola.** Chi ne controlla solo un numero lo scrive dopo: `i numeri di PA-49 e PA-51: …`. *Perché:* `rules:missing` crederebbe finita una regola che nessuno ha ancora costruito.
 - `rules:missing` legge i codici e le fasi direttamente dai capitoli e da `CATALOGO.md` ✅, il giro e l'officina di ognuno da `docs/fasi/fase-1-regole.csv`. Se i capitoli e quell'elenco non hanno le stesse regole si ferma sempre. *Perché:* una regola aggiunta a metà fase resterebbe senza nessuno che la costruisce.
 - **Nella colonna `officina` di quell'elenco** ci può essere solo `Basi`, `Regole`, `Modelli`, `Negozio 3D`, `Sito e tablet`, `Account e server`, `Barre e tablet` o `nessuno`: con un'altra parola il comando si ferma. Di ciò che è di `nessuno` la prova non si cerca.
 - Le regole che si giudicano solo guardando stanno in `by-eye.json`, con il perché. Sono l'elenco di chi chiude la fase.
 - Gli «Esempi che devono tornare» sono prove con il loro codice: `ME-E15: …`. Non portano scritta una fase: quelli che chiedono qualcosa che non c'è ancora stanno in `later.json`, con la fase da cui valgono. Il primo è CO-E7, che usa un arredo della 2 (sezione 12).
 - **Di quei due file ce n'è uno per cartella di prove:** `tests/rules/by-eye.json`, `tests/world/by-eye.json` e così via. `rules:missing` li legge insieme. *Perché:* un file solo, scritto da quattro officine nello stesso giro, darebbe un conflitto a ogni unione.
+  - `by-eye.json` dice la regola, o l'esempio, e perché si giudica a occhio: `{ "AS-12": "la luce e le ombre si giudicano guardandole" }`.
+  - `later.json` dice l'esempio, la fase da cui vale e il perché: `{ "CO-E7": { "from": 2, "why": "la 037 arriva nella fase 2" } }`.
 - Ogni controllo dice che cosa ci si aspettava. Le prove girano senza rete.
 
 **La prova più importante** è quella delle mosse a caso. Un programma fa mosse qualsiasi, anche assurde: compra, sposta, vende, salva e riapre, chiude il negozio con la gente dentro. Dopo ogni mossa si rifanno tutti i controlli di [regole.md](tecnica/regole.md), 12. *Perché:* in AI Giants le prove dei singoli pezzi erano tutte verdi, mentre il difetto più grave stava fra un pezzo e l'altro.
@@ -415,7 +455,7 @@ Cresce con il gioco: ogni fase scrive le voci di ciò che aggiunge (SC-157…159
 
 I conti di fine tappa, quanto passa fra due acquisti e i livelli (SO-72, 73, 75, SV-10) li controlla ogni partita intera.
 
-**La stessa partita in ogni browser.** Una giornata da ipermercato, circa 1.120 gruppi, dà la stessa impronta in Node, nel motore di Chrome e in quello di Safari, e anche se la si salva e riapre 149 volte. ✅ Firefox si prova nella fase 1, se Manuel dà l'ok per installarlo, altrimenti prima di andare online. ❓
+**La stessa partita in ogni browser.** Una giornata da ipermercato, circa 1.120 gruppi, dà la stessa impronta in Node, nel motore di Chrome e in quello di Safari, e anche se la si salva e riapre 149 volte. ✅ Firefox lo prova Manuel prima di andare online (decisione 60). ❓
 
 ---
 
@@ -430,18 +470,21 @@ Tutti qui, tranne quelli del disegno e dei modelli, che sono in [negozio-3d.md](
 | Il primo passo dopo aver posato un arredo, con le strade da rifare | 40 ms | 9,7; il più lungo 15,6 |
 | Controllare le vie mentre la sagoma si muove | 4 ms | 0,04; il più lungo 0,5 |
 | Una giornata intera da ipermercato, circa 1.120 gruppi | 5 s | 1,2 |
-| Il salto di 12 ore (PA-84) | 5 s | meno di 1 |
+| Il salto di 12 ore (PA-84) | 5 s | meno di 1; con le regole vere 0,03 nel lotto di partenza pieno, 0,06 con cento scaffali vuoti |
 | Regole ferme mentre si prepara un salvataggio | 80 ms | 35–41, con 5 MB di testo |
+| Riaprire ciò che si salva, prima di mandarlo, con cento scaffali e 400 clienti | 20 ms | 2,2, con le regole vere |
+| Leggere una pagina del tablet, con cento scaffali in magazzino e dieci consegne in viaggio | 20 ms | «Magazzino» 10, con le regole vere; la scheda di un arredo 0,4 |
 | Comprimere un salvataggio, nel suo processo | 500 ms | 113–126, con 5 MB di testo |
 | Un messaggio alla vista | 4 kB | 1,6 di solito, 2,5 al massimo |
 | Ritardo fra un messaggio e il seguente, anche mentre si salva | 150 ms | 111 al massimo |
 | Una pagina del tablet | 40 kB | – |
 | Memoria del processo delle regole | 250 MB | 39 MB per mille mappe delle strade |
 | Una partita salvata, compressa | 2,5 MB in prova; il sito ne accetta 3 | 1,92 nel caso peggiore |
-| L'immagine di uno slot | 40 kB | 36, con una scena piena |
+| L'immagine di uno slot | 40 kB | 27, con il negozio pieno |
 | Programma da scaricare la prima volta (JavaScript e stile, compressi) | 900 kB | – (AI Giants ne pesa 907) |
 
 - I tempi valgono su questo Mac. La prova prende il migliore di tre giri e fallisce a **cinque volte** il numero di oggi, o al limite se è più basso. *Perché:* con altri programmi aperti un tempo può raddoppiare da solo.
+- **Si conta il tempo di processore, non l'orologio** (`lasts`, in `tests/rules/timing.ts`). *Perché:* con più officine che provano insieme un programma aspetta il suo turno, e l'orologio conta anche l'attesa. ✅ Con il Mac carico l'orologio ha dato tre falsi allarmi su tre, il processore nessuno; un rallentamento messo apposta lo vede.
 - Se un numero supera il limite non si alza il limite: si cerca il motivo e lo decide il direttore.
 - La prima riga conta il prototipo, che ha le regole che pesano di più ma non tutte. Con quelle vere un passo può costare da tre a cinque volte tanto ❓: resta un margine di oltre cento.
 
@@ -461,7 +504,7 @@ Servono a lavorare senza aspettare gli altri. Le scrive chi fa le basi, in `src/
 
 **Le regole finte crescono con i giri.** L'apertura di ogni giro insegna loro le pagine e le azioni nuove di quel giro. *Perché:* altrimenti chi le usa aspetterebbe quelle vere fino all'unione.
 
-**Come si tolgono.** Si scelgono solo dalle pagine di sviluppo, con un'opzione. Il gioco vero non le conosce: il controllo dei confini lo vieta, e la costruzione per il sito si ferma se nei file finali trova la parola `STAND_IN`. Quella delle regole perde un pezzo a ogni unione, quando arriva quello vero. **Restano per sempre** i suoi esempi delle pagine, che servono all'apertura di ogni giro, anche nelle fasi dopo; e, per le prove, le scatole (solo in sviluppo), la mappa piatta, la riga di comando e il server finto.
+**Come si tolgono.** Si scelgono solo dalle pagine di sviluppo, con un'opzione. Il gioco vero non le conosce: il controllo dei confini lo vieta, e la costruzione per il sito si ferma se nei file finali trova la parola `STAND_IN`, che ogni controfigura porta in un suo testo, o il nome di un loro file fra quelli che Next.js scrive accanto al sito. *Perché due controlli:* ✅ la parola vede anche i processi separati, il nome vede anche un pezzo di controfigura che la parola non ce l'ha. Quella delle regole perde un pezzo a ogni unione, quando arriva quello vero. **Restano per sempre** i suoi esempi delle pagine, che servono all'apertura di ogni giro, anche nelle fasi dopo; e, per le prove, le scatole (solo in sviluppo), la mappa piatta, la riga di comando e il server finto.
 
 ---
 
@@ -472,15 +515,21 @@ Aprono il gioco in un momento preciso: `npm run dev`, poi `/dev/ready/first-frid
 | Nome | Che cosa c'è | Dalla fase |
 |---|---|---|
 | `first-day` | Lunedì, ore 07:00, negozio vuoto | 1 |
-| `first-fridge` | Il negozio di prova della guida (CA-E9): cassa, due scaffali, il frigo 017 con 24 bottiglie di latte | 1 |
-| `full-plan` | I 26 arredi di CO-E7, pieni. Nella fase 1 al posto dei due 037, che arrivano nella 2, ci sono due scaffali 002, rivolti anche loro a nord. Alla fine della fase anche una vetrata, una finestra e due pareti dipinte | 1 |
+| `first-furniture` | Lunedì, ore 08:58, con i 1.500 € dell'inizio: tre pacchi da montare e due sagome in viaggio. La cassa arriva dopo due minuti. Le mosse sono tutte del giocatore, senza comandi di sviluppo | 1 |
+| `first-fridge` | Il negozio di prova della guida (CA-E9): cassa con 100 buste, due scaffali, il frigo 017 con 24 bottiglie di latte | 1 |
+| `first-bags` | Lunedì, ore 09:30: una cassa ancora senza buste, e allo scarico un collo di buste e uno di riso. Nel retro uno scaffale vuoto, dove ci sta tutto | 1 |
+| `first-delivery` | Lunedì, ore 11:00: quattro colli allo scarico, tre scaffali vuoti nel retro, e un camion che sta entrando. Il latte non ha posto, perché vuole un arredo freddo | 1 |
+| `first-line` | Lunedì, ore 08:34: il negozio è aperto, tre clienti in fila e nessuno alla cassa. Nella cassa 100 buste, altre 100 nel retro. È la partita del primo scontrino | 1 |
+| `full-plan` | I 26 arredi di CO-E7, pieni; nelle casse le buste. Nella fase 1 al posto dei due 037, che arrivano nella 2, ci sono due scaffali 002, rivolti anche loro a nord. Alla fine della fase anche una vetrata, una finestra e due pareti dipinte | 1 |
 | `saturday` | Un supermercato nel sabato pieno | 2 |
 | `night-shift` | Una squadra intera, con un turno che passa la mezzanotte | 3 |
 | `hypermarket` | Tre piani e 400 clienti, all'ora di punta | 4 |
 
 - **Una partita pronta non è un file salvato: è un elenco di mosse** in `src/ready/`. Le regole le rifanno in un attimo, in Node o nel browser. *Perché:* quando cambia il formato dei salvataggi non c'è niente da convertire. Se cambia una regola e una mossa non si può più fare, una prova dice quale.
-- Per arrivare a un ipermercato servirebbero mesi di gioco. Queste mosse possono quindi usare comandi che il giocatore non ha: dare soldi, aprire un nodo, portare avanti il calendario. Stanno in `src/ready/dev-commands.ts`.
-- **Non possono finire online.** Il processo delle regole accetta quei comandi solo se è stato avviato da una pagina di sviluppo, e quelle pagine nel gioco costruito non ci sono.
+- **`READY`, in `src/ready/index.ts`, è l'elenco di quelle che ci sono:** da lì le prende la pagina `/dev/ready/<nome>`. Per aggiungerne una si scrive un file accanto, con il nome, la partita nuova da cui parte e le mosse, ognuna con il suo istante; poi la si mette nell'elenco. Il modello è `first-day.ts`.
+- **`/dev/ready/…` si apre in pausa**, sulla mappa piatta: la barra spaziatrice fa partire il tempo, il clic destro manda il proprietario. Con `?rules=stand-in` in fondo ci sono le regole finte, che partono da sole.
+- Per arrivare a un ipermercato servirebbero mesi di gioco. Queste mosse possono quindi usare comandi che il giocatore non ha: dare soldi, un arredo già montato e rifornito, aprire un nodo, portare avanti il calendario. Stanno in `src/rules/commands/dev.ts`. *Perché lì e non in `src/ready/`:* lo stato lo cambiano solo le regole. Passano dagli stessi controlli di quelle vere: un arredo che non si potrebbe posare ferma la partita pronta, e si legge quale mossa.
+- **Non possono finire online.** Le conosce solo chi rifà una partita pronta, che sta nel processo delle pagine di sviluppo; quello vero non le accetta, e nei suoi file non ci sono ✅. Se un giorno ci finissero la costruzione si fermerebbe, perché portano la parola `STAND_IN` delle controfigure.
 - Una partita pronta non tocca gli slot. Per salvarla si usa il server finto.
 - **Prima di cambiare il formato dei salvataggi**, `npm run saves:freeze` scrive ognuna di queste partite nel formato di adesso, in `tests/saves/`. Da lì in poi la prova delle conversioni le riapre tutte.
 
@@ -503,7 +552,18 @@ return { pageExtensions: devPages ? ['dev.tsx', 'tsx', 'ts'] : ['tsx', 'ts'], ou
 
 ## 13. Le basi della fase 1
 
-Le prepara **un solo sottoagente**, sul ramo `first-store`, in quest'ordine. Un punto è finito quando si vede ciò che c'è scritto in «Fatto quando»: solo allora si passa al seguente. Ogni punto è almeno un commit.
+Le preparano **sei sottoagenti insieme**, ognuno con il suo ramo, la sua copia (sezione 17) e le sue cartelle. *Perché:* Manuel vuole che il lavoro si divida sempre, così si fa prima (decisione 31). Un punto è finito quando si vede ciò che c'è scritto in «Fatto quando». Ogni punto è almeno un commit.
+
+| Chi | Ramo e copia | Punti | Dove scrive |
+|---|---|---|---|
+| **Progetto**, che unisce anche gli altri | `first-store-merge`, `merge` | 1, 2, 3, 13; del 12 i comandi suoi | I file della radice, `prisma`, `src/app` (tranne `dev`), `src/proxy.ts`, `src/server`, `scripts/app`, `public/fonts`; `tests/boundaries.test.ts`, `tests/setup`, `tests/server` |
+| **Formati e testi** | `first-store-app`, `app` | 5, 8; del 9 il server finto | `src/shared`, tranne ciò che è di altri qui sotto; `src/text`, `src/stand-in/server`; `tests/shared`, `tests/text` |
+| **Catalogo** | `first-store-rules`, `rules` | 4; del 9 le regole finte e `npm run play`; del 12 `rules:missing` | `scripts/rules`, `src/catalog`, `src/shared/paint-names.json`, `src/stand-in/rules`; `tests/catalog` |
+| **Cuore** | `first-store-core`, `core` | 6, 7 | `src/rules`, `src/runtime`, `src/ready`, `src/app/dev/ready`; `tests/rules`, `tests/runtime` |
+| **Modelli** | `first-store-models`, `models` | 10 e 11, la parte di Blender; del 12 `models:check` | `art`, `public/models`, `scripts/models`, `src/shared/symbols`; `tests/models` |
+| **Negozio 3D** | `first-store-world`, `world` | 10 e 11, la parte nel gioco; del 9 la mappa piatta e le scatole; del 12 `world:limits` | `src/world`, `scripts/world`, `src/stand-in/world`, `src/app/dev/style`; `tests/world` |
+
+Partono tutti insieme. Progetto consegna per primi i punti 1 e 2, Formati e testi i tipi del 5: appena ci sono si uniscono, e gli altri li prendono dal ramo della fase («Mezzo giro», [COME-SI-LAVORA.md](COME-SI-LAVORA.md)).
 
 Si parte da un `main` che ha già un commit, con questi documenti. ✅ *Perché:* senza nessun commit il ramo nuovo prende il posto di `main`, che sparisce, e git non fa nessuna copia di lavoro.
 
@@ -552,7 +612,7 @@ Dove è scritto «da AI Giants» si copia il file da `~/Desktop/MiniPCProgram/AI
 **8. I testi.**
 - `src/text/it`, `src/text/en`, `format.ts` e la prova delle voci. Dentro ci sono le frasi di tutti i motivi e di tutti gli avvisi di [formati.md](tecnica/formati.md), 3 e 7, in italiano e in inglese.
 - Un file per argomento, anche se ancora vuoto: motivi, avvisi, ciò che viene prima di giocare (`entry.ts`), barre, tablet, schede, arredi, manuale. *Perché:* nel primo giro ci scrivono in due, e così nessuno tocca il file dell'altro né l'indice.
-- *Fatto quando:* togliendo una voce inglese il gioco non si costruisce più.
+- *Fatto quando:* togliendo una voce inglese il gioco non si costruisce più; se la si toglie dal manuale, voce intera o una sua riga, si ferma `npm test`.
 
 **9. Le controfigure** della sezione 11, tutte e cinque.
 - *Fatto quando:* con le regole finte la mappa piatta mostra cinque clienti che girano, un frigo che si svuota e un rifiuto con il suo motivo.
@@ -564,7 +624,7 @@ Dove è scritto «da AI Giants» si copia il file da `~/Desktop/MiniPCProgram/AI
 - *Fatto quando:* `npm run models -- furniture 001` cambia lo scaffale che si vede nel gioco, e due esecuzioni danno lo stesso file.
 
 **11. Carattere e simboli.**
-- Il carattere è **Archivo**, normale e stretto (AS-39). Si scarica dopo l'ok di Manuel, che è fra le domande di [PIANO.md](PIANO.md), dal suo archivio ufficiale: [github.com/Omnibus-Type/Archivo](https://github.com/Omnibus-Type/Archivo), cartella `fonts/webfonts`. La licenza, `OFL.txt`, sta accanto ai file, in `public/fonts/`.
+- Il carattere è **Archivo**, normale e stretto (AS-39). Con l'ok di Manuel è già sul Mac dal 25 dicembre 2026, in `.bozze/carattere/`: si copia in `public/fonts/`, con la licenza `OFL.txt` accanto. ✅ I file sono identici a quelli dell'archivio ufficiale, [github.com/Omnibus-Type/Archivo](https://github.com/Omnibus-Type/Archivo), cartella `fonts/webfonts`; il commit da cui vengono è in `da-dove.txt`.
 - **I file separati, non quello variabile**, che Blender legge solo nel peso normale ([modelli.md](tecnica/modelli.md), 2). Per cominciare quattro: `Archivo-Regular`, `Archivo-SemiBold`, `ArchivoCondensed-Regular` e `ArchivoCondensed-SemiBold`, in `.woff2`, circa 52 kB l'uno 📖. 💡
 - `src/shared/symbols/`, con un simbolo solo, il cestino. Gli altri undici sono la prima cosa che l'officina Modelli consegna nel giro 1: servono a «Nuova partita».
 - *Fatto quando:* le stesse lettere e lo stesso cestino si vedono nella pagina, disegnati su una confezione di prova e, solidi, su una targa di prova fatta da Blender con cinque lettere. La targa serve solo a provare la strada, e non va in git. E un numero che cambia non balla (AS-39).
@@ -580,7 +640,7 @@ Dove è scritto «da AI Giants» si copia il file da `~/Desktop/MiniPCProgram/AI
 
 **Che cosa non si fa nelle basi:** nessun'altra regola dei capitoli, nessuna schermata finita, nessun modello oltre lo scaffale. Chi le prepara consegna al direttore l'elenco dei punti con il loro «Fatto quando», e che cosa è venuto diverso.
 
-**Poi un altro sottoagente le prova:** rifà uno per uno i «Fatto quando» e cerca di farli fallire. Quando passano tutti, chi le ha fatte prepara le altre copie (sezione 17) e il direttore dà il via alle officine. *Perché:* sopra le basi lavorano in cinque, e uno sbaglio qui si scoprirebbe solo a fine giro.
+**Poi un altro sottoagente le prova:** rifà uno per uno i «Fatto quando» e cerca di farli fallire. Quando passano tutti, il direttore dà il via alle officine. *Perché:* sopra le basi lavorano in cinque, e uno sbaglio qui si scoprirebbe solo a fine giro.
 
 **Da quel momento sul ramo della fase scrive direttamente solo il direttore, e solo i documenti.** Aperture, unioni e cambi ai formati si fanno su `first-store-merge`, un sottoagente alla volta. Il ramo della fase va avanti fino a lì quando le prove passano ([COME-SI-LAVORA.md](COME-SI-LAVORA.md), «Rami e cartelle»).
 
@@ -594,12 +654,12 @@ basi ─┬─ sosta sullo stile (Modelli, Negozio 3D) ─ Manuel sceglie ─ gi
 *Perché insieme:* lo stile dei modelli non cambia né le regole né le schermate.
 
 **La sosta sullo stile** la fanno due sottoagenti, ognuno sul ramo della sua officina.
-- **Modelli** fa scaffale, frigo, pasta, latte, yogurt, collo, un pezzo di muro e una persona con cinque movimenti, in tre stili ([modelli.md](tecnica/modelli.md), 11).
+- **Modelli** fa scaffale, frigo, pasta, latte, yogurt, collo e un pezzo di muro e una persona con cinque movimenti, nello stile che Manuel ha scelto (AS-12; [modelli.md](tecnica/modelli.md), 11).
 - **Negozio 3D** fa la pagina `/dev/style` e, in `src/world/`, quanto basta a quella scena ([negozio-3d.md](tecnica/negozio-3d.md), 3). Comincia con le scatole. Quando un modello è pronto, chi unisce gli porta i programmi di `art/` («Mezzo giro», [COME-SI-LAVORA.md](COME-SI-LAVORA.md)), e lui li esegue: i modelli di prova non vanno in git. Anche questo passa da `first-store-merge`: se lì si sta scrivendo l'apertura del giro 1, chi unisce aspetta che sia finita, o il contrario.
 - **Non è lavoro da buttare:** è l'inizio vero di `people.ts`, `goods.ts`, `labels.ts` e `building.ts`.
-- *Fatto quando:* le tre scene di AS-11 girano affiancate a 60 fotogrammi al secondo, la telecamera si muove, e Manuel ha scelto.
+- *Fatto quando:* la scena di AS-11 gira a 60 fotogrammi al secondo, la telecamera si muove, e Manuel ha detto se il passo gli va bene.
 
-**L'apertura del giro 1** la fa un solo sottoagente, su `first-store-merge`. Scrive ciò che serve a due di quelli che poi lavorano insieme:
+**L'apertura del giro 1** la fanno in tre insieme, ognuno sul suo ramo: chi ha fatto il cuore scrive la posa, chi ha fatto il catalogo le pagine del tablet e le regole finte, chi ha fatto formati e testi ciò che serve alle schermate. *Perché in tre:* le parti non si toccano, e le officine partono prima. Scrivono ciò che serve a due di quelli che poi lavorano insieme:
 - `src/rules/placement/`, intero per la fase 1 ([regole.md](tecnica/regole.md), 7). Con quello le Regole decidono, e il Negozio 3D colora la sagoma.
 - I tipi delle pagine del tablet di questo giro ([formati.md](tecnica/formati.md), 6): `bar`, `build` e le schede di ciò che si posa. Le Regole le riempiono, Sito e tablet le mostra.
 - Nelle regole finte (sezione 11) quelle pagine, piene e vuote, e ciò che succede a un arredo comprato: prima la sagoma, poi il pacco.
@@ -622,18 +682,26 @@ basi ─┬─ sosta sullo stile (Modelli, Negozio 3D) ─ Manuel sceglie ─ gi
 - **Chi ha bisogno di un formato che manca** non lo aggiunge: lo dice al direttore ([COME-SI-LAVORA.md](COME-SI-LAVORA.md), «I formati comuni»).
 - Che cosa si fa nei giri dopo è in [PIANO.md](PIANO.md). Si riparte dalle stesse porte: ogni officina toglie la controfigura appena il pezzo vero arriva sul ramo della fase.
 
-**Sito e tablet in due.** Solo in questo giro, ognuno con il suo ramo e la sua copia (sezione 17). Nessuna cartella è di tutti e due: 💡
+**Sito e tablet in due**, nei giri 1 e 2. Ognuno ha il suo ramo e la sua copia (sezione 17), e nessuna cartella è di tutti e due: 💡
 
 | | Account e server | Barre e tablet |
 |---|---|---|
 | Ramo | `first-store-account` | `first-store-app` |
-| Schermate di questo giro | Quelle che SC-16 mette «Fuori dalla partita» | Quelle «Nel negozio» e «Nel tablet» |
-| Dove scrive | `src/server`, `src/proxy.ts`, `prisma`, `scripts/app`, `src/stand-in/server`; `src/app`, tranne `dev/ui`; in `src/ui` solo `entry/` | Il resto di `src/ui`, con `theme.css` e `parts/`; `src/app/dev/ui`; `public/fonts` |
-| In `src/text` | `entry.ts`, nelle due lingue | Gli altri file |
-| Prove | `tests/server`, `tests/ui/entry` | Il resto di `tests/ui`, `tests/text` |
+| Schermate | Quelle che SC-16 mette «Fuori dalla partita»; nel giro 2 la pagina «Partita» delle impostazioni e lo stato del salvataggio | Quelle «Nel negozio» e «Nel tablet». L'ingranaggio lo mette lui, e apre la pagina dell'altro |
+| Dove scrive | `src/server`, `src/proxy.ts`, `prisma`, `scripts/app`, `src/stand-in/server`; `src/app`, tranne `dev/ui`; in `src/ui` solo `entry/` e `game-page/`; `src/save`; per conto del direttore `src/shared`, tranne `pages/` durante l'apertura e le voci dei Modelli | Il resto di `src/ui`, con `theme.css` e `parts/`; `src/app/dev/ui`; `public/fonts` |
+| In `src/text` | `entry.ts` e il file dei salvataggi, nelle due lingue | Gli altri file |
+| Prove | `tests/server`, `tests/save`, `tests/ui/entry`, `tests/ui/game-page` | Il resto di `tests/ui`, `tests/text` |
 
-- Chi dei due ha bisogno di un pezzo dell'altro lo chiede al direttore, come fra due officine.
-- Dal secondo giro torna uno solo, su `first-store-app`, che da lì ha tutte queste cartelle.
+**Regole in due**, nel giro 2. *Perché:* è il giro con più regole, e si dividono bene fra chi muove le persone e chi fa arrivare la merce. 💡
+
+| | Il lavoro delle persone | La merce che arriva, e gli avvisi |
+|---|---|---|
+| Ramo e copia | `first-store-core`, `core` | `first-store-docs`, `rules` |
+| In `src/rules` | `people/`, `walk/`; in `commands/` proprietario, arredi e ripiani; in `goods/` `passages.ts` e `stow.ts` | `goods/`, in file nuovi per ordine, consegna, scarico e moduli; `notices/` |
+| In `src/rules/pages/` | `furniture`, `assign`, `sale`, `owner`, `product` | `order`, `cart`, `orders`, `stockroom`, `dock`, `truck`, `notices` |
+
+- **Chi dei due ha bisogno di un pezzo dell'altro** lo chiede al direttore, come fra due officine. Vale per tutte e due le coppie.
+- **Nel CSV le regole dei giri 3 e 4 sono ancora di «Sito e tablet»:** se si resta in due, si dividono all'apertura del giro, come queste.
 
 ---
 
@@ -657,7 +725,8 @@ A differenza di AI Giants **non c'è `password`**: chi la dimentica può solo fa
 
 | Che cosa | Qui | Perché |
 |---|---|---|
-| I modelli | Si chiedono a `/models/<impronta>/<nome>.glb`. Il sito accetta solo i nomi scritti in `index.json` e manda la versione brotli preparata durante la costruzione. Chi non legge brotli riceve l'originale | Cambia il modello, cambia l'indirizzo: nessuno vede mai un modello vecchio con un gioco nuovo (guida 108) |
+| I modelli | Si chiedono a `/models/<impronta>/<nome>.glb`. Il sito accetta solo i nomi scritti in `index.json` e manda la versione brotli preparata durante la costruzione. Chi non legge brotli riceve l'originale. Con un'impronta che non è quella di adesso risponde «non trovato» | Cambia il modello, cambia l'indirizzo: nessuno vede mai un modello vecchio con un gioco nuovo (guida 108). Per questo il gioco porta con sé `index.json`, con un import, e non lo scarica |
+| La strada dei modelli | Sta in `src/pages/api/models/`, l'unica di quel tipo | Alle strade di `src/app` e a `src/proxy.ts` Next 16.5.3 toglie sempre l'intestazione `Content-Encoding`: il browser riceverebbe un file compresso senza saperlo. ✅ Provato in Chromium: lo scaffale 001 viaggia in 7 kB invece di 50 |
 | La cache | `Cache-Control: public, max-age=31536000, immutable`, nessun cookie, e una regola di Cloudflare per `/models/*` | Cloudflare tiene da solo immagini, stile e JavaScript, ma i `.glb` non sono nel suo elenco. 📖 [Cloudflare, Default cache behavior](https://developers.cloudflare.com/cache/concepts/default-cache-behavior/) |
 | Il peso dei salvataggi | Fino a 3 MB, contro i 30 kB di AI Giants, con un limite allo spazio che Manuel cambia quando vuole | Una partita da ipermercato pesa 1,92 MB dopo 365 giorni ✅. Quando lo spazio sta per finire arriva un avviso a lui; quando finisce si fermano solo le registrazioni nuove. Se il disco è quasi pieno il sito smette di salvare, e le copie aspettano nei browser (PA-126; [salvataggi.md](tecnica/salvataggi.md), 10) |
 | Le copie del database | Sette notti e tre domeniche, non ventotto notti 💡 | I salvataggi sono già compressi: ogni copia pesa quanto tutto il database. Ciò che si cancella sparisce comunque entro un mese |
@@ -670,7 +739,7 @@ A differenza di AI Giants **non c'è `password`**: chi la dimentica può solo fa
 **Prima di aprire al pubblico** (guida 99)
 1. Una copia ripristinata davvero, con `prova-ripristino`, e due partite riaperte da lì.
 2. Due browser sullo stesso account e due account diversi, sul sito vero.
-3. Helium, Safari e Firefox, e un PC Windows senza scheda grafica potente, a 1280×720 e a 1920×1080, nelle tre qualità.
+3. Helium, poi Safari, Firefox e un PC Windows senza scheda grafica potente, a 1280×720 e a 1920×1080, nelle tre qualità. Gli ultimi tre li prova Manuel (decisione 60).
 4. Un salvataggio fatto prima di un aggiornamento, riaperto dopo.
 5. Venti account insieme che scaricano tutto da zero e salvano: quanti dati escono, quanto tarda la conferma, quante richieste falliscono. Si misura con gli altri siti del mini PC accesi.
 
@@ -684,6 +753,8 @@ Un prototipo in JavaScript, che non fa parte del gioco: tre piani, scaffali, cas
 
 Folla, salvataggi e «stessa partita» li ha rifatti da zero, con programmi suoi, anche chi ha controllato questi documenti. Le tabelle sono quelle di dopo le sue correzioni.
 
+**In queste prove le persone si ostacolavano:** una per casella, con chi cede il passo. Dalla decisione 77 si attraversano. Un passo ha quindi meno da fare, e i tempi qui sotto dovrebbero solo scendere ❓.
+
 **Quanto dura un passo**, con in più 40 dipendenti che si muovono:
 
 | Clienti insieme | Tre piani da 60×40, 6 casse: media · 99 su 100 · il più lungo | Isolato intero, 120×84 su tre piani, 16 casse |
@@ -693,7 +764,7 @@ Folla, salvataggi e «stessa partita» li ha rifatti da zero, con programmi suoi
 | 200 | 0,05 · 0,21 · 1,1 ms | 0,10 · 0,70 · 3,7 ms |
 | 400 | 0,11 · 0,30 · 2,1 ms | 0,18 · 0,82 · 3,0 ms |
 
-- Mai due persone sulla stessa casella. Nel motore di Chrome e in quello di Safari i tempi cambiano di un decimo.
+- Nel motore di Chrome e in quello di Safari i tempi cambiano di un decimo.
 - **Una giornata da ipermercato**, circa 1.120 gruppi e fino a 250 insieme, si rigioca in 1,0-1,2 secondi. Una da negozietto in 1,6 millesimi.
 
 **Stesso inizio, stesse mosse, stessa partita**, su tre semi diversi. Danno la stessa impronta: due giornate rifatte; una salvata a metà e riaperta; una salvata e riaperta 149 volte; la stessa giornata in Node, nel motore di Chrome e in quello di Safari. Con due casse chiuse dalle 17 arrivano gli stessi gruppi, con le stesse liste, la stessa pazienza e gli stessi soldi, e il risultato cambia: è ciò che chiede CL-13.
@@ -711,9 +782,9 @@ Folla, salvataggi e «stessa partita» li ha rifatti da zero, con programmi suoi
 
 **Le strade.** Una mappa delle distanze di 2.400 caselle si calcola in 0,05 ms, e dà la stessa strada di una ricerca completa in 327 casi su 327. Tenerne in memoria al massimo mille costa 39 MB e un passo medio di 0,40 ms con 400 clienti sparsi nell'isolato. Con cento il passo sale a 7,9 ms, senza limite scende a 0,14 ma servono 92 MB.
 
-**La folla.** Circa duemila sabati pieni, con le piante e le visite dei capitoli 4 e 5, e quasi 800.000 gruppi: 1.088 con le prime liste della spesa, 960 con quelle di oggi, che sono più lunghe. **Nessuno è rimasto dentro, e mai due persone sulla stessa casella.** La tabella è quella di oggi, l'ha rifatta con lo stesso programma chi ha controllato il capitolo 4. Non conta la pazienza, né chi alla chiusura smette di cercare (CL-142): nel gioco vero si esce prima. «Senza ostacoli» è quanto durerebbe la visita se le persone si attraversassero.
+**La folla: perché le persone si attraversano** (decisione 77). Sono le misure di quando si ostacolavano. Circa duemila sabati pieni, con le piante e le visite dei capitoli 4 e 5, e quasi 800.000 gruppi: 1.088 con le prime liste della spesa, 960 con quelle di oggi, che sono più lunghe. Nessuno è rimasto dentro, ma in tanti casi ci voleva troppo. La tabella è quella di oggi, l'ha rifatta con lo stesso programma chi ha controllato il capitolo 4. Non conta la pazienza, né chi alla chiusura smette di cercare (CL-142): nel gioco vero si esce prima. «Senza ostacoli» è quanto dura la visita se le persone si attraversano, cioè nel gioco di adesso.
 
-| Negozio e larghezza delle corsie | Visita senza ostacoli | Visita vera | Vuoto, al più tardi, dopo la chiusura | Lo stesso, con corsie senza uscita |
+| Negozio e larghezza delle corsie | Visita senza ostacoli | Visita con gli ostacoli | Vuoto, al più tardi, dopo la chiusura | Lo stesso, con corsie senza uscita |
 |---|---|---|---|---|
 | Minimarket, 1 casella | 33 min | 53 min | 1,5 ore | 2,1 ore |
 | Minimarket, 2 · 3 · 4 | 32 · 32 · 32 | 35 · 35 · 36 | 1,0 · 1,0 · 0,9 | 1,1 · 0,9 · 0,9 |
@@ -722,10 +793,9 @@ Folla, salvataggi e «stessa partita» li ha rifatti da zero, con programmi suoi
 | Ipermercato, 1 casella | 96 | 343 | 11,0 | 16,7 |
 | Ipermercato, 2 · 3 · 4 | 100 · 97 · 97 | 173 · 147 · 142 | 6,4 · 4,7 · 5,7 | 9,3 · 6,8 · 5,5 |
 
-- Con corsie da una casella si passa sempre, ma piano: chi le costruisce se ne accorge dai suoi clienti.
+- **Con corsie da una casella** la visita durava il 280% in più nel Supermercato e il 255% nell'Ipermercato, che con corsie senza uscita poteva metterci quasi diciassette ore a svuotarsi. Anche con corsie da due durava il 70% in più nel primo, il 75% nel secondo.
 - Nella prova peggiore, con corsie da due caselle in su, il Supermercato si svuota dopo 5,5 ore e l'Ipermercato dopo 6,9. Con le prime liste bastavano circa due ore e quattro. Un secondo programma, scritto a parte, dice la stessa cosa.
-- **L'ordine delle precedenze non fa giri:** confrontate 78 persone in ogni situazione, a due a due e a tre a tre.
-- Con le regole scritte all'inizio nei capitoli, quattro ore dopo la chiusura c'erano ancora dentro fino a 316 gruppi. Che cosa è cambiato è in [regole.md](tecnica/regole.md), 9.
+- Con le regole scritte all'inizio nei capitoli, quattro ore dopo la chiusura c'erano ancora dentro fino a 316 gruppi. Per non bloccarli servivano cinque modi di fare un passo, un ordine delle precedenze e la strada di ognuno nel salvataggio.
 
 **I salvataggi non si perdono.** Storie a caso con due computer e fino a tre finestre: richieste e risposte che si perdono o arrivano minuti dopo, ore senza rete, schede chiuse di colpo, computer che si addormentano, «Esci», «Continua», caricamenti dal menu e mentre si gioca, slot eliminati, il sito tornato alla notte prima. 20.000 storie per riga, circa 1,4 milioni di invii ognuna. «Danno» vuol dire una copia sparita, o tornata, senza che il giocatore l'abbia scelto.
 
@@ -772,7 +842,7 @@ La guida descrive un gioco fatto con Godot. Qui conta che cosa deve succedere, n
 | 102 | Il frigo 017 si fa per primo e si prova salvando e riaprendo | Blender guidato da programmi, `.glb` | [modelli.md](tecnica/modelli.md) |
 | 103 | Un controllo segnala codici doppi, forme e miniature mancanti | – | 4; [modelli.md](tecnica/modelli.md), 7 |
 | 104 | Un gruppo ha sempre lo stesso aspetto | Si salvano solo il seme e l'edizione del guardaroba: l'aspetto si ricalcola | [regole.md](tecnica/regole.md), 4; [formati.md](tecnica/formati.md), 4 |
-| 105 | Il posto davanti al frigo si prenota, il pezzo passa di mano una volta sola | «Distribuire i calcoli nel tempo» non serve: un passo dura 0,2 ms su 100 ✅ | [regole.md](tecnica/regole.md), 6 e 9 |
+| 105 | Davanti al frigo prendono tutti insieme (decisione 77), il pezzo passa di mano una volta sola | «Distribuire i calcoli nel tempo» non serve: un passo dura 0,2 ms su 100 ✅ | [regole.md](tecnica/regole.md), 6 e 9 |
 | 106 | Una casella è un metro; una cosa per commit; di ogni versione si scrive com'è fatta | `tools/`, `game/`, `web/` diventano `art/`, `scripts/`, `src/` | 3 e 14 |
 | 107 | Lingua prima dell'accesso, controllo del browser prima dei modelli, scaricare e preparare sono due passi distinti, «Riprova» | – | 7 |
 | 108 | Ogni versione ha indirizzi nuovi; mai mescolare file di versioni diverse; si ricarica dopo aver salvato | L'impronta di ogni file al posto di una cartella `r42` | 14 |
@@ -800,19 +870,31 @@ Ogni copia di lavoro ([COME-SI-LAVORA.md](COME-SI-LAVORA.md), «Rami e cartelle�
 | `world` | 3040 | 3041 | 55442 |
 | `app` | 3050 | 3051 | 55443 |
 | `merge` | 3060 | 3061 | 55444 |
-| `account`, solo nel giro 1 della fase 1 | 3070 | 3071 | 55445 |
+| `account`, quando Sito e tablet sono in due | 3070 | 3071 | 55445 |
+| `core`, dalle basi della fase 1 | 3080 | 3081 | 55446 |
+| `test-a`, per chi prova | 3090 | 3091 | 55447 |
+| `test-b`, per chi prova | 3100 | 3101 | 55448 |
+| `scene`, quando il negozio 3D si fa in due | 3110 | 3111 | 55449 |
+| `sounds`, per i suoni della fase 1 | 3120 | 3121 | 55450 |
+| `cards`, per le schede di ciò che si sceglie | 3140 | 3141 | 55452 |
 
-✅ Il 24 dicembre 2026 erano libere, e nessun altro progetto della cartella le nomina. Il database si raggiunge solo da questo Mac.
+✅ Il 25 dicembre 2026 erano libere, e nessun altro progetto della cartella le nomina; quelle di `scene` lo erano il 26. Il database si raggiunge solo da questo Mac.
 
 - **Una copia nuova** si prepara, dalla cartella principale, con `git worktree add -b first-store-rules .worktrees/rules first-store`, che crea anche il ramo dell'officina da quello della fase; poi lì dentro `npm ci` e `npm run setup`.
-- **`merge` e `rules` nascono al punto 3 delle basi, le altre alla fine.** Quelle due intanto sono rimaste indietro: prima di cominciare, lì dentro, `git merge first-store`, `npm ci` e `npm run setup`.
-- **`account` vive un giro solo.** Quando il suo ramo è unito, lì dentro `docker compose stop`. La cartella resta: toglierla vuol dire cancellarne una intera, e si chiede a Manuel.
+- **Le copie nascono tutte prima delle basi**, tranne tre che nascono quando le basi finiscono: `account`, `test-a` e `test-b`. Appena il punto 3 è unito, in ognuna `git merge first-store`, `npm ci` e `npm run setup`.
+- **`scene` è nata per ultima**, il 26 dicembre, dal ramo `first-store-world`: lì un'altra persona costruisce ciò che nel negozio 3D sta fermo, e chi ha cominciato fa le persone.
+- **`test-a` e `test-b` sono di chi prova**, sui rami `first-store-test-a` e `first-store-test-b`. *Perché:* chi prova non è chi ha scritto, e rompe il codice apposta. Con una copia sua lo fa senza disturbare chi costruisce, e in due provano nello stesso momento.
+- **Una copia che non serve più**, come `account` quando Sito e tablet torna uno solo, si lascia ferma: unito il suo ramo, lì dentro `docker compose stop`. La cartella resta: toglierla vuol dire cancellarne una intera, e si chiede a Manuel.
 - **Dalla fase 2 le copie ci sono già.** Lì dentro nasce solo il ramo nuovo: `git switch -c customers-rules customers`, poi sempre `npm ci` e `npm run setup`, perché le basi della fase nuova possono aver cambiato pacchetti e database. ✅ Un altro `git worktree add` nella stessa cartella dà un errore.
-- **`npm run setup` sceglie le porte** dal nome della cartella e le scrive nel suo `.env`, insieme all'indirizzo per l'accesso, che contiene la porta.
+- **`npm run setup` sceglie le porte** dal nome della cartella e le scrive nel suo `.env`, insieme all'indirizzo per l'accesso, che contiene la porta. Che cosa vuol dire ogni valore lo spiega `.env.example`. Si rilancia quando un'unione porta una migrazione, e per riaccendere il database dopo aver spento il Mac: rifarlo dura due secondi. ✅
+- **`npm run setup` non prende mai il database di un'altra cartella.** Se quel nome è già di un'altra si ferma, dice quale è, e non cambia niente. ✅ *Perché:* una copia scaricata altrove ha il nome e le porte della cartella principale: userebbe le sue partite, e chi poi la pulisce le cancellerebbe. Chi vuole provare il progetto da una cartella appena scaricata le dà prima un nome e delle porte sue, nel `.env`.
 - **`npm run dev` e `npm start` passano da `scripts/app/serve.ts`**, che legge il `.env` e dà la porta a Next.js: la prima o la seconda. ✅ *Perché:* da solo Next.js non la prende da lì 📖 [Next.js, CLI](https://nextjs.org/docs/app/api-reference/cli/next), e con `node --env-file` non parte ✅.
+- **`npm run showcase` è la vetrina**, per chi vuole guardare e provare il gioco mentre si costruisce. Accende il database della copia, costruisce il gioco con le pagine di sviluppo, ne fa una copia in `.showcase` e la lascia accesa sulla prima porta, che risponde solo a questo Mac. Alla fine dice gli indirizzi e il suo numero. ✅ *Perché in una cartella sua:* `verify` e le prove rifanno `.next`, e cambierebbero i file sotto le mani di chi sta giocando.
+  - **La volta dopo prende il posto di quella di prima**, ma solo se è davvero lei: la riconosce dalla porta e dalla cartella in cui lavora. Se su quella porta c'è un altro programma, anche un `npm run dev`, lo lascia acceso, si ferma e dice qual è. ✅
+  - **Gli account di prova** creati lì restano nel database di quella copia, e ci sono ancora la volta dopo.
 - **Ogni copia ha il suo contenitore del database**, con i suoi dati: basta un nome diverso nel `.env`, `COMPOSE_PROJECT_NAME=retail-empire-rules`. ✅
 - **I cookie non distinguono le porte.** 📖 [RFC 6265, 8.5](https://www.rfc-editor.org/rfc/rfc6265#section-8.5) Il loro prefisso porta quindi il nome della copia: altrimenti, entrando in una, si uscirebbe dall'altra.
-- **Le prove del server usano un database a parte**, `retail_empire_test`, con uno schema per prova, come `tests/helpers/database.ts` di AI Giants. *Perché:* così non toccano mai la partita di chi sviluppa.
+- **Le prove del server usano un database a parte**, `retail_empire_test`, con uno schema per prova: lo prepara `withDatabase`, in `tests/setup/database.ts`, da AI Giants. *Perché:* così non toccano mai la partita di chi sviluppa.
 
 **Con più copie git ha tre trappole.** ✅ Provate tutte in un deposito finto, con i comandi di COME-SI-LAVORA.
 - **Ogni comando dice la sua cartella:** `git -C .worktrees/rules …`. *Perché:* un sottoagente a ogni comando riparte dalla cartella principale. Lì un commit finisce dritto sul ramo della fase, e un'unione risponde «Already up to date», come se fosse andata bene.

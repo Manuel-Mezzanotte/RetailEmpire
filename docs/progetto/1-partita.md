@@ -68,7 +68,7 @@ Come si entra nel gioco, come comincia una partita, come scorre il tempo e come 
 
 **PA-18 · Che cosa si sceglie.** Nome del negozio, logo, colori aziendali, avatar e, dalla fase 2, difficoltà. L'anteprima mostra subito il risultato sull'insegna. Con «Crea partita» si entra nel negozio, ancora chiuso. `fase 1 · guida 4`
 
-**PA-19 · 💡 Il nome del negozio.** Ha da 2 a 20 caratteri fra quelli della tabella, e almeno uno è una lettera o una cifra. Gli spazi all'inizio e alla fine si tolgono da soli. Se non va bene, «Crea partita» resta spento e accanto al nome si legge il perché: «Usa da 2 a 20 caratteri, con almeno una lettera o una cifra.», «Sull'insegna non si può scrivere: @». *Perché: sono i caratteri già pronti per l'insegna.* `fase 1 · guida 4`
+**PA-19 · 💡 Il nome del negozio.** Ha da 2 a 24 caratteri fra quelli della tabella, e almeno uno è una lettera o una cifra. Gli spazi all'inizio e alla fine si tolgono da soli. Se non va bene, «Crea partita», o «Fatto» nella scheda dell'insegna, resta spento e accanto al nome si legge il perché: «Usa da 2 a 24 caratteri, con almeno una lettera o una cifra.», «Sull'insegna non si può scrivere: @». *Perché: sono i caratteri già pronti per l'insegna; e con 24 ci sta «Supermercato» con un cognome lungo.* `fase 1 · guida 4`
 
 | Caratteri | Quali |
 |---|---|
@@ -95,11 +95,13 @@ Come si entra nel gioco, come comincia una partita, come scorre il tempo e come 
 | Spese fisse | 0,75 | 1 | 1,25 | Utenze e detergenti (SO-23). Non merce, trasporto, stipendi, tasse e rate |
 | Tolleranza ai prezzi | 1,10 | 1 | 0,90 | Quanto un cliente accetta di pagare **in tutto** per un pezzo, non solo la parte sopra il consigliato (SO-10) |
 
-**PA-26 · 💡 Scelte definitive.** Nome del negozio, logo e avatar non si cambiano dopo «Crea partita», come la difficoltà (PA-24). I colori sì, cliccando l'insegna (cap. 8). `fase 1 · guida 4`
+**PA-26 · Scelte definitive.** Simbolo e avatar non si cambiano dopo «Crea partita», come la difficoltà (PA-24). **Nome del negozio e colori sì,** gratis e quando si vuole, cliccando l'insegna (SC-64). *Perché il nome sì:* lo ha chiesto Manuel, e cambia solo ciò che si legge. `fase 1 · guida 4 · dec. 86`
+
+- **Il nome nuovo e le copie salvate** 💡. Il nome fa parte della partita: vale da quando si cambia, su tutte le insegne, nel menu e sullo slot 1, che si aggiorna al primo salvataggio. Gli slot 2 e 3 tengono il nome che il negozio aveva quel giorno, e caricandoli torna quello. Il nome scritto a mano per una copia (PA-92) non si tocca. Anche il registro e il conto dei giorni passati restano com'erano. *Perché:* una copia è una fotografia di quel momento. Il nome è già nello stato della partita, quindi il formato dei salvataggi non cambia.
 
 **PA-27 · Lo stesso inizio per tutti.** Si parte con un edificio vuoto, lo scarico laterale, quattro posti auto e 1.500 €. Non ci sono merce, arredi o dipendenti; zero stelle, livello 1, zero punti. La pianta è nel cap. 2. `fase 1 · guida 4, 5, 11, 58 e 81`
 
-**PA-28 · 💡 Il primo minuto.** Ogni partita comincia lunedì, giorno 1, primo di primavera, alle 07:00. Il proprietario è appena dentro l'ingresso, nella casella (11, 11), e guarda verso nord. *Perché: c'è un'ora di luce per i primi acquisti prima dell'orario di apertura proposto.* `fase 1 · guida 5 e 14`
+**PA-28 · 💡 Il primo minuto.** Ogni partita comincia lunedì, giorno 1, primo di primavera, alle 07:00. Il proprietario è in mezzo alla sala, nella casella (7, 8), e guarda verso nord. *Perché a quell'ora: c'è un'ora di luce per i primi acquisti prima dell'orario di apertura proposto. Perché lì: accanto all'ingresso chi entra gli passerebbe a filo.* `fase 1 · guida 5 e 14`
 
 **PA-29 · La partita nuova usa lo slot 1.** Se lo slot 1 contiene già una partita, prima il gioco avverte e offre di conservarla nello slot 2 o nello slot 3. Si può anche sostituirla, oppure annullare. L'ordine in cui si fa è in PA-118. `fase 1 · guida 3 e 64`
 
@@ -109,13 +111,23 @@ Come si entra nel gioco, come comincia una partita, come scorre il tempo e come 
 
 ## Il proprietario
 
-**PA-31 · Si guida con il mouse.** Con il clic destro il proprietario va nel punto scelto. Selezionando un oggetto o una persona si vedono gli incarichi possibili, per esempio «Servi» a una cassa, «Rifornisci» a un ripiano, «Monta» a un pacco. Dalla fase 2 c'è anche «Recupera prodotti» a una spesa abbandonata (CL-103), dalla fase 3 «Pulisci» a una macchia (SQ-125) e «Fermalo» a chi è uscito senza pagare (SQ-141). `fase 1 · guida 5, 6, 18, 41 e 78, dec. 54`
+**PA-31 · Si guida con il mouse.** Con il clic destro il proprietario lascia tutto e va subito nel punto scelto; la sua lista si svuota (PA-129). Selezionando un oggetto o una persona si vedono gli incarichi possibili, per esempio «Servi» a una cassa, «Rifornisci» a un ripiano, «Monta» a un pacco. Dalla fase 2 c'è anche «Recupera prodotti» a una spesa abbandonata (CL-103), dalla fase 3 «Pulisci» a una macchia (SQ-125) e «Fermalo» a chi è uscito senza pagare (SQ-141). `fase 1 · guida 5, 6, 18, 41 e 78, dec. 54, 75`
 
-**PA-32 · Un incarico alla volta.** Un incarico nuovo prende il posto di quello in corso. Se il proprietario va a rifornire, alla cassa non c'è nessuno e la fila si allunga. `fase 1 · guida 5`
+**PA-32 · Un incarico alla volta, gli altri in lista.** Il proprietario fa un lavoro solo per volta. Se è libero, quello che si clicca comincia subito; se è occupato va in fondo alla sua lista, e finito uno passa da solo al prossimo. Vale per tutti gli incarichi. Se va a rifornire, alla cassa non c'è nessuno e la fila si allunga. *Perché: chi ha tre pacchi vuole cliccare «Monta» tre volte e poi guardare altrove. Non è un automatismo: ogni lavoro lo ha scelto il giocatore (decisione 51).* `fase 1 · guida 5 · dec. 75`
 
-**PA-33 · 💡 Interrompere non fa perdere niente.** Uno scontrino cominciato si finisce sempre prima di lasciare la cassa. Il montaggio riprende dal punto in cui era; dalla fase 3 vale anche per la pulizia (SQ-126). La merce in mano resta in mano (ME-65). `fase 1 · guida 5 e 78`
+**PA-33 · 💡 Interrompere non fa perdere niente.** Uno scontrino cominciato si finisce sempre prima di lasciare la cassa. Il montaggio riprende dal punto in cui era; dalla fase 3 vale anche per la pulizia (SQ-126). La merce in mano resta in mano (ME-65). Un lavoro interrotto perché un altro gli è passato davanti diventa il secondo della lista, e riprende da dov'era. `fase 1 · guida 5 e 78, dec. 75`
 
-**PA-34 · 💡 «Servi» continua.** Il proprietario resta alla cassa e serve un cliente dopo l'altro, anche se la fila si svuota e si riforma, finché non riceve un altro incarico o arriva il cassiere di turno (cap. 6). Se lascia la cassa per un altro lavoro, quando ha finito resta dov'è: per tornare a servire si preme di nuovo «Servi». *Perché: un lavoro si fa a mano finché non lo fa qualcun altro (decisione 51), e una cassa vuota si deve sentire (PA-32).* `fase 1 · guida 5, dec. 51`
+**PA-34 · 💡 «Servi» continua.** Il proprietario resta alla cassa e serve un cliente dopo l'altro, anche se la fila si svuota e si riforma, finché non si clicca un altro lavoro, il negozio diventa «Chiuso», cioè è uscito l'ultimo cliente 💡, o arriva il cassiere di turno (cap. 6). Allora finisce lo scontrino e lascia la cassa: questo «Servi» è finito, e non resta in lista. Alla cassa non torna mai da solo: per servire ancora si preme di nuovo «Servi». Un «Servi» in attesa sta sempre per ultimo: i lavori cliccati dopo gli passano davanti, e nessuno si trascina oltre. Ce n'è uno solo: «Servi» su un'altra cassa prende il suo posto. *Perché: un lavoro si fa a mano finché non lo fa qualcun altro (decisione 51), e una cassa vuota si deve sentire (PA-32). Sta per ultimo perché, non finendo mai, ai lavori dopo di lui non si arriverebbe.* `fase 1 · guida 5, dec. 51, 75`
+
+**PA-128 · 💡 La lista dei lavori.** Il primo è quello in corso, gli altri aspettano nell'ordine in cui sono stati cliccati. L'ordine si cambia quando si vuole: ciò che arriva davanti a tutti comincia subito. Un lavoro si può anche togliere; se è quello in corso, si passa al prossimo. `fase 1 · dec. 75`
+
+- **Lo stesso lavoro non entra due volte:** il pulsante dice «In lista» ed è spento.
+- **Al massimo dieci in attesa.** Oltre, il pulsante è spento e dice «La lista è piena». Un lavoro interrotto ci torna comunque.
+- **«Servi» si può fare subito anche con dei lavori in attesa.** È l'unico modo di averlo davanti a loro: finché serve aspettano, e ripartono quando si clicca un lavoro qualsiasi, che va per primo, o si toglie «Servi». *Perché: con la gente in fila si vuole servire adesso, senza perdere ciò che si era già scelto.*
+- **«Rimetti a posto» non aspetta:** passa davanti, e il lavoro che portava quella merce esce dalla lista; se i colli sono di due lavori (ME-58), escono tutti e due. *Perché: parla di ciò che si ha in mano adesso.*
+- **È solo del proprietario.** I dipendenti hanno le loro regole (SQ-108).
+
+**PA-129 · 💡 Che cosa succede ai lavori in attesa.** Un lavoro in attesa non tiene da parte niente, né merce né posti: si guarda quando tocca a lui. C'è una sola eccezione: il collo che il proprietario ha già preso per lui, con il posto dove andrà (ME-58). Se allora non si può più fare si salta, ed esce dalla lista. Un oggetto venduto porta via i suoi lavori. «Fermati» e un clic destro sul pavimento la svuotano. In pausa si riempie e si riordina come sempre (PA-44), e si salva con la partita (PA-94). `fase 1 · dec. 75`
 
 **PA-35 · Può fare tutto, sempre.** Fa ogni lavoro della squadra dal primo giorno all'ultimo, anche quelli già delegati. `fase 1 · guida 5, 91 e 96`
 
@@ -125,11 +137,11 @@ Come si entra nel gioco, come comincia una partita, come scorre il tempo e come 
 
 **PA-115 · 💡 Come si cammina.** Da una casella si passa a una delle quattro accanto: nord, est, sud, ovest. Mai in diagonale, nemmeno fra due arredi che si toccano solo con lo spigolo. Vale per tutti; il disegno arrotonda le curve, i tempi no. `fase 1 · guida 42 e 105`
 
-**PA-116 · 💡 Quale strada si prende.** Quella con meno caselle; a parità quella con meno curve (come si era girati prima di partire non conta). Se sono ancora pari, nel primo punto in cui si dividono vince la direzione che viene prima in quest'ordine: nord, est, sud, ovest. Lo stesso confronto sceglie fra due posti ugualmente vicini; come si cambia piano lo dicono CO-104 e CL-76, come si passa fra le altre persone CL-80 e CL-81. *Perché: la stessa partita deve dare sempre lo stesso risultato (PA-42).* `fase 1 · guida 94 e 105`
+**PA-116 · 💡 Quale strada si prende.** Quella con meno caselle; a parità quella con meno curve (come si era girati prima di partire non conta). Se sono ancora pari, nel primo punto in cui si dividono vince la direzione che viene prima in quest'ordine: nord, est, sud, ovest. Lo stesso confronto sceglie fra due posti ugualmente vicini; come si cambia piano lo dicono CO-104 e CL-76. Le altre persone non contano: ci si passa attraverso (CL-78). I clienti, prima di tutto, girano intorno alle casse (CL-161). *Perché: la stessa partita deve dare sempre lo stesso risultato (PA-42).* `fase 1 · guida 94 e 105, dec. 76 e 77`
 
 **PA-117 · 💡 Dove ci si ferma.** Per usare un arredo si va sulla casella più vicina fra quelle davanti ai suoi lati di accesso (CO-46); per un suo ripiano contano solo quelle davanti a quel ripiano (PA-124). Per montarlo si va sulla più vicina fra tutte quelle accanto, senza muri in mezzo. Dove si ferma un cliente lo dice CL-60. `fase 1 · guida 18 e 105`
 
-**PA-124 · 💡 Davanti a un ripiano.** Chi sta davanti a un arredo arriva solo ai ripiani della sua casella, dal più alto al più basso: quali sono lo dice la tabella. Chi ne deve usare due di caselle diverse va davanti al primo, finisce, e cammina fino al secondo (PA-115). Vale per ripiani e moduli, per chi lavora e per i clienti (CL-60). `fase 1 · guida 24 e 105`
+**PA-124 · 💡 Davanti a un ripiano.** Chi sta davanti a un arredo arriva solo ai ripiani della sua casella, dal più alto al più basso: quali sono lo dice la tabella. Chi ne deve usare due di caselle diverse va davanti al primo, finisce, e cammina fino al secondo (PA-115). Vale per ripiani e moduli, per chi lavora e per i clienti, anche in tanti insieme (CL-60). `fase 1 · guida 24 e 105`
 
 | I ripiani di un lato dell'arredo | Da dove si usa ognuno |
 |---|---|
@@ -166,7 +178,7 @@ Nel frigo 017 i ripiani da 1 a 5 si usano davanti all'anta sinistra, da 6 a 10 d
 
 **PA-43 · La pausa ferma tutto.** Persone, incassi, stipendi, consegne e montaggi si fermano nello stesso istante e ripartono da lì. `fase 1 · guida 14`
 
-**PA-44 · 💡 Che cosa si può fare in pausa.** Ogni decisione vale subito. Ogni lavoro si può ordinare, ma comincia quando il tempo riparte. `fase 1 · guida 5, 14 e 16`
+**PA-44 · 💡 Che cosa si può fare in pausa.** Ogni decisione vale subito. Ogni lavoro si può ordinare, ma comincia quando il tempo riparte. Anche la lista si riempie e si riordina (PA-128). `fase 1 · guida 5, 14 e 16, dec. 75`
 
 | In pausa | Che cosa |
 |---|---|
@@ -230,6 +242,17 @@ Nel frigo 017 i ripiani da 1 a 5 si usano davanti all'anta sinistra, da 6 a 10 d
 
 **PA-64 · 💡 Per aprire serve una cassa pronta.** Senza almeno una cassa montata il negozio non apre: «Per aprire serve una cassa pronta.» Dopo la prima apertura (PA-60), se intanto la fascia è cominciata, apre appena la cassa è pronta. `fase 1 · guida 5 e 58`
 
+**PA-127 · Per aprire servono anche le buste.** Almeno una cassa pronta deve avere almeno una busta di carta (ME-111). Se no il negozio non apre, e si legge la prima frase che vale. Dopo la prima apertura, se intanto la fascia è cominciata, apre appena una cassa le ha. Se finiscono quando è già aperto resta aperto, ma le casse si fermano (CL-160). *Perché: senza una busta non si può servire nessuno, come senza una cassa.* `fase 1 · dec. 66`
+
+| Dove sono le buste | Che cosa si legge |
+|---|---|
+| Da nessuna parte, e manca anche una cassa pronta (PA-64) | «Per aprire servono una cassa e le buste di carta.» |
+| Qualcuno le sta portando a una cassa | «Per aprire servono le buste di carta: le stai già portando.»; dalla fase 3 anche «… Luca le sta portando.» |
+| Allo scarico o in magazzino | «Per aprire servono le buste di carta: sono nel retro, rifornisci la cassa.» |
+| Ancora sul camion, perché allo scarico non c'è posto (ME-35) | «Per aprire servono le buste di carta: sono sul camion, fai posto.» 💡 |
+| In viaggio | «Per aprire servono le buste di carta: arrivano alle 10:40.» |
+| Da nessuna parte | «Per aprire servono le buste di carta: ordinane un collo.» |
+
 **PA-65 · 💡 Il resto è solo un avviso.** Scaffali vuoti, o nessuno alla cassa, non impediscono di aprire: il gioco avverte e basta. `fase 1 · guida 58`
 
 **PA-66 · 💡 Cambiare gli orari.** Il nuovo orario vale subito, ma non annulla «Apri ora» e «Chiudi ora»: ciò che è stato aperto o chiuso a mano resta così fino alla prossima fine, o al prossimo inizio, di fascia del nuovo orario. Negli altri casi, se adesso il negozio dovrebbe essere chiuso, comincia a chiudere. Se dovrebbe essere aperto non apre a sorpresa: lo fa alla prossima fascia, o con «Apri ora». `fase 1 · guida 70`
@@ -240,7 +263,7 @@ Nel frigo 017 i ripiani da 1 a 5 si usano davanti all'anta sinistra, da 6 a 10 d
 
 **PA-69 · Secondo passo: chi non ha preso niente.** Va subito all'uscita. Se è venuto in auto, libera il posto quando riparte. `fase 1 · guida 70`
 
-**PA-70 · Terzo passo: chi ha già preso qualcosa.** Smette di fare la spesa, va alla cassa, paga ed esce. Vale per chi ha prodotti in mano, nel cestino o nel carrello. Anche l'ultimo cliente può lasciare una recensione. `fase 1 · guida 43 e 70`
+**PA-70 · Terzo passo: chi ha già preso qualcosa.** Smette di fare la spesa, va alla cassa, paga ed esce. Vale anche per chi ha preso un pezzo solo. Anche l'ultimo cliente può lasciare una recensione. `fase 1 · guida 43 e 70`
 
 **PA-71 · Quarto passo: la squadra.** Resta fino alla fine del turno e la paga non cambia. A sala vuota ognuno fa gli altri lavori che sa fare, per esempio pulire e rifornire (SQ-154). Gli arredi li sposta il giocatore (CO-65). `fase 3 · guida 70`
 
@@ -254,7 +277,7 @@ Nel frigo 017 i ripiani da 1 a 5 si usano davanti all'anta sinistra, da 6 a 10 d
 
 ## Il salto alla prossima apertura
 
-**PA-76 · Quando si può saltare.** Solo con il negozio Chiuso e con una prossima apertura in programma. `fase 1 · guida 14, dec. 2`
+**PA-76 · Quando si può saltare.** Solo con il negozio Chiuso e con una prossima apertura in programma. 💡 Se il negozio sta aspettando di aprire, perché mancano una cassa pronta o le buste (PA-64, PA-127), chi salta lo chiude fino a quell'apertura, come con «Chiudi ora» (PA-62). *Perché: se no aprirebbe a metà del salto, e resterebbe aperto per ore senza nessuno alla cassa.* `fase 1 · guida 14, dec. 2`
 
 **PA-77 · 💡 Qual è la prossima apertura.** È il prossimo inizio di fascia dell'orario, anche se è fra più giorni. Vale anche prima del primo «Apri ora»: il salto arriva a quell'ora, ma il negozio resta chiuso. `fase 1 · guida 14 e 70`
 
@@ -269,11 +292,11 @@ Nel frigo 017 i ripiani da 1 a 5 si usano davanti all'anta sinistra, da 6 a 10 d
 
 **PA-79 · Che cosa succede intanto.** Turni, paghe, costi, consegne e scadenze vanno avanti minuto per minuto. Le attività assegnate proseguono con il personale che c'è. `fase 1 · guida 14 e 69`
 
-**PA-80 · 💡 Come se si fosse aspettato.** Dopo il salto il negozio è identico a come sarebbe aspettando quelle ore senza toccare niente. `fase 1 · guida 14`
+**PA-80 · 💡 Come se si fosse aspettato.** Dopo il salto il negozio è identico a come sarebbe aspettando quelle ore senza toccare niente. Se aspettava di aprire è come se lo si fosse prima chiuso (PA-76): i lavori in lista vanno avanti lo stesso, ma non apre prima dell'ora d'arrivo. *Perché: durante il salto il giocatore non può rimediare a niente.* `fase 1 · guida 14`
 
-**PA-81 · Il proprietario non si inventa lavori.** Durante il salto finisce l'incarico che ha già, poi sta fermo. Un pacco che nessuno ha l'incarico di montare resta da montare. `fase 1 · guida 14`
+**PA-81 · Il proprietario non si inventa lavori.** Durante il salto fa i lavori che ha in lista, uno dopo l'altro, finché il tempo basta; poi sta fermo. Quelli che restano li continua dopo. Se sta servendo resta alla cassa, e gli altri aspettano (PA-128). Un pacco che nessuno ha l'incarico di montare resta da montare. `fase 1 · guida 14 · dec. 75`
 
-**PA-82 · 💡 Prima di saltare.** Il gioco mostra che cosa arriva, che cosa si paga e che cosa resta da montare fino a quell'ora. È un'informazione: non blocca. `fase 1 · guida 14`
+**PA-82 · 💡 Prima di saltare.** Il gioco mostra che cosa arriva, che cosa si paga e che cosa resta da montare fino a quell'ora. Se ci sono lavori in lista dice quanti. È un'informazione: non blocca. `fase 1 · guida 14 · dec. 75`
 
 **PA-83 · 💡 Dopo il salto.** Un riepilogo dice che cosa è arrivato, che cosa è stato montato e che cosa è stato pagato. La partita si salva nello slot 1. Se prima il gioco era in pausa, resta in pausa. `fase 1 · guida 12 e 14`
 
@@ -294,7 +317,7 @@ Nel frigo 017 i ripiani da 1 a 5 si usano davanti all'anta sinistra, da 6 a 10 d
 
 **PA-86 · Tre slot.** Lo slot 1 è automatico, gli slot 2 e 3 sono manuali. Li vede solo il loro account. `fase 1 · guida 12 e 110`
 
-**PA-87 · Che cosa si vede su uno slot.** Nome della copia, negozio, giorno, ora, saldo e data vera del salvataggio. C'è anche un'immagine piccola del negozio com'era in quel momento, salvata insieme alla partita. `fase 1 · guida 12, 13 e 110`
+**PA-87 · Che cosa si vede su uno slot.** Nome della copia, negozio, giorno, ora, saldo e data vera del salvataggio. C'è anche un'immagine del negozio com'era in quel momento, salvata insieme alla partita: 640 × 480 punti 💡, al massimo 40 kB. `fase 1 · guida 12, 13 e 110`
 
 **PA-88 · Quando si salva da solo.** Nello slot 1, ogni 2 minuti veri di gioco attivo e quando si sceglie «Esci». Se qualcosa è cambiato, si fa una copia anche ogni volta che la pagina si nasconde o si chiude: cambiando scheda, riducendo la finestra, chiudendo il browser. Quella fatta chiudendo resta nel browser e parte la volta dopo (PA-120). `fase 1 · guida 12 e 112`
 
@@ -342,7 +365,7 @@ Nel frigo 017 i ripiani da 1 a 5 si usano davanti all'anta sinistra, da 6 a 10 d
 
 **PA-102 · Senza rete si continua.** La partita va avanti e le copie da mandare restano nel browser, ognuna per conto suo: una nuova prende il posto di un'altra solo se è la stessa partita andata avanti da lì, o se il giocatore l'ha appena vista e ha accettato di perderla. Si legge l'ora dell'ultimo salvataggio confermato. Quando la rete torna quelle di questa partita partono da sole; le altre aspettano il menu (PA-120). `fase 1 · guida 12 e 113`
 
-**PA-120 · Prima si guarda nel browser.** Prima di mostrare il menu, se in questo browser ci sono copie che il sito non ha ancora, il gioco lo dice e le manda subito, una alla volta, dalla più vecchia; quelle di una scheda ancora aperta le lascia a lei. Finché non sono arrivate, la più recente è il contenuto del suo slot: «Continua» riapre la più recente di tutte, e niente ne prende il posto senza la conferma di sempre (PA-29, PA-97, PA-93). `fase 1 · guida 12 e 113`
+**PA-120 · Prima si guarda nel browser.** Prima di mostrare il menu, se in questo browser ci sono copie che il sito non ha ancora, il gioco lo dice e le manda subito, una alla volta, dalla più vecchia; quelle di una scheda ancora aperta le lascia a lei. Finché non sono arrivate, la più recente è il contenuto del suo slot: «Continua» riapre la più recente di tutte, e niente ne prende il posto senza la conferma di sempre (PA-29, PA-97, PA-93). Se una copia non parte perché si sta giocando altrove, si legge «Adesso stai giocando in un'altra finestra o su un altro computer. Esci da lì e riprova: intanto la copia resta in questo browser.», e non che il sito non risponde. `fase 1 · guida 12 e 113`
 
 **PA-121 · 💡 Di chi è la copia nel browser.** Vale solo per il suo account e il suo slot, e si elimina con loro se lo si fa da questo browser (PA-98). Se l'account non rientra in questo browser per 90 giorni, si toglie la prima volta che ne entra un altro: di solito è un account eliminato da un altro computer. «Esci dall'account» con una copia ancora da mandare avverte prima: la copia resta lì e parte quando rientra lo stesso account. `fase 1 · guida 113`
 
@@ -410,7 +433,7 @@ Poi, se era la partita aperta, si riapre subito quella del sito. Prima del menu,
 | Venerdì 22:30 | Sabato 00:00 | 00:00, 23:30, 23:00 |
 | Domenica 00:30 | Lunedì 08:00 | 08:00, 07:30, 07:00, 05:00 |
 
-**PA-E3 · Chiudere alle 13 (guida 70).** È venerdì, si preme «Chiudi ora» alle 13:00. Dentro ci sono tre clienti: uno a mani vuote, uno con due prodotti in mano, uno con il carrello. Il primo esce senza pagare e senza recensione negativa; gli altri due vanno alla cassa, pagano ed escono. Fino a quel momento lo stato è «In chiusura», poi «Chiuso». Alle 15:00 il negozio riapre da solo. Se alle 13:00 il cassiere finisce il turno, lo stato resta «In chiusura» finché alla cassa va qualcun altro.
+**PA-E3 · Chiudere alle 13 (guida 70).** È venerdì, si preme «Chiudi ora» alle 13:00. Dentro ci sono tre clienti: uno non ha ancora preso niente, uno ha due prodotti, uno ha il carrello. Il primo esce senza pagare e senza recensione negativa; gli altri due vanno alla cassa, pagano ed escono. Fino a quel momento lo stato è «In chiusura», poi «Chiuso». Alle 15:00 il negozio riapre da solo. Se alle 13:00 il cassiere finisce il turno, lo stato resta «In chiusura» finché alla cassa va qualcun altro.
 
 **PA-E4 · I giorni della settimana.** I giorni 1 e 8 sono lunedì, il 4 giovedì, il 12 venerdì, il 28 domenica, il 34 sabato. La guida (pag. 12) scrive «sabato, giorno 32», ma con il giorno 1 di lunedì il 32 è un giovedì: qui si usa il 34.
 
@@ -435,7 +458,7 @@ Lo slot 2 resta com'era, quindi si può riprovare. Con le stesse mosse negli ste
 
 **PA-E6 · Un frigo in viaggio (guida 12 e 116).** Si salva quando a un frigo già pagato mancano 47 minuti. Riaprendo la partita, anche il giorno dopo e da un altro computer, mancano 47 minuti e il saldo è lo stesso.
 
-**PA-E7 · Una vendita sola (guida 112).** Lo slot 1 è stato salvato 41 volte; nel frigo ci sono 24 bottiglie, il saldo è 36.478,40 € e gli XP sono 1.448. Un cliente abituale paga una bottiglia a 1,60 € e si salva. Riaprendo si trovano 23 bottiglie, 36.480,00 € e 1.450 XP, e lo slot risulta salvato 42 volte. Se il gioco rimanda la stessa copia perché la conferma si era persa, non cambia niente.
+**PA-E7 · Una vendita sola (guida 112).** Nel frigo ci sono 24 bottiglie, il saldo è 36.478,40 € e gli XP sono 1.448. Un cliente abituale paga una bottiglia a 1,60 € e si salva. Riaprendo si trovano 23 bottiglie, 36.480,00 € e 1.450 XP. Se il gioco rimanda la stessa copia perché la conferma si era persa, non cambia niente.
 
 **PA-E8 · Le tre difficoltà.** Un cliente che nel Medio comincia la visita con 40 minuti di pazienza e accetta fino al 20% in più del consigliato, nel Facile ne ha 52 e accetta fino al 32% (1,20 × 1,10); nel Difficile ne ha 30 e accetta fino all'8% (1,20 × 0,90). Per un latte da 1,60 €, chi nel Medio arriva a 1,92 € nel Facile arriva a 2,11 € e nel Difficile a 1,73 €.
 
@@ -459,3 +482,5 @@ Lo slot 2 resta com'era, quindi si può riprovare. Con le stesse mosse negli ste
 | 70 | PA-57–PA-73, PA-75 | Le ore dei dipendenti: cap. 6 |
 | 97 | PA-110–PA-113 | Contenuto del manuale, qualità e musica: cap. 8 e 9. Cassa occupata e armadietto: CO-68 e CO-77. Ordine pagato: ME-29 |
 | Altre | PA-49 (69), PA-50 (49 e 72), PA-55 (45), PA-111 (64 e 96), PA-113 (109), PA-115, PA-116, PA-117 (18, 42, 94 e 105), PA-124 (24 e 105), PA-114, PA-123, PA-126 (110), PA-103–PA-109, PA-118, PA-120, PA-121, PA-122, PA-125 (113), PA-119 (116) | «Prova turno» (94): dec. 57, si prova salvando e tornando indietro (PA-96, PA-E11). Come si converte una partita vecchia, e che cosa fa il server: `TECNICA.md` |
+
+Da una decisione, senza una pagina: PA-127, PA-128, PA-129.

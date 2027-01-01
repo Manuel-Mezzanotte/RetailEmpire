@@ -2,6 +2,7 @@
 node_modules/
 .next/
 out/
+.showcase/
 *.tsbuildinfo
 next-env.d.ts
 
@@ -21,3 +22,11 @@ docs/guida/*.pdf
 
 # Bozze e prove dei sottoagenti, solo sul Mac
 .bozze/
+
+# Le fotografie grandi da cui nascono i file del logo (art/logo.py)
+art/logo/shots/
+
+# File generati: il client di Prisma, il catalogo letto dal gioco, i modelli di prova della sosta sullo stile
+src/generated/
+src/catalog/generated/
+public/models/style-*/

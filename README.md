@@ -2,7 +2,7 @@
 
 Gestionale 3D di un supermercato, da giocare nel browser su PC e Mac. Si parte da un edificio vuoto con 1.500 € e quattro posti auto. Si arriva a un ipermercato su più piani che sa andare avanti da solo.
 
-**A che punto siamo:** i documenti sono scritti e controllati. Il codice non è ancora cominciato: la fase 1 parte quando lo dice Manuel.
+**A che punto siamo:** i documenti sono scritti e controllati. La fase 1, «Il primo negozio», è cominciata il 25 dicembre 2026: a che punto è lo dice [`docs/STATO.md`](docs/STATO.md).
 
 ## I documenti
 

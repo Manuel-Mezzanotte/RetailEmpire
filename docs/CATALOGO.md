@@ -1,22 +1,23 @@
 # Catalogo
 
-Tutto ciò che si compra, si vende, si assume e si sblocca, voce per voce: 266 arredi, 244 prodotti e 45 varianti, 11 ruoli, 152 nodi dell'albero. Le voci stanno in sette file, nella cartella `catalogo/`. Questa pagina spiega come si leggono, come sono stati risolti i buchi della guida e quanto c'è da costruire in ogni fase.
+Tutto ciò che si compra, si vende, si assume e si sblocca, voce per voce: 266 arredi, 244 prodotti e 45 varianti, un materiale, 11 ruoli, 152 nodi dell'albero. Le voci stanno in otto file, nella cartella `catalogo/`. Questa pagina spiega come si leggono, come sono stati risolti i buchi della guida e quanto c'è da costruire in ogni fase.
 
-Un prezzo o una misura si cambia nel suo file, mai qui. Le tabelle di questa pagina si ricavano dai file, e un controllo verifica che siano uguali.
+Un prezzo o una misura si cambia nel suo file, mai qui, e con un editor di testo: un foglio di calcolo, quando salva, lo riscrive a modo suo e il controllo si ferma. Le tabelle di questa pagina si ricavano dai file, e un controllo verifica che siano uguali.
 
 ---
 
-## I sette file
+## Gli otto file
 
 | File | Righe | Che cosa contiene |
 |---|---|---|
 | `arredi.csv` | 266 | Arredi: misure, lati di accesso, ripiani, prezzo, montaggio, famiglia di modelli |
 | `prodotti.csv` | 289 | I 244 prodotti e le 45 varianti: etichetta, forma, colore, ingombro, collo, costo e prezzo |
+| `materiali.csv` | 1 | Ciò che il negozio usa e non vende: le buste di carta |
 | `reparti.csv` | 24 | I gruppi di prodotti, con la tappa e gli arredi consigliati |
-| `forme.csv` | 78 | Le forme 3D dei prodotti, con le misure in centimetri e gli arredi adatti |
+| `forme.csv` | 92 | Le forme 3D di prodotti e materiali, con le misure in centimetri e gli arredi adatti |
 | `ruoli.csv` | 11 | I mestieri: postazione, mansioni, divisa di partenza |
 | `nodi.csv` | 152 | L'albero di sviluppo: costi, requisiti e che cosa dà ogni anello |
-| `struttura.csv` | 34 | Muri, finestre, porte, piani, scale, tetti, insegne e terreni: misura, prezzo e nodo |
+| `struttura.csv` | 36 | Muri, finestre, porte, piani, scale, tetti, insegne e terreni: misura, prezzo e nodo |
 
 **CA-01 · Una voce, una riga.** La prima riga ha i nomi delle colonne. Le colonne sono separate da un punto e virgola, i decimali hanno il punto. Un elenco usa la virgola, senza spazi; un intervallo di codici il trattino: `108-111,129`. Una cella è vuota solo se lì non c'è niente da dire: una pianta non ha ripiani. `fase 1 · piano`
 
@@ -24,7 +25,7 @@ Un prezzo o una misura si cambia nel suo file, mai qui. Le tabelle di questa pag
 
 | Che cosa | L'`id` comincia con | Esempi |
 |---|---|---|
-| Arredi e prodotti | senza prefisso | `fridge-double-door`, `fresh-milk` |
+| Arredi, prodotti e materiali | senza prefisso | `fridge-double-door`, `fresh-milk`, `paper-bags` |
 | Reparti | `dept-` | `dept-chilled` |
 | Forme dei prodotti | `shape-` | `shape-bottle` |
 | Famiglie di modelli | `kit-` | `kit-shelf` |
@@ -76,6 +77,8 @@ Tutte le colonne. Dove c'è il codice di una regola, la spiegazione intera è l�
 | `variante` | `sì` per i prodotti nuovi del secondo e del terzo anello (CA-30) |
 | `tappa` | La tappa del suo reparto |
 | `dati` | CA-06 |
+| **materiali.csv** |  |
+| `etichetta_it`, `etichetta_en`, `forma`, `colore`, `ambiente`, `ingombro`, `pezzi_collo`, `costo`, `nodo`, `anello` | Come in `prodotti.csv`. L'etichetta è quella del collo (CA-42) |
 | **reparti.csv** |  |
 | `tappa` | A che punto della crescita lo mette la guida, da 1 a 5 |
 | `ambiente` | La temperatura dei suoi prodotti |
@@ -85,8 +88,8 @@ Tutte le colonne. Dove c'è il codice di una regola, la spiegazione intera è l�
 | **forme.csv** |  |
 | `larga_cm`, `profonda_cm`, `alta_cm` | CA-27 |
 | `gruppo` | `confezione`, `fresco` o `oggetto` |
-| `prodotti`, `varianti` | Quanti la usano in tutto, e quanti di questi sono varianti |
-| `arredi_adatti` | Gli arredi di sala dove è ammessa (CA-12) |
+| `prodotti`, `varianti` | Quanti prodotti la usano in tutto, e quanti di questi sono varianti. Un materiale non conta |
+| `arredi_adatti` | Gli arredi di sala dove è ammessa (CA-12); per un materiale, le casse (CA-42) |
 | **ruoli.csv** |  |
 | `tipo` | `lavora` o `decide` |
 | `postazione` | Gli arredi da cui lavora |
@@ -125,7 +128,7 @@ Tutte le colonne. Dove c'è il codice di una regola, la spiegazione intera è l�
 | **prodotti.csv** |  |  |  |
 | `simili` | `spaghetti` | 179 | Il gruppo di prodotti che si possono sostituire a vicenda (CA-28) |
 | `impulso` | `sì` | 26 | Si compra anche senza averlo in lista (CA-28) |
-| `misure` | `36x36x6` | 130 | Larghezza, profondità e altezza vere, in centimetri (CA-27) |
+| `misure` | `36x36x6` | 125 | Larghezza, profondità e altezza vere, in centimetri (CA-27) |
 | **nodi.csv**, per anello |  |  |  |
 | `fase` | `5` | 14 | Solo se l'anello si può comprare in una fase successiva a quella del nodo (CA-34) |
 | `serve` | `node-dairy/node-drinks` | 50 | I nodi che mancano ancora, oltre a quelli in `richiede`, per usare tutto ciò che l'anello apre (SV-15). Con la virgola servono tutti; con la barra ne basta uno, e il primo costa meno punti. `node-upper-floors:2` vuol dire fino al secondo anello |
@@ -155,9 +158,9 @@ Tutte le colonne. Dove c'è il codice di una regola, la spiegazione intera è l�
 
 **CA-09 · 💡 Sopra che cosa.** Gli arredi con la parola `su` vanno solo sopra una delle voci elencate: il forno a microonde su un tavolo, la striscia da vetrina su una vetrata. Altrove la sagoma è rossa (CO-54). `fase 2 · guida 29-34`
 
-**CA-10 · Da che lato si usa.** `accesso_clienti` e `accesso_addetti` dicono da dove ci arrivano i clienti e la squadra (CO-46). Chi espone merce ha un lato per i clienti e uno per la squadra, che può essere lo stesso. Chi sta in deposito ha solo quello per la squadra. `fase 1 · guida 20, 25, 102`
+**CA-10 · Da che lato si usa.** `accesso_clienti` e `accesso_addetti` dicono da dove ci arrivano i clienti e la squadra (CO-46). Chi espone merce ha un lato per i clienti e uno per la squadra, che può essere lo stesso, e così ogni cassa. Chi sta in deposito ha solo quello per la squadra. `fase 1 · guida 20, 25, 102`
 
-**CA-11 · Ripiani e spazio.** `ripiani` dice quanti prodotti diversi può tenere un arredo, `spazio` quanto è grande ognuno. I pezzi che ci stanno si calcolano con ME-15; in sala di un ingombrante ce ne sta al massimo uno (ME-88). I ripiani si contano dall'alto in basso, poi la colonna accanto verso destra, guardando il fronte ([tecnica/modelli.md](tecnica/modelli.md), 3.2). Se stanno su due lati la prima metà è sul fronte; l'altra è dietro, e si conta allo stesso modo guardando quel lato (PA-124). `fase 1 · guida 20, 23, 24`
+**CA-11 · Ripiani e spazio.** `ripiani` dice quanti prodotti diversi può tenere un arredo, `spazio` quanto è grande ognuno; quelli di una cassa sono delle sue buste (CA-42). I pezzi che ci stanno si calcolano con ME-15; in sala di un ingombrante ce ne sta al massimo uno (ME-88). I ripiani si contano dall'alto in basso, poi la colonna accanto verso destra, guardando il fronte ([tecnica/modelli.md](tecnica/modelli.md), 3.2). Se stanno su due lati la prima metà è sul fronte; l'altra è dietro, e si conta allo stesso modo guardando quel lato (PA-124). `fase 1 · guida 20, 23, 24`
 
 **CA-12 · 💡 Dove si può esporre.** Un prodotto sta in un arredo di sala se valgono quattro cose: lì la sua forma è ammessa (`arredi_adatti` in `forme.csv`), la temperatura va bene (ME-17, ME-18), non è più alto della `luce` (ME-103) e su un ripiano ci sta almeno un pezzo. Dove `luce` non è scritta, l'altezza non conta. Gli arredi adatti a ogni prodotto quindi non sono scritti: si ricavano dai file. `fase 1 · guida 20, 35, 36, 101`
 
@@ -169,7 +172,7 @@ Gli arredi da deposito, per temperatura. Normale: 118–123, 127, 128. Freddo: 1
 
 **CA-15 · Chi ci lavora.** `postazione_di` dice di quale ruolo è la postazione. Se `serve_addetto` è `sì`, i clienti hanno bisogno anche di una persona: succede solo alle casse. Può essere un dipendente o il proprietario (SQ-05). Ne hanno bisogno 108–111, 114. `fase 1 · guida 21, 74`
 
-**CA-16 · I prezzi.** Quelli scritti nella guida valgono così come sono. Gli altri stanno nelle sue fasce (SO-64) e, nella stessa serie, crescono con la capienza. Nessun arredo perde su tutto contro uno che si apre con lui o prima, nemmeno contro più pezzi di quello, affiancati. Vale fra chi tiene merce, e fra gli altri nella stessa famiglia di modelli: una decorazione si sceglie anche perché piace. La scaffalatura portapallet (122) conta fra le attrezzature industriali, le vetrine per salumi e formaggi (052–054) fra i frigoriferi. `fase 1 · guida 8, 23, 59, 60`
+**CA-16 · I prezzi.** Quelli scritti nella guida valgono così come sono. Gli altri stanno nelle sue fasce (SO-64) e, nella stessa serie, crescono con la capienza. Nessun arredo perde su tutto contro uno che si apre con lui o prima, nemmeno contro più pezzi di quello, affiancati. Vale fra chi espone o conserva merce, e fra gli altri nella stessa famiglia di modelli: una decorazione si sceglie anche perché piace. La scaffalatura portapallet (122) conta fra le attrezzature industriali, le vetrine per salumi e formaggi (052–054) fra i frigoriferi. `fase 1 · guida 8, 23, 59, 60`
 
 **CA-17 · 💡 Voci con una regola in più.** Sono quattro. `fase 2 · guida 31, 32, 34, 40, 60`
 
@@ -209,11 +212,11 @@ In tutto i nomi sono 41: ante, base, bordi, carta, cartello numerato, cassette, 
 
 **CA-24 · 💡 Prezzi e margini.** Del prezzo consigliato, pagata la merce, resta fra il 30% e il 60%: di più sulle cose piccole, di meno su quelle costose. Fanno eccezione, perché la guida scrive sia il costo sia il prezzo, spaghetti (28,6%), latte fresco (62,5%) e pomodori (78,3%). Quanto deve lasciare in media ogni reparto è in SO-12. `fase 1 · guida 10, 57 · dec. 38`
 
-**CA-25 · Che cosa c'è scritto.** Sulla confezione c'è solo il nome del prodotto, in maiuscolo, al massimo 14 caratteri, nella lingua del gioco. 178 voci su 289 hanno la scritta sulla confezione. Le altre 111, freschi e oggetti, non ne hanno: il nome si legge sul cartellino del ripiano. `fase 1 · guida 103 · dec. 18`
+**CA-25 · Che cosa c'è scritto.** Sulla confezione ci sono una marca inventata da noi (AS-32) e il nome del prodotto, in maiuscolo, al massimo 14 caratteri, nella lingua del gioco. 178 voci su 289 hanno la scritta sulla confezione. Le altre 111, freschi e oggetti, non ne hanno: il nome si legge sul cartellino del ripiano. `fase 1 · guida 103 · dec. 18`
 
-**CA-26 · Forma e colore.** 78 forme bastano per 289 voci: 27 confezioni, 16 freschi, 35 oggetti. Nello stesso reparto due prodotti non hanno mai la stessa forma e lo stesso colore. Lo stesso vale fra due reparti che si aprono con lo stesso nodo o che hanno un arredo consigliato in comune. `colore` è uno dei venti nomi di AS-24. *Perché: dalla corsia si riconosce la forma, da vicino il colore e il nome.* `fase 1 · guida 101, 103`
+**CA-26 · Forma e colore.** 92 forme bastano per 290 voci: 40 confezioni, 16 freschi, 36 oggetti. Nello stesso reparto due prodotti non hanno mai la stessa forma e lo stesso colore. Lo stesso vale fra due reparti che si aprono con lo stesso nodo o che hanno un arredo consigliato in comune. `colore` è uno dei venti nomi di AS-24. *Perché: dalla corsia si riconosce la forma, da vicino il colore e il nome.* `fase 1 · guida 101, 103`
 
-**CA-27 · 💡 Le misure vere.** `forme.csv` dà le misure di ogni forma. Un prodotto più grande o più piccolo ha le sue nella parola `misure`: il tablet è la lastra del telefono, più grande. Le hanno 130 prodotti su 289. In 36 di questi cambiano anche le proporzioni, non solo la grandezza: per esempio tablet, comodini, poltrone e tappeti. `fase 1 · guida 103`
+**CA-27 · 💡 Le misure vere.** `forme.csv` dà le misure di ogni forma. Un prodotto più grande o più piccolo ha le sue nella parola `misure`: il tablet è la lastra del telefono, più grande. Le hanno 125 prodotti su 289. In 36 di questi cambiano anche le proporzioni, non solo la grandezza: per esempio tablet, comodini, poltrone e tappeti. `fase 1 · guida 103`
 
 **CA-28 · 💡 Richiesta, simili, impulso.** La colonna `richiesta` dice quanto spesso un prodotto finisce in lista (CL-45). Le parole `simili` e `impulso` dicono che cosa si prende al suo posto (CL-52) e che cosa si compra senza averci pensato (CL-56). Due prodotti con lo stesso valore di `simili` si sostituiscono a vicenda; il valore è l'`id` di uno di loro. `fase 1 · guida 37, 39, 51`
 
@@ -225,7 +228,7 @@ Prezzi e margine medio sono dei prodotti di base. Il margine è la media semplic
 
 | Reparto | Tappa | Fase | Lo apre | Arredi consigliati | Prezzi in euro | Margine medio |
 |---|---|---|---|---|---|---|
-| Dispensa | 1 | 1 | dalla partenza | 001–003 | da 0,90 a 8,90 | 50% |
+| Dispensa | 1 | 1 | dalla partenza, «Colazione» | 001–003 | da 0,90 a 4,90 | 48% |
 | Conserve e salse | 1 | 2 | «Colazione» | 005–007 | da 1,10 a 3,60 | 51% |
 | Colazione | 1 | 2 | «Colazione» | 001–003 | da 2,30 a 6,90 | 49% |
 | Snack e dolci | 1 | 2 | «Bevande» | 005–007, 010 | da 1,00 a 3,10 | 53% |
@@ -270,7 +273,7 @@ Prezzi e margine medio sono dei prodotti di base. Il margine è la media semplic
 
 **CA-32 · Ogni cosa si apre una volta sola.** Ogni arredo, prodotto, ruolo, struttura e terreno ha un solo anello che lo apre, oppure c'è dalla partenza. `fase 3 · guida 84-88`
 
-**CA-33 · 💡 Che cosa c'è dalla partenza.** Senza spendere punti si possono comprare gli arredi scaffale a parete piccolo (001), cassa compatta (108), armadietto personale (147), secchio con mocio e scopa (151), portacestini piccolo (175), fila di carrelli piccola o media (177), plafoniera quadrata (245), plafoniera rettangolare (246), barra luminosa corta (247) e barra luminosa lunga (248); i dieci prodotti della Dispensa; della struttura muro, muro con finestra, muro con finestra grande, vetrata nel muro esterno, ingresso o portone, pavimento, tetto piano, insegna, insegna media e insegna grande. *Perché: la guida nomina cassa compatta, scaffale piccolo, pareti e dispensa. Finestre e vetrate le vuole Manuel dalla prima ora; le insegne cambiano solo l'aspetto. Il resto sono cose di base che nessun nodo della guida nomina.* `fase 3 · guida 84, 89 · dec. 47`
+**CA-33 · 💡 Che cosa c'è dalla partenza.** Senza spendere punti si possono comprare gli arredi scaffale a parete piccolo (001), cassa compatta (108), armadietto personale (147), secchio con mocio e scopa (151), portacestini piccolo (175), fila di carrelli piccola o media (177), plafoniera quadrata (245), plafoniera rettangolare (246), barra luminosa corta (247) e barra luminosa lunga (248); i nove prodotti della Dispensa; dei materiali buste di carta; della struttura muro, muro con finestra, muro con finestra grande, vetrata nel muro esterno, ingresso o portone, pavimento, tetto piano, insegna, insegna media e insegna grande. *Perché: la guida nomina cassa compatta, scaffale piccolo, pareti e dispensa. Finestre e vetrate le vuole Manuel dalla prima ora; le insegne cambiano solo l'aspetto. Il resto sono cose di base che nessun nodo della guida nomina. L'olio d'oliva, che è della Dispensa, lo apre «Colazione»: dalla partenza rendeva troppo (decisione 83).* `fase 3 · guida 84, 89 · dec. 47, 66`
 
 **CA-34 · 💡 In quale fase si compra un nodo.** Dalla 3, quando arriva l'albero. Più tardi, se il primo anello apre qualcosa che non è ancora costruito o se manca un nodo che serve prima: fino ad allora si legge «In arrivo» (SV-23). Vale anche per ogni singolo anello, con la parola `fase`: quelli delle varianti aspettano la 5. `fase 3 · guida 82`
 
@@ -303,20 +306,22 @@ Prezzi e margine medio sono dei prodotti di base. Il margine è la media semplic
 
 ## Struttura, terreni e ruoli
 
-**CA-39 · La struttura ha un file suo.** Muri, porte, scale, tetti, insegne e terreni non sono arredi: stanno in `struttura.csv`. `misura` dice come si pagano: `casella`, una per una; `bordo`, un pezzo di muro lungo `largo` bordi; `pezzo`, tutto intero, grande `largo` × `profondo` caselle. Gli stessi prezzi si leggono in CO-38 e in CO-14: un controllo verifica che siano uguali. Le tre insegne cambiano solo l'aspetto, e quanto sono larghe dipende dal nome (AS-45). *Perché: sono una spesa piccola che si vede da lontano.* `fase 1 · guida 16, 17, 22, 59, 60 · dec. 40, 47`
+**CA-39 · La struttura ha un file suo.** Muri, porte, scale, tetti, insegne e terreni non sono arredi: stanno in `struttura.csv`. `misura` dice come si pagano: `casella`, una per una; `bordo`, un pezzo di muro lungo `largo` bordi; `pezzo`, tutto intero, grande `largo` × `profondo` caselle. Gli stessi prezzi si leggono in CO-38 e in CO-14: un controllo verifica che siano uguali. Le tre insegne cambiano solo l'aspetto, e quanto sono larghe dipende dal nome (AS-45). *Perché: sono una spesa piccola che si vede da lontano.* `fase 1 · guida 16, 17, 22, 59, 60 · dec. 40, 47, 79, 80`
 
 | Id | Nome | In inglese | Misura | Prezzo | Lo apre | Fase |
 |---|---|---|---|---|---|---|
 | `structure-wall` | Muro | Wall | 1 bordo | 0 € | dalla partenza | 1 |
-| `structure-wall-with-window` | Muro con finestra | Wall with window | 1 bordo | 30 € | dalla partenza | 1 |
-| `structure-wall-with-large-window` | Muro con finestra grande | Wall with large window | 2 bordi | 90 € | dalla partenza | 1 |
-| `structure-window` | Vetrata nel muro esterno | Storefront window | 1 bordo | 60 € | dalla partenza | 1 |
-| `structure-door` | Ingresso o portone | Entrance or loading door | 2 bordi | 300 € | dalla partenza | 1 |
+| `structure-wall-with-window` | Muro con finestra | Wall with window | 1 bordo | 80 € | dalla partenza | 1 |
+| `structure-wall-with-large-window` | Muro con finestra grande | Wall with large window | 2 bordi | 200 € | dalla partenza | 1 |
+| `structure-window` | Vetrata nel muro esterno | Storefront window | 1 bordo | 150 € | dalla partenza | 1 |
+| `structure-door` | Ingresso o portone | Entrance or loading door | 2 bordi | 400 € | dalla partenza | 1 |
 | `structure-automatic-door` | Porta automatica | Automatic door | 3 bordi | 1.200 € | «Porte automatiche» | 2 |
-| `structure-partition` | Divisorio a tutta altezza | Full-height partition | 1 bordo | 15 € | «Divisori», anello 1 | 1 |
-| `structure-low-wall` | Muretto | Low wall | 1 bordo | 10 € | «Divisori», anello 2 | 2 |
-| `structure-glass-partition` | Parete di vetro interna | Interior glass wall | 1 bordo | 35 € | «Divisori», anello 3 | 2 |
-| `structure-interior-door` | Porta interna | Interior door | 1 bordo | 80 € | «Porte interne» | 1 |
+| `structure-partition` | Divisorio a tutta altezza | Full-height partition | 1 bordo | 60 € | «Divisori», anello 1 | 1 |
+| `structure-low-wall` | Muretto | Low wall | 1 bordo | 40 € | «Divisori», anello 2 | 2 |
+| `structure-glass-partition` | Parete di vetro interna | Interior glass wall | 1 bordo | 120 € | «Divisori», anello 3 | 2 |
+| `structure-partition-with-window` | Divisorio con finestra | Partition with window | 1 bordo | 80 € | «Divisori», anello 3 | 2 |
+| `structure-interior-door` | Porta interna | Interior door | 1 bordo | 140 € | «Porte interne» | 1 |
+| `structure-interior-double-door` | Ingresso interno a due ante | Interior double door | 2 bordi | 300 € | «Porte interne» | 2 |
 | `structure-floor` | Pavimento | Floor | 1 casella | 25 € | dalla partenza | 1 |
 | `structure-second-floor` | Secondo livello | Second level | 1 casella | 40 € | «Secondo piano» | 4 |
 | `structure-third-floor` | Terzo livello | Third level | 1 casella | 40 € | «Piani superiori», anello 1 | 4 |
@@ -382,6 +387,7 @@ Che cosa nella guida manca, non torna o è diverso da una decisione, e come è r
 | 21, 29, 84 | «Testata di corsia», «Parete frigo», «Isola multipla», «Banco aperto», «Vetrina fredda» e «Vetrina doppia» sono nodi, ma non nomi del catalogo | Ognuno apre l'arredo che gli somiglia di più: testata di gondola (010), frigo aperto grande (020), freezer combinato (033), frigo aperto piccolo (019), banco frigo ad angolo (026), isola refrigerata (025) |
 | 84, 86 | «Scaffale medio» e «Scaffale alto» compaiono due volte nell'albero | In «Logistica» si chiamano «Scaffale medio da deposito» e «Scaffale alto da deposito» |
 | 84 | «Vetrate» è un nodo, ma finestre e vetrate si comprano dalla partenza (decisione 47) | Il nodo si chiama «Vetrine» e abbellisce le vetrate: apre la cornice per vetrina (223) e la striscia luminosa da vetrina (254) |
+| 31 | La 124 è una «Scaffalatura refrigerata», ma si legge «serve uno scaffale refrigerato» (ME-102), e chi la cerca nel tablet scrive quello | Si chiama «Scaffale refrigerato» |
 | 4, 88 | «Insegne» è un nodo, ma l'insegna sulla facciata c'è dal primo minuto | Quella della facciata è struttura e non chiede nodi, in nessuna delle tre grandezze (CA-39). Il nodo apre le lettere per dentro (205), il logo da parete (206), la targa (221) e l'insegna stradale (282) |
 | 85, 86 | «Camerino» e «Ritiro ingombranti» sono nodi, ma nel gioco non ci sono né camerini né ritiri | Il primo si chiama «Manichini»: apre i manichini (070, 071) e lo specchio a figura intera (191). Il secondo si chiama «Carrello per ingombranti» (132) |
 | 88 | «Area di attesa» è un nodo, ma nel gioco nessun cliente si siede ad aspettare | Si chiama «Angolo clienti»: apre il deposito borse (190) e la stazione di imballaggio regali (194), che rendono il negozio più accogliente. Per lo stesso motivo la 187, «Panca per l'area di attesa», si chiama «Panca da interno» |
@@ -427,14 +433,14 @@ Che cosa nella guida manca, non torna o è diverso da una decisione, e come è r
 
 Le quantità esatte per fase. Forme e famiglie di modelli sono quelle nuove: le altre si riprendono dalle fasi prima.
 
-| Fase | Arredi | Prodotti | Varianti | Ruoli | Nodi | Struttura, insegne e terreni | Forme nuove | Famiglie di modelli nuove (`kit`) |
-|---|---|---|---|---|---|---|---|---|
-| 1 | 10 | 20 | – | – | – | 10 | 10 | 5 |
-| 2 | 89 | 84 | – | – | – | 9 | 17 | 24 |
-| 3 | 75 | 50 | – | 6 | 90 | – | 13 | 26 |
-| 4 | 84 | 90 | – | – | 50 | 15 | 38 | 23 |
-| 5 | 8 | – | 45 | 5 | 12 | – | – | – |
-| **Totale** | **266** | **244** | **45** | **11** | **152** | **34** | **78** | **78** |
+| Fase | Arredi | Prodotti | Varianti | Materiali | Ruoli | Nodi | Struttura, insegne e terreni | Forme nuove | Famiglie di modelli nuove (`kit`) |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 10 | 20 | – | 1 | – | – | 10 | 19 | 5 |
+| 2 | 89 | 84 | – | – | – | – | 11 | 22 | 24 |
+| 3 | 75 | 50 | – | – | 6 | 90 | – | 13 | 26 |
+| 4 | 84 | 90 | – | – | – | 50 | 15 | 38 | 23 |
+| 5 | 8 | – | 45 | – | 5 | 12 | – | – | – |
+| **Totale** | **266** | **244** | **45** | **1** | **11** | **152** | **36** | **92** | **78** |
 
 Gli ultimi 8 arredi sono gli uffici di chi decide: arrivano nella fase 5 con i loro ruoli, perché prima non servirebbero a nessuno. Alla fine della fase 4 nel gioco ci sono quindi 258 arredi su 266.
 
@@ -469,16 +475,16 @@ Gli ultimi 8 arredi sono gli uffici di chi decide: arrivano nella fase 5 con i l
 
 ## Famiglie di modelli e forme
 
-**CA-41 · Una famiglia, un lavoro solo.** La colonna `kit` mette insieme gli arredi che si costruiscono con gli stessi pezzi: fatto lo scaffale piccolo, gli altri si ottengono cambiando misure e ripiani. La colonna `forma` fa lo stesso per i prodotti. *Perché: il lavoro vero non sono 266 arredi e 289 prodotti, ma 78 famiglie e 78 forme.* `fase 1 · guida 101, 103`
+**CA-41 · Una famiglia, un lavoro solo.** La colonna `kit` mette insieme gli arredi che si costruiscono con gli stessi pezzi: fatto lo scaffale piccolo, gli altri si ottengono cambiando misure e ripiani. La colonna `forma` fa lo stesso per prodotti e materiali. *Perché: il lavoro vero non sono 266 arredi e 290 fra prodotti e materiali, ma 78 famiglie e 92 forme.* `fase 1 · guida 101, 103`
 
 | Fase | Confezioni nuove | Freschi nuovi | Oggetti nuovi | Famiglie di modelli già fatte che si riprendono |
 |---|---|---|---|---|
-| 1 | 10 | – | – | – |
-| 2 | 8 | 9 | – | 4 |
+| 1 | 18 | – | 1 | – |
+| 2 | 13 | 9 | – | 4 |
 | 3 | 7 | – | 6 | 14 |
 | 4 | 2 | 7 | 29 | 16 |
 | 5 | – | – | – | 4 |
-| **Totale** | **27** | **16** | **35** |  |
+| **Totale** | **40** | **16** | **36** |  |
 
 78 famiglie per 266 arredi: 45 ne contengono più di uno, 33 sono pezzi unici.
 
@@ -532,14 +538,20 @@ Gli ultimi 8 arredi sono gli uffici di chi decide: arrivano nella fase 5 con i l
 
 Altri 33 arredi sono pezzi unici, uno per famiglia: rastrelliera per attrezzi (101), piazzola per bancali (127), transpallet (131), compattatore per imballaggi (133), baia di scarico (134), montacarichi per merci (135), forno a microonde (145), timbratrice (148), secchio con mocio e scopa (151), lavello per la sala pausa (162), bilancia per prodotti sfusi (180), fontanella per bere (188), distributore di sacchetti (189), modulo bagno clienti (192), fasciatoio (193), diffusore musicale a parete (213), orologio da parete (218), mensola per oggetti decorativi (220), cornice per vetrina (223), scultura geometrica (227), colonna decorativa (229), separatore traforato (232), acquario ornamentale (234), albero di Natale (235), uovo pasquale gigante (238), zucche decorative (239), vela estiva (242), vetrina per il rientro a scuola (243), pacchi regalo decorativi (244), lampione da parcheggio (259), colonnina di ricarica (265), dissuasore (275), cestino da esterno (280).
 
-Le forme dei prodotti, nella fase in cui servono per la prima volta.
+Le forme di prodotti e materiali, nella fase in cui servono per la prima volta.
 
 | Fase | Forme nuove |
 |---|---|
-| 1 | scatola, scatolina, scatola lunga, pacco, cartone per bevande, bottiglia di plastica, bottiglia di vetro, vasetto di plastica, vaschetta con coperchio, portauova |
-| 2 | scatola piatta, busta gonfia, flacone, barattolo di latta, scatoletta, lattina alta, vasetto di vetro, vassoio con pellicola, frutto tondo, frutto grande, ortaggio lungo, cespo, casco di banane, grappolo, cestino di frutta, pesce intero, mucchio sul ghiaccio |
+| 1 | scatolina, cartone per bevande, bottiglia di vetro, vasetto di plastica, portauova, pacco di carta, sacchetto con soffietto, mattoncino sottovuoto, sacchetto con cartoncino, pacco lungo di pellicola, busta che sta in piedi, bottiglia quadrata, bottiglia del latte, panetto incartato, coppetta trasparente, busta di pellicola, vaschetta tonda, vaschetta in piedi, mazzetto di buste |
+| 2 | scatola, scatola piatta, scatola lunga, pacco, busta gonfia, bottiglia di plastica, flacone, barattolo di latta, scatoletta, lattina alta, vasetto di vetro, vaschetta con coperchio, vassoio con pellicola, frutto tondo, frutto grande, ortaggio lungo, cespo, casco di banane, grappolo, cestino di frutta, pesce intero, mucchio sul ghiaccio |
 | 3 | flacone spray, tanica con manico, cartoncino appeso, sacco, confezione di rotoli, vaschetta sigillata, spicchio confezionato, scopa, piatto o ciotola, cuccia, tiragraffi, tazza o bicchiere, pentola o padella |
 | 4 | scatola grande, libro, pagnotta, filone, trancio, cornetto, ciambella, dolcetto nel pirottino, torta, zaino, peluche, capo piegato, capo appeso, cappello, paio di scarpe, borsa, lastra con schermo, portatile aperto, schermo, cuffie, elettrodomestico a cubo, frigorifero di casa, sedia, tavolo, poltrona o divano, letto, mobile con ante, lampada, rotolo, palla, racchetta, manubrio, bicicletta, monopattino, casco, latta con manico, vaso da fiori, annaffiatoio |
+
+---
+
+## I materiali del negozio
+
+**CA-42 · 💡 I materiali hanno un file loro.** In `materiali.csv` sta ciò che il negozio compra per usarlo e non per venderlo: le buste di carta (ME-111). Le colonne sono quelle dei prodotti, meno ciò che serve a vendere: reparto, prezzo, richiesta, trasporto, variante, tappa e `dati`. In sala un materiale sta solo nelle casse, sui ripiani che hanno per lui (ME-112); nel retro come ogni altra merce (CA-13). *Perché un file a parte: chi scorre i prodotti, per una lista della spesa o per i prezzi, non deve ricordarsi di saltarlo.* `fase 1 · dec. 66`
 
 ---
 
@@ -550,7 +562,7 @@ Struttura, persone, automobili e oggetti in mano non sono nel conteggio (guida 2
 | Fase | Edificio e dintorni | Persone e ciò che portano | Segni nel negozio |
 |---|---|---|---|
 | 1 | Muri e angoli, muri con finestra piccola e grande, vetrate, ingressi e portoni, divisori, porte interne, pavimento, tetto piano; terreno, prato, alberi, qualche casa, strada, cielo; camion delle consegne; insegna della facciata con i dodici simboli, targhetta «Aperto» | I due avatar, cinque clienti riconoscibili; il collo in tre misure, la busta della spesa, la chiave per montare | La scatola del pacco da montare. Sagoma verde e rossa, segnali di errore, avanzamento del montaggio e cartellini dei prezzi li disegna il gioco, senza un modello |
-| 2 | Muretti, pareti di vetro, porte automatiche; insegna media e grande; automobili in quattro forme, moto, biciclette | Il guardaroba dei clienti, bambini compresi; zaini, borse e gli altri oggetti che distinguono i profili; cestino e carrello con dentro la spesa | Busta, cestino e carrello abbandonati |
+| 2 | Muretti, pareti di vetro, divisori con finestra, ingressi interni a due ante, porte automatiche; insegna media e grande; automobili in quattro forme, moto, biciclette | Il guardaroba dei clienti, bambini compresi; zaini, borse e gli altri oggetti che distinguono i profili; cestino e carrello con dentro la spesa | Busta, cestino e carrello abbandonati |
 | 3 | – | Le divise dei primi sei ruoli; scopa, secchio con mocio. I ladri sembrano clienti: niente modelli in più | Macchie in tre livelli, allarme |
 | 4 | Colonne, scale, scale mobili, ascensori, ringhiera dell'atrio, tetti a falde, con lucernari e di vetro, pannelli di facciata, rivestimenti; fiori, foglie, neve; i segni delle feste lungo la strada | Gli ingombranti sul carrello, nella loro scatola (AS-147); giacche d'inverno; cappelli e altri segni delle feste | – |
 | 5 | L'ipermercato che si vede dietro il menu | Le divise degli ultimi cinque ruoli, con la tavoletta | – |
@@ -589,33 +601,35 @@ Il guardaroba dei clienti è quello di pag. 104: 4 corporature, 40 acconciature,
 
 **CA-E9 · Il negozio di prova (guida 100).** Cassa 108, due scaffali 001, frigo 017 e i suoi dieci prodotti: si costruisce tutto nella fase 1.
 
+**CA-E10 · Le buste di una cassa (decisione 66).** Una cassa compatta (108) ha un ripiano da 50, e una busta di carta ne occupa 0,1: ce ne stanno 500, cioè 5 colli da 100. Un collo costa 5,00 €, una busta 0,05 €.
+
 ---
 
 ## I controlli
 
-Uno script legge i sette file e questa pagina e dice tutto ciò che non torna. Sono 59 controlli. Nella fase 1 diventano prove automatiche del progetto.
+`npm run catalog` legge gli otto file e questa pagina, e si ferma se qualcosa non torna. Sono 61 controlli. Le tabelle e le frasi che vengono dai file le riscrive `npm run catalog -- --page`.
 
 **Formato**
 
-- I sette file hanno le colonne previste e nessuna riga rotta. Niente punto e virgola, virgolette, parentesi quadre o spazi doppi nelle celle.
+- Gli otto file hanno le colonne previste e nessuna riga rotta. Niente punto e virgola, virgolette, parentesi quadre o spazi doppi nelle celle.
 - Le celle vuote ci sono solo dove non c'è niente da dire.
 - Gli id sono in inglese, in kebab-case, con il prefisso del loro tipo, e nessuno compare due volte in tutto il catalogo.
 - Nessun nome ripetuto, né in italiano né in inglese, dentro lo stesso file. Nessuna etichetta ripetuta.
-- I numeri sono numeri: misure, ripiani, spazio, attrattiva, prezzi e minuti interi per gli arredi e la struttura; due decimali per i prodotti; fase da 1 a 5. La fonte è guida, proposta, misto o manuel, e chi ha chiesto Manuel dice quando.
+- I numeri sono numeri: misure, ripiani, spazio, attrattiva, prezzi e minuti interi per gli arredi e la struttura; due decimali per i prodotti e i materiali; fase da 1 a 5. La fonte è guida, proposta, misto o manuel, e chi ha chiesto Manuel dice quando.
 - Un elenco usa sempre la virgola, senza spazi prima o dopo, e non ripete niente. Un intervallo di codici usa il trattino.
 - Nella colonna dei dati in più ci sono solo parole conosciute, una volta per voce, ognuna con un valore del suo tipo.
 
 **Arredi**
 
-- I 266 arredi hanno i codici della guida, da 001 a 284. Diciotto restano vuoti e nessuna voce li nomina. Nomi e 15 categorie coincidono con la guida (22, 29-34), tranne i cinque nomi scelti da noi.
+- I 266 arredi hanno i codici della guida, da 001 a 284. Diciotto restano vuoti e nessuna voce li nomina. Nomi e 15 categorie coincidono con la guida (22, 29-34), tranne i sei nomi scelti da noi.
 - Tutto ciò che si vende è già pronto e il cliente lo prende da solo: in nessun file c'è qualcuno, o qualcosa, che produce, taglia, consiglia, consegna o apre una vetrina chiusa. Non ci sono camerini, nessuno conta i pezzi e le telecamere non registrano.
 - Prezzi e misure scritti nella guida sono rispettati (8, 19, 23, 40, 60).
 - I progetti di parcheggio e gli esempi con le corsie del cap. 2 costano quanto i loro pezzi (60). Una curva costa quanto una corsia a senso unico.
 - Gli altri prezzi stanno nelle fasce della guida (59), divise come nel cap. 5. La scaffalatura portapallet conta fra le attrezzature industriali.
 - Nella stessa serie, più capienza vuol dire prezzo più alto. Il varco doppio costa più di uno singolo e meno di due.
-- Nessun arredo perde su tutto contro uno che si apre con lui o prima, nemmeno contro più pezzi di quello, affiancati: prezzo, posto, attrattiva e capienza prodotto per prodotto. Vale fra chi tiene merce, e fra gli altri nella stessa famiglia di modelli.
+- Nessun arredo perde su tutto contro uno che si apre con lui o prima, nemmeno contro più pezzi di quello, affiancati: prezzo, posto, attrattiva e capienza prodotto per prodotto. Vale fra chi espone o conserva merce, e fra gli altri nella stessa famiglia di modelli.
 - Ogni arredo ha uno degli otto modi di stare. Chi sta appeso a un muro ha profondità 0, e solo lui. Chi va appoggiato o appeso sopra qualcosa dice sopra che cosa, e quella cosa c'è già nella stessa fase.
-- Chi espone merce ha un lato per i clienti e uno per gli addetti. I depositi ne hanno solo uno per gli addetti.
+- Chi espone merce ha un lato per i clienti e uno per gli addetti, e così ogni cassa. I depositi ne hanno solo uno per gli addetti.
 - Ogni arredo che espone merce dice quanti centimetri ha liberi in altezza, tranne quelli aperti sopra. Le ante che girano sono quelle dei frigoriferi e dei freezer a porte e della parte alta del 033, e i loro numeri stanno fra i ripiani dell'arredo.
 - Un arredo o serve a qualcosa o è di scena. Se il suo effetto non si vede dalle colonne, la nota cita la regola o il capitolo che glielo dà. Gli arredi di scena non hanno nessun effetto, e la nota lo dice al giocatore.
 - Nessun arredo si compra prima di servire: tiene merce, dà attrattiva (dalla fase 2), oppure la regola che lo usa è della sua fase o di una prima. Fanno eccezione il posto auto e il marciapiede: nella fase 1 sono già nel piazzale e non si comprano.
@@ -631,9 +645,9 @@ Uno script legge i sette file e questa pagina e dice tutto ciò che non torna. S
 
 - 24 reparti con dieci prodotti ciascuno, con i nomi e la tappa della guida (35, 36). «Bevande» ne ha quattro in più, i soli chiesti da Manuel.
 - 45 varianti: da tre a quattro per ogni secondo e terzo anello delle sette famiglie, tutte della fase 5. Nessuna chiede una forma nuova.
-- Etichette in maiuscolo, al massimo 14 caratteri.
+- Etichette in maiuscolo, al massimo 14 caratteri, anche quelle dei materiali.
 - Due prodotti con la stessa forma e lo stesso colore non stanno mai vicini: né nello stesso reparto, né in due reparti che si aprono con lo stesso nodo o che hanno un arredo consigliato in comune.
-- Il colore di ogni prodotto è uno dei venti nomi del cap. 9.
+- Il colore di ogni prodotto e di ogni materiale è uno dei venti nomi del cap. 9.
 - Chi non è grande come la sua forma dice le sue misure in centimetri: tre numeri, da un quarto a 2,7 volte quelli della forma.
 - Ogni prodotto dice quanto è richiesto: alta, media o bassa, e ogni reparto ne ha almeno uno ad alta. Un gruppo di prodotti simili ne ha almeno due e porta l'id di uno di loro.
 - Costi e prezzi scritti nella guida sono rispettati (10, 23, 37, 39, 56, 57, 65).
@@ -643,7 +657,12 @@ Uno script legge i sette file e questa pagina e dice tutto ciò che non torna. S
 - Ogni prodotto ha, nella sua fase o prima, almeno un arredo che lo espone e uno che lo conserva: forma ammessa, temperatura giusta, abbastanza altezza, almeno un pezzo per ripiano.
 - Chi apre un prodotto apre anche dove metterlo: almeno un arredo adatto arriva dallo stesso nodo, da uno che gli sta prima o dalla partenza, nella fase del prodotto o prima. Fanno eccezione «Latticini» e «Surgelati», e i loro anelli dicono quale nodo manca.
 - Ogni prodotto si può esporre in uno degli arredi consigliati per il suo reparto.
-- Ogni forma ha almeno un prodotto, e quanti prodotti e quale prima fase coincidono. Ogni arredo che espone merce ha almeno un prodotto adatto nella sua fase o prima.
+- Ogni forma ha almeno un prodotto o un materiale, e quanti prodotti e quale prima fase coincidono. Quella di un materiale sta solo nelle casse, le altre mai. Ogni arredo che espone merce ha almeno un prodotto adatto nella sua fase o prima.
+
+**Materiali**
+
+- Ogni cassa, con il cassiere o automatica, ha un ripiano che tiene 500 buste di carta, cinque colli; l'isola da quattro ne ha uno per cassa. Nessun altro arredo delle casse tiene qualcosa.
+- Ogni materiale si può conservare in un arredo da deposito della sua fase o di una prima, e un suo collo occupa al massimo 30 di spazio.
 
 **Ruoli**
 
@@ -651,7 +670,7 @@ Uno script legge i sette file e questa pagina e dice tutto ciò che non torna. S
 
 **Struttura**
 
-- Nomi, prezzi e misure sono quelli delle tre tabelle del cap. 2: quanto costa la struttura, i terreni intorno, quanto spazio prendono i collegamenti fra i piani. Lì manca solo il tetto piano, compreso nella casella di edificio.
+- Nomi, prezzi e misure sono quelli delle tre tabelle del cap. 2: quanto costa la struttura, i terreni intorno, quanto spazio prendono i collegamenti fra i piani.
 - I prezzi dei terreni sono quelli della guida (60). Scale mobili e ascensore stanno nelle loro fasce (59), anche con tutti i piani.
 - Muri, finestre, vetrate, ingressi, pavimento, tetto piano e insegne si comprano dalla partenza, senza punti: tutto il resto lo apre un nodo. Finestre, vetrate e ciò che sta già nell'edificio di partenza sono della fase 1. Le tre insegne costano 0, 250 e 900 €.
 
@@ -661,7 +680,7 @@ Uno script legge i sette file e questa pagina e dice tutto ciò che non torna. S
 - I costi di tutti gli anelli sommano 419 punti, quanti ne danno i premi dei 300 livelli (81).
 - Ogni nodo chiede quello alla sua sinistra, e fra righe diverse solo i cinque casi della guida (85-88).
 - Nessun requisito gira in tondo: partendo da niente si possono comprare tutti i 152 nodi.
-- Ogni nodo descrive tanti anelli quanti sono i suoi costi. Ogni arredo, prodotto, ruolo, struttura e terreno è aperto da un anello solo oppure c'è dalla partenza, e i file si indicano a vicenda.
+- Ogni nodo descrive tanti anelli quanti sono i suoi costi. Ogni arredo, prodotto, materiale, ruolo, struttura e terreno è aperto da un anello solo oppure c'è dalla partenza, e i file si indicano a vicenda.
 - Nessun anello è vuoto: ognuno dà almeno un prodotto, un ruolo, una struttura, una regola nuova o un arredo che serve a qualcosa. Chi dà solo una regola la racconta, e dice dove è scritta.
 - La frase di ogni anello nomina proprio gli arredi, i ruoli, i prodotti, la struttura e i terreni che apre: né uno di più, né uno di meno. Se cita un altro nodo o un reparto, quel nome esiste.
 - Un anello che da solo non basta dice quali altri nodi mancano, e chi non lo dice basta davvero. I nodi indicati bastano sempre, qualunque sia la scelta fra le alternative; nessuno è di troppo; nessuna alternativa è dimenticata; la prima è quella che costa meno punti.
@@ -678,7 +697,7 @@ Uno script legge i sette file e questa pagina e dice tutto ciò che non torna. S
 
 - Ogni regola citata nei file e in CATALOGO.md esiste davvero nel suo capitolo.
 - Le tabelle di CATALOGO.md sono uguali a quelle che si ricavano dai file.
-- CATALOGO.md non ha buchi nella numerazione, rimandi a regole che non esistono o collegamenti rotti. Spiega ogni colonna dei sette file e ogni parola dei dati in più, e dice dove è finita ogni pagina della guida.
+- CATALOGO.md non ha buchi nella numerazione, rimandi a regole che non esistono o collegamenti rotti. Spiega ogni colonna degli otto file e ogni parola dei dati in più, e dice dove è finita ogni pagina della guida.
 - Le pagine della guida scritte accanto a ogni regola e la tabella «Da dove viene» dicono la stessa cosa.
 
 ---
@@ -712,3 +731,5 @@ Uno script legge i sette file e questa pagina e dice tutto ciò che non torna. S
 | 104 | «Che cosa si modella oltre agli arredi» | Scheletro e abbinamenti vietati: `tecnica/modelli.md`. La stessa persona a ogni visita: cap. 9 |
 
 Altre pagine: 8, 10, 19, 37, 39, 54 e 57 per prezzi, colli ed esempi; 9 per i modi di stare; 16 e 17 per la struttura; 18 per il montaggio; 46 per l'attrattiva; 51 per la richiesta; 89 per le strategie da 4 punti.
+
+Da una decisione, senza una pagina: CA-42, CA-E10.

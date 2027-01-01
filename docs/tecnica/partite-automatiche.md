@@ -12,8 +12,8 @@ I codici a tre cifre, come 017, sono gli arredi di [arredi.csv](../catalogo/arre
 
 | Fase | Partita | Che cosa deve dire |
 |---|---|---|
-| 1 | I tre giocatori delle prime settimane, per 21 giorni, senza portacestini, frutta, dipendente, tasse e utenze | Con 130 persone al giorno (CL-12) il primo frigo arriva il giorno 7, 8 o 13 ✅ |
-| 2 | Gli stessi, fino alla fine del Negozietto | SO-71, SO-80; SO-72, le prime due settimane. Senza dipendente e con 500 € in cassa finisce il giorno 19 per i primi due, il 24 per il tranquillo ✅ |
+| 1 | I tre giocatori delle prime settimane, per 21 giorni, senza portacestini, frutta, dipendente, tasse e utenze | Con le liste di CL-12 e senza olio il primo frigo arriva il giorno 11, 11 o 17, e gli utili sono quelli della tabella di SO-71 ✅ |
+| 2 | Gli stessi, fino alla fine del Negozietto | SO-71, SO-80; SO-72, le prime due settimane. Senza dipendente e con 500 € in cassa finiva il giorno 19 per i primi due, il 24 per il tranquillo: da rifare, adesso finisce più tardi (decisione 83) |
 | 2 | Gli stessi, con il prestito più grande appena si può chiedere | Il Negozietto non finisce prima del giorno 15 ✅ (SO-55) |
 | 2 | Un negozietto di quattro settimane, con tutti i prezzi più bassi o più alti, nelle tre difficoltà | SO-11, la colonna del Negozietto |
 | 3 | I quattro giocatori, fino alla fine del Minimarket | Le prime due righe di SO-74, la seconda colonna di SO-75 |
@@ -47,13 +47,13 @@ Di quanto un numero può essere diverso lo dice SO-78. Nella fase 4 i n. 28 e 48
 
 ## 3. Le prime settimane
 
-Il proprietario è solo, con 1.500 €. Prima di aprire compra la cassa compatta (108), gli scaffali piccoli (001) della tabella, uno per prodotto, e la merce, con le regole qui sotto.
+Il proprietario è solo, con 1.500 €. Prima di aprire compra la cassa compatta (108), un collo di buste di carta (ME-111), gli scaffali piccoli (001) della tabella, uno per prodotto, e la merce, con le regole qui sotto.
 
 |  | Esperto | Normale | Tranquillo |
 |---|---|---|---|
 | Scaffali piccoli prima di aprire | 3 | 2 | 2 |
 | Scaffali piccoli prima di pensare al frigo | 3 | 3 | 4 |
-| Primi prodotti, nell'ordine | riso, olio d'oliva, spaghetti, penne | spaghetti, riso, olio d'oliva, penne | spaghetti, penne, riso, olio d'oliva |
+| Primi prodotti, nell'ordine | riso, spaghetti, penne | spaghetti, riso, penne | spaghetti, penne, riso |
 | Secondi fra un incarico e il successivo | 1 | 2 | 4 |
 | Ordini durante il giorno | 10:00, 12:00, 14:00, 16:00 | 10:00, 13:00, 16:00 | 13:00 |
 | Compra qualcosa | 95 sere su 100 | 80 sere su 100 | 50 sere su 100 |
@@ -61,7 +61,7 @@ Il proprietario è solo, con 1.500 €. Prima di aprire compra la cassa compatta
 | Lo scaffale di deposito | dopo il frigo | dopo il frigo | prima del frigo |
 | Per assumere vuole da parte | 1 paga settimanale | 1 paga settimanale | 1,5 paghe settimanali |
 
-Dopo quei quattro prodotti si va nell'ordine di [prodotti.csv](../catalogo/prodotti.csv).
+Dopo quei tre prodotti si va nell'ordine di [prodotti.csv](../catalogo/prodotti.csv). L'olio d'oliva entra con «Colazione» (decisione 83).
 
 **Come ordina.** Alle ore della tabella, e la sera dopo gli acquisti.
 1. Guarda ogni prodotto che ha un ripiano: pezzi in sala, nel retro e in viaggio.
@@ -69,13 +69,15 @@ Dopo quei quattro prodotti si va nell'ordine di [prodotti.csv](../catalogo/prodo
 3. Comincia da quello che finisce prima. Di ognuno prende tanti colli quanti ne stanno sul ripiano: almeno uno, al massimo quattro.
 4. Toglie i colli che il tablet rifiuta perché non ci stanno (ME-30), e quelli che lo lascerebbero con meno di 20 € (100 € prima di aprire).
 
+**Le buste di carta** le ordina prima di tutto, contandole allo stesso modo: quante ne escono in 1,6 giorni, o 90 al giorno finché non ne è uscita nessuna. Ne prende i colli che servono per arrivarci. *Perché per prime:* un collo costa 5 €, e senza buste si ferma tutto (CL-160).
+
 L'ordine della sera arriva prima dell'apertura, quelli del giorno dopo due ore.
 
 **Che cosa compra la sera.** Al massimo sei cose, in quest'ordine. Tiene da parte ciò che dice la tabella, un decimo dell'utile della settimana per le tasse e la parte di paga già maturata. Ai punti 2, 3, 4 e 5, se i soldi non bastano, si ferma e aspetta; negli altri passa al punto dopo.
 1. Il portacestini (175), 90 €.
 2. Gli scaffali piccoli (001) fino a quelli della tabella, uno per prodotto: 150 € più 35 € per la merce.
 3. Uno scaffale di deposito (118), se per lui viene prima del frigo.
-4. Il frigo a una porta (016), quando ha 2 PS: 1.000 € più 150 € per la merce. Ci mette i primi cinque prodotti del Banco frigo. Subito dopo lo scaffale di deposito, se non l'ha già.
+4. Il frigo a una porta (016), quando ha 2 PS: 1.000 € più 150 € per la merce. Ci mette i primi cinque prodotti del Banco frigo, nell'ordine di prodotti.csv: uova e mozzarella renderebbero di più, ma vengono dopo. *Perché così:* con quelle due la terza settimana di SO-71 sembrava più ricca. Subito dopo lo scaffale di deposito, se non l'ha già.
 5. Il primo dipendente, se nell'ultima settimana ha guadagnato in media più di 70 € al giorno. È il part-time che costa meno fra i cinque candidati di quel giorno (SQ-13), da 250 a 325 € a settimana: sta alla cassa dalle 16:00 alle 20:00, da mercoledì a domenica.
 6. Un altro scaffale di deposito, uno a sera, se oggi un ordine non ci stava, cioè il tablet ha rifiutato almeno un collo, e quel prodotto finisce in meno di un giorno. I freschi non contano: lì non ci vanno.
 7. Le cassette di frutta (034), quando ha 1 PS: 80 € più 30 €, una per prodotto, fino a venti prodotti in sala. Lo stesso punto apre anche la Verdura.
@@ -83,7 +85,7 @@ L'ordine della sera arriva prima dell'apertura, quelli del giorno dopo due ore.
 
 I punti 7 e 8 aspettano se negli ultimi due giorni i clienti hanno trovato meno di 75 articoli su 100: prima si riempie ciò che c'è già.
 
-**Che cosa fa durante il giorno.** Va alla cassa se ci sono due gruppi in fila, se il primo aspetta da 6 minuti o se non c'è niente da rifornire. Altrimenti riempie il ripiano più vuoto, un collo alla volta. Dalla fase 3, se non serve né l'una né l'altra cosa, pulisce. Ogni volta che cambia lavoro è il giocatore a dirglielo, e passano i secondi della tabella: anche per tornare alla cassa si preme «Servi» (PA-34). Finché resta lì, invece, serve un cliente dopo l'altro. ✅ Il normale gli dà una quarantina di incarichi al giorno.
+**Che cosa fa durante il giorno.** Se in una cassa restano meno di 50 buste ce le porta subito. Va alla cassa se ci sono due gruppi in fila, se il primo aspetta da 6 minuti o se non c'è niente da rifornire. Altrimenti riempie il ripiano più vuoto, e subito dopo clicca anche il secondo più vuoto: nello stesso viaggio porta un collo per ognuno (ME-58). Anche con le buste porta un altro collo. Dalla fase 3, se non serve né l'una né l'altra cosa, pulisce. Ogni volta che cambia lavoro è il giocatore a dirglielo, e passano i secondi della tabella: anche per tornare alla cassa si preme «Servi» (PA-34). Finché resta lì, invece, serve un cliente dopo l'altro. ✅ Il normale gli dà una quarantina di incarichi al giorno.
 
 **Il Negozietto finisce** la sera in cui ha il frigo, il dipendente e venti prodotti (SO-80). A quel punto ha circa cinque scaffali di deposito. ✅
 
@@ -299,7 +301,7 @@ Le altre spese sono quelle del capitolo 5.
 - **Carrello di rifornimento e transpallet** (130 e 131) servono con la seconda e la terza somma, uno a testa: tre coppie e sette, una sola per chi vende una cosa sola e per il piccolo.
 - **Di ogni tipo si mette in gara il migliore.** ✅ Nei modelli è stato cercato: tutti i modi di scegliere i reparti quando sono pochi, seicento a caso quando sono tanti. Poi, partendo dai cinque migliori, si aggiunge, si toglie o si scambia un reparto alla volta finché il guadagno cresce, e i dodici migliori si rigiocano otto volte. Nel gioco vero basta provare quelli della tabella, e due o tre loro vicini 💡.
 
-✅ I negozi migliori:
+✅ I negozi migliori. Con l'olio a 4,90 € (decisione 83) le due righe dell'olio si cercano da capo:
 
 | Con i soldi di | Fase | Negozio | Che cosa vende | Posti auto | Casse | Caselle |
 |---|---|---|---|---|---|---|
@@ -349,7 +351,7 @@ Se il gioco vero dà un altro numero, si guarda prima qui.
 - **Nessuno cammina davvero.** La strada di un cliente viene da una formula, provata su tre piante; la folla da un'altra, provata su un negozio intero ([TECNICA.md](../TECNICA.md), 15, dice come va con le regole vere).
 - **I ripiani hanno merce 92 volte su cento** e il pavimento è pulito a 90. Il magazzino è stato provato a parte (sezione 7).
 - **Terreni ed edificio si contano in caselle.** Un posto auto ne prende da 15 a 25 con la sua corsia, e otto caselle su cento restano vuote negli angoli. Nessuno ha ancora disegnato quei negozi ❓.
-- **Due cose ci sono, e contano molto.** Chi è in sala alla chiusura smette di cercare e va alla cassa; nell'ora piena la gente si rallenta a vicenda e si stanca prima. Chi le dimentica trova negozi che guadagnano un quinto di più.
+- **Due cose ci sono, e contano molto.** Chi è in sala alla chiusura smette di cercare e va alla cassa; nell'ora piena la gente si rallenta a vicenda e si stanca prima. Chi le dimentica trova negozi che guadagnano un quinto di più. **La seconda non vale più:** dalla decisione 77 le persone si attraversano. Senza, i negozi grandi guadagnano di più e le tappe arrivano prima ❓: i conti si rifanno prima della fase 2.
 - **I ladri si contano, ma non camminano** (sezione 8). Nelle prime settimane mancano: dal giorno 8 porterebbero via circa 18 € al giorno, e il Negozietto finirebbe al massimo due giorni dopo ✅.
 - **Mancano** pioggia, settimane speciali, clienti abituali, varianti, il bagno, gli extra che non ci stanno (CL-69), dimissioni, energia e umore della squadra.
 - **L'atrio (n. 53) qui costa 20.000 € e basta.** Nel gioco vero è un'apertura nel secondo piano (CO-108): servono 200 caselle in più di sopra e 153 di sotto, circa 12.000 €, un giorno e mezzo di partita.

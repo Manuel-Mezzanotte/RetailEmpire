@@ -47,7 +47,7 @@ Quando una regola non è scritta, si sceglie la soluzione che le rispetta.
 | Documento | Che cosa c'è |
 |---|---|
 | [DECISIONI.md](DECISIONI.md) | Le scelte fatte, chi le ha fatte e perché. Vince su tutti gli altri |
-| [CATALOGO.md](CATALOGO.md), con i sette file di `catalogo/` | Arredi, prodotti, reparti, ruoli, nodi dell'albero, pezzi dell'edificio e forme delle confezioni, con prezzi e misure |
+| [CATALOGO.md](CATALOGO.md), con gli otto file di `catalogo/` | Arredi, prodotti, materiali del negozio, reparti, ruoli, nodi dell'albero, pezzi dell'edificio e forme delle confezioni, con prezzi e misure |
 | [TECNICA.md](TECNICA.md) | Come è costruito il gioco: parti, versioni, cartelle, prove, messa online |
 | [tecnica/formati.md](tecnica/formati.md) | I formati con cui le quattro officine si parlano |
 | [tecnica/regole.md](tecnica/regole.md) | Il motore del negozio: tempo, caso, soldi, merce, folla, incarichi |
@@ -98,6 +98,7 @@ Usate sempre così, nei documenti e sullo schermo. I nomi corrispondenti nel cod
 | Famiglia | I prodotti che un nodo dell'albero apre insieme: un reparto intero o una sua parte. |
 | Prodotto | Una voce del catalogo: il latte fresco. |
 | Variante | Un prodotto in più, aperto dal secondo o terzo anello: il kefir. |
+| Materiale | Ciò che il negozio compra per sé e non vende: le buste di carta delle casse. |
 | Pezzo | Una singola unità in vendita: una bottiglia. |
 | Collo | La scatola con cui i pezzi arrivano: 24 bottiglie. |
 | Ripiano | Il posto più piccolo a cui si assegna un prodotto. |

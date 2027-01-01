@@ -1,14 +1,14 @@
 id;nome_it;nome_en;larga_cm;profonda_cm;alta_cm;gruppo;prodotti;varianti;fase;arredi_adatti;fonte;note
-shape-box;Scatola;Box;20;6;28;confezione;10;0;1;001-010,012-015,027-033,094,107;proposta;
-shape-small-box;Scatolina;Small box;10;6;14;confezione;15;6;1;001-020,022,025,026,080,085,091,093,094,102,106,107;proposta;
+shape-box;Scatola;Box;20;6;28;confezione;9;0;2;001-010,012-015,027-033,094,107;proposta;
+shape-small-box;Scatolina;Small box;10;6;14;confezione;14;6;1;001-020,022,025,026,080,085,091,093,094,102,106,107;proposta;
 shape-large-box;Scatola grande;Large box;38;25;32;confezione;16;3;4;001-010,013-015,076-079,086,093,094,096;proposta;Il disegno del contenuto è stampato sulla scatola.
 shape-flat-box;Scatola piatta;Flat box;30;30;5;confezione;9;0;2;001-010,012-015,027-031,033,082,091,094,097,098,107;proposta;Rimpicciolita è la tavoletta di cioccolato.
-shape-long-box;Scatola lunga;Long box;28;8;5;confezione;3;0;1;001-010,012-015,106,107;proposta;
-shape-brick-pack;Pacco;Brick pack;10;7;18;confezione;6;0;1;001-010,012-015,107;proposta;
+shape-long-box;Scatola lunga;Long box;28;8;5;confezione;2;0;2;001-010,012-015,106,107;proposta;
+shape-brick-pack;Pacco;Brick pack;10;7;18;confezione;1;0;2;001-010,012-015,107;proposta;
 shape-pillow-bag;Busta gonfia;Pillow bag;20;9;28;confezione;11;0;2;001-015,027-031,033,107;proposta;
 shape-carton;Cartone per bevande;Drink carton;9;6;20;confezione;3;0;1;001-010,013-022,025,026;proposta;
-shape-bottle;Bottiglia di plastica;Plastic bottle;9;9;30;confezione;10;1;1;001-010,013-022,025,026;proposta;
-shape-glass-bottle;Bottiglia di vetro;Glass bottle;7;7;30;confezione;6;0;1;001-010,013-022,025,026;proposta;
+shape-bottle;Bottiglia di plastica;Plastic bottle;9;9;30;confezione;8;1;2;001-010,013-022,025,026;proposta;
+shape-glass-bottle;Bottiglia di vetro;Glass bottle;7;7;30;confezione;5;0;1;001-010,013-022,025,026;proposta;
 shape-squeeze-bottle;Flacone;Squeeze bottle;8;5;22;confezione;6;0;2;001-010,012-015,106,107;proposta;
 shape-spray;Flacone spray;Spray bottle;10;6;27;confezione;2;0;3;001-010,013-015;proposta;
 shape-jug;Tanica con manico;Jug with handle;20;10;30;confezione;2;0;3;001-010,013-015;proposta;
@@ -16,8 +16,8 @@ shape-can;Barattolo di latta;Tin can;8;8;11;confezione;7;0;2;001-010,012-015,107
 shape-flat-can;Scatoletta;Flat can;9;9;4;confezione;2;0;2;001-010,012-015,107;proposta;
 shape-drink-can;Lattina alta;Tall can;6;6;16;confezione;4;0;2;001-010,012-022,025,026,106,107;proposta;Vale anche per la bomboletta del deodorante e, più grande, per le borracce.
 shape-jar;Vasetto di vetro;Glass jar;7;7;10;confezione;4;0;2;001-010,012-015,107;proposta;
-shape-cup;Vasetto di plastica;Plastic cup;7;7;8;confezione;3;1;1;016-020,022,025,026;proposta;
-shape-tub;Vaschetta con coperchio;Tub with lid;14;10;7;confezione;9;4;1;001-010,013-020,025-033,052-054,097,098;proposta;
+shape-cup;Vasetto di plastica;Plastic cup;7;7;8;confezione;2;1;1;016-020,022,025,026;proposta;
+shape-tub;Vaschetta con coperchio;Tub with lid;14;10;7;confezione;6;4;2;001-010,013-020,025-033,052-054,097,098;proposta;
 shape-meat-tray;Vassoio con pellicola;Wrapped tray;22;15;5;confezione;5;0;2;023;proposta;Solo nella vetrina per la carne (guida 85).
 shape-hanging-card;Cartoncino appeso;Hanging card;10;3;22;confezione;21;5;3;001-015,085,091,093,094,097,100-102,106,107;proposta;
 shape-sack;Sacco;Sack;40;15;60;confezione;4;0;3;001-010,013-015,103,105;proposta;
@@ -26,6 +26,19 @@ shape-egg-carton;Portauova;Egg carton;25;10;7;confezione;1;0;1;016-020,025,026;p
 shape-deli-tray;Vaschetta sigillata;Sealed deli pack;20;14;2.3;confezione;7;0;3;016-020,025,026,052-054;proposta;
 shape-cheese-wedge;Spicchio confezionato;Packaged cheese wedge;14;9;5;confezione;4;1;3;016-020,025,026,052-054;proposta;
 shape-book;Libro;Book;15;3;21;confezione;6;1;4;001-010,013-015,086,088-091,094;proposta;Vale anche per quaderni, agende e custodie dei videogiochi.
+shape-paper-bag;Pacco di carta;Paper bag;10;7;18;confezione;2;0;1;001-010,012-015,107;proposta;Fatta come la confezione vera (decisione 63).
+shape-gusset-bag;Sacchetto con soffietto;Gusset bag;10;7;18;confezione;1;0;1;001-010,012-015,107;proposta;Fatta come la confezione vera (decisione 63).
+shape-vacuum-pack;Mattoncino sottovuoto;Vacuum pack;10;7;18;confezione;1;0;1;001-010,012-015,107;proposta;Fatta come la confezione vera (decisione 63).
+shape-header-bag;Sacchetto con cartoncino;Header bag;10;7;18;confezione;1;0;1;001-010,012-015,107;proposta;Fatta come la confezione vera (decisione 63).
+shape-pasta-pack;Pacco lungo di pellicola;Long film pack;28;8;5;confezione;1;0;1;001-010,012-015,106,107;proposta;Fatta come la confezione vera (decisione 63).
+shape-stand-up-pouch;Busta che sta in piedi;Stand-up pouch;14;4.2;19.6;confezione;1;0;1;001-010,012-015,027-033,094,107;proposta;Fatta come la confezione vera (decisione 63).
+shape-square-bottle;Bottiglia quadrata;Square bottle;7;7;30;confezione;1;0;1;001-010,013-022,025,026;proposta;Fatta come la confezione vera (decisione 63).
+shape-milk-bottle;Bottiglia del latte;Milk bottle;7.6;7.6;25.5;confezione;2;0;1;001-010,013-022,025,026;proposta;Fatta come la confezione vera (decisione 63).
+shape-wrapped-block;Panetto incartato;Wrapped block;10.6;6.6;4.2;confezione;1;0;1;001-020,022,025,026,080,085,091,093,094,102,106,107;proposta;Fatta come la confezione vera (decisione 63).
+shape-dessert-cup;Coppetta trasparente;Dessert cup;7;7;8;confezione;1;0;1;016-020,022,025,026;proposta;Fatta come la confezione vera (decisione 63).
+shape-pouch;Busta di pellicola;Film pouch;12;6;13;confezione;1;0;1;001-010,013-020,025-033,052-054,097,098;proposta;Fatta come la confezione vera (decisione 63).
+shape-round-tub;Vaschetta tonda;Round tub;11;11;7;confezione;1;0;1;001-010,013-020,025-033,052-054,097,098;proposta;Fatta come la confezione vera (decisione 63).
+shape-upright-tray;Vaschetta in piedi;Upright tray;17;5.5;14;confezione;1;0;1;001-010,013-020,025-033,052-054,097,098;proposta;Fatta come la confezione vera (decisione 63).
 shape-round-produce;Frutto tondo;Round produce;8;8;8;fresco;12;3;2;034-041,043,107;proposta;
 shape-large-produce;Frutto grande;Large produce;28;28;25;fresco;2;0;2;034,036-040,042,043;proposta;
 shape-long-produce;Ortaggio lungo;Long produce;5;5;22;fresco;4;1;2;034-041,043,107;proposta;
@@ -77,3 +90,4 @@ shape-helmet;Casco;Helmet;22;30;18;oggetto;1;0;4;001-010,013-015,100;proposta;
 shape-paint-bucket;Latta con manico;Paint bucket;20;20;22;oggetto;1;0;4;001-010,013-015,103;proposta;
 shape-flower-pot;Vaso da fiori;Flower pot;25;25;22;oggetto;1;0;4;001-010,013-015,103;proposta;
 shape-watering-can;Annaffiatoio;Watering can;40;18;30;oggetto;1;0;4;001-010,013-015,101,103;proposta;
+shape-bag-bundle;Mazzetto di buste;Bundle of bags;32;20;3;oggetto;0;0;1;108-113;proposta;Cinquanta buste piegate: su una cassa piena se ne vedono dieci (AS-149).

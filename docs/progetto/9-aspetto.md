@@ -12,7 +12,7 @@ Come nascono i modelli è in [modelli.md](../tecnica/modelli.md), come il gioco 
 
 **AS-02 · 💡 Prima la sagoma.** Ogni cosa si riconosce dalla forma, da 12 metri, senza leggere e senza badare al colore. Se due arredi si somigliano si cambia la forma di uno dei due, non la tinta. `fase 1 · guida 103`
 
-**AS-03 · 💡 Spigoli smussati.** Nessuno spigolo è vivo e nessuno è gonfio. Lo smusso è uguale su tutti gli arredi. Quanto è grande lo decide la strada scelta (AS-12). `fase 1 · dec. 33`
+**AS-03 · 💡 Spigoli smussati.** Nessuno spigolo è vivo e nessuno è gonfio. Lo smusso è uguale su tutti gli arredi. È piccolo: si vede solo da vicino (AS-12). `fase 1 · dec. 33`
 
 **AS-04 · 💡 Materiali semplici.** Le superfici sono opache o appena satinate. È trasparente solo il vetro. Il metallo è un grigio chiaro che non specchia. Niente fotografie di materiali veri. `fase 1 · guida 102`
 
@@ -24,31 +24,34 @@ Come nascono i modelli è in [modelli.md](../tecnica/modelli.md), come il gioco 
 
 **AS-08 · 💡 Sole caldo, ombre morbide.** La luce arriva da un lato, le ombre sono corte e sfumate. Niente è nero e niente è bruciato, né di giorno né di notte. `fase 1 · guida 100`
 
-**AS-09 · Persone nostre.** Hanno testa tonda con naso e orecchie, vita stretta, mani con il pollice, piedi veri. Non hanno mai testa a cilindro, pelle gialla, mani a pinza o gambe a blocco, come gli omini LEGO. `fase 1 · dec. 17`
+**AS-09 · Persone nostre.** Hanno testa grande e tonda con naso e orecchie, corpo corto e tondo (AS-12), mani con il pollice, piedi veri. Non hanno mai testa a cilindro, pelle gialla, mani a pinza o gambe a blocco, come gli omini LEGO. `fase 1 · dec. 17`
 
 **AS-10 · 💡 Quanto dettaglio.** Si modella ciò che si vede da 5 metri. Viti, cuciture e fili non si fanno. *Perché: sotto i 2,5 cm un pezzo sparisce o trema.* `fase 1 · guida 101`
 
 ---
 
-## Tre strade fra cui scegliere
+## Lo stile
 
-**AS-11 · Manuel sceglie guardando.** All'inizio della fase 1 vede tre volte la stessa scena, affiancata, dentro il gioco e nel suo browser. Ci sono una parete con la fascia, lo scaffale 001 con la pasta, il frigo 017 con latte e yogurt, il proprietario che cammina, apre l'anta e porta un collo. La telecamera la muove lui. `fase 1 · dec. 33`
+**AS-11 · Manuel sceglie guardando.** Il 25 dicembre 2026 ha visto le stesse scene affiancate, in più stili: prima una persona, poi una parete con la fascia, lo scaffale 001 con la pasta e il frigo 017 con latte e yogurt, con le sue persone davanti. Ha scelto dalle immagini (AS-12). Poi guarda la stessa scena dentro il gioco, nel suo browser: il proprietario cammina, apre l'anta e porta un collo, e la telecamera la muove lui. Anche il passo gli va bene così. `fase 1 · dec. 33`
 
-**AS-12 · 💡 Le tre strade.** Hanno la stessa luce e la stessa telecamera. La nostra proposta è la A. `fase 1 · dec. 33`
+**AS-12 · Lo stile del gioco.** Le persone sono «Giocattolo», gli arredi e i colori sono «Morbida». `fase 1 · dec. 61 e 62`
 
-| | A · Morbida | B · Giocattolo | C · Adulta |
-|---|---|---|---|
-| Persona | Testa quasi un quarto dell'altezza, braccia e gambe snelle | Testa un terzo, corpo corto e tondo | Testa un sesto, proporzioni quasi vere |
-| Scaffale e frigo | Spigoli appena tondi, profili medi | Spigoli molto tondi, profili spessi | Spigoli quasi vivi, profili sottili |
-| Colori | Merce vivace, arredi calmi | Vivaci dappertutto | Sobri dappertutto, merce compresa |
-| Che impressione dà | Un modellino curato: allegro, non infantile | Un giocattolo da prendere in mano: simpatico, poco serio | Un gestionale serio, più freddo |
-| Quanto lavoro | Il meno: le prove fatte finora sono così | Un po' di più: con le braccia corte vanno rifatti i gesti sui ripiani alti e bassi | Il più: senza forme tonde servono più pezzi, altrimenti sembra vuoto |
-| Quanto pesa per il computer | Misurata: sta nei limiti con molto margine | Come la A | Di più, soprattutto le persone da vicino. Si misura sui tre campioni |
-| Il rischio | Somigliare a molti altri giochi | Avvicinarsi agli omini LEGO: è la più da controllare | Teste piccole: dall'alto le persone si riconoscono peggio |
+| Che cosa | Com'è |
+|---|---|
+| Persone | Testa un terzo dell'altezza, corpo corto e tondo, mani e piedi veri |
+| Scaffali, frigo, edificio | Bordi appena tondi, profili sottili |
+| Colori | Arredi bianchi e calmi, muri crema, pavimento grigio chiaro. Vivace è la merce |
 
-**AS-13 · 💡 Si può mescolare.** Manuel può prendere le persone di una strada e gli arredi di un'altra, o chiedere una via di mezzo. In quel caso si rifanno i tre campioni e lui li riguarda, prima che si costruisca altro. `fase 1 · dec. 33`
+- **Il rischio delle persone** è avvicinarsi agli omini LEGO (AS-09). Restano quindi naso e orecchie, capelli a ciocche, mani con il pollice, ginocchia e gomiti che si piegano, scarpe vere.
+- **Le braccia corte** chiedono gesti pensati apposta sui ripiani alti e bassi, e di controllare a che altezza stanno il bordo della cassa e il manico del carrello.
+- **Il passo** resta quello delle regole, 2,5 metri al secondo. Con le gambe corte sono poco più di tre passi al secondo, quasi saltellando: Manuel l'ha guardato dentro il gioco e gli va bene.
+- **La testa grande** fa vedere bene visi, capelli e cappelli anche da lontano: è lì che le persone si distinguono una dall'altra (AS-81).
+
+**AS-13 · Due strade mescolate.** Persone e arredi vengono da due stili diversi. Nei programmi di Blender i loro numeri restano separati. *Perché: si può ritoccare una parte senza spostare l'altra.* `fase 1 · dec. 33`
 
 **AS-14 · 💡 Dopo la scelta le misure non cambiano.** Testa, altezze, smussi e spessori restano quelli per tutto il gioco, perché ci si appoggiano movimenti, casse e carrelli. I colori si possono ancora ritoccare. `fase 1 · piano`
+
+**AS-148 · I mobili toccano il muro.** Fra un arredo e il muro a cui è appoggiato non si vede mai pavimento, e niente finisce dentro il muro: né un'asse, né un prodotto. Da vicino nessuno spigolo sfarfalla. Vale anche negli angoli e fra due arredi uno accanto all'altro. *Perché: Manuel l'ha notato subito guardando il primo negozio.* `fase 1 · dec. 65`
 
 **AS-15 · 💡 Non sarà come nelle figure della guida.** Le persone disegnate lì ricordano gli omini LEGO, quindi nessuna strada le copia. Dalle figure si tiene tutto il resto: la vista dall'alto, i muri chiari con la fascia, gli arredi, la merce vivace, le barre e il tablet. `fase 1 · dec. 17`
 
@@ -60,7 +63,7 @@ Come nascono i modelli è in [modelli.md](../tecnica/modelli.md), come il gioco 
 
 | Dove | Colore |
 |---|---|
-| Pareti della sala | Crema `#f9e8c9`. In basso una fascia del colore principale, alta 60 cm; in alto un filo del secondario. Cornici bianche |
+| Pareti della sala | Crema `#fff5e0`. In basso una fascia del colore principale, alta 60 cm; in alto un filo del secondario. Cornici bianche |
 | Pareti esterne | Bianco `#f4f5f2`, con la stessa fascia e lo stesso filo |
 | Pavimento della sala | Piastrelle grandi, grigio chiaro `#cbd3d3` |
 | Retro | Pareti bianche senza fascia, pavimento di cemento `#99a5a7` |
@@ -99,7 +102,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-20 · 💡 Una riga chiara fra i due.** Dove i due colori aziendali si toccano c'è sempre una riga bianca. *Perché: viola e blu, o lampone e viola, da lontano sembrano un colore solo. Verde e lampone si confondono per chi non distingue il rosso dal verde.* `fase 1 · guida 4`
 
-**AS-21 · 💡 Le scritte si leggono sempre.** Su ogni fondo il gioco mette da solo la scritta bianca o quella scura `#103536`, quella che si legge meglio. Il contrasto è almeno 4,5 a 1, la soglia dei siti accessibili. Vale per insegne, cartelli, etichette, divise e pulsanti. `fase 1 · guida 25 e 101`
+**AS-21 · 💡 Le scritte si leggono sempre.** Su ogni fondo il gioco mette da solo la scritta bianca o quella scura `#103536`, quella che si legge meglio. Il contrasto è almeno 4,5 a 1, la soglia dei siti accessibili. Vale per insegne, cartelli, etichette, divise e pulsanti. Fa eccezione solo ciò che è spento, che è chiaro apposta: un pulsante che non si può premere, e in «Costruisci» il prezzo che non ti puoi permettere (`#8295ad`), con accanto quanto manca. Il bianco sul blu del pulsante principale va da 20 in su e gli basta 3, come a un segno senza lettere. `fase 1 · guida 25 e 101`
 
 **AS-22 · 💡 Un arredo nuovo arriva già in tinta.** Ha i colori aziendali del momento, nelle parti di AS-18. Non c'è niente da scegliere quando lo si compra. `fase 1 · guida 4`
 
@@ -128,7 +131,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Neutre | Chiare | Forti |
 |---|---|---|
 | Bianco `#f4f5f2` | Rosa cipria `#f1cdc8` | Mattone `#aa4a36` |
-| Crema `#f9e8c9` | Pesca `#f8cfa6` | Arancio `#ff9433` |
+| Crema `#fff5e0` | Pesca `#f8cfa6` | Arancio `#ff9433` |
 | Sabbia `#e4c9a0` | Giallo chiaro `#f7e4a0` | Giallo `#f0bf3c` |
 | Grigio chiaro `#cbd3d3` | Verde salvia `#d3dfbf` | Verde prato `#4a7f3d` |
 | Grigio `#99a5a7` | Verde acqua `#bfe3da` | Verde petrolio `#008577` |
@@ -140,32 +143,37 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 ## I colori dell'interfaccia
 
-**AS-27 · 💡 Il negozio resta la cosa più colorata.** Le due barre sono vetro scuro semitrasparente. Il tablet ha la cornice scura e lo schermo chiaro, con schede bianche. Non ci sono grandi riquadri di colore pieno. `fase 1 · guida 6 e 8`
+**AS-27 · Il negozio resta la cosa più colorata.** Le finestre sono un vassoio azzurro chiaro con sopra tessere bianche, nello stile «Giocattolo a tessere»: misure, spessori e pezzi sono in [STILE-E.md](../finestre/STILE-E.md). La tenda a strisce c'è solo sulle pagine grandi. La barra in alto, quella in basso e i comandi della vista sono tessere bianche sopra il negozio, senza una striscia scura dietro 💡. Non ci sono grandi riquadri di colore pieno. `fase 1 · guida 6 e 8 · dec. 85`
 
 **AS-28 · 💡 Un colore, un significato.** I colori aziendali non toccano l'interfaccia. `fase 1 · guida 6, 7, 8 e 28`
 
 | Colore | Valore | Vuol dire |
 |---|---|---|
-| Verde | `#00725e`, scritta bianca | I pulsanti, la voce scelta, un numero che va bene |
-| Arancio | `#ff9433`, scritta scura | Un pulsante solo per schermata, quello che chiude il lavoro: «Crea partita», «Applica al gruppo». In un calendario o in un grafico, il giorno scelto |
-| Mattone | `#aa420d` | Urgente; soldi che escono; qualcosa che manca |
-| Ambra | `#8a5a00` | Attenzione |
-| Blu | `#225787` | Informazione |
-| Giallo | `#ffd75d` | I punti sviluppo |
-| Testo | `#103536`, secondario `#466569` | Su fondo `#f0f5f1` e schede bianche |
-| Barre | `#0a3434`, opaco all'85% | Scritte bianche; il saldo in verde chiaro `#8fe3b5` |
+| Blu | `#3d96f5` → `#1c74dc`, scritta bianca da 20 in su | Il pulsante principale, uno solo per finestra. Con il mouse sopra resta di questo blu e si accende il filo chiaro: più chiaro, il bianco non si leggerebbe |
+| Giallo sfumato | `#ffdc74` → `#ffc233`, scritta `#3d2a00` | Ciò che è scelto: sezione, giorno, ripiano. È anche abbassato |
+| Verde | `#0c8752`, bordo `#1f9d68` | Soldi che entrano |
+| Rosso | `#cf2f3b`, bordo `#dd5560` | Soldi che escono; un prodotto finito; ciò che fa perdere qualcosa. Sul giallo è `#9c1c27` |
+| Viola | `#6547c9`, bordo `#8a72dc` | Vendite mancate |
+| Giallo pieno | `#ffd34e`, scritta scura | Un'etichetta: il prezzo di vendita, i pezzi nel carrello, i punti sviluppo |
+| Arancio cartone | `#eab35f` → `#d18f35` | Quanto è pieno |
+| Verde a blocchi | `#0c8752` → `#0a7346`, scritta bianca | Le ore di apertura. È lo stesso verde dei soldi: più chiaro, il bianco non si leggerebbe (AS-21) |
+| Segno degli avvisi | Rosso `#cf2f3b`, arancio `#e2761b`, grigio `#55688a` | Urgente, attenzione, informazione |
+| Testo | `#1d2f4d`, secondario `#55688a` | Su tessere bianche. Sul vassoio, `#e8f2f9` → `#d6e4ee`, il secondario è `#51648a`: appena più scuro, quanto basta per 4,5 a 1 (AS-21). Per lo stesso motivo lì il verde è `#0a7346` e il rosso `#bc2b36`: è il saldo in cima al tablet |
 
-**AS-139 · 💡 Sulle barre scure i segni sono più chiari.** Urgente e saldo sotto zero `#ffa184`, attenzione `#ffc24d`, informazione `#9fd0ea`. Il giallo dei punti sviluppo fa il contrario: sullo schermo chiaro del tablet è solo il fondo di una scritta scura. *Perché: con i colori di AS-28 lì non si leggerebbero.* `fase 1 · guida 6 e 7`
+*Perché questa tabella è cambiata (dec. 85):* prima verde e arancio erano sia pulsanti sia numeri. Adesso verde e rosso parlano di soldi, e ciò che si preme si riconosce dallo spessore.
 
-**AS-29 · 💡 «Attenzione» è ambra, non verde.** *Perché: nella guida è verde, ma in tutto il resto del gioco il verde vuol dire che va bene.* `fase 1 · guida 7`
+**AS-139 · 💡 Sopra il negozio i segni stanno su una tessera.** Avvisi, saldo e stato sono scritti su bianco anche nella barra in alto: valgono i colori di AS-28, senza una seconda serie più chiara. *Perché:* prima le barre erano scure, e lì quei colori non si leggevano. `fase 1 · guida 6 e 7 · dec. 85`
+
+**AS-29 · 💡 «Attenzione» è arancio, non verde.** *Perché: nella guida è verde, ma in tutto il resto del gioco il verde vuol dire che va bene.* `fase 1 · guida 7`
 
 **AS-30 · Mai solo il colore.** Chi confonde i colori deve capire lo stesso, quindi accanto a ognuno c'è un segno. `fase 1 · guida 9`
 
 | Che cosa | Il colore | Il segno in più |
 |---|---|---|
 | Posa di un arredo o di un pezzo | Verde `#2fb463` o rossa `#f0453a` | Spunta, oppure croce e motivo scritto (CO-41) |
-| Avvisi | Mattone, ambra, blu | «!!», «!», «i» |
-| Soldi che entrano ed escono | Verde, mattone | «+» e «−» |
+| Avvisi | Rosso, arancio, grigio | «!!», «!», «i» |
+| Soldi che entrano ed escono | Verde, rosso | «+» e «−» |
+| Ciò che è scelto | Giallo | È abbassato; se le scelte sono più d'una, anche la spunta |
 | Energia, umore, pazienza | Verde, ambra, mattone | La percentuale |
 | Blocchi dei turni | Quelli di AS-140 | Il nome, due barrette, un «!», il tratteggio |
 | Nodi dell'albero | Pieno, vuoto, grigio | Il numero degli anelli e la parola |
@@ -192,9 +200,14 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 ## Confezioni, cartellini e scritte
 
-**AS-32 · Solo il nome del prodotto.** Sulla confezione c'è il nome corto del catalogo (`etichetta_it`, `etichetta_en`), in maiuscolo, nella lingua del giocatore. Cambiando lingua cambiano anche le confezioni. Niente marche. `fase 1 · dec. 18`
+**AS-32 · Confezioni come quelle vere.** Ogni prodotto ha la forma della confezione che si trova davvero al supermercato: la farina è un pacco di carta, l'olio una bottiglia. L'etichetta sembra disegnata per lui. Sopra c'è una marca inventata da noi e, più piccolo, il nome corto del catalogo (`etichetta_it`, `etichetta_en`) nella lingua del giocatore. Cambiando lingua cambia il nome, non la marca. `fase 1 · dec. 63`
 
-**AS-33 · Come è fatta un'etichetta.** Ha il colore del prodotto, una fascia di un secondo colore, un pittogramma e il nome. Il pittogramma è più grande del nome: da lontano si vede lui. `fase 1 · guida 103`
+- **Di ogni prodotto ce n'è uno solo:** non si sceglie fra più marche di riso. Nel tablet e sul cartellino resta quindi il nome del prodotto.
+- **Poche marche, ognuna per più prodotti**, come succede davvero: lo stesso pastificio fa spaghetti e penne. Somigliano a quelle vere nello stile, nei colori e nel tipo di nome. Nome e logo invece sono nostri, e non basta cambiare una lettera a una marca vera. *Perché: il gioco andrà online.*
+- **Prima di disegnarne una si guarda un prodotto vero**, online: forma, chiusura, materiale, dove stanno marca, disegno e nome.
+- **Ogni fase rifà le confezioni dei suoi prodotti.** Nella fase 1 sono venti, e Manuel le guarda prima che si vada avanti.
+
+**AS-33 · Come è fatta un'etichetta.** Ha i due colori del prodotto, la marca, un disegno che fa capire che cosa c'è dentro e il nome. Da lontano si riconoscono forma, colore e disegno; marca e nome si leggono da vicino. `fase 1 · guida 103 · dec. 63`
 
 **AS-34 · Un pittogramma per tipo di prodotto.** È un disegno di un colore solo, che si riconosce anche grande 16 punti. Lo stesso disegno sta sull'etichetta, sul cartellino e nelle liste del tablet. I quattro alcolici hanno ognuno il suo: boccale, calice pieno, calice a contorno, coppa alta con le bollicine. `fase 1 · guida 101 e 103 · dec. 45`
 
@@ -204,9 +217,17 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-146 · 💡 I freschi fanno gola.** Nelle loro vetrine la merce si vede tutta, anche dall'alto. La carne e, dalla fase 3, salumi e formaggi sono confezioni in file ordinate, con l'etichetta sopra e la pellicola che brilla un poco. Il pesce sta sul ghiaccio. Dalla fase 4 pane e dolci sono interi, in una luce calda. *Perché: il cliente si serve da solo, quindi la voglia gliela fa venire la vetrina.* `fase 2 · guida 20 e 21 · dec. 35`
 
-**AS-37 · 💡 Il cartellino del prezzo.** È bianco, con le cifre scure e una riga del colore del prodotto; dalla fase 2 nella riga c'è anche il nome. Ce n'è uno per ogni ripiano assegnato. Se il ripiano è vuoto resta e mostra il pittogramma, così si vede che cosa manca (ME-49). Un ripiano senza prodotto non ha cartellino. `fase 1 · guida 20 e 24`
+**AS-37 · 💡 Il cartellino del prezzo.** È bianco, con le cifre scure e una riga del colore del prodotto; dalla fase 2 nella riga c'è anche il nome. Ce n'è uno per ogni ripiano assegnato. `fase 1 · guida 20 e 24`
+
+- Se il ripiano è vuoto resta e mostra il pittogramma, così si vede che cosa manca.
+- Se il giocatore lo toglie sparisce subito, e i pezzi che ci sono restano (ME-49).
+- Un ripiano senza prodotto non ha cartellino.
+- Se il prodotto è quasi bianco, come il sale, la riga ha il suo secondo colore: sul bianco non si vedrebbe.
+- In magazzino non si vende: un modulo assegnato (ME-38) ha l'etichetta del suo collo in piccolo, senza prezzo.
 
 **AS-38 · 💡 Il collo.** È una scatola di cartone, in tre misure, con l'etichetta del prodotto su due lati. Gli ingombranti hanno la loro (AS-147). Da lontano si capisce che cosa è arrivato allo scarico. `fase 1 · guida 10 e 54`
+
+**AS-149 · 💡 La pila delle buste.** Su ogni cassa c'è una pila di buste di carta piegate, che cala mentre si usano: dieci mazzetti quando è piena, uno in meno ogni 50 buste. L'ultimo mazzetto resta finché c'è una busta; poi non resta niente, e sopra la cassa compare la scatola vuota (AS-103). Le buste non hanno un cartellino del prezzo, e sul loro collo c'è scritto che cosa sono. *Perché: si vede da lontano quale cassa sta per fermarsi.* `fase 1 · dec. 66`
 
 **AS-39 · 💡 Un carattere solo.** Tutto il gioco usa lo stesso carattere, senza grazie, che sta dentro il gioco. Deve avere una versione stretta per insegne e cartelli, e cifre tutte larghe uguali: così un numero che cambia non balla. La proposta è Archivo, che ha una licenza libera; le cifre vanno provate. `fase 1 · guida 101`
 
@@ -214,7 +235,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-144 · 💡 Numeri di corsia e lettere.** Il numero di corsia (210) prende il primo libero, e si cambia dalla scheda. Le lettere per dentro (205) scrivono il nome del negozio, che non si traduce mai. `fase 3 · guida 13`
 
-**AS-41 · Le miniature.** Nel tablet ogni arredo e ogni prodotto ha la sua, fatta con lo stesso modello che si vede nel negozio. Tutta la famiglia ha la stessa luce e la stessa inquadratura, così si vede chi è più grande. Gli arredi sono nei colori aziendali. `fase 1 · guida 101 e 103`
+**AS-41 · Le miniature.** Nel tablet ogni arredo e ogni prodotto ha la sua, fatta con lo stesso modello che si vede nel negozio. Una famiglia di arredi ha la stessa luce e la stessa inquadratura, così si vede chi è più grande, ed è nei colori aziendali. Una confezione invece riempie il suo riquadro: di lei conta riconoscere quale è. Di ogni prodotto c'è anche il collo chiuso, con la sua etichetta: è quello che si vede nella finestrella dello scarico. `fase 1 · guida 101 e 103`
 
 ---
 
@@ -224,9 +245,9 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-43 · Come è fatta.** È un pannello bianco con il simbolo e il nome in rilievo, e sotto una striscia del colore secondario. Il simbolo è bianco dentro un tondo del colore principale. `fase 1 · guida 4`
 
-**AS-44 · 💡 Dove sta.** Sopra ogni ingresso, al centro. Se il muro finisce prima si sposta di lato quanto basta. Se l'ingresso si sposta (CO-33) l'insegna va con lui. `fase 1 · guida 4`
+**AS-44 · 💡 Dove sta.** Sopra ogni ingresso, al centro; se il muro finisce prima si sposta di lato quanto basta. Due ingressi così vicini che le loro insegne si toccherebbero ne hanno una sola, in mezzo. Se l'ingresso si sposta (CO-33) l'insegna va con lui. Quando il muro si abbassa (AS-54) scende con lui e si sposta accanto alla porta: si legge ancora, lascia passare la gente e non copre niente della sala. `fase 1 · guida 4`
 
-**AS-45 · 💡 Un nome lungo ci sta.** Il pannello si allarga con il nome, fino a 6 metri; poi le lettere si stringono. Con 20 caratteri sono ancora alte almeno 30 cm. Su un muro più corto si rimpicciolisce tutta insieme. `fase 1 · guida 4`
+**AS-45 · 💡 Un nome lungo ci sta.** Il pannello si allarga con il nome, fino a 6 metri; poi le lettere si stringono. Con 24 caratteri, il massimo (PA-19), le maiuscole sono ancora alte almeno 30 cm. Su un muro più corto si rimpicciolisce tutta insieme. `fase 1 · guida 4`
 
 **AS-141 · 💡 Tre grandezze.** L'insegna di partenza si può cambiare con una media o una grande (CA-39). Nome, simbolo e colori restano quelli di sempre, e un nome lungo segue AS-45. Cambia solo l'aspetto: né clienti né attrattiva. *Perché: è una spesa piccola che si vede da lontano.* `fase 2 · dec. 39`
 
@@ -240,15 +261,15 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-47 · 💡 Nessun simbolo somiglia a un marchio vero.** Per esempio la mela è intera, con due foglie. Il direttore li confronta con i marchi dei supermercati e delle grandi aziende prima che entrino nel gioco. `fase 1 · guida 101`
 
-**AS-48 · 💡 Dove si rivede il simbolo.** Nell'anteprima della nuova partita, nell'angolo del tablet, sulle buste della spesa (AS-90). Dalla fase 3 anche sul logo da parete (206) e sull'insegna stradale (282). `fase 1 · guida 4 e 8`
+**AS-48 · 💡 Dove si rivede il simbolo.** Nell'anteprima della nuova partita e sulle buste della spesa (AS-90). Nell'angolo delle pagine grandi c'è invece l'icona del gioco (AS-134). Dalla fase 3 anche sul logo da parete (206) e sull'insegna stradale (282). `fase 1 · guida 4 e 8 · dec. 85`
 
-**AS-49 · 💡 Aperto o chiuso si legge sulla porta.** Sotto l'insegna una targhetta luminosa dice «Aperto», «In chiusura» o «Chiuso» (PA-67). `fase 1 · guida 6 e 70`
+**AS-49 · 💡 Aperto o chiuso si legge sulla porta.** Sotto l'insegna, in mezzo alla porta, una targhetta luminosa dice «Aperto», «In chiusura» o «Chiuso» (PA-67). Quando il muro si abbassa va con l'insegna, fra lei e la porta. Aperto è verde, in chiusura ambra; chiuso ha la luce spenta. La parola c'è sempre (AS-30), e dalla distanza normale si legge. *Perché spenta e non rossa:* un negozio chiuso di notte non è un problema, e nel gioco il mattone vuol dire urgente (AS-28). `fase 1 · guida 6 e 70`
 
 ---
 
 ## La telecamera
 
-**AS-50 · Dall'alto, in diagonale.** La prima inquadratura prende tutto il negozio, con l'ingresso verso chi gioca. La prospettiva è leggera: i muri restano diritti. Non si scende mai a camminare nel negozio ad altezza d'occhi. `fase 1 · guida 5 e 6 · dec. 48`
+**AS-50 · Dall'alto, in diagonale.** La prima inquadratura prende tutto il negozio, con l'ingresso verso chi gioca. La prospettiva è leggera: i muri restano diritti. Non si scende mai a camminare nel negozio ad altezza d'occhi. «Tutto il negozio» comprende il camion finché è fermo allo scarico. `fase 1 · guida 5 e 6 · dec. 48`
 
 **AS-51 · 💡 Che cosa si vede a ogni distanza.** Le misure della telecamera sono in `negozio-3d.md`, 6.1. `fase 1 · guida 100`
 
@@ -265,17 +286,21 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-54 · L'edificio aperto.** Mentre si gioca il tetto non si vede. I muri esterni verso la telecamera sono bassi, gli altri interi: girando la vista salgono e scendono da soli. I muri interni sono bassi. «Muri» (SC-34) li alza tutti, facciata compresa, finché non lo si preme di nuovo. *Perché: chi ha messo delle vetrate vuole giocare guardandoci attraverso.* `fase 1 · guida 16 e 101 · dec. 47`
 
-**AS-142 · 💡 Le finestre si vedono sempre.** Con in mano un pezzo di muro, o mentre si dipingono le pareti, tutti i muri tornano alti fino a Esc. In un muro abbassato il bordo del taglio è scuro, ma dove c'è un vetro è azzurro chiaro. *Perché: il vetro di una finestra comincia più in alto del taglio. Sulla facciata, cioè dove si guarda di più, non se ne vedrebbe niente.* `fase 1 · guida 16 · dec. 47`
+**AS-142 · 💡 Le finestre si vedono sempre.** Con in mano un pezzo di muro, o mentre si dipingono le pareti, tutti i muri tornano alti fino a Esc; anche mentre «Demolisci» fa vedere che cosa si toglierebbe (SC-45), fino alla risposta. In un muro abbassato il bordo del taglio è scuro, ma dove c'è un vetro è azzurro chiaro. *Perché: il vetro di una finestra comincia più in alto del taglio. Sulla facciata, cioè dove si guarda di più, non se ne vedrebbe niente.* `fase 1 · guida 16 · dec. 47`
 
 **AS-55 · 💡 Niente copre la sala.** Un albero, un lampione o una pensilina che sta fra la telecamera e la sala si nasconde. A terra resta la sua ombra. `fase 1 · guida 101`
 
 **AS-56 · 💡 Guardare da fuori.** Un pulsante chiude l'edificio: si vedono tetto, facciata e insegna, e dentro si vede solo dai vetri (CO-127). Lo stesso pulsante lo riapre. `fase 1 · guida 3 e 16`
 
+- 💡 **Si riapre da solo** con un arredo o un pezzo di muro in mano, con «Dipingi», con «Tu» e con un avviso che porta dentro. Resta chiuso andando allo scarico, al camion, all'insegna, a «Tutto il negozio» e aprendo il tablet. *Perché:* si riapre solo quando ciò che si vuole vedere sta sotto il tetto.
+- 💡 **«Muri» da fuori** riapre l'edificio con i muri alti: da fuori lo sono già.
+- 💡 **Le icone sopra gli arredi** (AS-103) da fuori non si vedono, e ci si avvicina fino a 7 metri invece che a 4. *Perché:* più in basso si entrerebbe nel tetto.
+
 **AS-57 · Un piano alla volta.** Si vede solo il piano scelto. Da scale e atrio si vede quello sotto. Cambiando piano la telecamera resta sopra lo stesso punto. `fase 4 · guida 9 e 17`
 
 **AS-58 · Il volo.** Quando si apre un avviso, la telecamera va sul posto in meno di un secondo e, se serve, cambia piano. `fase 1 · guida 7`
 
-**AS-59 · 💡 Comanda il giocatore.** La telecamera non si muove mai se lui non fa niente; dalla fase 3 fa eccezione il ladro che si sta inseguendo (SC-230). Un suo comando la ferma subito. La vista si salva con la partita: riaprendola si ritrova lo stesso punto. `fase 1 · guida 5`
+**AS-59 · 💡 Comanda il giocatore.** La telecamera non si muove mai se lui non fa niente; dalla fase 3 fa eccezione il ladro che si sta inseguendo (SC-230). Un suo comando la ferma subito. Aprire o chiudere una scheda non la sposta, nemmeno di un punto: ciò che si è cliccato resta sotto il puntatore, e solo se la scheda lo coprirebbe la vista scivola di lato, in meno di un secondo e quanto basta a vederlo. La vista si salva con la partita: riaprendola si ritrova lo stesso punto. `fase 1 · guida 5`
 
 ---
 
@@ -314,7 +339,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 ## Fuori, stagioni e feste
 
-**AS-68 · 💡 Intorno al lotto.** I terreni ancora da comprare sono prato (CO-126). Più in là ci sono altro prato, alberi e qualche casa semplice, in colori spenti. Il cielo si vede poco, perché si guarda in basso: conta il colore che dà alla luce. `fase 1 · guida 101`
+**AS-68 · 💡 Intorno al lotto.** I terreni ancora da comprare sono prato (CO-126), con qualche albero e qualche cespuglio, radi. Gli alberi stanno ad almeno 6 metri dal lotto, i cespugli ad almeno 2; cinque, bassi, sono subito dietro il negozio. Quando un terreno si compra spariscono con la loro ombra, e così quelli che si ritrovano troppo vicini. *Perché: girando la vista la chioma di un albero coprirebbe il negozio, un cespuglio no. E dietro il negozio, la prima cosa che si vede aprendo il gioco, non deve esserci solo un prato vuoto.* Più in là ci sono altro prato, alberi e qualche casa semplice, in colori spenti. Il cielo si vede poco, perché si guarda in basso: conta il colore che dà alla luce. `fase 1 · guida 101`
 
 **AS-69 · 💡 Le automobili.** Hanno quattro forme e otto colori sobri. Un gruppo arriva sempre con la stessa. `fase 2 · guida 101`
 
@@ -364,11 +389,11 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Che cosa | Toni |
 |---|---|
 | Pelle | `#f7dcc6`, `#eec5a3`, `#dfab82`, `#c98e63`, `#aa704a`, `#875437`, `#663e2a`, `#4a2e21` |
-| Capelli | Nero `#2a2422`, castano scuro `#4a3226`, castano `#6f4a30`, castano chiaro `#9a6a3f`, biondo `#d9b36c`, ramato `#a8502a`, grigio `#a7a5a0`, bianco `#e9e6df` |
+| Capelli | Nero `#2a2422`, castano scuro `#4a3226`, castano `#6f4a30`, castano chiaro `#9a6a3f`, biondo `#d9b36c`, ramato `#a8502a`, grigio `#a7a5a0`, bianco `#d3d7da` |
 
 **AS-80 · 💡 Il viso si legge su tutti.** Gli occhi hanno sempre un po' di bianco intorno e la bocca si stacca dalla pelle. *Perché: occhi scuri senza bianco sparirebbero sui due toni più scuri.* `fase 1 · guida 104`
 
-**AS-81 · 💡 Che cosa si riconosce da lontano.** Alla distanza normale una persona si riconosce da tre cose: la forma di capelli o cappello, il colore della maglia, ciò che porta. I cinque clienti della fase 1 sono diversi in tutte e tre. `fase 1 · guida 100 e 104`
+**AS-81 · 💡 Che cosa si riconosce da lontano.** Alla distanza normale una persona si riconosce da tre cose: la forma di capelli o cappello, il colore della maglia, ciò che porta. Nella fase 1 i clienti hanno **venti aspetti**: cinque fatti apposta, diversi in tutte e tre, e altri quindici con gli stessi pezzi, combinati con pelle, capelli e colori diversi. Due clienti di fila non hanno mai lo stesso. *Perché: Manuel vuole persone molte e diverse, e ricombinare i pezzi costa poco.* Dalla fase 2 ogni gruppo ha il suo aspetto (AS-82). `fase 1 · guida 100 e 104 · dec. 61`
 
 **AS-82 · Sempre la stessa persona.** Ogni gruppo del quartiere ha il suo aspetto, uguale a ogni visita e dopo aver riaperto la partita: quando Elena torna ha la stessa acconciatura e gli stessi abiti. Con la partita si salva anche l'edizione del guardaroba di ogni gruppo, cioè quali vestiti c'erano quando è venuto la prima volta. *Perché: altrimenti, aggiungendo vestiti nuovi in una fase dopo, Elena cambierebbe aspetto.* `fase 2 · guida 104`
 
@@ -399,9 +424,9 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-88 · 💡 Il proprietario.** I due avatar hanno felpa blu scuro, jeans e scarpe bianche. Ai piedi hanno un anello azzurro; quando camminano, una linea tratteggiata azzurra arriva fino alla meta. Anello e linea hanno un filo scuro `#103536` intorno, altrimenti sul pavimento chiaro non si vedrebbero. Quell'azzurro `#3fe0ea` non lo usa nessun altro. `fase 1 · guida 5`
 
-**AS-89 · 💡 Ciò che si porta si vede.** Nella fase 1 un cliente tiene in mano ciò che compra (CL-61); dalla 2 cestini e carrelli si riempiono in tre altezze: poco, metà, pieno. Chi rifornisce porta il collo del prodotto vero, chi monta ha la chiave; dalla fase 3 chi pulisce ha la scopa o il mocio. `fase 1 · guida 40, 41 e 101`
+**AS-89 · Che cosa si vede di ciò che si porta.** Ciò che un cliente compra non resta in mano: il pezzo lascia il ripiano, segue la mano per un attimo e sparisce nel suo inventario, che si legge cliccandolo (SC-65). Dalla fase 2 la merce si vede dentro cestini e carrelli, che si riempiono in tre altezze: poco, metà, pieno. Chi rifornisce porta i colli dei prodotti veri: due al massimo (ME-58), uno sopra l'altro, con sopra quello che poserà per primo 💡. Mentre sistema un ripiano sono tutti e due a terra accanto a lui, e si apre solo quello che serve 💡. Chi monta ha la chiave; dalla fase 3 chi pulisce ha la scopa o il mocio. `fase 1 · guida 40, 41 e 101 · dec. 64 e 94`
 
-**AS-90 · 💡 Chi ha comprato esce con la busta.** È una busta di carta con il simbolo del negozio, in mano o nel carrello; quella di una spesa abbandonata (CL-101) non ce l'ha. Dalla fase 4, se c'è una baguette, spunta fuori; un ingombrante resta nella sua scatola (AS-147). Chi ha rinunciato esce a mani vuote. *Perché: anche da lontano si vede quanti se ne vanno senza spesa. Dalla fase 3 si riconosce così anche un ladro (AS-95).* `fase 1 · guida 41`
+**AS-90 · 💡 Chi ha comprato esce con la busta.** È una di quelle della cassa (CL-159), di carta e con il simbolo del negozio, in mano o nel carrello; quella di una spesa abbandonata (CL-101) è senza simbolo. Dalla fase 4, se c'è una baguette, spunta fuori; un ingombrante resta nella sua scatola (AS-147). Chi ha rinunciato esce a mani vuote. *Perché: anche da lontano si vede quanti se ne vanno senza spesa. Dalla fase 3 si riconosce così anche un ladro (AS-95).* `fase 1 · guida 41`
 
 **AS-147 · 💡 Il divano sul carrello.** In sala un ingombrante si vede com'è. Chi lo compra (CL-71) lo spinge su un carrello, in una scatola di cartone della sua forma: lunga per un divano, alta per un frigorifero, sottile per un televisore. Non è mai più lunga di un metro, così gira fra gli scaffali, e il pittogramma, grande, è anche sul lato di sopra. Dopo la cassa ha intorno un nastro con il simbolo del negozio: è la sua busta (AS-90). *Perché: è una delle scene più buffe del negozio.* `fase 4 · guida 40 · dec. 52`
 
@@ -427,13 +452,15 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-94 · 💡 Chi decide porta una tavoletta.** I cinque ruoli della fase 5 la tengono in mano quando girano per il negozio. *Perché: si capisce a colpo d'occhio chi lavora e chi coordina.* `fase 5 · guida 27`
 
-**AS-95 · 💡 Come si riconosce un ladro.** È vestito e cammina come un cliente (SQ-175), e nessun segno lo indica. Però esce senza busta e con la merce (SQ-182): ce l'ha ancora in mano, nel cestino o nel carrello, e si vede dalla distanza normale. Chi viene preso se ne va a mani vuote, con la faccia scontenta, e la merce ricompare sui ripiani (SQ-183). *Perché: guardare chi esce e accorgersene è il gioco.* `fase 3 · guida 79 · dec. 39 e 54`
+**AS-95 · 💡 Come si riconosce un ladro.** È vestito e cammina come un cliente (SQ-175), e nessun segno lo indica. Però esce senza busta (SQ-182). Ciò che ha preso lo nasconde: non si vede, e non compare nella sua scheda (decisione 64). Chi viene preso se ne va a mani vuote, con la faccia scontenta, e la merce ricompare sui ripiani (SQ-183). *Perché: guardare chi esce e accorgersene è il gioco.* `fase 3 · guida 79 · dec. 39 e 54`
+
+- **Si distingue da chi esce senza aver comprato niente** perché ha preso dal ripiano, salta la cassa ed è tranquillo. L'altro ha la faccia scontenta (AS-90), e la sua scheda dice perché se ne va.
 
 ---
 
 ## I movimenti
 
-**AS-96 · 💡 Ogni gesto racconta una regola.** Si vede sempre che cosa sta facendo una persona: non ci sono lavori invisibili. Nomi e durate sono in `modelli.md`, 8.5. `fase 1 · guida 101 e 105`
+**AS-96 · 💡 Ogni gesto racconta una regola.** Si vede sempre che cosa sta facendo una persona: non ci sono lavori invisibili. E nessun gesto va più svelto del suo tempo naturale (decisione 65). Nomi e durate sono in `modelli.md`, 8.5. `fase 1 · guida 101 e 105`
 
 | Movimento | Chi | Che cosa racconta | Fase |
 |---|---|---|---|
@@ -458,7 +485,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-98 · 💡 Si vede chi si stufa.** Quando resta meno di un terzo della pazienza, chi aspetta guarda l'ora ogni pochi secondi. `fase 2 · guida 38`
 
-**AS-145 · 💡 Ci si lascia passare.** Due persone che si incrociano si scostano un poco e si mettono di profilo: così non sembrano attraversarsi, nemmeno nella fase 1 (CL-78). Con il carrello ci si scosta e basta, con le mani sul manico. Dalla fase 2 chi cede il passo si sposta senza voltarsi, guardando ancora ciò che aspettava (CL-80). *Perché: chi si gira di spalle sembra andarsene.* `fase 1 · guida 42`
+**AS-145 · 💡 Ci si lascia passare.** Due persone che si incrociano si scostano un poco e si mettono di profilo: così non sembrano attraversarsi, anche se per le regole lo fanno (CL-78). Con il carrello ci si scosta e basta, con le mani sul manico. Chi è in fila non si sposta, se la casella è solo sua. Chi si ferma dove c'è già un altro si disegna un po' sparso. *Perché: se no dieci persone sembrerebbero una.* È solo aspetto: non cambiano né i tempi né le caselle. `fase 1 · guida 42 · dec. 77`
 
 **AS-99 · Ogni gesto si può interrompere.** Se si vende, si chiude o arriva un altro ordine, il movimento passa al successivo senza scatti. L'oggetto resta in mano o torna al suo posto: niente resta a mezz'aria. `fase 1 · guida 105`
 
@@ -475,10 +502,10 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Si passa su una cosa con il mouse | Un contorno sottile e chiaro, con un filo scuro `#103536` fuori: così si vede su ogni pavimento | 1 |
 | La si sceglie | Lo stesso contorno, più spesso, finché resta scelta | 1 |
 | Si manda il proprietario in un punto | Un cerchio azzurro che si stringe a terra | 1 |
-| Si posa un arredo | La sagoma verde o rossa, il rettangolo che occupa e il prezzo (CO-40, CO-41). Una freccia a terra indica il fronte; in una corsia, da che parte vanno le auto | 1 |
+| Si posa un arredo | La sagoma verde o rossa, il rettangolo che occupa e il prezzo (CO-40, CO-41). Una freccia a terra indica il fronte; in una corsia, da che parte vanno le auto. Le caselle da lasciare libere (CO-47) si schiariscono, e quella che non va diventa rossa (SC-41) | 1 |
 | Un arredo è in viaggio | La sagoma tenue, con quanto manca (CO-57) | 1 |
 | Qualcuno monta | L'arredo cresce dal basso; sopra, i minuti che mancano | 1 |
-| Arriva una consegna | Il camion si ferma allo scarico e i colli compaiono uno dopo l'altro | 1 |
+| Arriva una consegna | Il camion si ferma allo scarico e i colli compaiono uno dopo l'altro: in magazzino quelli che ci stanno (ME-36), a terra gli altri | 1 |
 | Un cliente paga | «+13,00 €» in verde sale dalla cassa e svanisce | 1 |
 | Una spesa viene abbandonata | La busta, il cestino o il carrello resta a terra, con lo stesso contorno sottile | 2 |
 | Un posto auto non ha ancora la strada (CO-129) | Le sue strisce sono tratteggiate. Appena le auto ci arrivano diventano intere | 2 |
@@ -495,7 +522,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Campana | È scattato l'allarme di un varco, e nessuna guardia ha riconosciuto il ladro (SQ-140) | 3 |
 | Sagoma di persona | Qualcuno aspetta, e nessuno lo serve o sta andando a servirlo: a una cassa; dalla fase 3 alle casse automatiche ferme (SQ-46) | 1 |
 | Numero | Quante persone aspettano a quella cassa, da quattro in su | 2 |
-| Scatola vuota | Un prodotto è finito: non ne resta un pezzo su nessuno dei suoi ripiani (SQ-156) | 1 |
+| Scatola vuota | Un prodotto è finito: non ne resta un pezzo su nessuno dei suoi ripiani, e in sala c'è già stato (SQ-156). Sopra una cassa pronta: non ha nemmeno una busta (CL-160), e allora vince sulla sagoma e sul numero | 1 |
 | Chiave | Un pacco aspetta di essere montato | 1 |
 
 **AS-104 · 💡 Da lontano le icone si raccolgono.** Oltre la distanza normale quelle vicine diventano una sola, con il loro numero. Avvicinandosi si dividono di nuovo. `fase 2 · guida 6`
@@ -512,17 +539,40 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 ## I suoni
 
-**AS-109 · Li crea il gioco.** Non ci sono registrazioni né suoni presi da altri. `fase 1 · dec. 20`
+**AS-109 · Li ha scelti Manuel, a orecchio.** Li ha fatti con OpenAI Sound, dentro Codex, e ha scelto ascoltandoli: 16 suoni in 34 file. Un pezzo solo viene da fuori: nella chiusura, il rumore della porta che scorre è di una registrazione di pubblico dominio, [«Sliding door of veranda opening»](https://commons.wikimedia.org/wiki/File:Sliding_door_of_veranda_opening.ogg) di ezwa, da PDSounds; licenza controllata il 30 dicembre 2026. Gli originali stanno in `art/sounds/`. Nel gioco si comprimono e si regola quanto forte si sentono; il suono non si ritocca. *Perché:* Manuel ha approvato quelli, non una loro versione. `fase 1 · dec. 92`
 
-**AS-110 · 💡 Si parte piano.** I suoni sono bassi e morbidi. Le impostazioni hanno quattro volumi, da 0 a 100: Generale 60, Negozio 40, Avvisi 50, Musica 40. «Musica» compare con la fase 4. *Perché: il gioco resta acceso per ore.* `fase 1 · guida 3 e 101`
+**AS-110 · 💡 Si parte piano, e ognuno regola ciò che vuole.** I suoni sono bassi e morbidi: il gioco resta acceso per ore. Le impostazioni hanno sette volumi, da 0 a 100, e dalla fase 4 anche la musica: ognuno può spegnere solo ciò che gli dà fastidio (dec. 82 e 92). `fase 1 · guida 3 e 101`
 
-**AS-111 · 💡 Si sente ciò che si guarda.** Un passo, un'anta o un bip si sentono solo se sono vicini al centro della vista. Più la telecamera sale, più si abbassano. Dalla distanza normale in su restano, piano, l'incasso, la porta, l'arredo pronto e l'allarme, insieme al brusio e ai suoni di fuori. `fase 1 · guida 97 e 101`
+| Volume | Che cosa regola | Si parte da |
+|---|---|---|
+| Generale | Tutto insieme | 60 |
+| Casse | Lettore di codici e incasso; dalla fase 3 le casse automatiche | 40 |
+| Porta | Il campanello, l'apertura e la chiusura del negozio | 40 |
+| Avvisi | Attenzione, Urgente, Livello nuovo; dalla fase 3 l'allarme | 50 |
+| Lavori | Montaggio, arredo pronto, arredo appoggiato, «Non si può» | 40 |
+| Fuori | Il camion; dalla fase 2 ciò che si sente fuori dal negozio | 40 |
+| Gente | Il brusio | 40 |
+| Musica | I brani dei diffusori e del menu. Compare con la fase 4 | 40 |
 
-**AS-112 · 💡 Quattrocento persone, non quattrocento suoni.** Insieme si sentono al massimo dodici suoni, e mai più di tre uguali. Se sono di più restano i più vicini. La folla è un suono solo: un brusio senza parole, che cresce con le persone in vista. `fase 1 · guida 101`
+- *Perché questi:* ogni riga è una cosa che si riconosce a orecchio e che può dare fastidio da sola.
+- **«Tutto a zero»** porta a zero tutte le barre. Poi basta alzare la sola cosa che si vuole sentire: se «Generale» è a zero torna da sé a 60. *Perché:* se no non si sentirebbe niente, e sembrerebbe un guasto.
+- **«Volumi iniziali»** li rimette tutti come nella tabella.
+- 💡 **Chi aveva spento tutto** prima che ci fosse «Gente» trova a zero anche quella.
+
+**AS-111 · Si sente ciò che si guarda.** Un suono che nasce in un punto si sente solo con la telecamera lì vicino, e sempre meno allontanandosi, in alto o di lato. Dalla distanza normale in su non si sente più. 💡 È pieno fino a 4 metri di altezza e a zero da 28, o a 10 metri di lato. Vale per lettore, incasso, porta, camion, montaggio e arredo pronto. `fase 1 · guida 97 e 101 · dec. 93`
+
+- **Sempre, da ovunque:** avvisi, livello nuovo, apertura e chiusura. *Perché:* riguardano tutto il negozio. 💡 Dalla fase 3 anche l'allarme, che chiede di muoversi subito.
+- 💡 **Anche dall'alto, ma piano:** arredo appoggiato e «Non si può». *Perché:* rispondono a un gesto di chi gioca, e spesso si arreda guardando dall'alto.
+
+**AS-112 · Quattrocento persone, un brusio solo.** Conta quante persone ci sono vicino al punto che si guarda, non in tutto il negozio. Fino a 9 non si sente niente; da 10 un brusio pianissimo, che cresce con la gente. `fase 1 · guida 101 · dec. 92 e 93`
+
+- 💡 È pieno verso le 40 persone e cambia in un paio di secondi, mai di colpo. Alzando la telecamera si abbassa.
+- **I passi non si sentono mai,** nemmeno da vicino. *Perché:* parole di Manuel, con 400 persone «non posso stare lì a sentire 400.000 passi».
+- 💡 Oltre al brusio si sentono insieme al massimo dodici suoni, e mai più di tre uguali. Se sono di più restano i più vicini.
 
 **AS-113 · 💡 Niente ronzii.** Frighi, luci e macchine non fanno rumore di continuo. *Perché: un ronzio che non smette stanca dopo dieci minuti.* `fase 1 · guida 101`
 
-**AS-114 · 💡 Mai due volte uguale.** Un suono che si ripete cambia ogni volta un poco, in altezza e in forza. Cento bip identici sembrerebbero un guasto. `fase 1 · guida 101`
+**AS-114 · 💡 Mai due volte uguale.** Un suono che si ripete spesso ha più varianti, e non esce mai due volte di fila la stessa. Cento bip identici sembrerebbero un guasto. `fase 1 · guida 101`
 
 **AS-115 · 💡 Gli avvisi non si accavallano.** Suonano «Urgente» e «Attenzione»; «Informazione» è muta. Fra due suoni d'avviso passano almeno 4 secondi veri. Se ne arrivano tanti insieme suona solo il più grave. `fase 1 · guida 7 e 97`
 
@@ -530,7 +580,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 | Quando | Che cosa si sente |
 |---|---|
-| Pausa | Il negozio tace. Restano i suoni dei pulsanti |
+| Pausa | Il negozio tace, brusio compreso. Restano arredo appoggiato e «Non si può»: anche in pausa si arreda. Restano anche apertura e chiusura: dopo un salto il gioco può essere in pausa, e l'apertura si deve sentire |
 | Tablet o manuale aperti | Il negozio suona a metà volume |
 | Pagina nascosta | Niente |
 | Salto alla prossima apertura | Niente, poi il suono dell'apertura |
@@ -543,41 +593,33 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 | Suono | Quando si sente | Che impressione deve dare | Fase |
 |---|---|---|---|
-| Pulsante | Si preme qualcosa che cambia il negozio | Un tocco leggero, di legno | 1 |
-| Tablet | Si apre e si chiude | Un oggetto appoggiato sul banco | 1 |
-| Posa | Un arredo è comprato e messo al suo posto | Solido, soddisfacente | 1 |
-| Non si può | Clic su una sagoma rossa | Due colpetti sordi, mai sgradevoli | 1 |
-| Camion | Arriva e riparte | Un motore lontano e un portellone | 1 |
-| Collo | Si solleva e si appoggia | Cartone | 1 |
-| Montaggio | Qualcuno monta | Pochi colpi di attrezzi | 1 |
-| Pronto | Un arredo è montato | Uno scatto netto | 1 |
-| Cantiere | Si mette o si toglie un pezzo di muro; dalla fase 2 anche una porzione di edificio, o si compra un terreno | Due colpi, corti: se ne mettono dieci di fila | 1 |
-| Ripiano | Un pezzo si prende o si posa | Un tocco piccolo di vetro, cartone o plastica; dalla fase 4, per pane e dolci, di carta | 1 |
-| Anta | Si apre un frigo | La guarnizione che si stacca | 1 |
-| Porta | Entra qualcuno | Un campanellino, non a ogni persona | 1 |
-| Passi | Qualcuno cammina vicino | Suole morbide | 1 |
-| Lettore di codici | Ogni pezzo passato in cassa | Un bip corto e basso | 1 |
-| Incasso | Un cliente ha pagato | Il cassetto e una moneta: il suono più bello del gioco | 1 |
-| Apertura | Il negozio apre | Luci che si accendono e tre note che salgono | 1 |
-| Chiusura | È uscito l'ultimo cliente | Tre note che scendono | 1 |
-| Brusio | Ci sono clienti in vista | Voci senza parole | 1 |
-| Attenzione | Arriva quell'avviso | Due note tranquille | 1 |
-| Urgente | Arriva quell'avviso | Tre note più alte, chiare ma non d'allarme | 1 |
-| Livello nuovo | Si sale di livello | Un accordo caldo | 1 |
-| Ruote | Un carrello passa vicino | Rotelle sulle piastrelle | 2 |
-| Spesa abbandonata | Qualcuno lascia la spesa | Un tonfo morbido | 2 |
-| Automobili | Una arriva, parte, chiude la portiera | Piano, da fuori | 2 |
-| Giorno fuori | La vista è alta, o fuori dal negozio | Uccelli radi, traffico lontano | 2 |
-| Notte fuori | Lo stesso, dopo il tramonto | Quasi silenzio | 2 |
-| Porta automatica | Si apre e si chiude | Un fruscio che scorre | 3 |
-| Cassa automatica | Un pezzo passato; un acquisto fermo | Un bip diverso; due note che chiamano | 3 |
-| Scopa e mocio | Qualcuno pulisce | Setole, acqua strizzata | 3 |
-| Carrello di rifornimento | Passa vicino | Ruote più pesanti | 3 |
-| Allarme | Scatta un varco | Due toni alternati, per tre secondi, poi basta | 3 |
-| Nodo aperto | Si spende un punto nell'albero | Una serratura che scatta | 3 |
-| Pioggia | I giorni di pioggia, fuori | Fitta e morbida | 4 |
-| Neve | I giorni di neve, fuori | Tutto più ovattato | 4 |
-| Ascensore | Arriva al piano | Una nota sola | 4 |
+| Apertura | Il negozio apre | Le ante scorrono una volta, con tre note | 1 |
+| Chiusura | È uscito l'ultimo cliente | Le ante rallentano, poi uno scatto solo di serratura | 1 |
+| Porta | Entra un cliente, al massimo una volta ogni 20 secondi veri 💡; mai insieme all'apertura | Il saluto rapido di un minimarket | 1 |
+| Lettore di codici | A ogni gesto di chi passa la spesa in cassa, non a ogni pezzo (CL-86) | Un bip rotondo e leggero | 1 |
+| Incasso | Un cliente ha pagato | Un tocco di legno e poche note brevi | 1 |
+| Attenzione | Arriva quell'avviso | Una notifica discreta | 1 |
+| Urgente | Arriva quell'avviso | Diversa dall'altra, ma senza insistere | 1 |
+| Livello nuovo | Si sale di livello | Un premio ampio e brillante, che dura un po' di più | 1 |
+| Camion che arriva | Arriva allo scarico; la frenata cade quando si ferma | Un furgone vero | 1 |
+| Camion che riparte | Mentre chiude le porte; il motore si spegne quando finisce la retromarcia | Lo stesso furgone, che si allontana | 1 |
+| Posa | Un arredo è comprato e messo al suo posto | Il peso di un mobile, su legno morbido | 1 |
+| Non si può | Clic su una sagoma rossa | Una discesa bassa e breve | 1 |
+| Montaggio | Qualcuno monta: un gesto ogni 0,8 secondi | Avvitatore e colpetti sul legno, alternati | 1 |
+| Pronto | Un arredo è montato | Un incastro netto | 1 |
+| Brusio, poca gente | Da 10 persone vicine (AS-112) | Voci lontane, nessuna parola | 1 |
+| Brusio, tanta gente | Prende il posto dell'altro, verso le 40 | Lo stesso, più fitto | 1 |
+| Automobili | Una arriva, parte, chiude la portiera | Piano, da fuori | 2 💡 |
+| Giorno fuori | La vista è fuori dal negozio | Uccelli radi, traffico lontano | 2 💡 |
+| Notte fuori | Lo stesso, dopo il tramonto | Quasi silenzio | 2 💡 |
+| Cassa automatica | A ogni gesto di chi passa la spesa; un acquisto fermo | Un bip diverso; due note che chiamano | 3 💡 |
+| Allarme | Scatta un varco | Due toni alternati, per tre secondi, poi basta | 3 💡 |
+| Pioggia | I giorni di pioggia, fuori | Fitta e morbida | 4 💡 |
+| Neve | I giorni di neve, fuori | Tutto più ovattato | 4 💡 |
+| Ascensore | Arriva al piano | Una nota sola | 4 💡 |
+
+- **Muti per scelta di Manuel** (dec. 92): passi, pulsanti, tablet, ripiani, ante, muri e scatole.
+- 💡 **Quelli delle fasi 2, 3 e 4 si decidono con lui,** facendoglieli ascoltare prima. Dall'elenco abbiamo già tolto quelli dello stesso tipo di quelli che ha bocciato: ruote dei carrelli, spesa abbandonata, porta automatica, scopa e mocio, carrello di rifornimento, nodo aperto.
 
 ---
 
@@ -607,17 +649,25 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 ## Il logo del gioco
 
-Qui ci sono solo le indicazioni. Si disegna quando Manuel ha riconfermato il nome (decisione 21).
+Lo fanno i programmi in `art/`, dopo che Manuel ha riconfermato il nome (decisione 21). I suoi file sono in [modelli.md](../tecnica/modelli.md), 1.
 
-**AS-130 · 💡 Un oggetto, non un disegno piatto.** È un modello 3D fotografato in prospettiva, con spessore, luce e ombra veri. Si parte dallo scaffale carico della copertina. Dentro non ci sono lettere. `fase 1 · guida 1`
+**AS-130 · Due oggetti, non un disegno piatto.** Sono due modelli 3D fotografati in prospettiva, con spessore, luce e ombra veri: un'insegna, che è il logo, e una busta della spesa, che è l'icona. Hanno la stessa luce, la stessa inclinazione e gli stessi colori. *Perché due:* l'insegna porta il nome, e piccola non si leggerebbe. `fase 1 · guida 1 · dec. 91`
 
-**AS-131 · 💡 I suoi colori.** Verde petrolio, arancio e crema. Funziona sia su fondo chiaro sia sul verde scuro della copertina. Il nome gli sta accanto, nel carattere del gioco: «Retail» chiaro o scuro, «Empire» arancio. `fase 1 · guida 1`
+**AS-131 · I loro colori.** Blu il pannello dell'insegna e la gemma della busta; gialli «Empire» e la busta; bianco «Retail»; la tenda è a righe rosa e bianche. **Il rosa è uno solo in tutto il gioco:** la tenda delle pagine grandi prende quello dell'insegna. Le righe bianche hanno un filo d'ombra azzurra, così non spariscono su un fondo bianco. `fase 1 · guida 1 · dec. 91`
 
-**AS-132 · 💡 Si riconosce anche piccolo.** Nella scheda del browser è grande 16 punti e si deve capire che cos'è. Se serve, la versione piccola ha meno ripiani e meno scatole. `fase 1 · guida 101`
+**AS-132 · Si riconosce anche piccolo.** L'icona da 16 punti, quella della scheda del browser, è fatta apposta: **solo la coroncina gialla con la gemma blu**, senza la busta. *Perché:* a 16 punti la corona sul bordo della busta non si vedeva, e a Manuel non piaceva. `fase 1 · guida 101 · dec. 91`
 
-**AS-133 · 💡 Tre proposte.** L'officina Modelli le prepara nel terzo giro, dopo aver controllato che non somiglino al gioco con lo stesso nome su Steam né ad altri marchi. Manuel ne sceglie una alla fine della fase 1, insieme al gioco: le vede grandi, nella scheda del browser e nella pagina di accesso. *Perché: per la decisione 33 guarda il gioco due volte, lo stile all'inizio e il resto alla fine.* `fase 1 · dec. 21 e 33`
+**AS-133 · L'insegna e la busta-corona.** L'insegna ha la tenda di un negozio, e sotto il nome su due righe, con lettere spesse disegnate apposta. La busta è gialla, con il bordo a corona e una gemma davanti; spuntano latte, pane e verdura. *Perché:* il negozio e l'impero in un oggetto solo. Manuel li ha scelti fra quattro proposte, al posto degli scaffali a gradini. `fase 1 · dec. 21 e 91`
 
-**AS-134 · 💡 Dove compare.** Nell'accesso, nel caricamento, nel menu e come icona del sito. Finché Manuel non l'ha scelto, nei primi tre posti c'è il nome scritto (AS-131), e il sito non ha ancora un'icona sua. Durante la partita c'è invece il simbolo del negozio (AS-48). `fase 1 · guida 3 e 107`
+**AS-134 · Dove compare.** `fase 1 · guida 3 e 107 · dec. 85 e 91`
+
+| Dove | Che cosa |
+|---|---|
+| Menu, accesso e registrazione | L'insegna, a cavallo del bordo del vassoio, al posto della tenda. Sugli schermi bassi è più piccola |
+| Caricamento 💡 | L'insegna |
+| Angolo delle pagine grandi, sopra le sezioni (SC-70) | La busta-corona. Il simbolo del negozio si rivede altrove (AS-48) |
+| Scheda del browser | La coroncina a 16 punti, la busta-corona nelle misure più grandi |
+| Telefono e app | La busta-corona su fondo blu pieno. *Perché pieno:* dove è trasparente il telefono mette il nero |
 
 ---
 
@@ -645,7 +695,7 @@ Qui ci sono solo le indicazioni. Si disegna quando Manuel ha riconfermato il nom
 
 **AS-E6 · Quattro divise dello stesso colore (guida 27).** Cassiere, magazziniere, addetto alle pulizie e guardia tutti in blu. Dalla distanza normale si distinguono dalla forma.
 
-**AS-E7 · Cinque clienti (guida 100 e 104).** I cinque della fase 1, in fila alla cassa, si distinguono dalla distanza normale. Nessuno ha il viso coperto da capelli o cappello.
+**AS-E7 · Cinque clienti (guida 100 e 104).** I cinque fatti apposta per la fase 1, in fila alla cassa, si distinguono dalla distanza normale. Nessuno ha il viso coperto da capelli o cappello.
 
 **AS-E8 · La merce dietro il vetro (guida 102).** Con le ante chiuse, dalla distanza normale si distinguono latte e yogurt nel frigo 017, di giorno e di notte, nelle tre qualità.
 
@@ -669,7 +719,7 @@ Qui ci sono solo le indicazioni. Si disegna quando Manuel ha riconfermato il nom
 
 **AS-E14 · Una finestra sulla facciata (decisione 47).** Con l'inquadratura iniziale la facciata è bassa e il bordo del taglio è scuro, tranne in un punto: lì è azzurro chiaro, perché sotto c'è la finestra. Con «Muri» la facciata è intera e dal vetro si vedono gli scaffali. Con «Fuori» si aggiunge il tetto, e dentro si vede solo da quel vetro.
 
-**AS-E15 · Trovare il ladro (decisione 54).** Dieci persone escono dal negozio, una è un ladro. Le altre nove hanno la busta, un carrello con le buste dentro, o le mani vuote. Dalla distanza normale, senza aprire nessuna scheda, chi prova lo trova entro cinque secondi veri da quando ha varcato la porta. Si prova tre volte: con la merce in mano, nel cestino e nel carrello.
+**AS-E15 · Trovare il ladro (decisione 54).** Dieci persone escono dal negozio, una è un ladro. Le altre nove hanno la busta, un carrello con le buste dentro, o le mani vuote. Dalla distanza normale, senza aprire nessuna scheda, chi prova lo trova entro cinque secondi veri da quando ha varcato la porta. Si prova tre volte: senza cestino né carrello, con il cestino, con il carrello.
 
 **AS-E16 · Che cosa ha comprato (decisione 52).** Quattro clienti spingono un carrello con una scatola: lavatrice, televisore, divano, bicicletta. Dalla distanza normale, senza aprire nessuna scheda, chi prova dice che cosa c'è in ognuna.
 
@@ -696,9 +746,9 @@ Qui ci sono solo le indicazioni. Si disegna quando Manuel ha riconfermato il nom
 | 100 | AS-01, AS-08, AS-51, AS-81, AS-E7. La prova di vendita è nel piano, fase 1 |
 | 101 | AS-10, AS-21, AS-34, AS-39, AS-41, AS-47, AS-54, AS-55, AS-62, AS-68, AS-69, AS-89, AS-96, AS-101, AS-103, da AS-110 a AS-114, AS-119, AS-132. L'elenco dei modelli è in `modelli.md` e nel catalogo |
 | 102 | AS-04, AS-E8. La costruzione del frigo è in `modelli.md`. Godot, GDScript e il file `.blend` non si usano (decisioni 22 e 23) |
-| 103 | AS-02, AS-24, da AS-33 a AS-36, AS-41, AS-E4. «Disegna marchi originali» non vale più: niente marche (decisione 18). Inkscape e GIMP non servono: le etichette le scrive il gioco |
+| 103 | AS-02, AS-24, da AS-33 a AS-36, AS-41, AS-E4. «Disegna marchi originali» vale per le confezioni: marche inventate da noi (decisione 63). Inkscape e GIMP non servono: le etichette le scrive il gioco |
 | 104 | AS-75, da AS-79 a AS-82, AS-87, AS-100, AS-E5, AS-E7. Le quantità del guardaroba e gli abbinamenti vietati sono in `modelli.md`, 8.2 e 8.3; il cambio di mansione è in SQ-117 |
 | 105 | AS-96, AS-99, AS-100. La scelta e il percorso sono nel cap. 4; chi decide quando il pezzo passa di mano è in `DECISIONI.md` |
 | Altre | 3, 8, 10, 13, 14, 17, 20, 21, 24, 37, 38, 40, 41, 42, 45, 46, 47, 54, 58, 70, 71, 73, 76, 78, 79, 80, 84, 95 e 107: regole singole, con la pagina scritta accanto |
-| Decisioni | 17 AS-09, AS-15; 18 AS-32; 20 AS-109, AS-120, AS-128; 21 AS-133; 33 AS-03, da AS-11 a AS-13, AS-133; 35 AS-146; 39 AS-95, AS-141; 45 AS-34; 47 AS-26, AS-54, AS-142; 48 AS-50; 52 AS-147; 54 AS-95 |
+| Decisioni | 17 AS-09, AS-15; 18 AS-32; 20 AS-120, AS-128; 21 AS-133; 33 AS-03, da AS-11 a AS-13; 35 AS-146; 39 AS-95, AS-141; 45 AS-34; 47 AS-26, AS-54, AS-142; 48 AS-50; 52 AS-147; 54 AS-95; 61 AS-12, AS-81; 62 AS-12; 66 AS-90, AS-103, AS-149; 82 AS-110; 85 AS-27, AS-28, AS-48, AS-134, AS-139; 91 da AS-130 a AS-134; 92 AS-109, AS-110, AS-112, AS-119; 93 AS-111, AS-112; 94 AS-89 |
 | Dal piano | AS-14, AS-60, AS-61, AS-63, AS-70, AS-108, AS-129 |

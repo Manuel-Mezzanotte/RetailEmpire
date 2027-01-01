@@ -11,9 +11,9 @@ PA-09;1;Account e server;
 PA-10;1;Account e server;
 PA-11;4;Sito e tablet;
 PA-12;4;Sito e tablet;
-PA-14;1;Account e server;
-PA-15;2;Sito e tablet;
-PA-16;2;Sito e tablet;
+PA-14;4;Sito e tablet;
+PA-15;2;Account e server;
+PA-16;2;Account e server;
 PA-18;1;Account e server;Negozio 3D
 PA-19;1;Account e server;
 PA-20;1;Account e server;Modelli
@@ -23,16 +23,16 @@ PA-23;1;Account e server;
 PA-26;1;Account e server;
 PA-27;1;Regole;
 PA-28;1;Regole;
-PA-29;2;Sito e tablet;
-PA-30;2;Sito e tablet;
-PA-31;2;Regole;Negozio 3D,Sito e tablet
+PA-29;2;Account e server;
+PA-30;2;Account e server;
+PA-31;2;Regole;Negozio 3D,Barre e tablet
 PA-32;2;Regole;
 PA-33;3;Regole;
 PA-34;3;Regole;
 PA-35;3;Regole;
 PA-36;2;Regole;
 PA-37;basi;Basi;
-PA-38;2;Regole;Sito e tablet
+PA-38;2;Regole;Barre e tablet
 PA-40;1;Regole;
 PA-41;1;Regole;
 PA-42;basi;Basi;
@@ -71,30 +71,30 @@ PA-82;3;Regole;Sito e tablet
 PA-83;3;Regole;Sito e tablet
 PA-84;3;Regole;Sito e tablet
 PA-85;3;Regole;Sito e tablet
-PA-86;2;Sito e tablet;
-PA-87;2;Sito e tablet;Negozio 3D
-PA-88;2;Sito e tablet;
-PA-89;2;Sito e tablet;
-PA-90;2;Sito e tablet;
-PA-91;2;Sito e tablet;
-PA-92;2;Sito e tablet;
-PA-93;2;Sito e tablet;
+PA-86;2;Account e server;
+PA-87;2;Account e server;Negozio 3D
+PA-88;2;Account e server;
+PA-89;2;Account e server;
+PA-90;2;Account e server;
+PA-91;2;Account e server;
+PA-92;2;Account e server;
+PA-93;2;Account e server;
 PA-94;2;Regole;
 PA-95;2;Regole;
-PA-96;2;Sito e tablet;
-PA-97;2;Sito e tablet;
+PA-96;2;Account e server;
+PA-97;2;Account e server;
 PA-98;4;Sito e tablet;
-PA-99;2;Sito e tablet;
-PA-100;2;Sito e tablet;
-PA-101;2;Sito e tablet;
+PA-99;2;Account e server;
+PA-100;2;Account e server;
+PA-101;2;Account e server;
 PA-102;3;Sito e tablet;
-PA-103;2;Sito e tablet;
-PA-104;2;Sito e tablet;
+PA-103;2;Account e server;
+PA-104;2;Account e server;
 PA-105;4;Sito e tablet;
 PA-106;4;Sito e tablet;
 PA-107;4;Sito e tablet;
 PA-108;4;Sito e tablet;
-PA-109;2;Sito e tablet;
+PA-109;2;Account e server;
 PA-110;4;Sito e tablet;
 PA-111;nessuno;nessuno;
 PA-112;nessuno;nessuno;
@@ -102,13 +102,16 @@ PA-113;nessuno;nessuno;
 PA-115;basi;Basi;
 PA-116;basi;Basi;
 PA-117;basi;Basi;
-PA-118;2;Sito e tablet;
-PA-119;2;Sito e tablet;Regole
+PA-118;2;Account e server;
+PA-119;2;Account e server;Regole
 PA-120;3;Sito e tablet;
 PA-121;3;Sito e tablet;
 PA-122;4;Sito e tablet;
 PA-124;2;Regole;
 PA-125;4;Sito e tablet;
+PA-127;3;Regole;Sito e tablet
+PA-128;3;Regole;Sito e tablet
+PA-129;3;Regole;
 CO-01;1;Regole;
 CO-02;1;Regole;
 CO-03;1;Regole;
@@ -155,22 +158,21 @@ CO-56;1;Regole;
 CO-57;1;Negozio 3D;Regole
 CO-58;1;Regole;
 CO-59;1;Regole;
-CO-60;2;Regole;Negozio 3D,Sito e tablet
+CO-60;2;Regole;Negozio 3D,Barre e tablet
 CO-61;2;Regole;
 CO-62;2;Regole;
 CO-63;2;Regole;
-CO-64;2;Regole;Negozio 3D,Sito e tablet
-CO-65;2;Regole;Negozio 3D,Sito e tablet
-CO-66;2;Regole;Negozio 3D,Sito e tablet
-CO-67;2;Regole;Negozio 3D,Sito e tablet
-CO-68;2;Regole;Negozio 3D,Sito e tablet
-CO-69;2;Regole;Negozio 3D,Sito e tablet
-CO-70;2;Regole;Sito e tablet
-CO-71;2;Regole;Sito e tablet
-CO-72;2;Regole;Sito e tablet
-CO-73;2;Regole;Sito e tablet
-CO-74;2;Regole;Sito e tablet
-CO-75;2;Regole;Sito e tablet
+CO-64;2;Regole;Negozio 3D,Barre e tablet
+CO-65;2;Regole;Negozio 3D,Barre e tablet
+CO-66;2;Regole;Negozio 3D,Barre e tablet
+CO-67;2;Regole;Negozio 3D,Barre e tablet
+CO-68;2;Regole;Negozio 3D,Barre e tablet
+CO-70;2;Regole;Barre e tablet
+CO-71;2;Regole;Barre e tablet
+CO-72;2;Regole;Barre e tablet
+CO-73;2;Regole;Barre e tablet
+CO-74;2;Regole;Barre e tablet
+CO-75;2;Regole;Barre e tablet
 CO-76;3;Regole;
 CO-80;4;Regole;
 CO-112;4;Regole;Negozio 3D,Sito e tablet
@@ -193,8 +195,8 @@ ME-05;3;Regole;
 ME-06;2;Regole;
 ME-07;2;Regole;
 ME-08;2;Regole;
-ME-09;2;Regole;Sito e tablet
-ME-10;2;Regole;Sito e tablet
+ME-09;2;Regole;Barre e tablet
+ME-10;2;Regole;Barre e tablet
 ME-11;2;Regole;
 ME-12;2;Regole;
 ME-13;2;Regole;
@@ -206,13 +208,13 @@ ME-18;2;Regole;
 ME-19;2;Regole;
 ME-20;2;Regole;
 ME-21;2;Regole;
-ME-22;2;Regole;Sito e tablet
-ME-23;2;Regole;Sito e tablet
-ME-24;2;Regole;Sito e tablet
+ME-22;2;Regole;Barre e tablet
+ME-23;2;Regole;Barre e tablet
+ME-24;2;Regole;Barre e tablet
 ME-25;2;Regole;
 ME-26;2;Regole;
 ME-27;2;Regole;
-ME-28;2;Regole;Sito e tablet
+ME-28;2;Regole;Barre e tablet
 ME-29;2;Regole;
 ME-30;2;Regole;
 ME-31;2;Regole;
@@ -230,26 +232,29 @@ ME-42;2;Regole;
 ME-43;2;Regole;
 ME-45;2;Regole;
 ME-46;2;Regole;
-ME-47;2;Regole;Sito e tablet
-ME-48;2;Regole;Sito e tablet
-ME-49;2;Regole;Sito e tablet
-ME-50;2;Regole;Sito e tablet
-ME-51;2;Regole;Sito e tablet
-ME-52;2;Regole;Sito e tablet
-ME-53;2;Regole;Sito e tablet
-ME-54;2;Regole;Sito e tablet
-ME-56;2;Regole;Sito e tablet
-ME-57;2;Regole;Sito e tablet
-ME-58;2;Regole;Sito e tablet
-ME-59;2;Regole;Sito e tablet
+ME-47;2;Regole;Barre e tablet
+ME-48;2;Regole;Barre e tablet
+ME-49;2;Regole;Barre e tablet
+ME-50;2;Regole;Barre e tablet
+ME-51;2;Regole;Barre e tablet
+ME-52;2;Regole;Barre e tablet
+ME-53;2;Regole;Barre e tablet
+ME-54;2;Regole;Barre e tablet
+ME-56;2;Regole;Barre e tablet
+ME-57;2;Regole;Barre e tablet
+ME-58;2;Regole;Barre e tablet
+ME-59;2;Regole;Barre e tablet
 ME-63;2;Regole;
 ME-64;3;Regole;
 ME-65;2;Regole;
 ME-66;2;Regole;
-ME-102;2;Regole;Sito e tablet
+ME-102;2;Regole;Barre e tablet
 ME-103;2;Regole;
 ME-104;2;Regole;Negozio 3D
 ME-109;3;Regole;
+ME-111;2;Regole;Barre e tablet
+ME-112;2;Regole;Barre e tablet
+ME-113;3;Regole;Sito e tablet
 CL-12;3;Regole;
 CL-13;3;Regole;
 CL-14;3;Regole;
@@ -266,10 +271,11 @@ CL-51;3;Regole;
 CL-55;3;Regole;
 CL-58;3;Regole;
 CL-59;3;Regole;
-CL-60;3;Regole;
+CL-60;3;Regole;Negozio 3D
 CL-61;3;Regole;
 CL-62;3;Regole;
 CL-64;3;Regole;
+CL-78;3;Regole;
 CL-86;3;Regole;
 CL-90;3;Regole;
 CL-92;3;Regole;
@@ -284,6 +290,9 @@ CL-140;3;Regole;
 CL-143;3;Regole;
 CL-144;3;Regole;
 CL-149;3;Regole;
+CL-159;3;Regole;
+CL-160;3;Regole;Sito e tablet
+CL-161;3;Regole;
 SO-01;basi;Basi;
 SO-02;3;Regole;Sito e tablet
 SO-03;3;Regole;Sito e tablet
@@ -303,6 +312,7 @@ SO-29;3;Regole;Sito e tablet
 SO-34;3;Regole;Sito e tablet
 SO-64;basi;Basi;
 SO-65;1;Barre e tablet;Regole
+SO-71;4;Regole;
 SO-79;4;Regole;
 SQ-156;2;Regole;
 SV-01;3;Regole;
@@ -315,16 +325,16 @@ SV-21;basi;Basi;
 SC-01;1;Barre e tablet;
 SC-02;1;Barre e tablet;
 SC-03;1;Barre e tablet;
-SC-04;2;Sito e tablet;
-SC-05;2;Sito e tablet;
-SC-06;2;Sito e tablet;Regole
-SC-07;2;Sito e tablet;Regole
+SC-04;2;Barre e tablet;
+SC-05;2;Barre e tablet;
+SC-06;2;Barre e tablet;Regole
+SC-07;2;Barre e tablet;Regole
 SC-08;1;Barre e tablet;
 SC-09;1;Barre e tablet;
 SC-10;1;Barre e tablet;
-SC-11;2;Sito e tablet;
+SC-11;2;Barre e tablet;
 SC-12;1;Account e server;
-SC-13;2;Sito e tablet;
+SC-13;2;Barre e tablet;
 SC-14;1;Barre e tablet;
 SC-15;1;Barre e tablet;
 SC-16;4;Sito e tablet;
@@ -334,8 +344,8 @@ SC-19;3;Sito e tablet;
 SC-20;1;Account e server;
 SC-21;4;Sito e tablet;Negozio 3D
 SC-22;1;Account e server;Negozio 3D
-SC-23;2;Sito e tablet;
-SC-24;2;Sito e tablet;Negozio 3D
+SC-23;2;Account e server;
+SC-24;2;Account e server;Negozio 3D
 SC-25;1;Account e server;Negozio 3D
 SC-26;4;Sito e tablet;
 SC-27;4;Sito e tablet;
@@ -347,13 +357,13 @@ SC-32;1;Barre e tablet;
 SC-34;4;Sito e tablet;Negozio 3D
 SC-35;1;Negozio 3D;Barre e tablet
 SC-36;1;Negozio 3D;Barre e tablet
-SC-37;2;Sito e tablet;Regole
-SC-38;2;Negozio 3D;Sito e tablet,Regole
+SC-37;2;Barre e tablet;Regole
+SC-38;2;Negozio 3D;Barre e tablet,Regole
 SC-39;1;Barre e tablet;Negozio 3D
 SC-40;1;Barre e tablet;Negozio 3D,Regole
 SC-41;1;Barre e tablet;Negozio 3D
 SC-42;1;Barre e tablet;Negozio 3D
-SC-43;2;Sito e tablet;Negozio 3D
+SC-43;2;Barre e tablet;Negozio 3D
 SC-44;4;Sito e tablet;Negozio 3D
 SC-45;4;Sito e tablet;Negozio 3D
 SC-51;4;Sito e tablet;Negozio 3D
@@ -361,12 +371,12 @@ SC-52;4;Sito e tablet;Negozio 3D
 SC-54;1;Barre e tablet;Regole
 SC-55;1;Barre e tablet;Regole
 SC-56;1;Barre e tablet;Regole
-SC-57;2;Sito e tablet;Regole
-SC-58;2;Sito e tablet;Regole
+SC-57;2;Barre e tablet;Regole
+SC-58;2;Barre e tablet;Regole
 SC-59;4;Sito e tablet;Regole
-SC-60;2;Sito e tablet;Regole
-SC-61;2;Sito e tablet;Regole
-SC-62;2;Sito e tablet;Regole
+SC-60;2;Barre e tablet;Regole
+SC-61;2;Barre e tablet;Regole
+SC-62;2;Barre e tablet;Regole
 SC-64;4;Sito e tablet;Negozio 3D,Regole
 SC-70;1;Barre e tablet;
 SC-71;1;Barre e tablet;
@@ -374,22 +384,22 @@ SC-72;1;Barre e tablet;
 SC-73;1;Barre e tablet;
 SC-74;1;Barre e tablet;Regole
 SC-75;1;Barre e tablet;Regole
-SC-77;2;Sito e tablet;Regole
-SC-78;2;Sito e tablet;Regole
-SC-79;2;Sito e tablet;Regole
-SC-80;2;Sito e tablet;Regole
-SC-81;2;Sito e tablet;Regole
+SC-77;2;Barre e tablet;Regole
+SC-78;2;Barre e tablet;Regole
+SC-79;2;Barre e tablet;Regole
+SC-80;2;Barre e tablet;Regole
+SC-81;2;Barre e tablet;Regole
 SC-82;3;Sito e tablet;Regole
 SC-84;3;Sito e tablet;Regole
 SC-86;3;Sito e tablet;Regole
 SC-89;3;Sito e tablet;Regole
-SC-124;2;Sito e tablet;Regole
-SC-125;2;Sito e tablet;Regole
-SC-126;2;Sito e tablet;Regole
-SC-127;2;Sito e tablet;Regole
+SC-124;2;Barre e tablet;Regole
+SC-125;2;Barre e tablet;Regole
+SC-126;2;Barre e tablet;Regole
+SC-127;2;Barre e tablet;Regole
 SC-128;4;Sito e tablet;
-SC-129;2;Sito e tablet;
-SC-130;2;Sito e tablet;
+SC-129;2;Barre e tablet;
+SC-130;2;Barre e tablet;
 SC-131;3;Sito e tablet;Regole
 SC-132;3;Sito e tablet;Regole
 SC-133;3;Sito e tablet;Regole
@@ -398,9 +408,9 @@ SC-135;3;Sito e tablet;Regole
 SC-136;3;Sito e tablet;Regole
 SC-137;3;Sito e tablet;Regole
 SC-150;4;Sito e tablet;
-SC-151;2;Sito e tablet;
-SC-152;2;Sito e tablet;
-SC-153;2;Sito e tablet;
+SC-151;2;Account e server;
+SC-152;2;Account e server;
+SC-153;2;Account e server;
 SC-154;4;Sito e tablet;Negozio 3D
 SC-155;4;Sito e tablet;Negozio 3D
 SC-156;4;Sito e tablet;
@@ -408,8 +418,8 @@ SC-157;4;Sito e tablet;
 SC-158;4;Sito e tablet;
 SC-159;4;Sito e tablet;
 SC-160;3;Sito e tablet;Negozio 3D
-SC-161;2;Sito e tablet;
-SC-162;2;Sito e tablet;
+SC-161;2;Barre e tablet;
+SC-162;2;Barre e tablet;
 SC-164;1;Negozio 3D;Barre e tablet
 SC-165;1;Barre e tablet;
 SC-166;1;Barre e tablet;
@@ -433,17 +443,18 @@ SC-187;1;Barre e tablet;
 SC-188;3;Sito e tablet;
 SC-189;1;Account e server;
 SC-190;1;Account e server;
-SC-191;2;Sito e tablet;Regole
+SC-191;2;Account e server;Regole
 SC-192;4;Sito e tablet;
 SC-193;1;Barre e tablet;
 SC-194;1;Barre e tablet;
-SC-198;2;Sito e tablet;
-SC-201;2;Sito e tablet;Regole
+SC-198;2;Barre e tablet;
+SC-201;2;Barre e tablet;Regole
 SC-207;1;Barre e tablet;
 SC-211;1;Account e server;
 SC-215;4;Sito e tablet;
-SC-221;2;Sito e tablet;
+SC-221;2;Account e server;
 SC-222;1;Barre e tablet;
+SC-231;3;Sito e tablet;Regole
 AS-01;sosta;Modelli;
 AS-02;sosta;Modelli;
 AS-03;sosta;Modelli;
@@ -543,6 +554,8 @@ AS-138;1;Barre e tablet;
 AS-139;1;Barre e tablet;
 AS-142;4;Negozio 3D;
 AS-145;3;Negozio 3D;
+AS-148;1;Modelli;Negozio 3D
+AS-149;2;Negozio 3D;Modelli
 CA-01;basi;Basi;
 CA-02;basi;Basi;
 CA-03;basi;Basi;
@@ -567,3 +580,4 @@ CA-28;basi;Basi;
 CA-29;basi;Basi;
 CA-39;basi;Basi;
 CA-41;1;Modelli;
+CA-42;basi;Basi;

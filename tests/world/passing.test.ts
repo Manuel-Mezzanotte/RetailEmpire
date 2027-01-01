@@ -1,0 +1,346 @@
+// Incrociarsi senza attraversarsi (docs/tecnica/negozio-3d.md, 7.7): prima il conto da solo, poi i clienti veri, che entrando passano in
+// mezzo alla fila.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import type { Passer } from '../../src/world/passing'
+import { makeRoom, placeAmong, stepAside } from '../../src/world/passing'
+import { getFurniture } from '../../src/catalog'
+import { openReady } from '../../src/ready'
+import { cellNumber, lot } from '../../src/shared/basics'
+import { ACTION } from '../../src/shared/frame'
+import { dayOf } from '../../src/shared/slots'
+import type { Snapshot } from '../../src/shared/snapshot'
+import type { AnyShop } from '../../src/stand-in/world'
+import { Crowd, RealShop } from '../../src/stand-in/world'
+import { cellAt, onGrid } from '../../src/world/grid'
+import { runningShop } from './running'
+import { blockOf, furniture, segment, snapshot } from './shop'
+
+const FRAME = 1 / 60
+/** Un negozio in cui succede solo ciò che è scritto lì. */
+function scripted(shown: Snapshot): AnyShop {
+  let { now } = shown
+  return { get now() { return now }, paused: false, hasNews: false, advance(until) { now = until }, takeFrame: () => ({ now, paused: false, changes: [], ...blockOf([]) }), snapshot: () => shown, apply: () => assert.fail('qui non si dà nessun ordine') }
+}
+/** Uno che cammina, o sta fermo: z cresce verso sud, x verso est. */
+const passer = (x: number, z: number, speedX: number, speedZ: number, busy = false): Passer => ({ x, z, speedX, speedZ, busy, holds: false, yaw: Math.atan2(speedX, speedZ), laden: false, toX: 0, toZ: 0, asideX: 0, asideZ: 0, toChest: 0, toHead: 0, chest: 0, head: 0, placeX: 0, placeZ: 0, stoodX: 0, stoodZ: 0, sideX: 0, sideZ: 0, mates: new Map() })
+/** Un secondo e mezzo di strada. Dà quanto si sono avvicinati al massimo, e di quanto si era scostato ognuno in quel momento. */
+function meet(one: Passer, other: Passer, room: (who: Passer) => number = () => 0.35): { readonly least: number; readonly aside: readonly number[]; readonly fastest: number } {
+  let least = Infinity, aside: number[] = [], fastest = 0
+  for (let i = 0; i < 90; i++) {
+    for (const who of [one, other]) { who.x += who.speedX * FRAME; who.z += who.speedZ * FRAME }
+    makeRoom([one, other], room)
+    for (const who of [one, other]) { const { asideX, asideZ } = who; stepAside(who, FRAME); fastest = Math.max(fastest, Math.hypot(who.asideX - asideX, who.asideZ - asideZ) / FRAME) }
+    const far = Math.hypot(one.x + one.asideX - other.x - other.asideX, one.z + one.asideZ - other.z - other.asideZ)
+    if (far < least) { least = far; aside = [one.asideX, other.asideX] }
+  }
+  // passati oltre, ognuno torna sulla sua strada
+  assert.ok([one, other].every(({ asideX, asideZ }) => Math.hypot(asideX, asideZ) < 0.02), 'è rimasto spostato')
+  return { least, aside, fastest }
+}
+
+test('AS-145: due che si vengono incontro si scostano metà per uno, ognuno alla sua destra, e fra le teste resta dell’aria', () => {
+  // il primo va a nord, e ha a destra l'est; l'altro va a sud
+  const { least, aside: [first, second], fastest } = meet(passer(0, 2, 0, -2.5), passer(0, -2, 0, 2.5))
+  assert.ok(least > 0.55, `si avvicinano a ${least.toFixed(2)} metri`)
+  assert.ok(first > 0.27 && second < -0.27 && Math.abs(first + second) < 0.001, `si scostano di ${first.toFixed(2)} e ${second.toFixed(2)}`)
+  assert.ok(fastest < 1.81, `di lato vanno a ${fastest.toFixed(1)} metri al secondo`)
+  // da est a ovest succede la stessa cosa
+  assert.ok(Math.abs(meet(passer(2, 0, -2.5, 0), passer(-2, 0, 2.5, 0)).least - least) < 0.001)
+})
+
+test('AS-145: chi ha due persone dalla stessa parte si scosta quanto basta per una: mai più di 35 centimetri', () => {
+  const still = passer(0, 0, 0, 0), far = (): number => Math.hypot(still.toX, still.toZ)
+  makeRoom([still, passer(-0.1, 0.2, 0, -2.5, true), passer(-0.15, -0.2, 0, -2.5, true)], () => 0.35)
+  assert.ok(far() > 0.349 && far() < 0.351, `si scosta di ${far().toFixed(2)}`)
+  // nemmeno se uno lo spinge a est e l'altro a nord
+  makeRoom([still, passer(-0.1, 0.1, 0, -2.5, true), passer(-0.1, 0.1, 2.5, 0, true)], () => 0.35)
+  assert.ok(still.toX > 0.2 && still.toZ < -0.2 && far() > 0.349 && far() < 0.351, `si scosta di ${far().toFixed(2)}, ${still.toX.toFixed(2)} a est`)
+})
+
+test('AS-145: chi ha già l’altro da una parte si scosta dall’altra, e solo di quanto manca', () => {
+  const { least, aside: [first, second] } = meet(passer(0, 2, 0, -2.5), passer(0.3, -2, 0, 2.5))
+  assert.ok(least > 0.55, `si avvicinano a ${least.toFixed(2)} metri`)
+  assert.ok(first < -0.13 && first > -0.16 && second > 0.13 && second < 0.16, `si scostano di ${first.toFixed(2)} e ${second.toFixed(2)}`)
+  assert.equal(meet(passer(0, 2, 0, -2.5), passer(0.7, -2, 0, 2.5)).fastest, 0, 'c’era posto, e si sono scostati')
+})
+
+test('AS-145: chi prende o paga non si sposta, e fa tutto l’altro; verso un muro ci si scosta meno, e il resto lo fa chi ha posto', () => {
+  const busy = meet(passer(0, 2, 0, -2.5), passer(0.25, 0, 0, 0, true))
+  assert.equal(busy.aside[1], 0)
+  assert.equal(meet(passer(0.25, 0, 0, 0, true), passer(0, 2, 0, -2.5)).aside[0], 0)
+  assert.ok(busy.aside[0] < -0.32 && busy.aside[0] >= -0.35 && busy.least > 0.55, `si scosta di ${busy.aside[0].toFixed(2)}`)
+  const wall = passer(0, 2, 0, -2.5), near = meet(wall, passer(0, 0, 0, 0), (who) => (who === wall ? 0.2 : 0.35))
+  assert.ok(near.aside[0] > 0.18 && near.aside[0] <= 0.2 && near.aside[1] < -0.32, `si scostano di ${near.aside.map((x) => x.toFixed(2)).join(' e ')}`)
+})
+
+/** Come si girano il petto e la testa di uno mentre un altro gli passa accanto: i due angoli più larghi, in gradi, e lo scatto più grande in un fotogramma. */
+function turning(one: Passer, other: Passer, seconds = 1.5): { readonly chest: number; readonly head: number; readonly jerk: number; readonly heads: readonly number[] } {
+  let chest = 0, head = 0, jerk = 0
+  const degrees = 180 / Math.PI, heads: number[] = []
+  for (let i = 0; i < seconds * 60; i++) {
+    for (const who of [one, other]) { who.x += who.speedX * FRAME; who.z += who.speedZ * FRAME }
+    makeRoom([one, other], () => 0.35)
+    const before = [one.chest, one.head]
+    for (const who of [one, other]) stepAside(who, FRAME)
+    jerk = Math.max(jerk, Math.abs(one.chest - before[0]) * degrees, Math.abs(one.head - before[1]) * degrees)
+    if (Math.abs(one.chest) > Math.abs(chest)) chest = one.chest
+    if (Math.abs(one.head) > Math.abs(head)) head = one.head
+    heads.push(one.head * degrees)
+  }
+  assert.ok(Math.abs(one.chest) < 0.03 && Math.abs(one.head) < 0.03, 'resta girato')
+  return { chest: chest * degrees, head: head * degrees, jerk, heads }
+}
+
+test('AS-145: chi si incrocia volta il petto verso l’altro, mai più di 40 gradi, e la testa accompagna appena', () => {
+  // uno va a sud e l'altro a nord: ognuno tiene la destra, e l'altro gli passa a sinistra, che per chi va a sud è l'est
+  const south = turning(passer(0, -2, 0, 2.5), passer(0, 2, 0, -2.5)), north = turning(passer(0, 2, 0, -2.5), passer(0, -2, 0, 2.5))
+  for (const { chest, head, jerk } of [south, north]) assert.ok(chest > 25 && chest <= 40 && head > 5 && head <= 12 && jerk < 6, JSON.stringify({ chest, head, jerk }))
+  // se l'altro è già dalla parte della sua destra, si gira di là
+  assert.ok(turning(passer(0, -2, 0, 2.5), passer(-0.3, 2, 0, -2.5)).chest < -25)
+  // chi passa nella casella accanto non fa girare nessuno
+  assert.equal(turning(passer(0, -2, 0, 2.5), passer(1, 2, 0, -2.5)).chest, 0)
+})
+
+test('AS-145: chi è fermo non gira il petto e guarda chi passa, prima da una parte e poi dall’altra; dietro le spalle non si volta', () => {
+  // guarda a sud, e gli passano davanti da ovest a est
+  const { chest, heads } = turning(passer(0, 0, 0, 0), passer(-2, 0.8, 2.5, 0), 2.5)
+  assert.equal(chest, 0)
+  assert.ok(Math.min(...heads) < -20 && Math.max(...heads) > 20 && heads.indexOf(Math.min(...heads)) < heads.indexOf(Math.max(...heads)), `${Math.min(...heads)} ${Math.max(...heads)}`)
+  assert.ok(heads.every((angle) => Math.abs(angle) <= 60))
+  assert.ok(Math.abs(turning(passer(0, 0, 0, 0), passer(0, -2, 0, 0.01)).head) < 1)
+})
+
+test('AS-145: chi prende o paga non si gira, e chi porta un collo tiene dritto il petto', () => {
+  assert.deepEqual([turning(passer(0, 0, 0, 0, true), passer(-2, 0.4, 2.5, 0), 2.5)].map(({ chest, head }) => [chest, head]), [[0, 0]])
+  const { chest, head } = turning({ ...passer(0, -2, 0, 2.5), laden: true }, passer(0, 2, 0, -2.5))
+  assert.ok(chest === 0 && head > 5)
+})
+
+test('negozio-3d, 7.7: due che vanno insieme senza toccarsi, o aspettano vicini, non si scostano', () => {
+  assert.equal(meet(passer(0, 2, 0, -2.5), passer(0.2, 2.9, 0, -2.5)).fastest, 0)
+  assert.equal(meet(passer(0, 0, 0, 0), passer(0.4, 0, 0, 0)).fastest, 0)
+})
+
+/** Le coppie che per oltre mezzo secondo camminano dalla stessa parte con meno di 35 centimetri fra i centri: quali, e per quanto. */
+function fused(shop: Awaited<ReturnType<typeof runningShop>>, seconds: number): { readonly pairs: string[]; readonly walkers: number } {
+  const { play: { motion, rows, clock } } = shop, since = new Map<string, number>(), long = new Map<string, number>()
+  let walkers = 0
+  shop.run(seconds, () => {
+    const all = [...rows].filter(([, row]) => motion.action(row) === ACTION.walk)
+    walkers = Math.max(walkers, all.length)
+    all.forEach(([who, row], i) => {
+      for (const [other, its] of all.slice(i + 1)) {
+        const pair = `${who} e ${other}`
+        if (Math.hypot(motion.x[row] - motion.x[its], motion.z[row] - motion.z[its]) >= 0.35 || Math.cos(motion.yaw[row] - motion.yaw[its]) < 0.7) { since.delete(pair); continue }
+        const from = since.get(pair) ?? clock.time
+        since.set(pair, from)
+        if (clock.time - from > 0.5) long.set(pair, clock.time - from)
+      }
+    })
+  })
+  return { pairs: [...long].map(([pair, time]) => `${pair} per ${time.toFixed(1)} secondi`), walkers }
+}
+
+test('AS-145, CL-78: due che fanno la stessa strada nello stesso momento si affiancano, metà per uno e uno mezzo passo indietro, e non si scambiano di posto', () => {
+  // vanno a nord tutti e due: la destra è a est
+  const one = passer(0, 0, 0, -2.5), other = passer(0, 0, 0, -2.5), far = (): readonly [x: number, z: number] => [one.x + one.asideX - other.x - other.asideX, one.z + one.asideZ - other.z - other.asideZ]
+  const go = (seconds: number, room = 0.35, each = (): void => {}): void => {
+    for (let i = 0; i < seconds * 60; i++) {
+      for (const who of [one, other]) { who.x += who.speedX * FRAME; who.z += who.speedZ * FRAME }
+      makeRoom([one, other], (_, x, z) => (Math.abs(z) > Math.abs(x) ? room : 0.35))
+      for (const who of [one, other]) stepAside(who, FRAME)
+      each()
+    }
+  }
+  go(0.5)
+  const [x, z] = far()
+  assert.ok(Math.abs(x) > 0.5 && Math.abs(x) < 0.6 && Math.abs(one.asideX + other.asideX) < 0.01, `di lato ${x.toFixed(2)}`)
+  assert.ok(Math.abs(z) > 0.12 && Math.abs(z) < 0.2, `uno è avanti di ${z.toFixed(2)}`)
+  // in curva, uno un attimo prima dell'altro: restano vicini, e quello che era a destra è ancora a destra
+  const right = Math.sign(-x)
+  Object.assign(one, { speedX: 2.5, speedZ: 0 })
+  go(0.1)
+  Object.assign(other, { speedX: 2.5, speedZ: 0, x: one.x - 0.2, z: one.z })
+  for (const who of [one, other]) who.yaw = Math.PI / 2
+  go(0.5)
+  assert.equal(Math.sign(far()[1] * -1), right, 'si sono scambiati di posto')
+  // fra due scaffali, con venti centimetri per parte, il resto lo fa il passo indietro
+  go(1, 0.2)
+  assert.ok(Math.hypot(...far()) > 0.5, `restano a ${Math.hypot(...far()).toFixed(2)}`)
+})
+
+test('AS-145, CL-78: due clienti entrati nello stesso istante non camminano mai uno dentro l’altro', async () => {
+  // sei coppie, ognuna con la sua lista: finché vanno dalla stessa parte le regole le tengono nello stesso punto
+  const state = openReady('full-plan')
+  for (let i = 0; i < 12; i++) state.visits.late.push({ group: 1 + i, day: dayOf(state.now), at: state.now + 4_000 + Math.floor(i / 2) * 6_000 })
+  const { pairs, walkers } = fused(await runningShop(1, new RealShop(state, [[0, { do: 'shop.open' }]])), 60)
+  assert.ok(walkers >= 6, `camminano al massimo in ${walkers}`)
+  assert.deepEqual(pairs, [])
+})
+
+test('AS-145, AS-142: nemmeno fra quattrocento persone due camminano una dentro l’altra', async () => {
+  const { pairs, walkers } = fused(await runningShop(60, new Crowd({ people: 400, furniture: 300, shapes: 40 })), 15)
+  assert.ok(walkers > 250, `camminano al massimo in ${walkers}`)
+  assert.deepEqual(pairs, [])
+})
+
+test('AS-145, CL-78: chi è in fila resta al suo posto e guarda chi passa: si scosta soltanto chi cammina, di 35 centimetri al massimo', () => {
+  const waits = { ...passer(0.02, 0, 0, 0), holds: true }, { least, aside: [walks, stands] } = meet(passer(0, 2, 0, -2.5), waits)
+  assert.equal(stands, 0)
+  assert.ok(least > 0.32 && Math.abs(walks) < 0.351, `chi passa si scosta di ${walks.toFixed(2)}, a ${least.toFixed(2)} metri da chi aspetta`)
+  const { chest, head } = turning({ ...passer(0, 0, 0, 0), holds: true }, passer(-2, 0.6, 2.5, 0), 2.5)
+  assert.ok(chest === 0 && Math.abs(head) > 5, `chi aspetta gira la testa di ${head.toFixed(0)} gradi, e il petto di ${chest.toFixed(0)}`)
+})
+
+test('AS-145, CL-78: chi entra in negozio passa in mezzo alla fila: due che camminano restano a mezzo metro, e chi è in fila non si sposta di un dito', async () => {
+  const shop = await runningShop(0, new RealShop('first-fridge', [[0, { do: 'shop.open' }]])), { motion } = shop.play
+  let walking = Infinity, leaving = Infinity, through = Infinity, moved = 0, waited = 0, east = 0
+  const crossed = new Set<string>(), since = new Map<number, number>(), walks = new Map<number, number>()
+  shop.run(200, () => {
+    const { standing } = shop.cast
+    standing.forEach(({ row }, i) => {
+      // la sala finisce a 61 metri, e una testa è larga 54 centimetri
+      if (motion.z[row] < 76) east = Math.max(east, motion.x[row] + 0.27)
+      const waits = motion.action(row) === ACTION.wait
+      // nel primo mezzo secondo torna in mezzo: si era scostato camminando
+      since.set(row, waits ? (since.get(row) ?? 0) + 1 : 0)
+      walks.set(row, motion.action(row) === ACTION.walk ? (walks.get(row) ?? 0) + 1 : 0)
+      if ((since.get(row) ?? 0) > 30 && motion.still(row)) { waited++; moved = Math.max(moved, Math.hypot(motion.asideX(row), motion.asideZ(row))) }
+      for (const { row: other } of standing.slice(i + 1)) {
+        const far = Math.hypot(motion.x[row] - motion.x[other], motion.z[row] - motion.z[other]), road = Math.hypot(motion.x[row] - motion.asideX(row) - motion.x[other] + motion.asideX(other), motion.z[row] - motion.asideZ(row) - motion.z[other] + motion.asideZ(other))
+        // chi è appena ripartito da un ripiano era fermo mentre l'altro gli passava attraverso: ci mette un attimo a staccarsene
+        if (motion.action(row) === ACTION.walk && motion.action(other) === ACTION.walk) { if (Math.min(walks.get(row) ?? 0, walks.get(other) ?? 0) > 20) walking = Math.min(walking, far); else leaving = Math.min(leaving, far) }
+        else if (waits || motion.action(other) === ACTION.wait) through = Math.min(through, far)
+        if (road < 0.1) crossed.add(`${row} ${other}`)
+      }
+    })
+  })
+  assert.ok(crossed.size >= 8 && waited > 1000, `le strade di ${crossed.size} coppie passano dallo stesso punto, e in fila si sta per ${waited} fotogrammi`)
+  assert.ok(walking > 0.49, `due che camminano si avvicinano a ${walking.toFixed(2)} metri`)
+  assert.ok(leaving > 0.3, `chi riparte da un ripiano sta a ${leaving.toFixed(2)} metri da chi gli passa accanto`)
+  assert.ok(moved < 0.01, `chi è in fila si sposta di ${(moved * 100).toFixed(1)} centimetri`)
+  assert.ok(through > 0.33, `chi passa si avvicina a ${through.toFixed(2)} metri da chi è in fila`)
+  assert.ok(east < 61.001, `una testa arriva a ${east.toFixed(2)}`)
+})
+
+test('AS-145, CL-60: chi è solo davanti a un ripiano sta in mezzo; gli altri gli stanno intorno, dalla parte da cui arrivano, e mai dentro un arredo', () => {
+  // girati a nord, verso l'arredo: la destra è a est, dietro è a sud
+  const north = Math.PI, free = (): boolean => true, at = ([x, z]: readonly [number, number]): readonly [number, number] => [Math.round(x * 100) / 100 + 0, Math.round(z * 100) / 100 + 0]
+  assert.deepEqual(at(placeAmong([], [5, 5], north, [3, 5], free)), [0, 0])
+  assert.deepEqual(at(placeAmong([[5, 5]], [5, 5], north, [4, 5], free)), [-0.5, 0.12])
+  assert.deepEqual(at(placeAmong([[5, 5]], [5, 5], north, [6, 5], free)), [0.5, 0.12])
+  // a est c'è un muro: anche chi arriva di lì va dall'altra parte
+  assert.deepEqual(at(placeAmong([[5, 5]], [5, 5], north, [6, 5], (x) => x < 5.2)), [-0.5, 0.12])
+  // chi era in mezzo se n'è andato: il prossimo sta di nuovo lì
+  assert.deepEqual(at(placeAmong([[4.5, 5.12]], [5, 5], north, [6, 5], free)), [0, 0])
+  // uno in fila sta appena lì accanto: in mezzo si toccherebbero
+  assert.deepEqual(at(placeAmong([[5.2, 5]], [5, 5], north, [4, 5], free)), [-0.5, 0.12])
+  // tutto intorno è chiuso: allora in mezzo, uno sull'altro
+  assert.deepEqual(at(placeAmong([[5, 5]], [5, 5], north, [6, 5], () => false)), [0, 0])
+
+  const all: (readonly [number, number])[] = []
+  for (let i = 0; i < 10; i++) {
+    const [x, z] = placeAmong(all, [5, 5], north, [i % 2 ? 6 : 4, 5], free)
+    assert.ok(z >= 0, `il ${i + 1}º sta ${-z} metri più vicino all’arredo`)
+    all.push([5 + x, 5 + z])
+  }
+  const between = (few: readonly (readonly [number, number])[]): number => Math.min(...few.flatMap(([x, z], i) => few.slice(i + 1).map(([x2, z2]) => Math.hypot(x - x2, z - z2))))
+  assert.ok(between(all.slice(0, 6)) >= 0.5, `fra i primi sei ci sono ${between(all.slice(0, 6)).toFixed(2)} metri`)
+  assert.ok(between(all) > 0.25, `in dieci si sta a ${between(all).toFixed(2)} metri`)
+})
+
+test('AS-145, CL-60: sei clienti allo stesso ripiano si vedono tutti e sei: ognuno tiene il suo punto finché non riparte, girato verso l’arredo', async () => {
+  // uno scaffale contro il muro a nord, e la casella davanti
+  const shelf = furniture(1, 'wall-shelf-small', 1, [6, 2, 2], { shelves: [{ product: null, units: 0 }] }), { col, row } = lot(6, 3), x = col - 0.5, z = row - 0.5
+  // il settimo passa in mezzo a tutti e sei
+  const people = Array.from({ length: 7 }, (_, i) => ({ who: i + 1, person: { id: i + 1, kind: 'customer' as const, look: i, wardrobe: 1, companions: 0 }, holds: null, face: 'calm' as const, hurry: false }))
+  const segments = people.flatMap(({ who }, i) => {
+    if (i === 6) return [segment(who, { action: ACTION.walk, fromX: x - 5, fromZ: z + 0.4, toX: x + 5, toZ: z + 0.4, start: 3, end: 7 })]
+    const from = x + (i % 2 ? 2.5 : -2.5), arrives = 1 + i * 0.5
+    return [
+      segment(who, { action: ACTION.walk, fromX: from, fromZ: z, toX: x, toZ: z, start: arrives - 1, end: arrives }),
+      segment(who, { action: ACTION.miss, furniture: 1, shelf: 1, fromX: x, fromZ: z, toX: x, toZ: z - 0.5, start: arrives, end: arrives + (i ? 6 : 4) }),
+      // il primo se ne va mentre gli altri sono ancora lì, e il mezzo resta libero
+      segment(who, { action: ACTION.walk, fromX: x, fromZ: z, toX: x, toZ: z + 5, start: arrives + (i ? 6 : 4), end: arrives + (i ? 8 : 6) }),
+    ]
+  })
+  const shop = await runningShop(0, scripted(snapshot({ step: 0, furniture: [{ slot: 1, now: shelf, icon: null }], people, ...blockOf(segments) }))), { motion, rows } = shop.play, places = new Map<number, [number, number][]>()
+  const before = new Map<number, readonly [number, number]>()
+  let least = Infinity, together = 0, jumps = 0, feet = 0
+  shop.run(9.5, () => {
+    for (const [who, its] of rows) {
+      const now = [motion.asideX(its), motion.asideZ(its)] as const, last = before.get(who) ?? now
+      before.set(who, now)
+      jumps = Math.max(jumps, Math.hypot(now[0] - last[0], now[1] - last[1]) * 60)
+    }
+    const still = people.flatMap(({ who }) => { const its = rows.get(who); return its !== undefined && motion.action(its) === ACTION.miss && motion.start(its) + 0.4 < shop.play.clock.time ? [{ who, its }] : [] })
+    together = Math.max(together, still.length)
+    still.forEach(({ who, its }, i) => {
+      places.set(who, [...(places.get(who) ?? []), [motion.x[its], motion.z[its]]])
+      feet = Math.max(feet, Math.hypot(motion.standX(its) - motion.x[its], motion.standZ(its) - motion.z[its]))
+      for (const { its: other } of still.slice(i + 1)) least = Math.min(least, Math.hypot(motion.x[its] - motion.x[other], motion.z[its] - motion.z[other]))
+    })
+  })
+  assert.equal(together, 6)
+  assert.ok(jumps > 1 && jumps < 1.81, `di lato si va a ${jumps.toFixed(2)} metri al secondo`)
+  assert.ok(feet < 0.03, `i piedi vanno a ${feet.toFixed(2)} metri dal corpo`)
+  assert.ok(least > 0.47, `due si vedono a ${least.toFixed(2)} metri`)
+  for (const [who, all] of places) {
+    const wide = Math.hypot(Math.max(...all.map(([x1]) => x1)) - Math.min(...all.map(([x1]) => x1)), Math.max(...all.map(([, z1]) => z1)) - Math.min(...all.map(([, z1]) => z1)))
+    assert.ok(wide < 0.03, `il cliente ${who} si sposta di ${wide.toFixed(2)} metri mentre arrivano gli altri`)
+    // verso l'arredo non va nessuno
+    assert.ok(all.every(([, z1]) => z1 > z - 0.03), `il cliente ${who} sta ${(z - Math.min(...all.map(([, z1]) => z1))).toFixed(2)} metri più vicino all’arredo`)
+  }
+})
+
+test('AS-145: chi si ferma dove c’è già un altro gli sta accanto anche senza un ripiano: chi si accorge che manca qualcosa, chi aspetta, e chi è in fila quando le caselle sono finite', async () => {
+  for (const [first, second] of [[ACTION.idle, ACTION.miss], [ACTION.miss, ACTION.miss], [ACTION.miss, ACTION.build], [ACTION.wait, ACTION.wait]] as const) {
+    const { col, row } = lot(6, 6), x = col - 0.5, z = row - 0.5, people = [1, 2, 3].map((who) => ({ who, person: { id: who, kind: 'customer' as const, look: who, wardrobe: 1, companions: 0 }, holds: null, face: 'calm' as const, hurry: false }))
+    const segments = [
+      segment(1, { action: first, fromX: x, fromZ: z, toX: x, toZ: z - 0.5, start: 0, end: 9 }),
+      segment(2, { action: ACTION.walk, fromX: x - 2.5, fromZ: z, toX: x, toZ: z, start: 0, end: 1 }), segment(2, { action: second, fromX: x, fromZ: z, toX: x, toZ: z - 0.5, start: 1, end: 9 }),
+      // chi è in fila nella casella accanto, da solo, sta in mezzo alla sua
+      segment(3, { action: ACTION.wait, fromX: x + 1, fromZ: z, toX: x + 1, toZ: z - 0.5, start: 0, end: 9 }),
+    ]
+    const { play: { motion, rows }, run } = await runningShop(0, scripted(snapshot({ step: 0, furniture: [], people, ...blockOf(segments) }))), at = (who: number): readonly [number, number] => { const its = rows.get(who) ?? assert.fail(); return [motion.x[its] - x, motion.z[its] - z] }
+    let moved = 0
+    run(3, () => { moved = Math.max(moved, Math.hypot(...at(1)), Math.hypot(at(3)[0] - 1, at(3)[1])) })
+    assert.ok(moved < 0.01, `chi c’era già si sposta di ${moved.toFixed(2)} metri`)
+    assert.ok(Math.hypot(...at(2)) > 0.45 && at(2)[0] < 0, `il secondo sta a ${Math.hypot(...at(2)).toFixed(2)} metri`)
+  }
+})
+
+test('AS-145, PA-48: due fermi nella stessa casella stanno già uno accanto all’altro appena si apre la partita, in pausa', async () => {
+  const people = [1, 2].map((who) => ({ who, person: { id: who, kind: 'customer' as const, look: who, wardrobe: 1, companions: 0 }, holds: null, face: 'calm' as const, hurry: false }))
+  const { play: { motion, rows }, cast } = await runningShop(0, scripted(snapshot({ step: 0, furniture: [], people, ...blockOf(people.map(({ who }) => segment(who, { action: ACTION.wait, fromX: 55.5, fromZ: 72.5, toX: 55.5, toZ: 72, start: 0, end: 9 }))) })))
+  cast.update(0, true)
+  const [one, other] = [...rows.values()]
+  assert.ok(Math.hypot(motion.x[one] - motion.x[other], motion.z[one] - motion.z[other]) > 0.45)
+})
+
+test('AS-145: in due minuti di negozio pieno chi prende non si lascia spostare da chi passa, e nessuno finisce contro un arredo o un muro', async () => {
+  const shop = await runningShop(), { play: { motion, plan, shop: { furniture } }, cast } = shop, still = new Map<number, number>()
+  let taking = 0, beside = 0
+  shop.run(120, () => {
+    for (const { row } of cast.standing) {
+      const x = motion.asideX(row), z = motion.asideZ(row), action = motion.action(row), one = furniture.get(motion.furniture(row))
+      // da quanti fotogrammi fa la stessa cosa: il gesto di prima lo lascia spostato ancora per un momento
+      const busy = action !== ACTION.walk && action !== ACTION.wait && action !== ACTION.idle, since = busy === (still.get(row) ?? 0) < 0 ? (still.get(row) ?? 0) + (busy ? -1 : 1) : busy ? -1 : 1
+      still.set(row, since)
+      if (action === ACTION.take && since < -30 && one && getFurniture(one.now.model).category !== 'refrigeration') {
+        taking++
+        assert.ok(Math.hypot(x, z) < 0.14, `chi prende si sposta di ${Math.hypot(x, z).toFixed(2)} metri`)
+      }
+      const cell = cellAt(motion.x[row] - x, motion.z[row] - z, 0)
+      if (since < 60 || !onGrid(cell)) continue
+      // verso nord, est, sud, ovest: dove non si passa c'è un arredo o un muro
+      ;[-z, x, z, -x].forEach((far, side) => {
+        if (plan.exits.squad[cellNumber(cell)] & (1 << side)) return
+        beside = Math.max(beside, far)
+      })
+    }
+  })
+  assert.ok(taking > 200, `solo ${taking} fotogrammi di chi prende`)
+  assert.ok(beside > 0.1 && beside < 0.205, `verso un arredo ci si scosta di ${beside.toFixed(2)} metri`)
+})

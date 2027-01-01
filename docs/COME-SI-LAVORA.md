@@ -1,6 +1,6 @@
 # Come si lavora
 
-Le regole per chiunque tocchi questo progetto. Ogni sottoagente le legge prima di cominciare. Le decisioni di Manuel su cui si basano sono le numero 27-33 di `DECISIONI.md`.
+Le regole per chiunque tocchi questo progetto. Ogni sottoagente le legge prima di cominciare. Le decisioni di Manuel su cui si basano sono le numero 27-33 e 60 di `DECISIONI.md`.
 
 ## Chi fa cosa
 
@@ -16,7 +16,7 @@ Le regole per chiunque tocchi questo progetto. Ogni sottoagente le legge prima d
 
 Circa quattro autori insieme. Un dubbio va sempre al direttore, mai deciso in silenzio. Con Manuel parla solo il direttore.
 
-Tutti lavorano al livello di ragionamento più alto. Per i pezzi semplici e ripetitivi il direttore può usare quello subito sotto.
+**Il ragionamento.** Tutti lavorano con Opus 5.6 e impegno **extra** (`xhigh`), non più al massimo (`max`). Per i lavori facili e ripetitivi va bene **alto** (`high`), ma solo se il risultato resta buono. 👤 Scelta di Manuel del 27 dicembre 2026. *Perché: si consuma meno, e il lavoro deve restare fatto bene.*
 
 ---
 
@@ -29,7 +29,7 @@ Vale per i pezzi delle officine, per le basi e per l'apertura di ogni giro. Basi
 3. Un altro sottoagente **prova** il pezzo e scrive i difetti.
 4. L'autore corregge. Chi ha trovato i difetti ricontrolla quelli. Dopo tre giri così, decide il direttore.
 5. Quando i quattro pezzi del giro sono a posto, un sottoagente li **unisce**.
-6. Il direttore guarda il risultato e aggiorna `STATO.md`. Comincia il giro dopo.
+6. Chi unisce aggiorna `STATO.md`, a ogni unione. Il direttore guarda il risultato e comincia il giro dopo.
 
 ### Quando un pezzo è finito
 
@@ -53,7 +53,14 @@ main                          solo ciò che Manuel ha approvato
    ├─ first-store-models      officina Modelli
    ├─ first-store-world       officina Negozio 3D
    ├─ first-store-app         officina Sito e tablet
-   ├─ first-store-account     nel primo giro della fase 1: account e server
+   ├─ first-store-core        dalle basi della fase 1: il cuore delle regole
+   ├─ first-store-docs        i documenti; nel secondo giro della fase 1 anche metà delle regole. Sta nella copia `rules`
+   ├─ first-store-scene       quando il Negozio 3D si fa in due: strada, insegna, colli, cartellini e camion
+   ├─ first-store-account     quando Sito e tablet sono in due: account e server
+   ├─ first-store-cards       dal secondo giro della fase 1: le schede di ciò che si sceglie nel negozio
+   ├─ first-store-test-a      chi prova
+   ├─ first-store-test-b      chi prova, quando sono in due
+   ├─ first-store-research    le ricerche sui giochi simili
    └─ first-store-merge       dove si unisce e si prova, prima di toccare il ramo della fase
 ```
 
@@ -70,8 +77,8 @@ main                          solo ciò che Manuel ha approvato
 
 | Quando | Chi | Che cosa fa |
 |---|---|---|
-| Prima delle basi | Chi fa le basi | Nella cartella principale, da `main`, con i documenti già in un commit: `git switch -c first-store` |
-| Durante le basi | Chi fa le basi | Prepara due copie, `merge` e `rules`, e prova che girano insieme. Le altre alla fine delle basi (`TECNICA.md`, 17) |
+| Prima delle basi | Il direttore | Nella cartella principale, da `main`: `git switch -c first-store`, poi le copie di lavoro (`TECNICA.md`, 17) |
+| Durante le basi | Sei sottoagenti insieme | Ognuno il suo pezzo, nella sua copia (`TECNICA.md`, 13). Chi fa il progetto unisce anche gli altri |
 | Un'officina comincia, riparte, o prende un formato cambiato | L'autore, quando glielo dice il direttore | Fa un commit di ciò che ha, poi `git merge first-store`, poi guarda che cosa è cambiato sotto (qui sotto) |
 | Comincia un'apertura o un'unione | Chi apre, o chi unisce | In `.worktrees/merge`: `git merge first-store`, così ha anche i documenti aggiornati dal direttore. Chi unisce porta poi un ramo alla volta, con le prove dopo ognuno |
 | Mezzo giro | Chi unisce | In `.worktrees/merge`: `git merge first-store`, poi `git merge <commit che funziona> -m "merge: …"`, poi le prove |
@@ -120,11 +127,16 @@ Prima si evitano, con le cartelle separate e unendo a ogni giro. Quando ci sono:
 3. Si rifanno le prove dopo **ogni** ramo unito, anche quando git non segnala conflitti: due modifiche possono andare d'accordo per git e non per il gioco.
 4. Se le due intenzioni si contraddicono davvero, decide il direttore. Se tocca il modo di giocare, decide Manuel.
 
-L'ordine di unione: Regole, Modelli, Negozio 3D, Sito e tablet. Prima ciò su cui gli altri si appoggiano. Nel primo giro della fase 1 Sito e tablet ha due rami: prima account e server, poi barre e tablet.
+L'ordine di unione: Regole, Modelli, Negozio 3D, Sito e tablet. Prima ciò su cui gli altri si appoggiano. Un'officina che è in due ha due rami, uno dopo l'altro: prima account e server, poi barre e tablet; prima il lavoro delle persone, poi la merce che arriva.
 
 ---
 
 ## Le prove
+
+**Poche, veloci e semplici.** Lo ha chiesto Manuel il 30 dicembre 2026: «cerca di farli veloci». *Perché:* le prove lunghe consumano il limite settimanale e tengono ferme le officine.
+- **Chi scrive prova solo ciò che tocca:** una prova corta per ogni comportamento nuovo, non una per ogni caso immaginabile. Senza browser quando si può; nel browser solo il percorso principale. Alla fine un `npm run verify`.
+- **Il giro intero lo fa chi unisce:** tutte le prove nel browser e le partite a caso.
+- **Una prova vecchia che cade perché il gioco è cambiato apposta** si aggiorna o si toglie, senza aggiungerne altre intorno.
 
 Chi prova parte dalle regole scritte, non dal codice: legge la regola, immagina come può fallire, e poi guarda se fallisce. Lavora nella cartella dell'officina quando l'autore ha finito. Aggiunge solo prove.
 
@@ -132,7 +144,7 @@ Cerca soprattutto:
 - i **casi scomodi**: chiudere, spostare, vendere, licenziare, salvare proprio in quel momento;
 - le **cose che non devono mai succedere**: un pezzo di merce che si crea o sparisce, un incasso doppio, una persona bloccata per sempre, un saldo che non corrisponde ai movimenti;
 - le regole che nessuno ha costruito e di cui nessuno ha parlato;
-- le prove che passano sempre, anche se il codice è sbagliato: si rompe il codice apposta e si guarda se la prova se ne accorge.
+- le prove che passano sempre, anche se il codice è sbagliato: si rompe il codice apposta e si guarda se la prova se ne accorge. Una o due volte, dove un errore farebbe perdere soldi o partite.
 
 Ogni difetto si scrive così:
 
@@ -144,7 +156,7 @@ Alla fine un giudizio solo: passa, oppure non passa.
 
 ### Prove che girano sempre
 
-Li esegue ogni autore prima di consegnare e chi unisce dopo ogni ramo:
+Sono quelle di `npm run verify`. Le lancia ogni autore, una volta, prima di consegnare, e chi unisce dopo ogni ramo:
 - controllo del codice e dei tipi, prove delle regole, del server e del database;
 - stesso inizio e stesse mosse danno la stessa partita;
 - nessuna parte usa di nascosto un'altra;
@@ -152,6 +164,13 @@ Li esegue ogni autore prima di consegnare e chi unisce dopo ogni ramo:
 - i testi hanno le stesse voci nelle due lingue;
 - il peso dei file e i tempi di calcolo restano sotto i limiti;
 - il gioco si costruisce anche dentro Docker (a ogni fine fase).
+
+### Dove si guarda il gioco
+
+- **Le prove automatiche** usano un Chromium senza finestra, che c'è già sul Mac. Ogni copia ha le sue porte, quindi girano tutte insieme.
+- **Chi guarda con i suoi occhi** lo fa in Helium, il browser di Manuel, con l'estensione di Claude (decisione 60). Uno alla volta, con la scheda davanti: una scheda nascosta mette il gioco in pausa (PA-46). È il browser vero di Manuel, quindi lì si aprono solo le pagine del gioco su questo Mac, e alla fine si chiudono.
+- **La vetrina** è il gioco sempre acceso per Manuel. Finito un giro di unioni, chi unisce lancia `npm run showcase` in `.worktrees/merge` (`TECNICA.md`, 17), e il direttore dà a Manuel l'indirizzo.
+- **Nessun altro browser da installare.** Firefox, Safari e un PC Windows li prova Manuel prima di andare online.
 
 ---
 
@@ -187,7 +206,7 @@ Un rapporto dice le cose come stanno. «Non l'ho provato» è una frase utile; �
 
 - `rm -rf` o altre cancellazioni a cartelle intere, senza chiederlo a Manuel.
 - Leggere, stampare o copiare un file `.env`. Le password e le chiavi le scrive solo Manuel. Fa eccezione il segreto delle copie di sviluppo: lo scrive `npm run setup`, a caso, e nessuno lo legge.
-- Fermare programmi per nome (`pkill node`, `killall`): sul Mac girano i server degli altri progetti di Manuel. Si ferma solo ciò che si è avviato, dal suo numero, e a fine lavoro non si lascia niente acceso.
+- Fermare programmi per nome (`pkill node`, `killall`): sul Mac girano i server degli altri progetti di Manuel. Si ferma solo ciò che si è avviato, dal suo numero, e a fine lavoro non si lascia niente acceso. Fa eccezione la vetrina di `.worktrees/merge`.
 - Installare un pacchetto senza la versione esatta, o aggiungerne uno senza l'ok del direttore.
 - Scrivere nelle cartelle degli altri progetti. Si possono leggere.
 - Mettere online qualcosa, o toccare il mini PC e Cloudflare.
@@ -204,7 +223,7 @@ Un rapporto dice le cose come stanno. «Non l'ho provato» è una frase utile; �
 | `TECNICA.md` e `tecnica/` | Come è costruito | Chi cambia qualcosa di comune |
 | `PIANO.md` | Le fasi | Il direttore, a inizio e fine fase |
 | `fasi/` | Per ogni fase: chi costruisce quale regola, in quale giro, e le risposte a chi comincia | Chi fa la prova a vuoto, prima delle basi |
-| `STATO.md` | A che punto siamo adesso: giro, pezzi in corso, difetti aperti | Il direttore, a ogni giro |
+| `STATO.md` | A che punto siamo adesso, in una pagina: che cosa si può già fare, che cosa manca, come si guarda, difetti aperti | Chi unisce, a ogni unione |
 | `RESOCONTO.md` | Che cosa si è fatto davvero in ogni fase, e che cosa è diverso dal previsto | Il direttore, a fine fase |
 
 `STATO.md` e `RESOCONTO.md` nascono con la fase 1.

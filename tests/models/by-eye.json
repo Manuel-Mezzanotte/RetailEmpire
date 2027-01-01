@@ -1,0 +1,21 @@
+{
+  "AS-01": "se il negozio sembra un modellino curato lo dice chi lo guarda: Manuel, alla sosta del 25 dicembre 2026",
+  "AS-02": "che una cosa si riconosca dalla sagoma lo dice chi la guarda da 12 metri: ogni modello nuovo ha la sua immagine a quella distanza",
+  "AS-03": "gli smussi vengono tutti da art/style.py; se sono giusti lo ha detto Manuel, scegliendo «Morbida»",
+  "AS-04": "M6 e M9 contano materiali e metallo; che una superficie non sembri una fotografia si vede",
+  "AS-05": "M6 vieta le immagini sugli arredi; che i disegni di pavimenti e pareti restino semplici si vede",
+  "AS-06": "quali tinte contano come neutro, in un arredo, lo decide chi lo guarda",
+  "AS-07": "che cosa spicca di più si giudica nel negozio pieno, con la gente dentro",
+  "AS-08": "luce e ombre si giudicano nel gioco: niente deve sembrare nero né bruciato",
+  "AS-09": "che una persona non sembri un omino LEGO lo dice solo chi la guarda",
+  "AS-10": "quanto dettaglio serve si vede da 5 metri; che non sia troppo lo contano i limiti di M15",
+  "AS-11": "è come si è scelto lo stile: Manuel ha guardato le scene il 25 dicembre 2026",
+  "AS-12": "lo stile scelto da Manuel: «Giocattolo» per le persone, «Morbida» per gli arredi",
+  "AS-13": "è come sono scritti i programmi di Blender: persone e arredi hanno due tabelle separate in art/style.py",
+  "AS-14": "che le misure non cambino dopo la scelta lo guarda il direttore a ogni unione: i numeri sono in art/style.py",
+  "AS-15": "che le persone non ricordino le figure della guida lo dice solo chi le guarda insieme",
+  "AS-47": "se un simbolo ricorda un marchio vero lo dice solo chi li guarda insieme: li confronta il direttore",
+  "AS-130": "che insegna e busta sembrino due oggetti veri, con la stessa luce, lo ha detto Manuel confermando le fotografie il 30 dicembre 2026",
+  "AS-131": "i colori delle due fotografie si guardano; il rosa della tenda del gioco è uno solo, --color-awning in src/ui/theme.css",
+  "AS-133": "l'insegna e la busta-corona le ha scelte Manuel fra quattro proposte, guardandole, il 30 dicembre 2026"
+}

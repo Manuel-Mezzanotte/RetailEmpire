@@ -86,7 +86,7 @@ Costi, requisiti e contenuto dei 152 nodi sono nel catalogo. Ruoli, paghe e post
 
 **SV-20 · Che cosa c'è senza punti.** Le voci che nel catalogo hanno scritto «partenza», fra cui cassa compatta, scaffale piccolo, pareti di base e dispensa. Poi tutti i comandi per costruire, vendere e muovere il proprietario. `fase 3 · guida 84, 89`
 
-**SV-21 · 💡 Prima che ci sia l'albero.** Nelle fasi 1 e 2 i punti si accumulano e tutto ciò che è già costruito si può comprare. `fase 1 · guida 81`
+**SV-21 · 💡 Prima che ci sia l'albero.** Nelle fasi 1 e 2 i punti si accumulano e tutto ciò che è già costruito si può comprare. L'olio d'oliva solo dalla 2, con «Colazione» e «Conserve e salse». `fase 1 · guida 81 · dec. 83`
 
 **SV-22 · 💡 Le partite cominciate prima.** Quando arriva l'albero tengono tutto ciò che hanno già, e le famiglie di prodotti che il negozio vende restano aperte. Per comprare altri arredi serve il nodo. `fase 3 · guida 83`
 
@@ -208,9 +208,9 @@ I PS delle prime due tabelle partono da zero: contano tutti i nodi da attraversa
 
 **SV-49 · Il limite per ordine.** Per ogni prodotto affidato il giocatore sceglie quanta merce si può comprare in un ordine solo. Si parte da 40 €, o dal costo di un collo se è più alto. Un ordine più grande passa al direttore, se ha il secondo anello (SV-59), altrimenti al giocatore. `fase 5 · guida 91`
 
-**SV-50 · 💡 Il budget di un reparto.** Con il secondo anello di «Ordine automatico» si affidano reparti interi, con un budget alla settimana al posto del limite per ordine. Si parte da quanto è costata la merce venduta la settimana prima, ma mai meno di quanto costa riempire una volta i ripiani di quel reparto. *Perché: un reparto appena aperto non ha ancora venduto niente.* `fase 5 · guida 90, 91`
+**SV-50 · 💡 Il budget di un reparto.** Con il secondo anello di «Ordine automatico» si affidano reparti interi, con un budget alla settimana al posto del limite per ordine. Si parte da quanto è costata la merce venduta la settimana prima, ma mai meno di quanto costa riempire una volta i ripiani di quel reparto. Le buste di carta non hanno un reparto: tengono il loro limite (SV-49). *Perché: un reparto appena aperto non ha ancora venduto niente.* `fase 5 · guida 90, 91`
 
-**SV-51 · Se il denaro libero non basta.** L'addetto mette in lista meno colli; se il gradino è «Fa da solo» li ordina così. Se non basta ancora rimanda, cominciando dai prodotti che bastano per più giorni. `fase 5 · guida 91, 95`
+**SV-51 · Se il denaro libero non basta.** L'addetto mette in lista meno colli; se il gradino è «Fa da solo» li ordina così. Se non basta ancora rimanda, cominciando dai prodotti che bastano per più giorni. Le buste di carta sono le ultime che rimanda: senza, le casse si fermano (CL-160). `fase 5 · guida 91, 95 · dec. 66`
 
 ### Turni e sicurezza
 
@@ -419,7 +419,7 @@ I PS delle prime due tabelle partono da zero: contano tutti i nodi da attraversa
 
 **SV-101 · Nessun aiuto è obbligatorio.** Una squadra ben organizzata basta per l'autonomia. Le attrezzature accorciano i tempi e basta. `fase 3 · guida 93`
 
-**SV-102 · 💡 Quanto accorciano.** Conta quanti colli si portano per volta, perché il passo è uguale per tutti (SQ-04). A mano e con il carrello vale ME-58, per gli ingombranti ME-96; il transpallet (131) porta 12 colli per viaggio. Con che cosa si sale ai piani è in CO-104. `fase 3 · guida 93`
+**SV-102 · 💡 Quanto accorciano.** Conta quanti colli si portano per volta, perché il passo è uguale per tutti (SQ-04). A mano due e con il carrello di rifornimento quattro (ME-58), per gli ingombranti ME-96; il transpallet (131) porta 12 colli per viaggio. Con che cosa si sale ai piani è in CO-104. `fase 3 · guida 93`
 
 **SV-103 · 💡 Dove passa il transpallet.** Dovunque il passaggio sia largo almeno due caselle, anche in sala. Se lungo la strada ce n'è uno più stretto, si usa il carrello o si va a mano. *Perché: la guida lo dice scomodo solo nelle corsie strette, e il lavoro lungo è portare la merce in sala.* `fase 3 · guida 93`
 
@@ -514,7 +514,7 @@ I PS delle prime due tabelle partono da zero: contano tutti i nodi da attraversa
 
 | Con che cosa | Viaggi | Cammino |
 |---|---|---|
-| A mano | 12 | 288 minuti |
+| A mano, due per volta (ME-58) | 6 | 144 minuti |
 | Con il carrello di rifornimento | 3 | 72 minuti |
 | Con il transpallet | 1 | 24 minuti |
 

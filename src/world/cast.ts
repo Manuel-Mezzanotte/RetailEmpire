@@ -1,0 +1,565 @@
+// Le persone nel negozio (docs/tecnica/negozio-3d.md, 4.4 e 7): di ognuna il vestito, il movimento, il viso, ciò che ha in mano e l'anta che
+// apre. Le regole dicono l'azione; qui si sceglie come farla vedere, e a gesto cominciato si anticipa ciò che passa di mano.
+import type { Group, WebGLRenderer } from 'three'
+import { getFurniture } from '../catalog'
+import { cellNumber } from '../shared/basics'
+import type { CatalogId, Cell, Slot } from '../shared/basics'
+import { dress, tall } from '../shared/dress'
+import type { Change } from '../shared/frame'
+import { ACTION, NONE, TRUCK } from '../shared/frame'
+import type { Motion as Entry } from '../shared/motions'
+import type { SoundName } from '../shared/sounds'
+import type { Reach, Shift, Timing } from './acting'
+import { Acting, EACH_PIECE, STILL, doorAt, freeAt, gesturePoint, graspAt, motionOf, movementFor, reachFor, shiftAt, takenAt, timesIn, touchAt, touchesBy } from './acting'
+import { BAG, bagColors, drawSymbol } from './bag'
+import type { Hands, Spot } from './carried'
+import { Carried } from './carried'
+import type { Items } from './clothes'
+import { FACE_LAYERS, drawFaces, faceOf, outfitOf, stoutOf } from './clothes'
+import { Doors } from './doors'
+import { Feet } from './feet'
+import type { Furniture } from './furniture'
+import { companyOf } from './furniture'
+import type { Goods } from './goods'
+import { sizeInHand, sizeOf } from './goods'
+import { cellAt, onGrid } from './grid'
+import { Layers } from './layers'
+import type { Recipe } from './materials'
+import { Wardrobe } from './materials'
+import type { Board, PeopleModel } from './model'
+import type { Source } from './noises'
+import { Palette } from './palette'
+import type { Look, Outfit } from './people'
+import { PERSON_COLORS, People } from './people'
+import type { Playback } from './playback'
+import { APPEARS } from './playback'
+import type { At, Passer } from './passing'
+import { BESIDE, MOST as ASIDE_MOST, SOON, makeRoom, placeAmong, stepAside } from './passing'
+import type { Level } from './quality'
+import type { Stock } from './stock'
+
+/** Lato di un viso, in punti. */
+const FACE = 256
+/** Sopra questa velocità, in metri al secondo, chi si sta fermando finisce il passo; sopra l'altra si corre. */
+const WALKS = 0.6, RUNS = 3.5
+/** Finito un gesto, il numero delle regole può arrivare un attimo dopo: fin lì l'anticipo resta. */
+const PATIENCE = 0.3
+/** La mano prende un pezzo fra 5 e 12 centimetri dalla base. */
+const GRIP = 0.12, GRIP_SHARE = 0.45
+/** Un gesto di cui il file delle persone non ha ancora il movimento: i tempi sono quelli di una presa. */
+const PLAIN: Entry = { seconds: 1.4, phase: 1, times: 'many', touch: 0.45, canStopAt: 0.8 }
+/** L'altezza di una presa, se non si sa dov'è il pezzo. */
+const USUAL_HEIGHT = 0.95
+/**
+ * Quanto si può spostare il corpo per arrivare a un collo, in metri: di lato e allo scarico un passo; verso uno scaffale poco, perché mentre
+ * si alza un collo la testa e il petto arrivano già al bordo delle assi. E in quanto torna al suo posto chi si è interrotto, in secondi.
+ */
+const STEP_ASIDE = 0.3, STEP_IN = 0.06, STEPS_BACK = 0.1
+/** E chi prende o posa un pezzo, in tutto: di lato verso il pezzo, e indietro se le assi sono più vicine del solito. */
+const STEP_TO_PIECE = 0.13
+/**
+ * I posti di un collo a terra, dal migliore: quanto a destra di chi lavora, e quanto dietro, in metri. Il primo è dove si incontrano quattro
+ * caselle: chi cammina passa nel mezzo delle caselle, e lì non lo tocca mai. Gli ultimi servono solo al secondo collo.
+ */
+type Place = readonly [aside: number, back: number]
+const BY_SHELF: readonly Place[] = [[0.4, 0.4], [-0.4, 0.4], [0.52, 0.12], [-0.52, 0.12], [0, 0.52], [1.04, 0.12], [-1.04, 0.12], [0, 0.92]]
+/**
+ * Se l'anta ha la cerniera alla sua destra: dietro la punta dell'anta aperta; poi dall'altra parte, dove fa il passo indietro, un po' più in là.
+ * Contano le falde alzate, che in cima sporgono di sette centimetri e mezzo.
+ */
+const BY_DOOR: readonly Place[] = [[0.48, 0.63], [-0.52, 0.84], [0, 0.9], [-1, 0], [1, 0], [0, 1.3]]
+/** Fra il collo a terra e la mano un pezzo vola in tanti secondi; davanti a un'anta, dove il collo sta più in là, nel secondo tempo. */
+const FLIES = [0.25, 0.4] as const, AT_LEAST = 0.2
+/** Metà del collo più grande, di lato e in avanti: dice quali caselle tocca. E quanto è alto. */
+const HALF_CRATE: Place = [0.26, 0.19], HIGH_CRATE = 0.38
+/** Ciò che si fa stando in un posto dove ci può essere già qualcuno. In cassa no: lì ognuno ha il suo. */
+const STANDS: ReadonlySet<number> = new Set([ACTION.take, ACTION.stock, ACTION.miss, ACTION.idle, ACTION.wait, ACTION.build, ACTION.crate])
+/** I gesti che muovono della merce. */
+const TOUCHES: ReadonlySet<number> = new Set([ACTION.take, ACTION.stock, ACTION.crate])
+/** Mezzo corpo, in metri: quanto posto serve a chi sta in piedi. */
+const BODY = 0.22
+/** La chiave di chi monta: acciaio, e il manico arancione. Ce l'ha in mano solo mentre lavora. */
+const WRENCH: Outfit['wears'][number] = { part: 'more', shape: 'wrench', colors: ['#c6ced3', '#ff9433'] }
+
+/** Un movimento, e lo stesso a un'altra altezza da mescolare. Senza nome la persona resta com'è. */
+interface Move { readonly name: string | null; readonly other: string | null; readonly share: number }
+interface Gesture {
+  /** Inizio e fine del suo tratto: l'inizio lo riconosce. */
+  readonly start: number; readonly end: number
+  readonly action: number
+  readonly slot: Slot; readonly shelf: number; readonly units: number; readonly product: CatalogId | null
+  /** Posa ciò che muove, o lo prende; e se sono colli, e non pezzi. */
+  readonly puts: boolean; readonly crates: boolean
+  readonly motion: Entry; readonly times: Timing
+  /** Il movimento di ogni presa, e di quanto si sposta il corpo per arrivarci. */
+  readonly moves: readonly Move[]; readonly shifts: readonly Shift[]
+  /** Da che parte si gira, già mentre fa l'ultimo passo: le mani non devono toccare una cosa mentre gira ancora. */
+  readonly yaw: number
+  /** I posti dei colli a terra, mentre le mani fanno altro: il primo è di quello che serve. Se si muove un collo, quello resta fra le braccia. */
+  readonly floor: readonly Spot[]
+  /** L'anta che apre: 0, nessuna. */
+  readonly door: number
+  /** Quante prese hanno già toccato, o per chi compra quanti pezzi sono partiti; e per quante ciò che si posa è già partito. */
+  gone: number; let: number
+}
+
+interface Person {
+  readonly who: Slot; readonly row: number
+  /** Le sue voci del guardaroba, e quanto è alta rispetto al modello. */
+  readonly items: Items; readonly tall: number
+  /** Lo stesso oggetto che legge chi disegna. */
+  readonly look: Look
+  /** Da quando si vede, e quando sparisce. */
+  readonly since: number; until: number
+  gesture: Gesture | null
+  /** Di quanto era ancora spostato quando un gesto si è interrotto: ci torna piano. */
+  aside: Shift
+  /** Dove lo porta la sua strada; e di quanto si scosta per chi gli passa accanto (7.7). */
+  pathX: number; pathZ: number
+  readonly passer: Passer
+  /** Dove si ferma, o si è fermato, avendo già il suo posto fra chi c'era; `null` mentre non si sa. */
+  settled: At | null
+  /** Il gesto è finito: fin quando si aspetta il numero delle regole. */
+  waits: number | null
+  /** Il collo che aveva appena preso sta tornando al suo posto, e lì non si vede ancora. */
+  returns: boolean
+  readonly carried: Carried
+  readonly hands: Hands
+}
+
+/** I gesti che si fanno sul posto. */
+const LOOPS: Readonly<Record<number, string | undefined>> = { [ACTION.build]: 'build', [ACTION.scan]: 'scan', [ACTION.pay]: 'pay', [ACTION.miss]: 'shake' }
+/** I colpi di un gesto che va di continuo, e a che punto del suo giro: il bip di ogni mano sul lettore (AS-119), la chiave in fondo a ogni mezzo giro. */
+const STRIKES: Readonly<Record<number, { readonly name: SoundName; readonly at: readonly number[] } | undefined>> = { [ACTION.scan]: { name: 'scanner', at: [0.45] }, [ACTION.build]: { name: 'build', at: [0.23, 0.73] } }
+/** Chi apre la pagina a metà di un gesto non sente ciò che è già passato da tanti secondi. */
+const HEARD = 0.2
+/** Quanti pezzi sono passati di mano dopo certe prese: sono divisi in parti uguali. */
+const share = (units: number, { count }: Timing, grasps: number): number => Math.round((units * grasps) / count)
+/** Quanto è lontano dal centro dell'arredo il filo davanti dell'asse su cui sta un pezzo alto `y`, in metri. */
+function edgeOf(boards: readonly Board[], shelf: number, y: number): number | null {
+  const under = boards.filter((board) => board.shelf === shelf && board.y <= y + 1e-3).reduce<Board | null>((best, board) => (best && best.y >= board.y ? best : board), null)
+  return under && (under.back ? -under.z : under.z) + under.depth / 2
+}
+/** Il lato della casella da quella parte: 0 nord, 1 est, 2 sud, 3 ovest. */
+const sideOf = (x: number, z: number): number => (Math.abs(x) > Math.abs(z) ? (x > 0 ? 1 : 3) : z > 0 ? 2 : 0)
+
+export class Cast {
+  private readonly palette = new Palette(PERSON_COLORS)
+  private readonly wardrobe: Wardrobe
+  private readonly faces: Layers
+  private readonly people: People
+  private readonly acting: Acting
+  private readonly feet: Feet
+  private readonly doors = new Doors()
+  private readonly all = new Map<number, Person>()
+
+  constructor(gl: WebGLRenderer, level: Level, model: PeopleModel, private readonly play: Playback, private readonly furniture: Furniture, private readonly goods: Goods, private readonly stock: Stock, private readonly hear: (name: SoundName, at: Source) => void) {
+    this.wardrobe = new Wardrobe(level, this.palette)
+    this.faces = new Layers(gl, FACE, FACE_LAYERS + 2)
+    this.people = new People(model, this.wardrobe, this.palette, this.faces, level.always, FACE_LAYERS)
+    this.acting = new Acting(model.clips, (from, to) => this.people.between(from, to))
+    this.feet = new Feet(model)
+    drawFaces(this.faces)
+    drawSymbol(this.faces, FACE_LAYERS, FACE, play.shop.symbol)
+    // chi c'è già all'apertura non cresce: è lì, e se nella sua casella c'è un altro gli sta già accanto. La partita si apre in pausa
+    for (const who of play.rows.keys()) this.enter(who, -Infinity)
+    for (const one of this.all.values()) {
+      this.settle(one)
+      one.passer.asideX = one.passer.stoodX = one.passer.placeX
+      one.passer.asideZ = one.passer.stoodZ = one.passer.placeZ
+    }
+  }
+  get group(): Group { return this.people.group }
+  /** Come una persona si mette al suo posto, e la sua forma intera: per il contorno (6.3). */
+  get recipe(): Recipe { return this.people.recipe }
+  figure(row: number, near: boolean): ReturnType<People['figure']> { return this.people.figure(row, near) }
+  /** Chi si vede adesso: la sua riga, quanto è cresciuto, e il punto del pavimento sotto il suo corpo. */
+  get standing(): readonly { readonly row: number; readonly size: number; readonly x: number; readonly z: number }[] {
+    return [...this.all.values()].map(({ row, look }) => { const [x, z] = this.groundOf(row); return { row, size: look.height, x, z } })
+  }
+  /** Durante un gesto si fa un passo avanti, o uno indietro: ciò che segue una persona va dove va il suo corpo. */
+  groundOf(row: number): readonly [x: number, z: number] { return this.all.has(row) ? this.people.ground(row, this.play.motion, this.acting) : [this.play.motion.x[row], this.play.motion.z[row]] }
+
+  private get time(): number { return this.play.clock.time }
+  private find(who: Slot | undefined): Person | undefined {
+    const row = who === undefined ? undefined : this.play.rows.get(who)
+    return row === undefined ? undefined : this.all.get(row)
+  }
+
+  // ------------------------------------------------------------ i cambiamenti
+  changed(change: Change): void {
+    if (change.is === 'enter') this.enter(change.who, this.time)
+    else if (change.is === 'leave') for (const one of this.all.values()) { if (one.who === change.who && one.until === Infinity) one.until = this.play.goneAt(one.row) }
+    else if (change.is === 'mood') { const one = this.find(change.who); if (one) one.look.face = faceOf(one.items, change.face) }
+    else if (change.is === 'hands') { const one = this.find(change.who); if (one) this.hold(one) }
+    else if (change.is === 'shelf' || change.is === 'dock') { const one = this.find(change.by); if (one) this.counted(one) }
+    else if (change.is === 'colors') { for (const one of this.all.values()) if (one.carried.bag) this.dress(one) }
+  }
+
+  private enter(who: Slot, since: number): void {
+    const row = this.play.rows.get(who), shown = this.play.shop.people.get(who)
+    if (row === undefined || !shown || who === TRUCK) return
+    const before = this.all.get(row)
+    if (before) this.leave(before)
+    const { person, face } = shown, items = dress(person), look: Look = { height: 1, stout: stoutOf(items), face: faceOf(items, face) }
+    const hands: Hands = { crate: () => this.crateAt(one), piece: (product) => this.pieceAt(one, product), stands: () => [this.play.motion.x[row], this.play.motion.z[row]], faces: () => this.play.motion.restYaw(row), body: () => this.groundOf(row) }
+    const one: Person = { who, row, items, tall: tall(person) / 1000, look, since, until: Infinity, gesture: null, aside: STILL, settled: null, pathX: this.play.motion.x[row], pathZ: this.play.motion.z[row], passer: { x: this.play.motion.x[row], z: this.play.motion.z[row], speedX: 0, speedZ: 0, busy: false, holds: false, yaw: 0, laden: false, toX: 0, toZ: 0, asideX: 0, asideZ: 0, toChest: 0, toHead: 0, chest: 0, head: 0, placeX: 0, placeZ: 0, stoodX: 0, stoodZ: 0, sideX: 0, sideZ: 0, mates: new Map() }, waits: null, returns: false, carried: new Carried(this.goods), hands }
+    this.all.set(row, one)
+    this.dress(one)
+    this.acting.forget(row)
+    this.feet.forget(row)
+    this.people.twist(row, 0, 0)
+    this.hold(one)
+  }
+  private leave(one: Person): void {
+    this.stock.settle(one.who)
+    one.carried.drop()
+    this.people.undress(one.row)
+    this.all.delete(one.row)
+  }
+
+  /** Il vestito, e ciò che ha in mano: la busta di chi ha pagato, o la chiave di chi monta. */
+  private dress({ row, items, look, carried, gesture }: Person): void {
+    const outfit = outfitOf(items), more: Outfit['wears'] = carried.bag ? [{ part: 'more', shape: BAG, colors: bagColors(companyOf(this.play.shop).main) }] : gesture?.action === ACTION.build ? [WRENCH] : []
+    this.people.dress(row, { ...outfit, wears: [...outfit.wears, ...more] }, look)
+  }
+
+  /** Le regole hanno contato ciò che ha mosso: l'anticipo non serve più. */
+  private counted(one: Person): void {
+    this.stock.settle(one.who)
+    if (!one.gesture) one.waits = null
+  }
+
+  // ------------------------------------------------------------ ciò che si porta
+  private hold(one: Person): void {
+    const { carried, gesture } = one, before = carried.bag
+    // mentre le mani muovono un collo si vede già com'è dopo: le regole lo ridicono alla fine del gesto, e se si interrompe ci pensa `giveBack`
+    if (gesture?.action === ACTION.crate && this.time < gesture.end - 0.05) return
+    carried.hold(this.play.shop.people.get(one.who)?.holds ?? null, this.time)
+    if (carried.bag !== before) this.dress(one)
+  }
+  private crateAt({ row, look, tall: whole }: Person): Spot {
+    const { motion } = this.play, [x, y, z] = this.people.prop(row, motion, this.acting)
+    return { x, y, z, turn: motion.yaw[row], scale: look.height / whole }
+  }
+  /** Dove sta quando è fermo: il suo posto, anche se la casella è di più persone. */
+  private place({ row, passer }: Person): At { const { motion } = this.play; return [motion.restX(row) + passer.placeX, motion.restZ(row) + passer.placeZ] }
+  /**
+   * Dove appoggia i colli chi ha bisogno delle mani, girato da quella parte: nei primi due dei suoi posti in cui non toccano un muro o un
+   * arredo, né fra loro. In una nicchia ce n'è uno solo, e vanno uno sopra l'altro. `hinge`: da che parte ha la cerniera l'anta che apre, 1 a
+   * destra e -1 a sinistra; 0, non ne apre.
+   */
+  private floorBy(one: Person, yaw: number, hinge: number): readonly Spot[] {
+    const { motion } = this.play, { row } = one, [x, z] = this.place(one), here = cellAt(x, z, motion.floor(row))
+    // verso la sua destra, e dietro di lui
+    const right = { x: -Math.cos(yaw), z: Math.sin(yaw) }, behind = { x: -Math.sin(yaw), z: -Math.cos(yaw) }
+    const next = (from: Cell, to: { x: number; z: number }): Cell | null => this.beyond(from, Math.round(to.x), Math.round(to.z))
+    const free = ([aside, back]: Place): boolean => {
+      const side = Math.abs(aside) + HALF_CRATE[0] > 0.5 ? next(here, { x: right.x * Math.sign(aside), z: right.z * Math.sign(aside) }) : here
+      return !!side && (back + HALF_CRATE[1] <= 0.5 || (!!next(here, behind) && !!next(side, behind)))
+    }
+    const places = hinge ? BY_DOOR.map(([aside, back]): Place => [aside * hinge, back]) : BY_SHELF, first = places.find(free) ?? places[0]
+    const apart = (place: Place): boolean => place.some((along, i) => Math.abs(along - first[i]) > HALF_CRATE[i] * 2 - 0.001), second = places.find((place) => apart(place) && free(place))
+    const spot = ([aside, back]: Place, y: number): Spot => ({ x: x + right.x * aside + behind.x * back, y, z: z + right.z * aside + behind.z * back, turn: yaw, scale: 1 })
+    return [spot(first, 0), second ? spot(second, 0) : spot(first, HIGH_CRATE)]
+  }
+  /** La casella accanto da quella parte, se in mezzo non c'è un muro e lì non c'è un arredo. */
+  private beyond(from: Cell, x: number, z: number): Cell | null {
+    return onGrid(from) && this.play.plan.exits.squad[cellNumber(from)] & (1 << sideOf(x, z)) ? { ...from, col: from.col + x, row: from.row + z } : null
+  }
+  /** Un corpo che sta in piedi lì non tocca né un muro né un arredo: da `here` si arriva camminando a ogni casella che copre. */
+  private fits(here: Cell, x: number, z: number): boolean {
+    const goes = (from: Cell | null, acrossFirst: boolean, col: number, row: number): boolean => {
+      if (!from || (from.col === col && from.row === row)) return !!from
+      const across = from.col !== col && (acrossFirst || from.row === row)
+      return goes(this.beyond(from, across ? Math.sign(col - from.col) : 0, across ? 0 : Math.sign(row - from.row)), acrossFirst, col, row)
+    }
+    return [-BODY, BODY].every((side) => [-BODY, BODY].every((ahead) => { const { col, row } = cellAt(x + side, z + ahead, here.floor); return goes(here, true, col, row) || goes(here, false, col, row) }))
+  }
+  private pieceAt({ row, look, tall: whole }: Person, product: CatalogId): Spot {
+    const { motion } = this.play, [x, y, z] = this.people.palm(row, 1, motion, this.acting), scale = (sizeInHand(product) * look.height) / whole
+    return { x, y: y - Math.min(GRIP, sizeOf(product)[2] * scale * GRIP_SHARE), z, turn: motion.yaw[row], scale }
+  }
+
+  // ------------------------------------------------------------ i gesti
+  private begin(one: Person): Gesture | null {
+    const { motion } = this.play, { row } = one, action = motion.action(row)
+    const loop = LOOPS[action]
+    if (loop) return this.plain(one, loop)
+    if (!TOUCHES.has(action)) return null
+    const slot = motion.furniture(row), shelf = motion.shelf(row), units = motion.units(row), puts = motion.puts(row), kept = this.furniture.get(slot)
+    // allo scarico e nei moduli si muovono i colli, dai ripiani della sala i pezzi
+    const crates = action === ACTION.crate && (slot === NONE || (!!kept && getFurniture(kept.look.model).category === 'stockroom'))
+    const now = this.stock.now(slot, shelf), held = this.play.shop.people.get(one.who)?.holds?.products ?? [], shown = now?.product ?? null
+    // di due colli diversi posa quello di quel ripiano; dove non c'è ancora niente, il primo
+    const product = (puts && !(shown && held.includes(shown)) ? held[0] : null) ?? shown
+    // su un ripiano vuoto adesso si sa dove andranno i pezzi, e quindi a che altezza
+    if (puts && product) this.stock.move(one.who, slot, shelf, product, 0)
+    const door = kept ? kept.model.doors.findIndex(({ boards }) => boards.includes(shelf)) + 1 : 0, leaf = door ? kept?.model.doors[door - 1] : undefined
+    const turns = leaf?.kind === 'turn' ? (leaf.amount < 0 ? 'door_left' : 'door_right') : null
+    const families: readonly Reach[] = crates ? ['lift'] : turns ? [turns, 'take', 'door_left'] : ['take', 'door_left']
+    const reachAt = (spot: Spot | null): Move | null => { for (const family of families) { const reach = reachFor(family, ((spot?.y ?? USUAL_HEIGHT - GRIP) + GRIP) / one.tall, this.acting.knows); if (reach) return reach } return null }
+
+    const start = motion.start(row), end = motion.end(row), here = now?.units ?? 0, first = reachAt(this.goods.spotOf(slot, shelf, Math.max(1, puts ? here + 1 : here)))
+    const its = (first?.name ? motionOf(first.name) : null) ?? PLAIN, times = timesIn(end - start, its, action === ACTION.take ? Math.max(0, units - 1) * EACH_PIECE : undefined, Math.max(1, units))
+    // dove va la mano a ogni presa: al prossimo che prende, o al posto dell'ultimo che posa
+    const spots = Array.from({ length: times.count }, (_, i) => this.goods.spotOf(slot, shelf, Math.max(1, puts ? here + share(units, times, i + 1) : here - share(units, times, i))))
+    const moves = spots.map((spot): Move => reachAt(spot) ?? { name: null, other: null, share: 0 }), [spot] = spots
+    // allo scarico si guarda il collo: gli altri cinque non sono davanti
+    const yaw = slot === NONE && spot ? Math.atan2(spot.x - motion.restX(row), spot.z - motion.restZ(row)) : motion.restYaw(row)
+    const shifts = spots.map((to, i) => {
+      if (!to) return STILL
+      if (crates || !kept) return this.shiftTo(one, to, yaw, moves[i], its.touch ?? 1, slot === NONE ? STEP_ASIDE : STEP_IN)
+      // la mano si ferma sul filo dell'asse, anche se il pezzo sta in seconda fila: davanti ci sono gli altri
+      const { x, z } = kept.at, edge = edgeOf(kept.model.boards, shelf, to.y)
+      if (edge === null) return STILL
+      const inside = (to.x - x) * Math.sin(yaw) + (to.z - z) * Math.cos(yaw) + edge
+      return this.shiftTo(one, { ...to, x: to.x - Math.sin(yaw) * inside, z: to.z - Math.cos(yaw) * inside }, yaw, moves[i], its.touch ?? 1, STEP_IN, 'palm')
+    })
+    return { start, end, action, slot, shelf, units, product, puts, crates, motion: its, times, moves, shifts, yaw, floor: this.floorBy(one, yaw, turns ? (leaf && leaf.amount < 0 ? -1 : 1) : 0), door, gone: 0, let: 0 }
+  }
+  /** Quale dei suoi colli gli serve adesso. Chi riporta della merce in magazzino la mette in uno che apre lì accanto. */
+  private unpack({ carried }: Person, { action, product, units, puts, crates, floor, start }: Gesture): void {
+    if (action === ACTION.crate && product && !crates && !puts) carried.open(product, units, floor, start)
+    else carried.use(puts ? product : null)
+  }
+  /** Un movimento che si fa sul posto, senza prendere niente. */
+  private plain(one: Person, wanted: string): Gesture {
+    const { motion } = this.play, { row } = one, name = this.acting.knows(wanted) ? wanted : null, its = (name ? motionOf(name) : null) ?? PLAIN, start = motion.start(row), end = motion.end(row), yaw = motion.restYaw(row)
+    return {
+      start, end, action: motion.action(row), slot: motion.furniture(row), shelf: 0, units: 0, product: null, puts: false, crates: false, motion: its, times: timesIn(end - start, its),
+      moves: [{ name, other: null, share: 0 }], shifts: [], yaw, floor: this.floorBy(one, yaw, 0), door: 0, gone: 0, let: 0,
+    }
+  }
+  /**
+   * Di quanto deve spostarsi il corpo perché, quando le mani toccano, il collo sia proprio dove lo tiene il movimento, o la mano davanti al
+   * pezzo. `most`: al massimo, in avanti.
+   */
+  private shiftTo(one: Person, to: Spot, yaw: number, { name, other, share: much }: Move, touch: number, most: number, hands: 'palm' | 'prop' = 'prop'): Shift {
+    if (!name) return STILL
+    const { tall: whole } = one, [standX, standZ] = this.place(one), lines = other ? [[this.acting.line(name, touch), 1 - much], [this.acting.line(other, touch), much]] as const : [[this.acting.line(name, touch), 1]] as const
+    const [x, , z] = this.people.reach(hands, lines), cos = Math.cos(yaw), sin = Math.sin(yaw), dx = to.x - standX, dz = to.z - standZ
+    // quanto manca alle mani, visto da lui: di lato e in avanti. Chi è basso ha le braccia corte
+    const side = dx * cos - dz * sin - x * whole, ahead = dx * sin + dz * cos - z * whole
+    if (hands === 'palm') {
+      // chi sta un po' più indietro perché davanti c'è già un altro fa anche quel pezzo di passo
+      const { placeX, placeZ } = one.passer, back = Math.max(0, -placeX * sin - placeZ * cos)
+      // prima di tutto la mano non entra nella merce, poi va verso il suo pezzo fin dove può: il resto lo fa il pezzo
+      const along = Math.max(-STEP_TO_PIECE, Math.min(most + back, STEP_TO_PIECE, ahead)), wide = Math.sqrt(STEP_TO_PIECE ** 2 - along ** 2), across = Math.max(-wide, Math.min(wide, side))
+      return { x: across * cos + along * sin, z: along * cos - across * sin }
+    }
+    const far = Math.hypot(side, ahead), part = far > STEP_ASIDE ? STEP_ASIDE / far : 1, across = side * part, along = Math.min(most, ahead * part)
+    return { x: across * cos + along * sin, z: along * cos - across * sin }
+  }
+  /** Un gesto è finito, o si è interrotto. */
+  private end(one: Person, { end, action }: Gesture): void {
+    const { motion } = this.play, { row } = one
+    one.gesture = null
+    one.aside = { x: motion.asideX(row) - one.passer.asideX, z: motion.asideZ(row) - one.passer.asideZ }
+    motion.look(row, null)
+    if (action === ACTION.build) this.dress(one)
+    if (this.time < end - 0.05) this.giveBack(one)
+    else one.waits = this.time + PATIENCE
+  }
+  /** Ciò che aveva mosso torna com'era per le regole: il pezzo che stava prendendo è di nuovo sul ripiano, e solo lì. */
+  private giveBack(one: Person): void {
+    one.waits = null
+    one.carried.giveBack(this.play.shop.people.get(one.who)?.holds ?? null, this.time)
+    one.returns = one.carried.returns
+    if (!one.returns) this.stock.settle(one.who)
+  }
+  /** Il collo è di nuovo al suo posto, e lì si rivede. */
+  private comesBack(one: Person): void { one.returns = false; this.stock.settle(one.who) }
+  /** Ciò che le mani hanno già toccato, dopo `passed` secondi. */
+  private anticipate(one: Person, gesture: Gesture, passed: number): void {
+    const { action, slot, shelf, units, product, puts, crates, motion, times, start } = gesture, { carried, hands } = one
+    if (!units || !shelf || !product) return
+    const here = (): number => this.stock.now(slot, shelf)?.units ?? 0
+    if (action === ACTION.take) {
+      for (let since = takenAt(gesture.gone + 1, motion, times); gesture.gone < units && since <= passed; since = takenAt(gesture.gone + 1, motion, times)) {
+        const from = this.goods.spotOf(slot, shelf, here())
+        // chi apre la pagina a metà del gesto non deve veder partire un pezzo preso da un po'
+        if (from) carried.take(product, from, start + since, gesture.end)
+        this.stock.move(one.who, slot, shelf, product, -++gesture.gone)
+      }
+      return
+    }
+    const flies = FLIES[gesture.door ? 1 : 0]
+    // ciò che si posa parte un attimo prima: al contatto è già al suo posto
+    while (puts && gesture.let < times.count) {
+      const by = touchAt(gesture.let, motion, times), to = this.goods.spotOf(slot, shelf, here() - share(units, times, gesture.gone) + share(units, times, gesture.let + 1))
+      if (!to) break
+      if (crates) {
+        if (passed < by - carried.reaches(product, to, start + passed, hands)) break
+        carried.lay(product, to, start + by, ++gesture.let === times.count, hands)
+      } else {
+        // un pezzo alla volta esce dal collo e aspetta la mano: è ciò che si vede di tutti quelli che sistema in quella presa
+        const free = freeAt(gesture.let, motion, times), since = Math.max(0, free - flies)
+        if (passed < since) break
+        carried.give(product, to, start + since, start + Math.max(free, since + AT_LEAST), start + by)
+        gesture.let++
+      }
+    }
+    for (const touches = touchesBy(passed, motion, times); gesture.gone < touches;) {
+      const since = start + touchAt(gesture.gone, motion, times), from = puts ? null : this.goods.spotOf(slot, shelf, here())
+      if (from) { if (crates) carried.lift(product, share(units, times, gesture.gone + 1) - share(units, times, gesture.gone), from, since, hands); else carried.take(product, from, since, gesture.end, flies) }
+      this.stock.move(one.who, slot, shelf, product, (puts ? 1 : -1) * share(units, times, ++gesture.gone))
+    }
+  }
+
+  // ------------------------------------------------------------ un fotogramma
+  update(seconds: number, near: boolean): void {
+    const { time } = this
+    for (const one of this.all.values()) {
+      if (time >= one.until) this.leave(one)
+    }
+    if (seconds > 0) this.meet(seconds)
+    for (const one of this.all.values()) this.act(one, seconds, near)
+    this.doors.update(seconds, (slot, part, much) => this.furniture.open(slot, part, much))
+    this.people.update(this.play.motion, this.acting, this.feet)
+    this.people.show(near)
+    for (const one of this.all.values()) {
+      one.carried.update(time, one.hands)
+      if (one.returns && !one.carried.returns) this.comesBack(one)
+    }
+  }
+
+  private act(one: Person, seconds: number, near: boolean): void {
+    const { motion } = this.play, { acting, time } = this, { row, look } = one, action = motion.action(row)
+    look.height = one.tall * Math.max(0.001, Math.min(1, (time - one.since) / APPEARS, (one.until - time) / APPEARS))
+    if (one.gesture && one.gesture.start !== motion.start(row)) this.end(one, one.gesture)
+    if (motion.placed[row]) {
+      motion.placed[row] = 0
+      one.aside = STILL
+      one.passer.asideX = one.passer.asideZ = one.passer.stoodX = one.passer.stoodZ = one.passer.chest = one.passer.head = 0
+      acting.forget(row)
+      this.feet.forget(row)
+    }
+    if (one.waits !== null && time > one.waits) this.giveBack(one)
+    if (!one.gesture) {
+      // se ricomincia subito, il collo è già tornato al suo posto
+      if (one.returns && TOUCHES.has(action)) { one.carried.land(); this.comesBack(one) }
+      one.gesture = this.begin(one)
+      if (one.gesture?.action === ACTION.build) this.dress(one)
+      // se ne comincia subito un altro il numero di quello di prima è già arrivato, insieme a questo
+      if (one.gesture) { one.waits = null; acting.again(row); this.unpack(one, one.gesture) }
+    }
+    this.settle(one)
+    const { gesture } = one, moves = action === ACTION.walk || action === ACTION.run, walks = moves || (!gesture && motion.speed[row] > WALKS)
+    this.shift(one, seconds)
+    // chi ha bisogno delle mani appoggia i colli a terra accanto a sé, e poi li riprende
+    one.carried.put(gesture?.floor ?? null, time, gesture?.crates)
+
+    if (!gesture || !this.perform(one, gesture, seconds)) {
+      const name = acting.has(...movementFor(walks ? (motion.speed[row] > RUNS ? ACTION.run : ACTION.walk) : action, one.carried.loaded ? 'both-hands' : 'nothing'))
+      // fermi si respira, ognuno per conto suo
+      acting.play(row, name, walks ? motion.step[row] : (time / (motionOf(name)?.seconds ?? 1) + row * 0.37) % 1, seconds)
+    }
+    if (near) this.feet.update(row, motion, acting, look.height, walks ? motionOf('walk')?.footDown ?? null : null, seconds)
+    else this.feet.forget(row)
+  }
+  /** Chi si ferma dove c'è già qualcuno gli sta intorno (AS-145, CL-60); quando riparte torna in mezzo alla sua strada. */
+  private settle(one: Person): void {
+    const { motion } = this.play, { row, passer, settled } = one, stop = motion.stop(row)
+    // allo scarico le mani devono arrivare al loro collo, e il posto è di uno solo
+    const at = stop && STANDS.has(stop.action) && (stop.action !== ACTION.crate || stop.furniture !== NONE) ? stop : null
+    if (at ? settled?.[0] === at.x && settled[1] === at.z : !settled) return
+    one.settled = at && [at.x, at.z]
+    passer.placeX = passer.placeZ = 0
+    if (!at) return
+    const here = cellAt(at.x, at.z, at.floor), others: At[] = []
+    for (const other of this.all.values()) {
+      const its = other === one ? null : motion.stop(other.row)
+      // in fila ognuno ha la sua casella: si scosta solo chi ne trova già uno nella propria, perché le caselle sono finite
+      if (at.action === ACTION.wait && !(its?.action === ACTION.wait && its.x === at.x && its.z === at.z)) continue
+      if (its && its.floor === at.floor && (other.settled || !STANDS.has(its.action))) others.push([its.x + other.passer.placeX, its.z + other.passer.placeZ])
+    }
+    [passer.placeX, passer.placeZ] = placeAmong(others, [at.x, at.z], at.yaw, [motion.x[row], motion.z[row]], (x, z) => this.fits(here, x, z))
+  }
+  /** Chi si passa accanto si scosta (7.7). La velocità è quella della strada, senza gli spostamenti che si vedono e basta. */
+  private meet(seconds: number): void {
+    const { motion, plan } = this.play, all = Array.from(this.all.values(), ({ passer }) => passer), { exits } = plan
+    for (const one of this.all.values()) {
+      const { row, passer, gesture, carried } = one
+      const x = motion.x[row] - motion.asideX(row), z = motion.z[row] - motion.asideZ(row)
+      passer.speedX = (x - one.pathX) / seconds
+      passer.speedZ = (z - one.pathZ) / seconds
+      one.pathX = x
+      one.pathZ = z
+      passer.x = x + passer.stoodX
+      passer.z = z + passer.stoodZ
+      passer.busy = gesture !== null
+      passer.holds = one.settled !== null || motion.action(row) === ACTION.wait
+      passer.yaw = motion.yaw[row]
+      passer.laden = carried.loaded
+    }
+    // si guarda anche dove si sarà fra poco: altrimenti chi si scosta prima di uno spigolo ci finisce contro
+    makeRoom(all, ({ x, z, speedX, speedZ }, toX, toZ) => [0, SOON].every((after) => {
+      const cell = cellAt(x + speedX * after, z + speedZ * after, 0)
+      return onGrid(cell) && exits.squad[cellNumber(cell)] & (1 << sideOf(toX, toZ))
+    }) ? ASIDE_MOST : BESIDE)
+    for (const passer of all) stepAside(passer, seconds)
+    for (const { row, passer } of this.all.values()) this.people.twist(row, passer.chest, passer.head)
+  }
+  /** Dove si vede il corpo: spostato verso ciò che sta prendendo, e un attimo dopo di nuovo al suo posto. */
+  private shift(one: Person, seconds: number): void {
+    const { motion } = this.play, { row, gesture } = one, left = Math.exp(-seconds / STEPS_BACK)
+    one.aside = { x: one.aside.x * left, z: one.aside.z * left }
+    const { now, rest } = gesture?.shifts.length ? shiftAt(this.passed(row, gesture), gesture.motion, gesture.times, gesture.shifts) : { now: STILL, rest: STILL }
+    const { passer } = one
+    motion.lean(row, one.aside.x + now.x + passer.asideX, one.aside.z + now.z + passer.asideZ, rest.x + passer.toX + passer.placeX, rest.z + passer.toZ + passer.placeZ)
+    motion.look(row, gesture?.yaw ?? null)
+  }
+  /** Da quanto dura un gesto, in secondi. */
+  private passed(row: number, { start, end }: Gesture): number { return this.play.motion.part(row, this.time) * (end - start) }
+
+  /** Un gesto a questo punto. `false`: per ora sta fermo. */
+  private perform(one: Person, gesture: Gesture, seconds: number): boolean {
+    const { row } = one, { start, end, action, motion, times, door, slot } = gesture, { time } = this, lasts = end - start, passed = this.passed(row, gesture)
+    this.anticipate(one, gesture, passed)
+    // di un ripiano alla volta si sanno i pezzi: quelli che deve ancora posare, o quelli che ha già tolto. Chi monta lo appoggia chiuso
+    one.carried.inside = gesture.crates || !gesture.product ? null : gesture.puts ? gesture.units - share(gesture.units, times, gesture.let) : share(gesture.units, times, gesture.gone)
+    const { name, other, share: much } = gesture.moves[graspAt(passed, motion, times)]
+    if (!name) return false
+    if (motion.times === 'loop') {
+      this.strike(one, gesture, passed)
+      this.acting.play(row, name, ((time - start) / motion.seconds) % 1, seconds)
+      return true
+    }
+    // un gesto che si fa una volta sola non si rallenta: si paga alla fine, il resto si fa all'inizio
+    const late = action === ACTION.pay ? Math.max(0, lasts - motion.seconds) : 0
+    if (motion.times === 'once' && lasts > motion.seconds) {
+      const since = time - start - late
+      if (since < 0 || since > motion.seconds) return false
+      this.acting.play(row, name, since / motion.seconds, seconds, other, much)
+      return true
+    }
+    const point = gesturePoint(passed, motion, times)
+    this.acting.play(row, name, point, seconds, other, much)
+    if (door) this.doors.want(slot, door, doorAt(point, motion))
+    return true
+  }
+
+  /** I colpi di un gesto che va di continuo, uno alla volta: `gone` conta quelli già dati. */
+  private strike(one: Person, gesture: Gesture, passed: number): void {
+    const { action, motion, start } = gesture, strikes = STRIKES[action]
+    if (!strikes) return
+    const { name, at } = strikes
+    const next = (Math.floor(gesture.gone / at.length) + at[gesture.gone % at.length]) * motion.seconds
+    if (next > passed) return
+    gesture.gone++
+    this.sound(name, one, start + next)
+  }
+  /** Un contatto di quella persona all'istante `at`: si sente se è di adesso. */
+  private sound(name: SoundName, { row }: Person, at: number): void {
+    const { motion } = this.play
+    if (this.time - at < HEARD) this.hear(name, { x: motion.x[row], z: motion.z[row], floor: motion.floor(row) })
+  }
+
+  dispose(): void {
+    this.people.dispose()
+    this.faces.dispose()
+    this.wardrobe.dispose()
+    this.palette.dispose()
+  }
+}

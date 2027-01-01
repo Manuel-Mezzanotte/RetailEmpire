@@ -1,0 +1,28 @@
+// Dove va il proprietario quando si clicca su una casella (SC-38; docs/tecnica/regole.md, 8).
+import { cellNumber, type Cell } from '../../shared/basics'
+import { onGrid } from '../plan/cells'
+import { canStand, planOf, type Plan } from '../plan/plan'
+import { arrivalFrom, roadsTo } from '../plan/roads'
+import type { PersonState, State } from '../state'
+import { nearestCells } from './nearest'
+import { walkersOf } from './walk'
+
+/**
+ * Le caselle fra cui scegliere: quella cliccata, se è libera. Altrimenti le libere più vicine, contate in righe più colonne, nella
+ * stessa stanza; o fuori, se il clic era fuori. *Perché la stessa stanza:* dietro uno scaffale a parete c'è il piazzale.
+ */
+function nearestFree(plan: Plan, clicked: Cell): readonly number[] {
+  const number = onGrid(clicked) ? cellNumber(clicked) : null
+  if (number !== null && canStand(plan, number, 'squad')) return [number]
+  const room = number === null ? 0 : plan.rooms[number]
+  return nearestCells(clicked, (cell) => plan.rooms[cell] === room && canStand(plan, cell, 'squad'))
+}
+
+/**
+ * La casella in cui andare; a parità di distanza quella con la strada più corta. `null` se da qui non si arriva (PA-38). Si può cliccare
+ * anche fuori dalla griglia, sulla strada: è un clic fuori come gli altri.
+ */
+export function targetFor(state: State, person: PersonState, clicked: Cell): number | null {
+  const plan = planOf(state)
+  return arrivalFrom(roadsTo(plan, nearestFree(plan, clicked), walkersOf(person)), person.cell)
+}

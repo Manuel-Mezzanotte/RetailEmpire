@@ -1,0 +1,7 @@
+{
+  "SC-E4": { "from": 2, "why": "l’avviso della fila arriva nella fase 2; che un avviso si riapra entro un’ora è già provato (SC-125)" },
+  "SC-E5": { "from": 2, "why": "la pagina «Rinunce» arriva con SC-97, nella fase 2" },
+  "SC-E7": { "from": 3, "why": "la «Postazione di assistenza alle casse» arriva con le casse automatiche, nella fase 3" },
+  "SC-E9": { "from": 2, "why": "le utenze e il saldo sotto zero arrivano nella fase 2" },
+  "SC-E14": { "from": 3, "why": "i ladri arrivano nella fase 3" }
+}

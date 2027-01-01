@@ -1,0 +1,22 @@
+{
+  "idle": { "seconds": 3.2, "phase": 1, "times": "loop" },
+  "walk": { "seconds": 0.6, "phase": 1, "times": "loop", "footDown": [0.08, 0.3], "stride": 1.5 },
+  "carry": { "seconds": 0.6, "phase": 1, "times": "loop", "footDown": [0.08, 0.3], "stride": 1.5 },
+  "carry_idle": { "seconds": 3.2, "phase": 1, "times": "loop" },
+  "take_low": { "seconds": 1.4, "phase": 1, "times": "many", "touch": 0.48, "canStopAt": 0.8, "height": 0.36 },
+  "take_mid": { "seconds": 1.4, "phase": 1, "times": "many", "touch": 0.48, "canStopAt": 0.8, "height": 0.95 },
+  "take_high": { "seconds": 1.4, "phase": 1, "times": "many", "touch": 0.48, "canStopAt": 0.8, "height": 1.45 },
+  "lift_low": { "seconds": 1, "phase": 1, "times": "many", "touch": 0.45, "canStopAt": 0.8, "height": 0.29 },
+  "lift_mid": { "seconds": 1, "phase": 1, "times": "many", "touch": 0.45, "canStopAt": 0.8, "height": 0.7 },
+  "lift_high": { "seconds": 1, "phase": 1, "times": "many", "touch": 0.45, "canStopAt": 0.8, "height": 1.23 },
+  "door_left_low": { "seconds": 3, "phase": 1, "times": "many", "touch": 0.525, "canStopAt": 0.74, "height": 0.36, "repeat": [0.36, 0.722], "door": [0.142, 0.378, 0.728, 0.95] },
+  "door_left_mid": { "seconds": 3, "phase": 1, "times": "many", "touch": 0.525, "canStopAt": 0.74, "height": 0.95, "repeat": [0.36, 0.722], "door": [0.142, 0.378, 0.728, 0.95] },
+  "door_left_high": { "seconds": 3, "phase": 1, "times": "many", "touch": 0.525, "canStopAt": 0.74, "height": 1.45, "repeat": [0.36, 0.722], "door": [0.142, 0.378, 0.728, 0.95] },
+  "door_right_low": { "seconds": 3, "phase": 1, "times": "many", "touch": 0.525, "canStopAt": 0.74, "height": 0.36, "repeat": [0.36, 0.722], "door": [0.142, 0.378, 0.728, 0.95] },
+  "door_right_mid": { "seconds": 3, "phase": 1, "times": "many", "touch": 0.525, "canStopAt": 0.74, "height": 0.95, "repeat": [0.36, 0.722], "door": [0.142, 0.378, 0.728, 0.95] },
+  "door_right_high": { "seconds": 3, "phase": 1, "times": "many", "touch": 0.525, "canStopAt": 0.74, "height": 1.45, "repeat": [0.36, 0.722], "door": [0.142, 0.378, 0.728, 0.95] },
+  "scan": { "seconds": 1.2, "phase": 1, "times": "loop", "touch": 0.45 },
+  "pay": { "seconds": 1, "phase": 1, "times": "once", "touch": 0.45, "canStopAt": 0.5, "height": 0.88 },
+  "shake": { "seconds": 1, "phase": 1, "times": "once" },
+  "build": { "seconds": 1.6, "phase": 1, "times": "loop" }
+}
