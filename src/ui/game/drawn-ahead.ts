@@ -1,7 +1,8 @@
 'use client'
 
 // Le miniature preparate prima che servano. La prima volta che si apre una finestra ce ne sono anche trenta insieme, e disegnarle allora vuol
-// dire riquadri vuoti. Qui si fanno appena si è entrati nel negozio, una alla volta e con un respiro fra l'una e l'altra.
+// dire riquadri vuoti. Qui si fanno appena si è entrati nel negozio, una alla volta e con un respiro fra l'una e l'altra; ciò che nel frattempo
+// qualcuno guarda passa davanti.
 import { useEffect } from 'react'
 import type { PageBase, PageRequest } from '@/shared/pages'
 import type { BuildPage } from '@/shared/pages/build'
@@ -36,18 +37,18 @@ function read<Page extends PageBase>({ rules }: Pick<OpenShop, 'rules'>, request
 
 /** Le prepara, in quest'ordine: i prodotti e gli arredi che si possono avere adesso, i pezzi di muro, i colli. Restituisce ciò che smette. */
 export function drawAhead(studio: OpenShop['studio'], { main, second }: OpenShop['company'], language: Language, list: () => Promise<readonly Portrait[]>): () => void {
-  let over = false
+  const over = new AbortController(), { signal } = over
   const work = async (): Promise<void> => {
     for (const what of await list()) {
       await idle()
-      if (over) return
-      await studio.draw(what, { language, main, second }).then(cutOut)
+      if (signal.aborted) return
+      await studio.draw(what, { language, main, second, ahead: true, signal }).then(cutOut)
       await pause(REST)
     }
   }
   // se una non viene non è un guasto da mostrare: chi la vorrà la chiederà di nuovo, e intanto vedrà la sua icona
-  work().catch((error: unknown) => { if (!over) report(error) })
-  return () => { over = true }
+  work().catch((error: unknown) => { if (!signal.aborted) report(error) })
+  return () => over.abort()
 }
 
 /** Ciò che chi gioca può avere adesso: lo dicono «Ordina» e «Costruisci», le stesse pagine che poi le mostrano. */

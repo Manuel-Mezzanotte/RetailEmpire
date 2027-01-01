@@ -33,6 +33,8 @@ test('SC-77: un catalogo solo con dentro ogni reparto, e in fondo i materiali; u
     }, drawn = new Set<string | null>()
     for (const [name, all] of Object.entries(wanted)) {
       assert.deepEqual(await lines(tile(page, name)), all)
+      // le immagini si chiedono solo quando stanno per vedersi (negozio-3d, 4.6)
+      await tile(page, name).scrollIntoViewIfNeeded()
       drawn.add(await tile(page, name).locator('[data-picture] [style*="url("]').first().getAttribute('style'))
     }
     assert.equal(drawn.size, 5, 'ogni prodotto ha la sua immagine')

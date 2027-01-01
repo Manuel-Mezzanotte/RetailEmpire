@@ -134,3 +134,56 @@ test('AS-41, AS-32: in «Ordina» ogni prodotto riempie il suo riquadro, con il 
     const then = await look(page, bags)
     assert.ok(painted(then, green) < 0.002 && painted(then, other) > 0.05, `${painted(then, green)} ${painted(then, other)}`)
   }))
+
+/** Com'è l'elenco lungo, dopo averlo fatto scorrere di `screens` schermate tutte in una volta e prima che il browser abbia il tempo di fare altro. */
+function scrolled(page: Page, screens: number): Promise<{ all: number; seen: number; empty: number; upTo: number; asked: number }> {
+  return page.evaluate((by) => {
+    const list = document.querySelector('.scrolls'), boxes = [...document.querySelectorAll('[data-picture]')]
+    if (!list || !window.pictures) throw new Error('l’elenco non è aperto')
+    list.scrollTop += by * list.clientHeight
+    const view = list.getBoundingClientRect(), seen = boxes.filter((box) => { const { top, bottom } = box.getBoundingClientRect(); return bottom > view.top && top < view.bottom })
+    return {
+      all: boxes.length, seen: seen.length, empty: seen.filter((box) => box.querySelector('[data-waiting]')).length,
+      // fin dove arriva la schermata dopo
+      upTo: boxes.filter((box) => box.getBoundingClientRect().top <= view.bottom + view.height).length, asked: new Set(window.pictures.asked).size,
+    }
+  }, screens)
+}
+/** Aspetta che abbiano la loro immagine i riquadri che si vedono e quelli della schermata dopo. */
+const settled = (page: Page): Promise<unknown> => page.waitForFunction(() => {
+  const view = document.querySelector('.scrolls')?.getBoundingClientRect()
+  return view && [...document.querySelectorAll('[data-picture]')].every((box) => {
+    const { top, bottom } = box.getBoundingClientRect()
+    return bottom < view.top || top > view.bottom + view.height || !box.querySelector('[data-waiting]')
+  })
+}, null, { timeout: 60_000 })
+
+test('negozio-3d, 4.6: un elenco lungo chiede le miniature una schermata prima: scorrendo sono già tutte al loro posto, e quelle lontane non si chiedono', () =>
+  withPage('/dev/style/pictures?list', async (page) => {
+    await settled(page)
+    for (let screen = 0; screen < 4; screen++) {
+      const { all, seen, empty, upTo, asked } = await scrolled(page, screen ? 0.95 : 0)
+      assert.ok(seen >= 12 && all > 400, `si vedono ${seen} riquadri su ${all}`)
+      assert.equal(empty, 0, `dopo ${screen} schermate ci sono ${empty} riquadri vuoti`)
+      assert.ok(asked <= upTo, `chieste ${asked} miniature, e fino alla schermata dopo i riquadri sono ${upTo}`)
+      await settled(page)
+    }
+  }))
+
+test('negozio-3d, 4.6: saltando in fondo a un elenco lungo non si disegna ciò che sta in mezzo; chiuso l’elenco, chi aspettava lascia il posto', () =>
+  withPage('/dev/style/pictures?list', async (page) => {
+    await settled(page)
+    const { upTo } = await scrolled(page, 0), ready = (): Promise<number> => page.evaluate(() => window.pictures?.ready.length ?? 0)
+    const { all, seen } = await scrolled(page, 1_000)
+    await settled(page)
+    const drawn = await ready()
+    // la prima schermata con quella dopo, e l'ultima con quella prima
+    assert.ok(drawn <= upTo + seen * 3 && drawn < all / 2, `disegnate ${drawn} su ${all}`)
+    await scrolled(page, -8)
+    await page.waitForFunction((before) => (window.pictures?.ready.length ?? 0) > before, drawn)
+    await page.getByRole('button', { name: 'Chiudi' }).click()
+    const then = await ready()
+    await page.waitForTimeout(400)
+    // se ne finiscono al massimo le due già cominciate
+    assert.ok(await ready() <= then + 2, `chiuso l’elenco se ne sono disegnate altre ${await ready() - then}`)
+  }))
