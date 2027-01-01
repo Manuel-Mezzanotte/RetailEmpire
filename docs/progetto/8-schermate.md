@@ -526,13 +526,13 @@ Ordina, la scheda di un prodotto e Magazzino sono in [e-prodotti](../finestre/e-
 - **Il segno segue i soldi** 💡: le uscite sono rosse con «−», le entrate verdi con «+». Una casella che per una volta fa entrare soldi ha davanti il «+» (SO-34). A zero non ha colore.
 - **Una ⓘ su «Costruzioni»** 💡: «Arredi, muri e porte. Ciò che torna vendendoli si toglie da qui.» *Perché lì: è l'unica che può essere verde.* Quella sulla merce non serve più.
 
-**SC-87 · Conto, dalla fase 2.** Si sceglie il periodo, giorno, settimana o stagione, e con che cosa confrontarlo (SO-36, SO-37). L'aspetto è in [f2-soldi](../finestre/f2-soldi.webp), che cambia SC-86 in tre cose (decisione 104):
+**SC-87 · Conto, dalla fase 2.** Si sceglie il periodo, giorno, settimana o stagione, e con che cosa confrontarlo (SO-36, SO-37). L'aspetto è in [f2-soldi](../finestre/f2-soldi.webp), che cambia SC-86 in tre cose. `fase 2 · guida 51 e 61 · dec. 98 e 104`
 
 - **Le uscite:** fra «−» e «=» si vedono solo quelle diverse da zero. *Perché: sono sei, e dalla fase 3 sette.* Le tre cresciute di più dicono quanto nella loro tessera, «96,20 € in più» (SO-31); nella finestra piccola no.
 - **Le vendite perse:** accanto agli scontrini c'è una tessera viola sola, «12,40 € vendite perse», che apre Clienti › Rinunce (SC-97). Le cause si leggono lì.
 - **L'utile:** sotto le tessere.
 
-**Sotto il conto c'è una riga sola con l'utile** (SO-35): «Utile della settimana 420 €, tasse da mettere da parte 42 €», con una ⓘ: «L'utile conta la merce quando si vende, non quando si ordina, e non conta arredi e muri.» *Perché lì: chi paga le tasse vede da dove viene la cifra, accanto ai soldi (decisione 98).* Ogni casella apre il posto di SO-30. La merce persa non è una casella (SO-34): i prodotti liquidati e, dalla fase 3, quelli rubati o non battuti si leggono nel riepilogo (SC-143), che si apre da ogni giorno passato. `fase 2 · guida 51 e 61 · dec. 98`
+**Sotto il conto c'è una riga sola con l'utile** (SO-35): «Utile della settimana 420 €, tasse da mettere da parte 42 €», con una ⓘ: «L'utile conta la merce quando si vende, non quando si ordina, e non conta arredi e muri.» *Perché lì: chi paga le tasse vede da dove viene la cifra, accanto ai soldi (decisione 98).* Ogni casella apre il posto di SO-30. La merce persa non è una casella (SO-34): i prodotti liquidati e, dalla fase 3, quelli rubati o non battuti si leggono nel riepilogo (SC-143), che si apre da ogni giorno passato.
 
 **SC-88 · Quando il saldo è sotto zero.** In cima al Conto, al posto dei soldi del giorno, si legge «Sei sotto zero di 46,30 €» e compaiono le cose da guardare di SO-52, tre nella fase 2 e quattro dalla 3, ognuna con la sua cifra e il pulsante che ci porta ([f2-soldi](../finestre/f2-soldi.webp)). Per la merce si apre Prodotti › Magazzino, per gli arredi l'elenco di SC-208; dalla fase 3, sotto, si ricorda che accorciare i turni non fa risparmiare (SO-53). Se nemmeno vendendo tutto si riparte, c'è scritto, e si ricorda che si può cominciare una partita nuova. Restano finché il saldo non torna sopra lo zero. `fase 2 · guida 64 e 65`
 
