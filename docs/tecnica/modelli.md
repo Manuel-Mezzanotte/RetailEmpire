@@ -51,7 +51,7 @@ art/                      ci scrive solo l'officina Modelli
   building.py             i pezzi dell'edificio, da `struttura.csv`: muri, finestre, vetrate, porte, colonne, scale, tetti
   store_sign.py           l'insegna: tre pannelli, targhetta, lettere e dodici simboli, tutti solidi
   outdoor.py              alberi, siepi, fiori, qualche casa semplice, segni delle feste; terreno e strada li disegna il gioco
-  vehicles.py             il camion (fase 1); quattro automobili, moto e biciclette (fase 2)
+  vehicles.py             il camion (fase 1) e la prima automobile; altre tre, moto e biciclette (fase 2)
   logo.py                 il logo del gioco (da AS-130 a AS-134): l'insegna, la busta-corona e la coroncina da 16 punti
   logo_files.py           dalle fotografie di logo.py ai file del gioco e alle icone
   logo/                   letters.json, i contorni delle lettere; sign.png e bag.png, grandi: il gioco non li usa, servono fuori
@@ -387,6 +387,7 @@ Negli scaffali del magazzino la `luce` la dà il collo più alto. Negli altri ar
 | Automobile 💡 | 2.500 | 400 | 16 kB |
 | Camion ✅ | 3.500 | 500 | 24 kB |
 | Bicicletta, moto 💡 | 800 | 150 | 8 kB |
+| `vehicles.glb` intero 💡 | – | – | 110 kB |
 | Un metro di muro, finestre comprese; una casella di tetto 💡 | 200 | 60 | – |
 | Una porta intera: il telaio 200 e 60, ogni anta 200 e 30 💡 | 600 | 120 | – |
 | Scala fissa 💡 | 1.500 | 200 | – |

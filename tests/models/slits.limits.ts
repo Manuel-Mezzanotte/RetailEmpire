@@ -19,9 +19,9 @@ test('AS-148: nessun arredo ha fessure che sfarfallano, da solo o accanto a un a
   for (const row of built) for (const shape of ['near', 'far']) assert.deepEqual(look(readGlb(readFileSync(place(row))), shape, row).map(say), [], `${row.codice} ${shape}`)
 })
 
-test('AS-148: nemmeno il camion ha fessure che sfarfallano', () => {
-  const truck = readGlb(readFileSync(path.join(ROOT, 'public/models/vehicles.glb')))
-  for (const shape of ['truck_near', 'truck_far']) assert.deepEqual(slitsIn(truck, shape, 0, 0, true).map(say), [], shape)
+test('AS-148: nemmeno il camion e le automobili hanno fessure che sfarfallano', () => {
+  const vehicles = readGlb(readFileSync(path.join(ROOT, 'public/models/vehicles.glb')))
+  for (const shape of ['truck_near', 'truck_far', 'car_small_near', 'car_small_far']) assert.deepEqual(slitsIn(vehicles, shape, 0, 0, true).map(say), [], shape)
 })
 
 test('AS-148: una fessura di pochi millimetri si trova, che sia fra anta e scocca o fra due arredi', () => {

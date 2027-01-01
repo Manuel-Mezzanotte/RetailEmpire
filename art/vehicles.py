@@ -1,4 +1,4 @@
-"""Ciò che va su ruote: il camion del fornitore. Nella fase 2 si aggiungono automobili, moto e biciclette.
+"""Ciò che va su ruote: il camion del fornitore e le automobili dei clienti. Nella fase 2 si aggiungono moto e biciclette.
 
 Il fronte guarda -Y, l'origine è a terra e al centro. Le ruote e le porte sono parti mobili del pezzo, come le ante di un frigo."""
 import math
@@ -14,8 +14,12 @@ FLOOR = 0.86                                                    # il piano di ca
 HINGE = (1.058, 3.045)                                          # il cardine delle porte: appena fuori dal cassone, così si aprono fino in fondo
 
 
+# Le automobili: dove stanno gli assi, il raggio delle ruote, e fin dove arriva di lato una ruota
+CAR_AXLES, CAR_WHEEL, CAR_OUT = (-1.20, 1.18), 0.315, 0.835
+
+
 def vehicles():
-    made = [truck(kit.Model(f'truck_{detail}', lod)) for lod, detail in enumerate(('near', 'far'))]
+    made = [build(kit.Model(f'{name}_{detail}', lod)) for name, build in (('truck', truck), ('car_small', small_car)) for lod, detail in enumerate(('near', 'far'))]
     kit.prune_zones(*made)
     return made, {}
 
@@ -39,10 +43,11 @@ def bent(corners, step):
     return out
 
 
-def pillow(m, outline, half, r, zone, steps=3, under=()):
+def pillow(m, outline, half, r, zone, steps=3, under=(), crisp=()):
     """Una sagoma (y, z) larga da -half a half, con i fianchi che curvano dentro come un cuscino: il raggio è `r`.
 
-    under: i numeri dei lati che stanno sotto, in ombra: prendono il colore scuro."""
+    under: i numeri dei lati che stanno sotto, in ombra: prendono il colore scuro. crisp: i punti dove il fianco arriva dritto fino al bordo,
+    senza curvare, come l'arco sopra la ruota di un'automobile."""
     if m.lod:
         m.prism(outline, 'x', -half, half, zone, ch=0)
         return
@@ -51,7 +56,7 @@ def pillow(m, outline, half, r, zone, steps=3, under=()):
     bend = []                                                   # verso dove guarda ogni punto; quando l'angolo è vivo, uno per lato
     for i in range(n):
         middle = (way[i - 1] + way[i]).normalized()
-        bend.append((middle, 1 / max(0.3, middle.dot(way[i])), way[i - 1].dot(way[i]) > math.cos(math.radians(50))))
+        bend.append((middle, 0 if i in crisp else 1 / max(0.3, middle.dot(way[i])), way[i - 1].dot(way[i]) > math.cos(math.radians(50))))
     rings = [(half - r + r * math.sin(a), r - r * math.cos(a), math.sin(a), math.cos(a)) for a in (math.pi / 2 * k / steps for k in range(steps + 1))]
     rings = [(-x, inset, -s, c) for x, inset, s, c in rings[::-1]] + rings
     parts = {}
@@ -64,7 +69,7 @@ def pillow(m, outline, half, r, zone, steps=3, under=()):
             at[key] = len(verts)
             (y, z), (middle, grow, _) = outline[i], bend[i]
             verts.append((x, y - middle.x * inset * grow, z - middle.y * inset * grow))
-            norms.append((s, normal.x * c, normal.y * c))
+            norms.append((s, normal.x * c, normal.y * c) if grow else (0, normal.x, normal.y))
         return at[key]
 
     for i in range(n):
@@ -90,9 +95,8 @@ def toward(verts, face, normal):
     return face if (b - a).cross(c - b).dot(Vector(normal)) > 0 else face[::-1]
 
 
-# ---------------------------------------------------------------- il camion
-def truck(m):
-    """Un camioncino con il cassone: la cabina tonda, le ruote grandi e due porte dietro che si aprono fino ai fianchi."""
+def zones(m):
+    """Le zone di tutto il file: sono le stesse per ogni veicolo."""
     m.define_zone('cab', CAB, rough=0.42)
     m.define_zone('box', WHITE, rough=0.55)
     m.define_zone('dark', DARK, rough=0.6)                      # telaio, paraurti, specchi, mascherina
@@ -102,6 +106,13 @@ def truck(m):
     m.define_zone('tyre', '#2a3033', rough=0.85)
     m.define_zone('lamp', '#fff3d2', rough=0.3, glow=0.25)
     m.define_zone('stop', '#c7453b', rough=0.4, glow=0.10)
+    m.define_zone('paint', '#5d83a3', rough=0.32)               # la vernice di un'automobile: il colore lo sceglie il gioco (AS-69)
+
+
+# ---------------------------------------------------------------- il camion
+def truck(m):
+    """Un camioncino con il cassone: la cabina tonda, le ruote grandi e due porte dietro che si aprono fino ai fianchi."""
+    zones(m)
     cab(m)
     cargo(m)
     below(m)
@@ -235,31 +246,30 @@ def below(m):
     pillow(m, bar, 1.00, 0.035, 'dark', steps=2)
 
 
-def wheel(m, s, y, wide):
-    """Una ruota: la gomma tonda di spalla, il cerchio incassato e cinque fori, che quando gira si vedono girare."""
-    out, r, rim, side = 1.00, WHEEL, WHEEL * 0.62, lambda x: s * x
+def wheel(m, s, y, wide, out=1.00, r=WHEEL, seg=16):
+    """Una ruota: la gomma tonda di spalla, il cerchio incassato e cinque fori, che quando gira si vedono girare. `out`: fin dove arriva di lato."""
+    rim, side, k0 = r * 0.62, lambda x: s * x, r / WHEEL
     if m.lod:
-        ring(m, side, y, [(r, out - wide), (r, out)], 8, 'tyre', s)
-        disc(m, side(out), y, r, 8, 'tyre', s)
-        disc(m, side(out + 0.004), y, rim, 6, 'steel', s)
-        disc(m, side(out - wide), y, r, 8, 'tyre', -s)          # dietro è chiusa: di lato, da lì, ci passerebbe il sole (M32)
+        ring(m, side, (y, r), [(r, out - wide), (r, out)], 8, 'tyre', s)
+        disc(m, side(out), (y, r), r, 8, 'tyre', s)
+        disc(m, side(out + 0.004), (y, r), rim, 6, 'steel', s)
+        disc(m, side(out - wide), (y, r), r, 8, 'tyre', -s)          # dietro è chiusa: di lato, da lì, ci passerebbe il sole (M32)
         return
-    seg = 16
-    disc(m, side(out - wide), y, r, seg, 'tyre', -s)
-    ring(m, side, y, [(r, out - wide), (r, out - 0.075), (r - 0.026, out - 0.016), (r - 0.075, out), (rim, out - 0.012)], seg, 'tyre', s)
-    ring(m, side, y, [(rim, out - 0.012), (rim - 0.024, out - 0.008), (rim - 0.042, out - 0.055)], seg, 'steel', s)
-    disc(m, side(out - 0.055), y, rim - 0.042, seg, 'steel', s)
+    disc(m, side(out - wide), (y, r), r, seg, 'tyre', -s)
+    ring(m, side, (y, r), [(r, out - wide), (r, out - 0.075 * k0), (r - 0.026 * k0, out - 0.016), (r - 0.075 * k0, out), (rim, out - 0.012)], seg, 'tyre', s)
+    ring(m, side, (y, r), [(rim, out - 0.012), (rim - 0.024 * k0, out - 0.008), (rim - 0.042 * k0, out - 0.055)], seg, 'steel', s)
+    disc(m, side(out - 0.055), (y, r), rim - 0.042 * k0, seg, 'steel', s)
     for k in range(5):                                          # i fori: tondi scuri, a un quinto di giro uno dall'altro
         a = math.tau * k / 5 + math.pi / 2
-        spot = [(y + 0.138 * math.cos(a) + 0.047 * math.cos(t), WHEEL + 0.138 * math.sin(a) + 0.047 * math.sin(t)) for t in (math.tau * i / 7 for i in range(7))]
+        spot = [(y + k0 * (0.138 * math.cos(a) + 0.047 * math.cos(t)), r + k0 * (0.138 * math.sin(a) + 0.047 * math.sin(t))) for t in (math.tau * i / 7 for i in range(7))]
         m.add([(side(out - 0.050), *p) for p in spot], [(s, 0, 0)] * 7, [list(range(7))[::s]], 'dark')
-    ring(m, side, y, [(0.068, out - 0.055), (0.052, out - 0.014)], 9, 'steel', s)
-    disc(m, side(out - 0.014), y, 0.052, 9, 'steel', s)
+    ring(m, side, (y, r), [(0.068 * k0, out - 0.055), (0.052 * k0, out - 0.014)], 9, 'steel', s)
+    disc(m, side(out - 0.014), (y, r), 0.052 * k0, 9, 'steel', s)
 
 
-def ring(m, side, y, profile, seg, zone, s):
-    """Una fascia tonda intorno a un asse che va lungo x: profile = (raggio, distanza dal centro) dall'interno verso fuori."""
-    verts, norms, faces = [], [], []
+def ring(m, side, axle, profile, seg, zone, s):
+    """Una fascia tonda intorno a un asse che va lungo x, in `axle` (y, z): profile = (raggio, distanza dal centro) dall'interno verso fuori."""
+    (y, high), verts, norms, faces = axle, [], [], []
     slope = [Vector((b[1] - a[1], a[0] - b[0])).normalized() for a, b in zip(profile, profile[1:])]      # (quanto guarda in fuori dal raggio, quanto lungo x)
     for i in range(len(profile) - 1):
         n0 = slope[i] if i == 0 or slope[i - 1].dot(slope[i]) < 0.6 else (slope[i - 1] + slope[i]).normalized()
@@ -268,7 +278,7 @@ def ring(m, side, y, profile, seg, zone, s):
         for (r, x), n in ((profile[i], n0), (profile[i + 1], n1)):
             for k in range(seg):
                 a = math.tau * k / seg
-                verts.append((side(x), y + r * math.cos(a), WHEEL + r * math.sin(a)))
+                verts.append((side(x), y + r * math.cos(a), high + r * math.sin(a)))
                 norms.append((s * n.y, n.x * math.cos(a), n.x * math.sin(a)))
         for k in range(seg):
             j = (k + 1) % seg
@@ -276,8 +286,9 @@ def ring(m, side, y, profile, seg, zone, s):
     m.add(verts, norms, faces, zone)
 
 
-def disc(m, x, y, r, seg, zone, s):
-    m.add([(x, y + r * math.cos(math.tau * k / seg), WHEEL + r * math.sin(math.tau * k / seg)) for k in range(seg)], [(s, 0, 0)] * seg, [list(range(seg))[::s]], zone)
+def disc(m, x, axle, r, seg, zone, s):
+    y, high = axle
+    m.add([(x, y + r * math.cos(math.tau * k / seg), high + r * math.sin(math.tau * k / seg)) for k in range(seg)], [(s, 0, 0)] * seg, [list(range(seg))[::s]], zone)
 
 
 def door(m, s):
@@ -295,14 +306,81 @@ def door(m, s):
         m.box((s * 1.015, HINGE[1], z), (0.10, 0.034, 0.075), 'steel', ch=0, detail=True)
 
 
-def even_wheels(m):
+def even_wheels(m, axles=AXLES, high=WHEEL):
     """Una ruota gira: la sua ombra cotta dev'essere uguale tutto intorno, se no si vedrebbe girare anche quella."""
     groups = {}
     for i, part in enumerate(m.part):
         if part in (1, 2):
             x, y, z = m.v[i]
-            groups.setdefault((part, x > 0, m.zone[i], round(math.hypot(y - AXLES[part - 1], z - WHEEL), 3), round(x, 3), round(m.n[i][0], 2)), []).append(i)
+            groups.setdefault((part, x > 0, m.zone[i], round(math.hypot(y - axles[part - 1], z - high), 3), round(x, 3), round(m.n[i][0], 2)), []).append(i)
     for same in groups.values():
         mean = sum(m.shade[i] for i in same) / len(same)
         for i in same:
             m.shade[i] = mean
+
+
+# ---------------------------------------------------------------- le automobili
+def small_car(m):
+    """Un'utilitaria tonda: il muso corto, il tetto che scende dietro, i vetri scuri come quelli del camion."""
+    zones(m)
+    front, rear, belt, roof, step = -1.90, 1.88, 0.95, 1.50, 60 if m.lod else 24
+    lower = bent([(rear - 0.03, 0.25, 0.12), (rear, 0.62, 0.22), (rear - 0.12, belt + 0.01, 0.16), (-0.92, belt, 0.40), (front + 0.12, 0.84, 0.22), (front, 0.57, 0.24), (front + 0.05, 0.25, 0.12)], step)
+    arch, count = CAR_WHEEL + 0.048, 3 if m.lod else 8          # gli archi sopra le ruote
+    a0 = math.asin((0.25 - CAR_WHEEL) / arch)
+    turn, under, crisp = [a0 + (math.pi - 2 * a0) * k / count for k in range(count, -1, -1)], [], []
+    for y in CAR_AXLES:
+        under += range(len(lower) + 1, len(lower) + count - 1)   # il primo e l'ultimo tratto sono il bordo tondo sotto: restano del colore dell'auto
+        crisp += range(len(lower) + 1, len(lower) + count)
+        lower += [(y + arch * math.cos(a), CAR_WHEEL + arch * math.sin(a)) for a in turn]
+    pillow(m, lower, 0.87, 0.10, 'paint', steps=2, under=under, crisp=crisp)
+    # L'abitacolo entra un po' nella scocca. Sopra la cintura tutto si stringe verso il tetto.
+    glass = ((-1.164, belt - 0.17), (-0.30, roof), (1.46, roof - 0.03), (1.80, belt - 0.17))     # da davanti a dietro: base e cima del parabrezza, cima e base del lunotto
+    pillow(m, bent([(*glass[3], 0), (*glass[2], 0.20), (*glass[1], 0.26), (*glass[0], 0)], step), 0.78, 0.11, 'paint', steps=2)
+    for (low, high), wide, tall, middle in (((glass[0], glass[1]), 1.30, 0.60, 0.61), ((glass[3], glass[2]), 1.24, 0.38, 0.63)):
+        ahead, at = low[0] < 0, [low[k] + (high[k] - low[k]) * middle for k in (0, 1)]
+        since, out = len(m.v), -1 if ahead else 1
+        y0, y1 = sorted((at[0] + out * 0.012, at[0] - out * 0.02))
+        m.prism([(x, at[1] + z) for x, z in soft(m, wide, tall, 0.10)], 'y', y0, y1, 'window', ch=0.007, skip=('hi' if ahead else 'lo',))
+        m.tilt(since, (0, *at), lean=-math.degrees(math.atan2(high[0] - low[0], high[1] - low[1])))
+    panes = ([(-0.72, 0.99), (0.40, 0.99), (0.40, 1.37), (-0.27, 1.37)], [(0.49, 0.99), (1.47, 0.99), (1.30, 1.36), (0.49, 1.37)])
+    for s in (-1, 1):
+        lo, hi = sorted((s * 0.76, s * 0.791))
+        for pane in panes:
+            m.prism(pane if m.lod else bent([(*p, 0.06) for p in pane], 50), 'x', lo, hi, 'window', ch=0.006, skip=(('hi', 'lo')[s > 0],))
+    m.v = [(x * (1 - 0.20 * max(0, z - belt) / (roof - belt)), y, z) for x, y, z in m.v]
+
+    # Il muso e la coda: fari tondi, una bocca scura, la targa; dietro le luci rosse.
+    bow, nose, tail = ((front + 0.05, 0.25), (front, 0.57)), ((front, 0.57), (front + 0.12, 0.84)), ((rear, 0.62), (rear - 0.12, belt + 0.01))
+    back = ((rear - 0.03, 0.25), (rear, 0.62))
+    for s in (-1, 1):
+        plate(m, s * 0.60, 0.69, nose, 0.31, 0.19, 0.085, 'lamp')
+        plate(m, s * 0.66, 0.76, tail, 0.24, 0.17, 0.060, 'stop')
+        m.box((s * 0.875, -0.68, 1.010), (0.24, 0.10, 0.115), 'paint', ch=0.028)                  # gli specchi
+        m.box((s * 0.872, 0.04, 0.400), (0.022, 1.50, 0.085), 'dark', ch=0, skip=(('+x', '-x')[s > 0],), detail=True)     # la fascia che protegge le porte
+        for y in (0.24, 1.02):
+            m.box((s * 0.874, y, 0.800), (0.020, 0.15, 0.030), 'steel', ch=0, skip=(('+x', '-x')[s > 0],), detail=True)
+    plate(m, 0, 0.475, bow, 0.86, 0.135, 0.060, 'dark')
+    plate(m, 0, 0.345, bow, 0.42, 0.095, 0, 'box', True)
+    plate(m, 0, 0.500, back, 0.42, 0.095, 0, 'box', True)
+    plate(m, 0, 0.355, back, 1.10, 0.085, 0.040, 'dark')
+
+    # Sotto è chiusa, scura: fra le ruote non passa il sole (M32).
+    m.box((0, -0.01, 0.40), (1.16, 3.30, 0.44), 'dark', ch=0, skip=('+z',))
+    for k, y in enumerate(CAR_AXLES, 1):
+        m.begin_part(f'pivot_{k}', (0, y, CAR_WHEEL), 'roll', radius=CAR_WHEEL)
+        for s in (-1, 1):
+            wheel(m, s, y, 0.20, CAR_OUT, CAR_WHEEL, 12)
+        m.end_part()
+    m.bake_shade()
+    even_wheels(m, CAR_AXLES, CAR_WHEEL)
+    return m
+
+
+def plate(m, x, z, line, wide, high, r, zone, detail=False):
+    """Un faro, una targa, una mascherina: una lastra con gli angoli tondi appoggiata alla carrozzeria. line: il tratto della sagoma su cui sta,
+    dal basso all'alto, in (y, z): la lastra ne segue la pendenza e sporge di 14 mm."""
+    (y0, z0), (y1, z1) = line
+    y, out, since = y0 + (y1 - y0) * (z - z0) / (z1 - z0), 1 if y0 > 0 else -1, len(m.v)
+    near, far = sorted((y + out * 0.014, y - out * 0.05))
+    m.prism([(x + a, z + b) for a, b in soft(m, wide, high, r)], 'y', near, far, zone, ch=0.007, skip=('hi' if out < 0 else 'lo',), detail=detail)
+    m.tilt(since, (x, y, z), lean=-math.degrees(math.atan2(y1 - y0, z1 - z0)))
