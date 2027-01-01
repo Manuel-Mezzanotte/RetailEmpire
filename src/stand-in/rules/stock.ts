@@ -1,5 +1,6 @@
 // La merce del negozio finto, le spese dei suoi clienti e chi sono.
 import type { CatalogId, Slot } from '../../shared/basics'
+import type { Profile } from '../../shared/visitors'
 
 type Goods = readonly [product: CatalogId, units: number]
 const shelves = (...all: Goods[]): { product: CatalogId; units: number }[] => all.map(([product, units]) => ({ product, units }))
@@ -30,7 +31,7 @@ export const LISTS: readonly (readonly Goods[])[] = [
 ]
 
 /** Chi entra, e il suo passo rispetto a quello del proprietario, su cento (CL-05). */
-export const PROFILES: readonly { readonly profile: string; readonly pace: number; readonly companions: number }[] = [
+export const PROFILES: readonly { readonly profile: Profile; readonly pace: number; readonly companions: number }[] = [
   { profile: 'student', pace: 110, companions: 0 }, { profile: 'worker', pace: 120, companions: 0 }, { profile: 'family', pace: 90, companions: 1 },
   { profile: 'senior', pace: 70, companions: 0 }, { profile: 'wealthy', pace: 100, companions: 0 },
 ]

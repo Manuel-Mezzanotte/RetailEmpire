@@ -233,6 +233,7 @@ export class FakeShop {
       furniture: [...this.pieces.values()].map(({ slot, look, icon, shelf }) => ({ slot, now: look, icon, ...(shelf ? { shelf } : {}) })),
       prices: Object.fromEntries(PRODUCTS.map(({ id, price }) => [id, price])),
       people: people.map(({ who, look, holds, face }) => ({ who, person: look, holds, face, hurry: false })),
+      vehicles: [], ground: [],
       // «subito» vale solo appena succede: in uno stato completo non si dice, come nelle regole vere
       ...this.write([...people.map(({ doing }) => ({ ...doing, atOnce: false })), ...this.truckAt.filter(({ action, end }) => action === ACTION.idle || end > this.now)]),
     }

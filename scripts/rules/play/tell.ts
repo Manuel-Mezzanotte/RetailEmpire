@@ -48,7 +48,7 @@ export class Teller {
   /** Un cambiamento in una riga; `null` se serve solo a disegnare. */
   say(change: Change): string | null {
     switch (change.is) {
-      case 'enter': this.people.set(change.who, change.person); return `entra ${this.person(change.who)}`
+      case 'enter': if ('vehicle' in change) return null; this.people.set(change.who, change.person); return `entra ${this.person(change.who)}`
       case 'leave': { const name = this.person(change.who); this.people.delete(change.who); return `esce ${name}` }
       case 'hands': return `${this.person(change.who)} ${change.holds ? `ha in mano ${handsOf(change.holds)}` : 'non ha più niente in mano'}`
       case 'mood': return `${this.person(change.who)} è ${FACES[change.face]}${change.hurry ? ' e ha fretta' : ''}`
@@ -71,6 +71,7 @@ export class Teller {
       case 'colors': return `i colori del negozio sono ${change.main} e ${change.second}`
       case 'structure': return 'la pianta è cambiata'
       case 'path': return null
+      case 'ground': case 'sign': return null                   // non ancora
     }
   }
 }

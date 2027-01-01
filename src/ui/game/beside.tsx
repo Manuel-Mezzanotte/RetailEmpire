@@ -63,6 +63,7 @@ function pointed(about: About, shelf: number | null, language: Language): string
   const { words } = bars[language].pointer
   if ('crates' in about) return words.crates(about)
   if ('aboard' in about) return words.truck(about)
+  if ('left' in about) return ''                                 // non ancora: la spesa a terra
   if ('piece' in about) return nameOf(about.piece)[language]
   return [furnitureName(about, language), number(about, shelf, language)].filter(Boolean).join(' · ')
 }

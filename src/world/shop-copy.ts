@@ -55,6 +55,7 @@ export class ShopCopy {
   apply(change: Change): boolean {
     switch (change.is) {
       case 'enter':
+        if ('vehicle' in change) return true                     // non ancora
         // con che faccia si entra non lo dice nessun messaggio: tranquilla, finché non arriva un `mood`
         this.people.set(change.who, { who: change.who, person: change.person, holds: null, face: 'calm', hurry: false })
         return true
@@ -135,6 +136,8 @@ export class ShopCopy {
       case 'structure':
         this.structure = change.structure
         return true
+      case 'ground': case 'sign':
+        return true                                              // non ancora
     }
   }
 
