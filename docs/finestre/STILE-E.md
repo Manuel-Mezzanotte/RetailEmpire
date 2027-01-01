@@ -26,8 +26,16 @@
 | Fase 2. Barra in alto con stelle e soldi impegnati, avvisi, lista dei lavori; schede di portacestini, carrelli, decorazione, posto auto, corsia, arredo di scena, arredo che aiuta; insegna in tre grandezze | [f2-negozio](f2-negozio.webp) | approvata il 1° gennaio 2027 |
 | Fase 2. Clienti: Recensioni, Attrattiva, Rinunce, le visite di una causa, Ritorni | [f2-quartiere](f2-quartiere.webp) | approvata il 1° gennaio 2027 |
 | Fase 2. Il riepilogo della sera, un'ora cliccata, un giorno vecchio | [f2-sera](f2-sera.webp) | approvata il 1° gennaio 2027 |
+| Fase 2. Pagina di un prodotto e sue vendite, Magazzino con «Da riordinare», «Assegna un modulo», Liquida, la difficoltà in «Nuova partita» | [f2-prodotto](f2-prodotto.webp) | approvata il 1° gennaio 2027 |
+| Fase 2. Costruisci con dieci categorie e la ricerca, pagina di un arredo, barra della posa, «Che cosa ci metti?», Ordina con dieci reparti | [f2-catalogo](f2-catalogo.webp) | approvata il 1° gennaio 2027 |
+| Fase 2. Esterni, Terreni dall'alto, Strutture, Ingrandisci, Demolisci, Stanze, Progetti, Sostituisci, posto auto senza strada | [f2-costruire](f2-costruire.webp) | approvata il 1° gennaio 2027 |
+| Fase 2. Conto di un giorno e di una settimana, sotto zero, arredi da rivendere, Scadenze, Vendite, Prestito, soldi impegnati | [f2-soldi](f2-soldi.webp) | approvata il 1° gennaio 2027 |
 
-**Le tavole della fase 2 (decisione 104).** Auto, carrelli, cestini, piante, parcheggio e facciata lì sono disegni provvisori: nel gioco ci vanno le foto dei modelli veri. Quelle di prodotto, catalogo, Costruisci e soldi Manuel non le ha ancora viste: finché non sono in questa tabella non si costruiscono.
+**Le tavole della fase 2 (decisione 104).**
+
+- **Che cosa lì è provvisorio:** la merce e gli arredi nuovi, cestini, carrelli e piante; auto, posti auto, corsie e verde; la facciata. Nel gioco ci vanno le foto dei modelli veri. Tasse, utenze, rate e banca non hanno una figura: per ora sono icone.
+- **Il Conto:** [f2-soldi](f2-soldi.webp) prende il posto di [e-conto](e-conto.webp) in tre cose. Le vendite perse sono una tessera viola sola, che apre Clienti › Rinunce; fra «−» e «=» si vedono solo le uscite diverse da zero; sotto c'è la riga dell'utile. Il resto di `e-conto` vale ancora.
+- **La ricerca «cest»** nel gioco trova anche la pila di cestini con ruote e il portacestini grande, che nella tavola non ci sono.
 
 **Il logo vale come in `e-logo`.** In `e-pagine` ed `e-tablet` c'è ancora quello vecchio, a scaffali: sono state disegnate prima. In `e-logo` l'icona a 16 punti è la busta con il pane: al suo posto va la coroncina (AS-132).
 

@@ -192,7 +192,7 @@ La prova riesce se la merce rubata è quella della tabella, con uno scarto del 2
 | Merce persa, che non sta nel Conto ma nel riepilogo della sera | La merce liquidata, rubata o non battuta |
 | Tasse, rate | Le scadenze |
 
-**SO-31 · Rispetto alla settimana prima.** Ogni voce si confronta con la settimana precedente. Le tre che sono cresciute di più in euro sono in cima. `fase 2 · guida 61`
+**SO-31 · Rispetto alla settimana prima.** Ogni voce si confronta con la settimana precedente. Le tre che sono cresciute di più in euro dicono di quanto, «96,20 € in più». `fase 2 · guida 61`
 
 **SO-32 · Quanto denaro è fermo.** Per ogni prodotto e per tutto il negozio si legge quanto è costata la merce che c'è, divisa fra sala e retro. `fase 2 · guida 61`
 
@@ -224,8 +224,8 @@ La prova riesce se la merce rubata è quella della tabella, con uno scarto del 2
 
 **SO-35 · 👤 L'utile in una riga sotto il Conto.** «Utile della settimana 420 €, tasse da mettere da parte 42 €» (SO-24, SO-25). Le caselle restano quelle di SO-34. *Perché: chi paga le tasse vede da dove viene la cifra, e il Conto continua a dire i soldi.* `fase 2 · guida 61, 62 · dec. 95, 98`
 
-- **L'utile è quello del periodo scelto** 💡: «Utile di venerdì 64,10 €» nel conto di un giorno.
-- **Le tasse si leggono solo nella settimana** 💡. *Perché: una giornata in perdita abbassa le tasse delle altre, e giorno per giorno la somma non tornerebbe.*
+- **L'utile è quello del periodo scelto:** nel conto di un giorno «Utile di venerdì 64,10 €, tasse da mettere da parte 6,41 €» ([f2-soldi](../finestre/f2-soldi.webp)).
+- **Si paga la cifra della settimana** 💡 (SO-24): una giornata in perdita dice 0 €, ma abbassa le tasse delle altre, quindi la somma dei giorni può essere un po' più alta. Nella stagione si sommano le sue due settimane.
 - **È sempre prima delle tasse** 💡, ovunque si parli di utile, anche per gli XP (SV-04). Sotto zero si legge con il meno, e le tasse sono 0 €.
 
 **SO-77 · 💡 Quanto si conserva.** Le vendite di ogni prodotto restano giorno per giorno per 56 giorni, cioè un anno di gioco, poi settimana per settimana. I numeri ora per ora, cioè gente, fila e voci del conto, restano 28 giorni; quelli di un solo piano, reparto o prodotto 7. I totali di ogni giorno restano per sempre. *Perché: un salvataggio con ogni riga di un anno sarebbe troppo grande.* `fase 2 · guida 12, 50, 51`
