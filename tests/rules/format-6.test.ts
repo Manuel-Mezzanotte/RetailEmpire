@@ -1,0 +1,101 @@
+// Dal formato 5 al 6 (docs/tecnica/salvataggi.md, 3): finiscono i passanti della fase 1 e cominciano i gruppi del quartiere. Chi è già nel lotto
+// resta chi era, e finisce la sua visita; i conti dei giorni passati non cambiano; e non si inventa il ricordo di nessuno.
+import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import path from 'node:path'
+import { test } from 'node:test'
+import { advance, apply, check, fingerprint, pack, unpack, type SavedGame, type State } from '../../src/rules'
+import { closeNow, openNow } from '../../src/rules/hours/opening'
+import { rows } from '../../src/rules/saves/columns'
+import type { PersonState } from '../../src/rules/state'
+import { newShop, pass, sound } from './shop'
+
+const FOLDER = path.resolve(import.meta.dirname, '../saves'), HOUR = 60_000, DAY = 24 * HOUR
+/** Lo stato com'è scritto nel file, prima di ogni conversione. */
+type Before = Pick<State, 'now' | 'money' | 'history' | 'shop' | 'furniture' | 'tasks' | 'lines' | 'growth' | 'nextId' | 'nextOrder'> & { readonly people: readonly PersonState[]; readonly visits: State['visits'] }
+const games = readdirSync(FOLDER).filter((file) => file.endsWith('.format-5.json') && !file.startsWith('catalog')).map((file) => {
+  const saved = JSON.parse(readFileSync(path.join(FOLDER, file), 'utf8')) as SavedGame
+  return { file, saved, before: rows(saved) as Before }
+})
+const visitors = ({ people }: Pick<State, 'people'>): readonly PersonState[] => people.filter(({ visit }) => visit !== null)
+const reopened = (state: State): State => unpack(JSON.parse(JSON.stringify(pack(state))) as SavedGame)
+
+test('salvataggi, 3 e CL-12: chi era nel lotto resta chi era, con lo stesso numero, lo stesso aspetto e la stessa lista, e non diventa un gruppo del quartiere', () => {
+  let many = 0
+  for (const { file, saved, before } of games) {
+    const state = unpack(saved)
+    assert.deepEqual(state.people.map(({ visit, ...person }) => [person, visit && { ...visit, list: visit.list.map(({ matters: _, ...article }) => article) }]),
+      before.people.map(({ visit, ...person }) => [person, visit && { ...visit, party: null }]), file)
+    for (const { visit } of visitors(state)) assert.ok(visit!.list.every(({ matters }) => matters === 'normal'), file)
+    many += visitors(state).length
+    // i conti, il registro, le vendite, gli arredi e le file sono quelli di prima
+    const { visits: _, ...history } = state.history
+    for (const [now, then] of [[state.money, before.money], [history, before.history], [state.furniture, before.furniture], [state.lines, before.lines], [state.tasks, before.tasks], [state.growth, before.growth]]) assert.deepEqual(now, then, file)
+    assert.deepEqual([state.groups, state.history.visits, state.visits.late, state.visits.inside, state.visits.photo], [[], [], [], [], before.visits.photo], file)
+    assert.deepEqual(check(state), [], file)
+  }
+  assert.ok(many > 30, `${many} clienti nelle partite messe da parte`)
+})
+
+test('salvataggi, 3 e CL-02: se il negozio è aperto il prossimo che arriva è un gruppo; chi c’era finisce la visita, e di lui non resta un ricordo', () => {
+  for (const { file, saved, before } of games) {
+    const state = unpack(saved), old = new Set(visitors(state).map(({ id }) => id)), isOpen = before.shop.state === 'open'
+    assert.deepEqual([state.visits.wake, state.nextOrder], isOpen ? [state.now, before.nextOrder + 1] : [null, before.nextOrder], file)
+    // chi aspetta alla cassa esce solo se qualcuno lo serve
+    const till = state.furniture.find(({ model }) => model === 'checkout-compact')
+    if (till && old.size > 0) apply(state, { do: 'owner.work', work: { kind: 'serve', station: till.id } })
+    for (const end = state.now + DAY; state.now < end;) {
+      advance(state, state.now + HOUR)
+      for (const { id, visit } of visitors(state)) assert.equal(visit!.party === null, old.has(id), `${file}: ${id}`)
+      assert.deepEqual(check(state), [], file)
+    }
+    assert.ok(state.history.visits.every(({ id }) => !old.has(id)), file)
+    if (isOpen) assert.ok(state.history.visits.length > 0, `${file}: non è venuto nessuno`)
+  }
+})
+
+test('salvataggi, 3 e PA-94: ogni partita vecchia, aperta, va avanti un giorno e si riapre uguale; e da lì in poi fa le stesse cose', () => {
+  for (const { file, saved } of games) {
+    const state = unpack(saved)
+    advance(state, state.now + DAY)
+    const again = reopened(state)
+    assert.equal(fingerprint(again), fingerprint(state), file)
+    for (const one of [state, again]) advance(one, one.now + DAY / 2)
+    assert.equal(fingerprint(again), fingerprint(state), `${file}, mezza giornata dopo`)
+  }
+})
+
+/** Com'era scritta nel formato 5. */
+function asBefore(state: State): SavedGame {
+  const { groups: _, visits: { openDays: __, ...visits }, history: { visits: ___, ...history }, ...rest } = state
+  return JSON.parse(JSON.stringify({ ...pack({ ...rest, visits, history } as unknown as State), format: 5 })) as SavedGame
+}
+
+test('salvataggi, 3, CL-40 e CL-146: i giorni di apertura sono quelli finiti in cui si sa che è venuto qualcuno', () => {
+  const tenth = unpack(games.find(({ file }) => file.startsWith('tenth-day'))!.saved)
+  // nove giorni finiti, anche quelli senza nemmeno uno scontrino: qualcuno aveva rinunciato
+  assert.equal(tenth.visits.openDays, 9)
+  const state = newShop()
+  for (const day of [0, 1, 2, 3]) {
+    // il primo giorno non apre, il secondo apre e non viene nessuno, dal terzo sì
+    Object.assign(state.money.days[day], day === 2 ? { receipts: 3 } : day === 3 ? { closing: 1 } : {})
+    advance(state, (day + 1) * DAY)
+  }
+  assert.equal(state.money.days.length, 5)
+  const old = asBefore(state)
+  assert.equal(unpack(old).visits.openDays, 2)
+  // oggi non è finito: si conterà a mezzanotte
+  state.money.days[4].receipts = 5
+  assert.equal(unpack(asBefore(state)).visits.openDays, 2)
+})
+
+test('salvataggi, 3: a negozio chiuso non cambia nient’altro, e la sveglia dei clienti resta spenta', () => {
+  const state = newShop()
+  openNow(state)
+  pass(state, 5)
+  closeNow(state)
+  advance(state, state.now + DAY)
+  sound(state)
+  const again = unpack(asBefore({ ...state, visits: { ...state.visits, late: [], inside: [] } } as State))
+  assert.deepEqual([again.visits.wake, again.nextOrder, again.people.length], [null, state.nextOrder, 1])
+})
