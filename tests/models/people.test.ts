@@ -76,8 +76,9 @@ test('M15: ogni vestito completo sta nei limiti dei triangoli, da vicino e da lo
   for (const [who, ids] of Object.entries(wardrobe.outfits)) for (const [detail, most, more] of [['near', 2600, 350], ['far', 900, 140]] as const) {
     const worn = ['body', ...ids.map((id) => items.get(id)?.shape ?? assert.fail(`${who}: ${id} non c'è`)).filter((name) => people.shapes.has(`${name}_${detail}`))]
     assert.ok(worn.length >= 5, who)
-    const many = (name: string): number => shape(name, detail).index.length / 3, extra = worn.filter((name) => /^(hat|glasses)_/.test(name))
-    for (const name of extra) assert.ok(many(name) <= more, `${name}, ${detail}: ${many(name)}`)
+    // cappello, occhiali e l'oggetto del profilo si contano a parte
+    const many = (name: string): number => shape(name, detail).index.length / 3, extra = worn.filter((name) => /^(hat|glasses|gear)_/.test(name)), gear = detail === 'near' ? 500 : 180
+    for (const name of extra) assert.ok(many(name) <= (name.startsWith('gear_') ? gear : more), `${name}, ${detail}: ${many(name)}`)
     const sum = worn.filter((name) => !extra.includes(name)).reduce((all, name) => all + many(name), 0)
     assert.ok(sum <= most, `${who}, ${detail}: ${sum} triangoli, il limite è ${most}`)
   }

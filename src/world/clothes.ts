@@ -1,10 +1,10 @@
 // Dalle voci del guardaroba (docs/tecnica/modelli.md, 8.3) a ciò che serve per disegnare una persona: i pezzi con i loro colori, la
 // corporatura e il viso (AS-79, AS-81, AS-87).
-import type { Dress } from '../shared/dress'
+import type { Dress, Head } from '../shared/dress'
 import faces from '../shared/symbols/faces.json'
 import type { Layers } from './layers'
 import { PARTS } from './people'
-import type { Outfit, Part } from './people'
+import type { Look, Outfit, Part } from './people'
 
 /** Tutto ciò che `dress` dà a una persona. */
 export type Items = ReturnType<Dress>
@@ -25,6 +25,9 @@ export function stoutOf(items: Items): number {
   if (!Object.hasOwn(BUILDS, shape)) throw new Error(`guardaroba: la corporatura «${shape}» non esiste`)
   return BUILDS[shape]
 }
+
+/** Quanto è grande la testa, e di quanti metri sta avanti (AS-84, AS-86): i numeri del guardaroba sono su mille e in millimetri. */
+export const headOf = ({ size, ahead }: ReturnType<Head>): Pick<Look, 'head' | 'stoop'> => ({ head: size / 1000, stoop: ahead / 1000 })
 
 // ---------------------------------------------------------------- i visi (AS-87)
 export const MOODS = ['happy', 'calm', 'upset'] as const

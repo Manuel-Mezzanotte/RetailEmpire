@@ -5,6 +5,7 @@ import { PRODUCTS } from '../../src/catalog'
 import type { CatalogId } from '../../src/shared/basics'
 import { ACTION } from '../../src/shared/frame'
 import { BAG } from '../../src/world/bag'
+import { movementFor } from '../../src/world/acting'
 import type { Hands, Spot } from '../../src/world/carried'
 import { Carried } from '../../src/world/carried'
 import type { Loose } from '../../src/world/goods'
@@ -148,6 +149,27 @@ test('decisione 64: ciò che un cliente ha preso non si disegna, nemmeno riapren
   carried.hold({ what: 'bag', products: [RICE, FLOUR], fill: 1 }, 1)
   assert.equal(at(1).length, 0)
   assert.equal(carried.bag, true, 'dopo la cassa c’è la busta')
+})
+
+test('AS-89: chi compra porta il cestino o il carrello, e quanto è pieno; è un’altra cosa solo quando cambia davvero', () => {
+  const { carried, at } = person()
+  carried.hold({ what: 'basket', products: [], fill: 0 }, 0)
+  const empty = carried.brings
+  assert.deepEqual(empty, { what: 'basket', fill: 0 })
+  carried.hold({ what: 'basket', products: [RICE], fill: 0 }, 1)
+  assert.equal(carried.brings, empty, 'con un pezzo in più ma la stessa altezza non si rifà il vestito')
+  carried.hold({ what: 'basket', products: [RICE, FLOUR], fill: 1 }, 2)
+  assert.deepEqual(carried.brings, { what: 'basket', fill: 1 })
+  assert.equal(at(2).length, 0, 'la spesa è un mucchio dentro il cestino, non merce in mano')
+  assert.equal(carried.loaded, false, 'chi ha il cestino cammina come gli altri')
+  carried.hold({ what: 'cart', products: [RICE, FLOUR], fill: 3 }, 3)
+  assert.deepEqual(carried.brings, { what: 'cart', fill: 3 })
+  carried.hold({ what: 'bag', products: [RICE, FLOUR], fill: 1 }, 4)
+  assert.deepEqual([carried.brings, carried.bag], [{ what: 'bag', fill: 0 }, true])
+  carried.hold(null, 5)
+  assert.equal(carried.brings, null)
+  // chi ha il carrello lo spinge; finché il file non ha quei movimenti, cammina
+  assert.deepEqual([movementFor(ACTION.walk, 'cart'), movementFor(ACTION.idle, 'cart')], [['push', 'walk'], ['push_idle', 'idle']])
 })
 
 test('negozio-3d, 4.2: le buste hanno le misure del loro mazzetto, e il loro collo è la scatola piccola', () => {

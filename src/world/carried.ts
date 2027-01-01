@@ -34,6 +34,8 @@ const CHANGES = 0.25
 const TOUCHING = 0.37
 
 export interface Spot { readonly x: number; readonly y: number; readonly z: number; readonly turn: number; readonly scale: number }
+/** Ciò che si porta con sé e non è un collo. `fill`: quanta spesa c'è dentro, da 0 a 3. */
+export interface Brings { readonly what: 'bag' | 'basket' | 'cart'; readonly fill: Holding['fill'] }
 /** Un collo sta fra le due braccia, che si muovono, o fermo in un posto. */
 export type Where = 'arms' | Spot
 /**
@@ -76,7 +78,7 @@ export class Carried {
   private pieces: readonly Piece[] = []
   /** Dove ha appena posato un collo, e quando: se le regole dicono che ha ancora della merce, lo riprende da lì. */
   private laid: { readonly product: CatalogId; readonly at: Spot; readonly by: number } | null = null
-  private paid = false
+  private with: Brings | null = null
   /** Quanti pezzi si vedono nel collo che serve, quando è a terra, aperto. `null`: lo ha solo appoggiato, e resta chiuso. */
   inside: number | null = null
   /** L'istante che si è appena disegnato. */
@@ -85,7 +87,9 @@ export class Carried {
   constructor(private readonly goods: Pick<Goods, 'carry' | 'drop' | 'crateHigh'>) {}
 
   /** Ha pagato: porta la busta. */
-  get bag(): boolean { return this.paid }
+  get bag(): boolean { return this.with?.what === 'bag' }
+  /** La busta di chi ha pagato; o, dalla fase 2, il cestino o il carrello di chi compra, e quanto sono pieni (AS-89). */
+  get brings(): Brings | null { return this.with }
   /** Un collo che aveva appena preso sta tornando al suo posto: finché non ci arriva, lì non si vede. */
   get returns(): boolean { return this.passing.some(({ home }) => home) }
   /** Ha un collo fra le braccia: cammina tenendolo davanti. */
@@ -94,7 +98,9 @@ export class Carried {
   /** Ciò che dicono le regole. Di ciò che un cliente ha preso (`units`) non si disegna niente. */
   hold(holds: Holding | null, time: number): void {
     const { laid } = this, rest = [...this.crates]
-    this.paid = holds?.what === 'bag'
+    const what = holds?.what === 'bag' || holds?.what === 'basket' || holds?.what === 'cart' ? holds.what : null, fill = what === 'bag' ? 0 : holds?.fill ?? 0
+    // finché è la stessa cosa resta lo stesso oggetto: chi guarda sa se è cambiata
+    if (what !== (this.with?.what ?? null) || fill !== (this.with?.fill ?? 0)) this.with = what && { what, fill }
     this.crates = (holds?.what === 'crate' ? holds.products ?? [] : []).map((product): Crate => {
       const nth = rest.findIndex(({ loose }) => loose.product === product)
       if (nth >= 0) { const [one] = rest.splice(nth, 1); one.home = undefined; return one }

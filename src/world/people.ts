@@ -21,18 +21,28 @@ const MOST = 512
 const COLUMNS = 5
 /** Dove sta, fra i numeri di una persona, di quanto è girato il petto; subito dopo c'è la testa. */
 const CHEST_AT = 17
-/** I colori di una persona: la pelle, poi tre per ogni parte. `more` è ciò che ha in mano. */
-export const PARTS = ['hair', 'top', 'pants', 'shoes', 'more', 'hat', 'glasses'] as const
+/**
+ * I colori di una persona: la pelle, poi tre per ogni parte. `more` è ciò che ha in mano: busta, cestino, carrello. `gear` è l'oggetto del suo
+ * profilo (AS-84), che porta insieme a tutto il resto. `load` è la spesa nel cestino o nel carrello: ha sei colori, e quindi sta in fondo.
+ */
+export const PARTS = ['hair', 'top', 'pants', 'shoes', 'more', 'hat', 'glasses', 'gear', 'load'] as const
 export type Part = (typeof PARTS)[number]
-const FIRST = 1, EACH = 3
+const FIRST = 1, EACH = 3, OF_LOAD = 6
+/** Quanti colori ha un pezzo. */
+const colorsOf = (part: Part): number => (part === 'load' ? OF_LOAD : EACH)
 const columnOf = (part: Part | null): number => (part ? FIRST + PARTS.indexOf(part) * EACH : 0)
 /** Quanti colori ha una riga della tavolozza delle persone. */
-export const PERSON_COLORS = FIRST + PARTS.length * EACH
+export const PERSON_COLORS = FIRST + (PARTS.length - 1) * EACH + OF_LOAD
 /**
  * Sotto un cappello la parte alta dei capelli si stringe di un quinto verso il centro della testa (docs/tecnica/modelli.md, 8.3), che è qui:
  * negli assi del gioco, come nasce il modello. Quanto, punto per punto, lo dice il quarto numero di un capello.
  */
 export const UNDER_HAT = { centre: [0, 1.39, 0], shrinks: 0.2 } as const
+/**
+ * Da dove cresce la testa di un bambino (AS-86), o si sposta in avanti quella di un anziano: la base del cranio, negli assi del gioco. Così il
+ * mento resta sul collo. Ci vanno insieme capelli, cappello e occhiali.
+ */
+export const NAPE = [0, 1.11, 0] as const
 /**
  * Il quarto numero di un vertice che pende da una mano (docs/tecnica/negozio-3d.md, 4.4). Vale solo per chi segue una mano: nei capelli lo
  * stesso numero dice quanto si schiacciano sotto un cappello.
@@ -89,12 +99,15 @@ export interface Outfit {
   readonly wears: readonly { readonly part: Part; readonly shape: string; readonly colors: readonly string[] }[]
   readonly skin: string
 }
-/** Chi la veste può cambiarla quando vuole: si rilegge a ogni fotogramma. */
-export interface Look { height: number; stout: number; face: number }
+/**
+ * Chi la veste può cambiarla quando vuole: si rilegge a ogni fotogramma. `head`: quante volte è più grande la testa. `stoop`: di quanti metri
+ * sta più avanti, in chi ha la schiena curva.
+ */
+export interface Look { height: number; stout: number; face: number; readonly head: number; readonly stoop: number }
 
 const POSE = /* glsl */ `
 attribute float aWho; attribute float aPart; attribute vec4 aBones; attribute vec4 aStout; attribute vec2 aFace;
-const vec3 HEAD = vec3(${UNDER_HAT.centre.map((value) => value.toFixed(3)).join(', ')});
+const vec3 HEAD = vec3(${UNDER_HAT.centre.map((value) => value.toFixed(3)).join(', ')}), NAPE = vec3(${NAPE.map((value) => value.toFixed(3)).join(', ')});
 uniform highp sampler2D uPoses; uniform highp sampler2D uWho;
 vec4 r0, r1, r2;
 void bone(int line, int joint, float w) {
@@ -119,7 +132,7 @@ const FACE = /* glsl */ `
 vec4 drawn = texture(uLabels, vLabel); float brows = texture(uLabels, vec3(vLabel.xy, vLabel.z + 1.0)).a;
 if (vFinish.a > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - drawn.a) + drawn.rgb, vHair, brows);`
 
-/** La zona 0 è la pelle, la 1 il viso; le tre dopo sono i colori del pezzo: di ciò che si porta, la 3 è il disco della busta. */
+/** La zona 0 è la pelle, la 1 il viso; le altre sono i colori del pezzo: di ciò che si porta, la 3 è il disco con il simbolo del negozio. */
 function recipeFor(poses: DataTexture, who: DataTexture, symbol: number): Recipe {
   return {
     name: 'people', uniforms: { uPoses: { value: poses }, uWho: { value: who } }, head: POSE,
@@ -136,6 +149,8 @@ function recipeFor(poses: DataTexture, who: DataTexture, symbol: number): Recipe
     place: /* glsl */ `
       vec4 rest = vec4(position + aStout.xyz * ${STOUT.toFixed(2)} * look.y, 1.0);
       if (int(aPart + 0.5) == ${columnOf('hair')}) rest.xyz = mix(rest.xyz, HEAD, ${UNDER_HAT.shrinks.toFixed(2)} * worn.x * aData.w / 255.0);
+      // un numero solo per la testa: sopra zero quanto è più grande, sotto zero di quanto sta più avanti. Il collo la segue in parte
+      rest.xyz += max(-aStout.w, 0.0) * (max(worn.w, 0.0) * (rest.xyz - NAPE) + vec3(0.0, 0.0, max(-worn.w, 0.0)));
       transformed = vec3(dot(r0, rest), dot(r1, rest), dot(r2, rest)) * look.x;
       transformed.xz = turned(transformed.xz, facing);
       // il piede a terra resta dove si è posato, e la gamba lo segue
@@ -182,7 +197,7 @@ export class People {
   /** Una persona che entra, nella riga che ha nel movimento. */
   dress(row: number, outfit: Outfit, look: Look): void {
     const rough = 0.7, colors: string[] = [outfit.skin]
-    for (const { part, colors: its } of outfit.wears) for (let k = 0; k < EACH; k++) colors[columnOf(part) + k] = its[Math.min(k, its.length - 1)] ?? outfit.skin
+    for (const { part, colors: its } of outfit.wears) for (let k = 0; k < colorsOf(part); k++) colors[columnOf(part) + k] = its[Math.min(k, its.length - 1)] ?? outfit.skin
     const zones: Zone[] = Array.from({ length: PERSON_COLORS }, (_, i) => ({ name: '', start: colors[i] ?? outfit.skin, rough: i ? rough : 0.55, metal: 0, glow: 0 }))
     this.undress(row)
     this.palette.addAt(row, zones, ({ start }) => start)
@@ -213,7 +228,7 @@ export class People {
       table[at + 7] = feet.lift[row * 2]
       table[at + 8] = look.height; table[at + 9] = look.stout; table[at + 10] = look.face; table[at + 11] = feet.lift[row * 2 + 1]
       for (let k = 0; k < 4; k++) table[at + 12 + k] = feet.shift[row * 4 + k]
-      table[at + 16] = hat
+      table[at + 16] = hat; table[at + 19] = look.stoop ? -look.stoop : look.head - 1
     }
     this.who.needsUpdate = true
   }

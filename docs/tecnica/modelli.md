@@ -27,7 +27,7 @@ Misure degli arredi, forme delle confezioni e colori dei prodotti stanno in `doc
 | Frigo 017 con ante, dieci ripiani, vetro e nove zone di colore | 2.826 triangoli da vicino, 360 da lontano; 18,6 kB da scaricare |
 | Rifare tutto | 13 arredi e 8 confezioni in 4,5 secondi; 21 pezzi di persona e 23 movimenti in 1,9 |
 | Rifare due volte | 42 file su 42 identici, byte per byte |
-| Persona composta a pezzi | 17 ossa, 21 pezzi scambiabili, 23 movimenti; 261 kB da scaricare in tutto |
+| Persona composta a pezzi | 17 ossa, 21 pezzi scambiabili, 23 movimenti; 261 kB da scaricare in tutto. Con i campioni della fase 2 i pezzi sono 43 e fanno 458 kB |
 | Prendere una bottiglia da ognuno dei dieci ripiani del frigo | La mano arriva sul pezzo; l'anta non attraversa mai la persona |
 | Far stare ogni gesto nella durata che gli danno le regole | Ci stanno tutti (sezione 8.6) |
 | L'insegna solida | 124 caratteri, dodici simboli, pannello, tondo e targhetta in un file: 80 kB da scaricare |
@@ -372,8 +372,11 @@ Negli scaffali del magazzino la `luce` la dà il collo più alto. Negli altri ar
 | Oggetto piccolo: tazza, palla, borsa; la scatola del pacco 💡 | 400 | 80 | 6 kB |
 | Oggetto grande: lavatrice, divano, bicicletta 💡 | 1.500 | 200 | 12 kB |
 | Un pezzo di persona | 650 | 220 | – |
+| Il cappotto 💡 | 800 | 240 | – |
 | Oggetto che si porta: carrello, cestino, scopa | 600 | 300 | – |
-| Persona vestita, senza cappello, occhiali e ciò che porta | 2.600 | 900 | – |
+| La spesa nel cestino o nel carrello 💡 | 1.350 | 430 | – |
+| Persona vestita, senza cappello, occhiali, oggetto del profilo e ciò che porta | 2.600 | 900 | – |
+| Oggetto del profilo, in più: zaino, borsa, macchina fotografica 💡 | 500 | 180 | – |
 | Cappello, o occhiali, in più 💡 | 350 | 140 | – |
 | `people.glb` intero | – | – | 800 kB |
 | Una lettera o un simbolo dell'insegna | 700 | – | – |
@@ -627,13 +630,15 @@ Ogni voce è una riga di `src/shared/wardrobe.json`, con un codice fisso, come `
 
 **Il proprietario** è una donna o un uomo, con un aspetto fisso (PA-23, AS-88): due combinazioni dello stesso guardaroba, che i clienti non usano. 💡 Lei ha la coda e le ciglia, lui il ciuffo: così si distinguono anche da lontano e di spalle (AS-81).
 
-**I bambini** (fase 2, AS-86) sono fatti con gli stessi pezzi, più due numeri: tutto il corpo a 0,67, la testa 1,35 volte più grande. ✅ Senza il secondo sembrano adulti visti da lontano. Per stare al passo dei genitori usano la corsa: camminando farebbero più di quattro passi al secondo. 💡 ❓ Quei due numeri li avevamo provati con una persona dalle proporzioni vere. In quella di oggi la testa è già un terzo dell'altezza: 1,35 volte più grande sarebbe quasi mezzo bambino. **Si preparano quindi tre misure della testa, 1,0, 1,1 e 1,2,** e Manuel sceglie nella sosta all'inizio della fase 2.
+**I bambini** (fase 2, AS-86) sono fatti con gli stessi pezzi, più due numeri: tutto il corpo a 0,67, la testa 1,2 volte più grande (decisione 105 👤). ✅ La testa cresce dalla base del cranio, a 1,11 m: il mento resta sul collo, e capelli, cappello e occhiali la seguono. *Perché 1,2:* Manuel l'ha scelta fra 1,0, 1,1 e 1,2, viste una accanto all'altra: con la testa di un adulto il bambino sembra un adulto lontano. Per stare al passo dei genitori usano la corsa: camminando farebbero più di quattro passi al secondo. 💡
 
-**I clienti anziani** (fase 2, AS-84) hanno la testa 4 cm più avanti e un cardigan con il dorso tondo. La schiena sembra curva, ma le braccia restano dove sono e la mano arriva ai ripiani. 💡 ❓
+**I clienti anziani** (fase 2, AS-84) hanno la testa 4 cm più avanti e un cardigan con il dorso tondo. La schiena sembra curva, ma le braccia restano dove sono e la mano arriva ai ripiani. ✅
 
-**Ciò che si aggiunge.** Zaino, borse e macchina fotografica distinguono i profili (AS-84, fase 2); le cuffie arrivano nella 4, con chi le porta. Si portano insieme a busta o cestino: hanno quindi un posto loro in `people.ts`, accanto a `more`, che è ciò che si ha in mano. La giacca d'inverno prende il posto della maglia (AS-75, fase 4). I segni delle feste sono in AS-77 (fase 4).
+**L'oggetto del profilo** (AS-84) è una parte a sé, `gear`: si porta insieme a busta, cestino o carrello. ✅ Sono zaino, borsa a tracolla, borsetta rigida e macchina fotografica; le cuffie arrivano con gli appassionati di tecnologia, nella fase 4. Cinghie e tracolle si appoggiano al vestito, qualunque sia, e si allargano con la corporatura. *Perché la borsetta sta in basso e di lato:* in mezzo al petto, da lontano, sembrava una seconda macchina fotografica.
 
-**Ciò che si porta** è un pezzo anche lui. Nella fase 1 la busta con il simbolo del negozio (AS-90) e la chiave per montare; dalla 2 cestino e carrello, dove la spesa è un mucchio di confezioni in tre altezze: poche, metà, pieno; dopo la cassa nel carrello ci sono le buste, una, due o tre 💡; dalla 3 scopa e mocio con secchio; dalla 5 la tavoletta (AS-94). Prodotti, colli e scatole degli ingombranti non sono pezzi nuovi: sono gli stessi dei ripiani e dello scarico ([negozio-3d.md](negozio-3d.md), 4.2). Il carrello di rifornimento (130), il transpallet (131) e il carrello per ingombranti (132) sono invece arredi del catalogo: hanno il manico alla stessa altezza degli altri carrelli (8.1), e chi li spinge usa lo stesso movimento.
+**Ciò che si aggiunge.** La giacca d'inverno prende il posto della maglia (AS-75, fase 4). I segni delle feste sono in AS-77 (fase 4).
+
+**Ciò che si porta** è un pezzo anche lui. Nella fase 1 la busta con il simbolo del negozio (AS-90) e la chiave per montare; dalla 2 cestino e carrello, dove la spesa è un mucchio di confezioni in tre altezze: poche, metà, pieno ✅; dopo la cassa nel carrello ci sono le buste, una, due o tre 💡; dalla 3 scopa e mocio con secchio; dalla 5 la tavoletta (AS-94). Prodotti, colli e scatole degli ingombranti non sono pezzi nuovi: sono gli stessi dei ripiani e dello scarico ([negozio-3d.md](negozio-3d.md), 4.2). Il carrello di rifornimento (130), il transpallet (131) e il carrello per ingombranti (132) sono invece arredi del catalogo: hanno il manico alla stessa altezza degli altri carrelli (8.1), e chi li spinge usa lo stesso movimento.
 
 **La busta si deve riconoscere dalla distanza normale.** Chi ha pagato ce l'ha, un ladro no, e nient'altro li distingue (AS-90, AS-95). È di carta, larga 32 cm, profonda 17 e alta 30 più i manici. Sui due lati larghi ha il simbolo del negozio in un disco del colore principale: è un disegno a parte, perché la busta di una spesa abbandonata (CL-101) è la stessa, senza. Sta nella mano sinistra, con il lato largo lungo la gamba. 💡
 
@@ -642,6 +647,10 @@ Ogni voce è una riga di `src/shared/wardrobe.json`, con un codice fisso, come `
 - **In immagini ferme** ✅. Ne ho guardate 16, con 12-16 persone, senza sapere chi fosse il ladro. In dieci si vedeva, e l'ho trovato sempre; nelle cinque senza ladro non ho accusato nessuno; nell'ultima era già fuori dall'immagine.
 - **In movimento** ❓, fase 3 (AS-E15).
 - **La chiave** ✅ è il pezzo `wrench`, da 76 e 52 triangoli: una chiave fissa lunga 35 cm, con la testa dalla parte del pollice. Sta nella mano destra e gira con lei. I colori della sua voce sono due: acciaio `#c6ced3` e impugnatura arancio `#ff9433`. *Perché così grande:* una chiave vera, da 28 metri, sarebbe un puntino. Ce l'ha chi monta, finché dura `build`.
+- **Il cestino** ✅ è `basket`, da 292 e 136 triangoli: del colore principale del negozio, con il simbolo su un disco del secondo colore. Pende dalla sinistra come la busta, e resta dritto. In chi è molto robusto sta 3 cm più in fuori.
+- **Il carrello** ✅ è `cart`, da 580 e 296 triangoli: vasca chiara con il bordo e il manico del colore principale, che è anche quello del disco con il simbolo, sui due fianchi. Le pareti sono piene, con qualche fessura disegnata. *Perché non una rete di fili:* sotto i 2,5 cm, dall'alto, sfarfalla (AS-14). Il manico è a 0,75 m e la vasca è larga 49 cm. Sta fermo rispetto alla persona, 33 cm davanti: le mani si appoggiano sul manico, da sopra.
+- **La spesa** ✅ è una parte sua, `load`: tre mucchi per il cestino e tre per il carrello, da `basket_few` a `cart_full`. Ogni mucchio ha più cose del precedente, e si riconoscono: latte, pasta, mele, banane, insalata, uova. Nessuna entra in un'altra. 💡 Non sono le confezioni vere di quel cliente: quelle le dice la sua scheda. *Perché:* ogni cliente ne avrebbe un elenco diverso, e dall'alto non si vedrebbe la differenza.
+- **Chi prende da un ripiano posa il cestino a terra,** e lo riprende a gesto finito. 💡 Lo fa la vista ([negozio-3d.md](negozio-3d.md), 7.5). *Perché:* per allungarsi la sinistra va indietro, e il cestino entrerebbe di 4-6 cm nelle gambe. Fermi e in cammino non si toccano mai. ✅
 - **Le borse dei profili** (AS-84) stanno a tracolla o a spalla, mai in mano, e non sono color carta. *Perché:* le mani servono per la spesa, e da lontano un ladro sembrerebbe avere la busta. 💡
 - **Dalla fase 4, se nella spesa c'è una baguette, spunta dalla busta** (AS-90). Non è un pezzo nuovo: è la forma dei ripiani, `shape-baguette`, lunga 55 cm e infilata un po' storta. Ne esce poco più di un terzo; a 28 metri si vede quanto un prodotto tenuto in mano. 💡
 
@@ -649,8 +658,8 @@ Ogni voce è una riga di `src/shared/wardrobe.json`, con un codice fisso, come `
 
 - **La radice è lo scheletro**, `people`: 17 ossa e, accanto, i pezzi. Un pezzo si chiama come la sua forma nel guardaroba, più `_near` o `_far`: `top_hoodie_near`. Il corpo è `body`, e ce l'hanno tutti.
 - **Ogni vertice segue al massimo due ossa.** *Perché:* la scheda grafica ne legge due ([negozio-3d.md](negozio-3d.md), 4.4). I pezzi sono modellati con le braccia aperte di 40 gradi: così l'ascella si piega bene in ogni gesto. Le braccia lungo i fianchi sono già una posa.
-- **Le zone sono cinque, uguali per tutti i pezzi.** `skin` e `face` prendono il colore della pelle. `first`, `second` e `third` prendono i colori della voce del guardaroba, nell'ordine in cui sono scritti: per la felpa tessuto, bordi e girocollo.
-- **Il viso** è la zona `face`: lì le coordinate dell'immagine vanno da 0 a 1, dall'alto in basso come in un disegno. Il gioco ci disegna sopra l'espressione. Contano solo lì e sul disco della busta.
+- **Le zone sono otto, uguali per tutti i pezzi.** `skin` e `face` prendono il colore della pelle. `first`, `second` e `third` prendono i colori della voce del guardaroba, nell'ordine in cui sono scritti: per la felpa tessuto, bordi e girocollo. `fourth`, `fifth` e `sixth` le usa solo la spesa. ✅
+- **Il viso** è la zona `face`: lì le coordinate dell'immagine vanno da 0 a 1, dall'alto in basso come in un disegno. Il gioco ci disegna sopra l'espressione. Contano solo lì e sul disco con il simbolo di busta, cestino e carrello.
 - **Sulla radice**, oltre a `zones`, c'è `palms`: il centro del palmo sinistro e del destro, sei numeri, negli assi del gioco e a braccia aperte. Moltiplicato per la posa della mano dice dove sta ciò che la persona tiene. `prop` è invece il centro della base di ciò che si porta con due mani.
 - **Un movimento sposta le ossa, oltre a girarle, solo dove serve.** Sempre bacino e `prop`; nelle prese alte anche braccio, avambraccio e mano, che si allungano. Nel file ogni osso così ha la sua `translation`. ✅
 - **Un capo è chiuso anche dove non si vede**: al collo, all'orlo, ai polsi, in fondo ai pantaloni, sotto le gonne e i cappelli. `Piece.plug` ci mette una faccia sola, e se ne accorge M32. *Perché:* il sole ci passava dentro, e nell'ombra a terra si vedevano puntini chiari. ✅
@@ -684,6 +693,7 @@ Di una persona le regole tengono solo due numeri: `look`, tirato a sorte, e `war
 5. **Chi lavora** sceglie i capelli come se avesse già in testa il cappello di una divisa, quindi mai lo chignon. Così cambia ruolo senza cambiare testa (SQ-117).
 6. **I compagni di un gruppo** hanno lo stesso `look`: nel tiro si aggiunge il loro posto nel gruppo.
 7. **Nella fase 1 non si tira niente.** I due avatar e i venti clienti (AS-81, AS-88) sono vestiti completi, in `outfits`, nello stesso file: il numero dice solo quale. I clienti li prendono a turno, dal numero del giorno, così due di fila non sono mai uguali. `dress` e `tall` le scrive l'apertura del giro 2 e per ora leggono solo quelli; l'altezza è uguale per tutti. Il tiro a sorte lo aggiunge l'apertura della fase 2.
+8. **I campioni della fase 2** ✅ sono altri vestiti completi, uno o più per profilo: da `student-0` a `regular-0`. `dress` li usa solo per chi ha un profilo e un numero che c'è. Nelle partite di oggi il profilo non c'è, quindi nessuno cambia. 💡 Con il tiro a sorte spariscono; le loro voci restano.
 
 **Perché Elena resta uguale** (AS-82):
 
@@ -727,7 +737,7 @@ Un pezzo può coprire due posti: salopette e completo valgono come maglia e pant
 | Scuotere la testa | `shake` | 1,0 | una | – | 1 ✅ |
 | Montare | `build` | 1,6 | di continuo | – | 1 ✅ |
 | Spingere il carrello | `push` | 0,6 | di continuo | – | 2 ✅ |
-| Stare fermi con le mani sul carrello | `push_idle` | 3,2 | di continuo | – | 2 |
+| Stare fermi con le mani sul carrello | `push_idle` | 3,2 | di continuo | – | 2 ✅ |
 | Parlare e indicare | `talk` | 3,0 | di continuo | – | 2 |
 | Guardare l'ora | `glance` | 1,5 | una | – | 2 ✅ |
 | Correre | `run` | 0,5 | di continuo | – | 2 ✅ |

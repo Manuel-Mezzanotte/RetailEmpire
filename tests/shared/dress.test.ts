@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import test from 'node:test'
-import { dress, tall, type Wardrobe } from '@/shared/dress'
+import { dress, head, tall, type Wardrobe } from '@/shared/dress'
 import type { PersonLook } from '@/shared/frame'
 import file from '@/shared/wardrobe.json'
 
@@ -11,6 +11,8 @@ const wardrobe = file as unknown as Wardrobe
 /** Ciò che ogni persona della fase 1 ha addosso, nell'ordine del file. */
 const PARTS = ['skin', 'face', 'hair', 'top', 'pants', 'shoes']
 const person = (kind: PersonLook['kind'], look: number): PersonLook => ({ id: 1, kind, look, wardrobe: 1, companions: 0 })
+/** I campioni della fase 2: otto clienti, uno o più per profilo, un secondo anziano e lo stesso bambino con tre teste. */
+const SAMPLES = ['student-0', 'worker-0', 'family-0', 'family-1', 'family-2', 'senior-0', 'senior-1', 'wealthy-0', 'visitor-0', 'regular-0']
 const wears = (kind: PersonLook['kind'], look: number, member?: number): string => dress(person(kind, look), member).map(({ id }) => id).join()
 
 test('modelli, 8.3: la stessa persona ha gli stessi vestiti e la stessa altezza in due esecuzioni', () => {
@@ -54,11 +56,35 @@ test('modelli, 8.3: il guardaroba è scritto giusto: ogni voce ha il suo codice,
     assert.ok(Number.isInteger(since) && since >= 1 && since <= edition, `${id}: since è ${since}`)
   }
   assert.deepEqual(share, { hat: 125, glasses: 250 })
-  assert.deepEqual(Object.keys(outfits), ['owner-0', 'owner-1', ...Array.from({ length: 20 }, (_, i) => `customer-${i}`)])
+  assert.deepEqual(Object.keys(outfits).filter((name) => !SAMPLES.includes(name)), ['owner-0', 'owner-1', ...Array.from({ length: 20 }, (_, i) => `customer-${i}`)])
+  // i vestiti di ieri restano quelli: dentro ci sono solo voci della prima edizione
+  for (const [name, ids] of Object.entries(outfits)) if (!SAMPLES.includes(name)) for (const id of ids) assert.equal(known.get(id)?.since, 1, `${name}: ${id} è arrivata dopo`)
   for (const [name, ids] of Object.entries(outfits)) {
     const pieces = ids.map((id) => known.get(id) ?? assert.fail(`${name}: «${id}» non è nel guardaroba`)), shapes = pieces.map(({ shape }) => shape)
     const parts = pieces.map(({ part }) => part)
     assert.deepEqual(PARTS.filter((part) => parts.filter((one) => one === part).length !== 1), [], name)
     assert.deepEqual(never.filter(({ shapes: [one, other] }) => shapes.includes(one) && shapes.includes(other)), [], name)
   }
+})
+
+test('AS-84: ogni campione della fase 2 ha addosso ciò che fa riconoscere il suo profilo, e i clienti di oggi non cambiano', () => {
+  const shapes = (profile: string, look: number, member = 0): string[] => dress({ ...person('customer', look), profile }, member).map(({ shape }) => shape)
+  const signs = { student: ['gear_backpack', 'top_hoodie'], worker: ['gear_satchel', 'top_shirt'], senior: ['top_cardigan', 'elder'], wealthy: ['top_coat', 'gear_purse'], visitor: ['hat_sun', 'gear_camera'] }
+  for (const [profile, signed] of Object.entries(signs)) assert.deepEqual(signed.filter((shape) => !shapes(profile, 0).includes(shape)), [], profile)
+  // ciò che è fatto per un profilo lo porta solo lui
+  for (const name of Object.keys(wardrobe.outfits)) for (const id of wardrobe.outfits[name]) {
+    const only = wardrobe.items.find((item) => item.id === id)?.for
+    if (only && !only.includes('owner')) assert.ok(only.includes(name.split('-')[0]), `${name}: ${id} è di ${only.join()}`)
+  }
+  // un cliente del negozio di prova ha un profilo, ma un numero che i campioni non hanno: resta vestito come sempre
+  assert.deepEqual(dress({ ...person('customer', 7919 + 17), profile: 'student' }), dress(person('customer', 7919 + 17)))
+  assert.deepEqual(dress({ ...person('customer', 0), profile: 'mai-visto' }), dress(person('customer', 0)))
+})
+
+test('AS-86: in una famiglia dal terzo in poi sono bambini, alti due terzi, con la testa 1,2 volte più grande; un anziano la tiene più avanti', () => {
+  const family = { ...person('customer', 0), profile: 'family' }, each = [0, 1, 2, 3, 4]
+  assert.deepEqual(each.map((member) => tall(family, member)), [1_000, 1_000, 670, 670, 670])
+  assert.deepEqual(each.map((member) => head(family, member)), [1_000, 1_000, 1_200, 1_200, 1_200].map((size) => ({ size, ahead: 0 })))
+  assert.deepEqual(head({ ...person('customer', 0), profile: 'senior' }), { size: 1_000, ahead: 40 })
+  for (const one of [person('customer', 2), person('owner', 0), { ...person('customer', 2), profile: 'student' }]) assert.deepEqual([tall(one), head(one)], [1_000, { size: 1_000, ahead: 0 }])
 })

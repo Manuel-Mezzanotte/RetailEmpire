@@ -9,7 +9,8 @@
 | Domande a Manuel (decisioni da 98 a 104) | fatte |
 | Disegni delle finestre, otto tavole `f2-*` (decisione 104) | approvati da Manuel |
 | Due prove a vuoto, regole e catalogo messi a posto | fatte |
-| Sosta: un esempio di ogni famiglia di persone e di merce | in corso |
+| Sosta, persone: otto clienti, un bambino, cestino e carrello (decisione 105) | approvata da Manuel |
+| Sosta, merce: dieci confezioni, due banchi, un'automobile | da approvare |
 | Basi, tre sottoagenti insieme ([fasi/fase-2.md](fasi/fase-2.md), 2) | da iniziare |
 | Giri 1, 2, 3 e 4 | da iniziare |
 

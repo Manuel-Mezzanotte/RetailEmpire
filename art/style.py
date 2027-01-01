@@ -106,3 +106,17 @@ class people:
     near, aside, shy = (-0.16, -0.06), (-0.155, 0.450), 8.0   # dove ci si sporge per la maniglia; dove ci si mette mentre l'anta gira, e di quanti gradi si tira indietro la schiena
     tug, off = 0.060, 1.00                                  # per quanto la si tira, in parti del gesto; a che velocità la mano se ne stacca, in metri al secondo
     gait = dict(stance=0.30, lift=0.120, push=20, trail=24, lean=5, yaw=8, swing=32, elbow=24, down=0.030, bounce=0.022)
+    # gli oggetti dei profili (gear.py). Lo zaino: le sue fette (quota, larghezza, spessore), quanto si stacca dalla schiena, la tasca (da, a, larga, spessa)
+    backpack = dict(rows=[(0.596, 0.216, 0.100), (0.622, 0.270, 0.136), (0.710, 0.288, 0.148), (0.810, 0.284, 0.142), (0.880, 0.262, 0.122), (0.920, 0.218, 0.092), (0.938, 0.130, 0.046)], off=-0.006, pocket=(0.618, 0.752, 0.200, 0.046), strap=0.021)
+    # la tracolla: il suo centro sulla schiena, larga alta e spessa, di quanto è storta; la borsetta; la macchina fotografica
+    satchel = dict(at=(-0.002, 0.606), size=(0.232, 0.180, 0.080), roll=5, strap=0.019)
+    purse = dict(at=(0.028, 0.668), size=(0.168, 0.126, 0.054), strap=0.0135)
+    camera = dict(high=0.800, size=(0.150, 0.086, 0.046), lens=(0.036, 0.050), strap=0.0135)
+    # il cestino: il bordo e il fondo (largo, lungo), quant'è alto, quanto pende sotto il palmo e quanto sta in fuori, perché la gamba lo scosta; di
+    # quanto lo scosta di più quella di una persona molto robusta; il disco
+    basket = dict(rim=(0.226, 0.400), base=(0.178, 0.345), high=0.175, strap=0.145, out=0.136, aside=0.034, disc=0.062)
+    # il carrello, già davanti a chi lo spinge: il manico (quanto davanti, quanto alto, metà larghezza, raggio); la vasca, dietro e davanti (dove, metà
+    # larghezza, quota), sul bordo e sul fondo; le ruote (di lato, dove, raggio, spesse)
+    cart = dict(handle=(-0.350, 0.750, 0.235, 0.019), rim=((-0.470, 0.245, 0.715), (-1.130, 0.205, 0.690)), base=((-0.540, 0.200, 0.410), (-1.070, 0.168, 0.440)),
+                wheels=((0.222, -0.560), (0.180, -1.060), 0.056, 0.030), disc=0.082)
+    hands = 0.150                                           # dove si appoggiano le mani sul manico, dal centro
