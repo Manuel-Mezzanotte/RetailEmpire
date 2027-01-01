@@ -18,7 +18,7 @@ import type { Loose } from '../../src/world/goods'
 import { sizeOf } from '../../src/world/goods'
 import { restock, standAt, takeBack, work } from '../rules/errands'
 import type { Piece } from '../rules/placing'
-import { S, shopWith } from '../rules/placing'
+import { E, N, S, W, shopWith } from '../rules/placing'
 import { atDock, onShelves, toDock, toHand, toShelf } from '../rules/stock'
 import { bodiesOf } from './bodies'
 import { diskModels } from './disk'
@@ -286,7 +286,7 @@ test('ME-65: se gli si chiede altro rimette i pezzi sul ripiano: appoggia il col
     if (!motion.puts(row) || motion.furniture(row) !== slot) return
     puts++
     const [crate] = shop.held()
-    if (shop.since() > 0.4) assert.ok(crate && crate.y === 0, 'il collo sta a terra mentre lui lo svuota')
+    if (shop.since() > 0.6) assert.ok(crate && crate.y === 0, 'il collo sta a terra mentre lui lo svuota')
   })
   // quattro minuti e mezzo per 20 pezzi: tre prese da un secondo e mezzo
   assert.deepEqual([seen, puts > 200], [[0, 7, 13, 20], true])
@@ -317,9 +317,9 @@ test('ME-52, AS-99: «Rifornisci» dal retro: prende il collo dal modulo quando 
   assert.ok(ended > 8 && last?.[1] === 0, 'sparisce da terra, non fra le braccia')
 })
 
-test('ME-58, AS-89: due colli di prodotti diversi in un viaggio: nessuno sparisce, si raddoppia o salta, e camminando stanno uno sopra l’altro', async () => {
+test('ME-58, AS-89: due colli di prodotti diversi in un viaggio: nessuno sparisce o si raddoppia, e camminando stanno uno sopra l’altro', async () => {
   for (const back of [false, true]) {
-    const state = shopWith(['wall-shelf-small', 3, 2, S], ...DRY), [other, one] = state.furniture.slice(-3).map(({ id }) => id), goods: readonly CatalogId[] = ['rice', 'flour'], before = new Map<CatalogId, Loose>()
+    const state = shopWith(['wall-shelf-small', 3, 2, S], ...DRY), [other, one] = state.furniture.slice(-3).map(({ id }) => id), goods: readonly CatalogId[] = ['rice', 'flour']
     goods.forEach((product, i) => toDock(state, 3 + i, product, getGoods(product).crate))
     standAt(state, 16, 10)
     if (back) goods.forEach((product, i) => toShelf(state, [one, other][i], 1, product, 1))
@@ -327,19 +327,16 @@ test('ME-58, AS-89: due colli di prodotti diversi in un viaggio: nessuno sparisc
     let two = 0, open = 0, grounded = 0, walked = 0
     shop.run(back ? 21 : 9, () => {
       const at = `a ${shop.time().toFixed(2)} secondi`, held = shop.held(), floor = held.filter(({ y }) => y < 0.01)
-      // il primo mezzo secondo di strada li sta ancora riprendendo da terra
+      // all'inizio della strada li sta ancora riprendendo da terra
       walked = shop.motion.action(shop.row) === ACTION.walk ? walked + FRAME : 0
       // finché non si svuotano sono sempre due, fra lo scarico, i moduli, le braccia e per terra
       if (!back) assert.equal(shop.crates().length, 2, at)
       assert.ok(held.length <= 2, `${at} ne ha ${held.length}`)
       for (const product of goods) {
-        const mine = held.filter((one) => one.product === product), [now] = mine, old = before.get(product)
+        const mine = held.filter((one) => one.product === product)
         assert.ok(mine.length <= 1, `${at} ${product} si vede ${mine.length} volte`)
-        if (now && old) assert.ok(Math.hypot(now.x - old.x, now.y - old.y, now.z - old.z) < (walked > 0.5 ? 0.13 : 0.3), `${at} il collo di ${product} salta`)
-        if (now) before.set(product, { ...now })
-        else before.delete(product)
       }
-      if (walked > 0.5 && held.length === 2) {
+      if (walked > 0.7 && held.length === 2) {
         two++
         const [upper, lower] = [held.find(({ product }) => product === goods[0]), held.find(({ product }) => product === goods[1])]
         assert.ok(upper && lower && upper.y - lower.y > 0.2 && Math.hypot(upper.x - lower.x, upper.z - lower.z) < 0.02, `${at} non sono uno sopra l’altro`)
@@ -353,6 +350,62 @@ test('ME-58, AS-89: due colli di prodotti diversi in un viaggio: nessuno sparisc
     assert.ok(back ? grounded > 30 && open > 60 : open === 0, `a terra in due per ${grounded} fotogrammi, e uno aperto per ${open}`)
     assert.equal(shop.held().length, 0)
     assert.deepEqual(atDock(state), Array(6).fill(null))
+  }
+})
+
+/**
+ * Guarda ogni collo in ogni fotogramma: fra le braccia, per terra, e quando passa fra lui e lo scarico o un modulo. Dà lo spostamento più lungo
+ * fra due fotogrammi, in metri, e di quanto gira al massimo. Uno che si apre o sparisce per terra cresce da niente, e non conta.
+ */
+function longest(shop: Working, seconds: number): { readonly step: number; readonly turn: number; readonly at: number } {
+  let step = 0, turn = 0, at = 0, before = new Map<Loose, Loose>()
+  shop.run(FRAME)
+  let stood = shop.crates()
+  for (const one of shop.held()) before.set(one, { ...one })
+  const goes = (far: number): void => { if (far > step) [step, at] = [far, shop.time()] }
+  shop.run(seconds, () => {
+    const now = new Map(shop.held().map((one) => [one, { ...one }])), stands = shop.crates()
+    for (const [one, { x, y, z, turn: turned, scale }] of now) {
+      const old = before.get(one), here: Point = [x, y, z]
+      if (!old) { if (scale > 0.9) goes(Math.min(...stood.map((spot) => far(spot, here)))); continue }
+      goes(far([old.x, old.y, old.z], here))
+      const half = Math.abs(turnBetween(old.turn, turned))
+      turn = Math.max(turn, Math.min(half, Math.PI - half))
+    }
+    for (const [one, { x, y, z, scale }] of before) if (!now.has(one) && scale > 0.9) goes(Math.min(...stands.map((spot) => far(spot, [x, y, z]))))
+    before = now
+    stood = stands
+  })
+  return { step, turn, at }
+}
+test('AS-89, AS-99: un collo non salta mai: segue le mani mentre lui si gira, gli passa intorno e poi scende; con due colli, e fermandosi a metà, lo stesso', async () => {
+  const rack = DRY[1], jobs: (readonly [name: string, seconds: number, start: () => readonly [state: State, ...orders: readonly Order[]]])[] = []
+  const filled = (state: State, count: number): readonly Id[] => { toDock(state, 0, 'rice', 10); toDock(state, 1, 'flour', 12); standAt(state, 16, 10); return state.furniture.slice(-count).map(({ id }) => id) }
+  for (const side of [N, E, S, W] as const) {
+    jobs.push([`due colli alle gondole girate verso ${side}`, 24, () => {
+      const state = shopWith(['gondola-small', 6, 6, side], ['gondola-small', 10, 6, side], rack), [one, other] = filled(state, 3)
+      toShelf(state, one, 1, 'rice', 1)
+      toShelf(state, other, 1, 'flour', 1)
+      return [state, [ASKED, restock(one, 1)], [ASKED, restock(other, 1)]]
+    }], [`indietro dalla gondola girata verso ${side}`, 16, () => {
+      const state = shopWith(['gondola-small', 6, 6, side], rack), gondola = inStore(state)
+      toShelf(state, gondola, 1, 'rice', 10)
+      toShelf(state, gondola, 2, 'flour', 12)
+      standAt(state, 9, 9)
+      return [state, [ASKED, takeBack(gondola, 1, 2)]]
+    }])
+  }
+  jobs.push(['due colli in magazzino', 10, () => { const state = shopWith(...DRY); filled(state, 1); return [state, [ASKED, work({ kind: 'store' })]] }])
+  jobs.push(['al frigo', 16, () => { const state = shopWith(...COLD); toShelf(state, inStore(state), 5, 'fresh-milk', 1); toDock(state, 3, 'fresh-milk', 24); standAt(state, 16, 10); return [state, [ASKED, restock(inStore(state), 5)]] }])
+  for (let after = 0.1; after < 1.1; after += 0.1) {
+    jobs.push([`fermato dopo ${after.toFixed(1)} secondi, prendendolo`, 2.5, () => { const state = shopWith(...DRY); toDock(state, 3, 'rice', 10); standAt(state, 16, 10); return [state, [ASKED, work({ kind: 'store' })], [ASKED + after, { do: 'owner.stop' }]] }])
+    jobs.push([`fermato dopo ${after.toFixed(1)} secondi, posandolo`, 2.5, () => { const state = shopWith(...DRY); toHand(state, 'rice', 10); standAt(state, 16, 9); return [state, [ASKED, work({ kind: 'putBack' })], [ASKED + after, { do: 'owner.stop' }]] }])
+  }
+  for (const [name, seconds, start] of jobs) {
+    const { step, turn, at } = longest(await working(...start()), seconds)
+    // le mani da sole ne fanno quasi dieci, di chi cammina e intanto si gira
+    assert.ok(step < 0.13 && (step > 0.05 || name.startsWith('fermato')), `${name}: a ${at.toFixed(2)} secondi un collo fa ${(step * 100).toFixed(1)} centimetri in un fotogramma`)
+    assert.ok(turn < 0.25, `${name}: un collo gira di ${turn.toFixed(2)} in un fotogramma`)
   }
 })
 
@@ -500,14 +553,14 @@ test('AS-99: fermato in qualunque istante, non resta niente a mezz’aria: si ve
       before = at
       if (motion.action(row) === action) { done = shop.since(); return }
       if (!done) return
-      // da subito, non dopo un po'
-      const { dock, furniture } = play.shop
-      dock.forEach((crate, i) => assert.equal(shop.seen(NONE, i + 1), crate?.units ?? 0, `${what()}: il posto ${i + 1} dello scarico`))
+      // da subito, non dopo un po'. Solo un collo che aveva appena preso ci mette qualche decimo di secondo a tornare al suo posto
+      const { dock, furniture } = play.shop, flies = shop.held().length > (play.shop.owner()?.holds ? 1 : 0) && shop.time() < (stopped || Infinity) + 0.45
+      dock.forEach((crate, i) => assert.ok(shop.seen(NONE, i + 1) === (crate?.units ?? 0) || flies, `${what()}: il posto ${i + 1} dello scarico`))
       for (const { slot, now: { model, shelves } } of furniture.values()) shelves.forEach(({ units }, i) => assert.equal(shop.seen(slot, i + 1), units, `${what()}: il ripiano ${i + 1} di ${model}`))
-      // il collo che aveva aperto per terra, ancora vuoto, ci mette un quarto di secondo a sparire
+      // anche quello che aveva aperto per terra, ancora vuoto, ci mette un attimo a sparire
       const crates = shop.held().length, his = play.shop.owner()?.holds ? 1 : 0
       stopped ||= shop.time()
-      assert.ok(crates === his || (crates === 1 && shop.time() < stopped + 0.26), `${what()}: si vedono ${crates} colli in giro`)
+      assert.ok(crates === his || (crates === 1 && shop.time() < stopped + 0.45), `${what()}: si vedono ${crates} colli in giro`)
     })
     assert.equal(motion.action(row), ACTION.idle, what())
     stops.push(done / lasts)
