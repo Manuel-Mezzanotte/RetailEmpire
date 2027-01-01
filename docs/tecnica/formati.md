@@ -233,7 +233,7 @@ export type CauseName = (typeof CAUSES)[number]
 
 /** Un pensiero (CL-130). Il prodotto c'è quando si pensa a quello. Quelli della pulizia arrivano con la fase 3, in fondo. */
 export type Thought =
-  | { is: 'goodPrices' }                                       // «I prezzi mi sembrano buoni.»
+  | { is: 'goodPrices'; product: CatalogId }                   // «I prezzi mi sembrano buoni.»: l'ultimo dei tre che ha preso
   | { is: 'tooDear'; product: CatalogId }                      // «Qui costa troppo.»: il prodotto che ha lasciato
   | { is: 'notFound'; product: CatalogId }                     // «Non trovo il latte.»
   | { is: 'nothingSold' }                                      // «Qui non c'è niente che mi serve.»
@@ -538,6 +538,30 @@ export interface ShelfCard {
 | `wall` | `of`, uno qualunque dei suoi bordi | La scheda di un pezzo di muro (SC-59). `back` è quanto torna, cioè il `value` di `wall.remove`: se è 0 si legge «Non torna niente: c'era già.» (SC-45). `can.remove` dice perché non si demolisce: è l'unico ingresso, qualcuno non arriverebbe più dove deve, un muro pieno chiude l'edificio. `swaps` sono i pezzi di «Cambialo con», nell'ordine di CO-127, senza quello che c'è già e senza quelli che lì non ci stanno: un clic manda `wall.put` su `edge`, con `price` come `cost` e `back` come `value`; `can` dice perché quel pezzo adesso no. Se con `move` non c'è un motivo, dove si può mettere lo dice la sagoma. I pezzi che stanno dentro hanno `change`, `move` e `remove` `impossible`, e `swaps` vuoto: nella fase 1 si dipingono e basta. `null` se lì non c'è più un muro. Se il pezzo cambia la scheda resta, con quello nuovo |
 | `sign` | `name`, il nome che si sta scrivendo; senza, se non se ne scrive uno | L'insegna (SC-64). Il simbolo si legge e basta; `name` è il nome di adesso, i colori sono due di `COMPANY_TINTS`, sempre diversi. `can.name` dice perché il nome della domanda non va bene (PA-19), ed è lo stesso motivo con cui `shop.name` lo rifiuterebbe; `null` se va bene o se non c'è. È tutto gratis, e i colori non hanno un `can`: quello già preso lo sa la pagina. Con «Annulla» la pagina rimanda il nome e i due colori che aveva trovato |
 
+**Le pagine della fase 2.** Qui c'è il giro 1; ogni giro aggiunge le sue quando si apre. Un campo che le regole non riempiono ancora manca: *perché* uno zero si leggerebbe come un numero vero.
+
+- **La scorta è un tipo solo,** `Stock`, in `src/shared/pages/stock.ts`. Sta in `stock` in tre pagine: `stockroom` per ogni prodotto, `product`, `order` per ogni voce. *Perché:* «Da riordinare» vuol dire la stessa cosa dappertutto, e il conto lo fanno le regole una volta sola.
+
+| Campo di `stock` | Che cos'è |
+|---|---|
+| `have` | La somma di ME-70: in magazzino, allo scarico e in viaggio; senza un modulo anche esposti e in mano |
+| `min`, `max` | I due numeri di ME-67. Si cambiano con `stock.limits` |
+| `space` | Dove finisce la barra di SC-80, e fin dove può arrivare il massimo (ME-69): quanto ci sta nei moduli assegnati o, senza, il posto in vendita |
+| `module` | Ha un modulo assegnato. Se no si legge «Nessun modulo», e i due numeri non si scelgono (SC-224, ME-105) |
+| `crates` | Quanti colli servono (ME-71). Da 1 in su il prodotto è «Da riordinare»; 0 vuol dire che basta |
+
+- **`stock` non c'è** se il prodotto non ha né un modulo né un ripiano, e per le buste di carta 💡. *Perché le buste:* ME-67 parla di prodotti, e le buste sono un materiale (ME-111); che stanno finendo lo dice già il loro avviso.
+- **In `stockroom`** ciò che è da riordinare sta in cima (SC-80), anche se nel retro non ce n'è nemmeno un pezzo. `freeModules` sono i moduli liberi, e c'è solo se c'è almeno uno scaffale.
+- **In `bar`** `toReorder` dice quanti prodotti sono da riordinare, con o senza un modulo (SC-33, SC-224). Se non ce n'è nessuno il campo non c'è, e il pulsante non ha un numero.
+- **La scheda `customer`** ha `visit`, con tutte le voci di CL-129: nome, chi è, quante visite, soddisfazione, pazienza, che cosa fa, quanto ha con sé, come porta la spesa, la lista e i pensieri. `goods` e `total` restano quelli della fase 1.
+  - *`satisfaction` e `patience`* sono `null` finché non si contano, cioè fino al giro 2: le due barre non ci sono.
+  - *`profile`* è quello con cui il gruppo è nato, e non è mai `regular`: che è un cliente abituale lo dice `regular`, accanto (CL-10).
+  - *`woman`* serve alle parole, «Studentessa» o «Studente» 💡. Deve andare d'accordo con il nome e con l'aspetto.
+  - *`doing`* dice una cosa sola. Mentre va a uno scaffale, e mentre prende, è `seeking` con il prodotto; il reparto lo sa la pagina, dal catalogo. Chi ha deciso di andarsene senza comprare ha subito `leaving`, con la causa in `why` (CL-97); chi ha pagato ha `why` a `null`.
+  - *La lista* è nell'ordine in cui è nata, con l'acquisto d'impulso in fondo; «in ricerca» è l'articolo di `doing`. In `similar` il prodotto è quello preso, com'è disegnato. `found` e `wanted` sono «Trovati 3 su 6»: contano anche ciò che non ci sta, e non l'acquisto d'impulso (SC-65). Un articolo con almeno un pezzo è trovato (CL-63).
+  - *I pensieri* sono al massimo quattro, dal più nuovo. Ognuno ha un prodotto quando parla di quello, e allora accanto c'è la sua immagine.
+  - *Chi è uscito* ha `doing` a `left`. Dal giro 2 la scheda resta (SC-66) e prende le voci di CL-99; fino ad allora arriva `null`, come nella fase 1.
+
 - **`product` ha anche il prezzo** (SC-84): `price`, con costo, consigliato e prezzo di un pezzo; `null` per i materiali.
 - **I pezzi venduti negli ultimi sette giorni** (SC-84) sono `soldInWeek`, accanto a `soldToday`, `null` per i materiali. Non serve uno stato salvato nuovo: si sommano gli scontrini dei sette giorni finiti prima di oggi, che il registro tiene già riga per riga, con i loro pezzi (SO-29). Dalla fase 2 li danno le vendite giorno per giorno di SO-77.
 - **Il collo di buste che si ordina sempre** (ME-113): per quell'ordine `can.pay` non è mai `order.noRoom` né `money.short`, `dock` lo conta, e `after` è sotto zero se i soldi non bastano: lì non è `null`. `crates` di `dock` ha un settimo posto solo mentre lì c'è il collo.
@@ -608,7 +632,7 @@ export interface Notice {
 export interface GoTo { readonly furniture?: Id; readonly cell?: Cell; readonly page?: PageRequest; readonly action?: 'reload' }
 ```
 
-| Codice, fase 1 | Livello | Dati |
+| Codice | Livello | Dati |
 |---|---|---|
 | `checkout.unserved` | `warning` | `furniture`, `waiting` |
 | `checkout.bags` | `warning`; `urgent` se di buste non ne ha più, e per questo lì qualcuno aspetta o il negozio non può aprire | `furniture`; `units`, le buste che restano; `then`, come qui sotto, e prima di `order` anche `serve`: `other` è la cassa che ne ha ancora, e `stops` non c'è, perché chi aspettava ci va da solo (CL-160); al posto di `order`, quando l'ordine sarebbe rifiutato, `makeRoom` o `tooPoor`, con `missing`, i centesimi che mancano (SC-131); se è urgente `stops`: `customers`, con `waiting`, o `opening` |
@@ -619,10 +643,11 @@ export interface GoTo { readonly furniture?: Id; readonly cell?: Cell; readonly 
 | `furniture.ready` | `info` | `furniture`; `then`: `product`, c'è da scegliere un prodotto; `serve`, è una cassa; `store`, è uno scaffale del retro. Dalla fase 2, per gli altri arredi, manca |
 | `delivery.arrived` | `info` | `crates`, `stockroom`, `dock`: quanti colli ha portato l'ultima consegna, quanti sono entrati in magazzino e quanti sono rimasti allo scarico. Due camion nello stesso momento sono una consegna sola. Se la somma non torna, gli altri sono ancora sul camion. `since` è l'ora dell'ultima consegna |
 | `day.closed` | `info` | `day`; `money`, i soldi di quel giorno: di quanto è cambiato il saldo (SO-34) |
+| `customers.foundNothing`, dalla fase 2 | `info` | `customers`, quanti non hanno trovato niente; `product`, quello che hanno cercato di più (CL-145) |
 
 Un esempio, del giorno 34 alle 11:24: `{ "id": 5120, "code": "product.missing", "level": "warning", "about": "fresh-milk", "data": { "then": "restock" }, "since": 48204000, "until": null, "read": false, "goTo": { "furniture": 1042 } }`
 
-**Dove porta un clic** (SC-127): `furniture` apre la scheda di quell'arredo, `page` una pagina del tablet. Lo scarico ha tutte e due le cose, `{ cell, page: { page: 'dock' } }`: la telecamera va sulla casella e si apre la sua scheda 💡. Se c'è da ordinare qualcosa (`then: 'order'`) si apre la scheda del prodotto, dove c'è «Ordina» (SC-131); se la merce è ancora sul camion (`then: 'aboard'`) si va allo scarico, dove c'è da fare posto; con `then: 'serve'` si apre la scheda dell'altra cassa, dove c'è «Servi». `day.closed` apre il conto di quel giorno. Se quell'arredo intanto è stato venduto `goTo` è vuoto, e il clic non porta da nessuna parte.
+**Dove porta un clic** (SC-127): `furniture` apre la scheda di quell'arredo, `page` una pagina del tablet. Lo scarico ha tutte e due le cose, `{ cell, page: { page: 'dock' } }`: la telecamera va sulla casella e si apre la sua scheda 💡. Se c'è da ordinare qualcosa (`then: 'order'`) si apre la scheda del prodotto, dove c'è «Ordina» (SC-131); se la merce è ancora sul camion (`then: 'aboard'`) si va allo scarico, dove c'è da fare posto; con `then: 'serve'` si apre la scheda dell'altra cassa, dove c'è «Servi». `day.closed` apre il conto di quel giorno; `customers.foundNothing` la scheda del prodotto più cercato 💡 e, dal giro 3, «Rinunce». Se quell'arredo intanto è stato venduto `goTo` è vuoto, e il clic non porta da nessuna parte.
 
 **Quando non c'è niente da sistemare, letto vuol dire anche risolto** (SC-126): vale per `day.closed`, `delivery.arrived` e `furniture.ready` senza un prodotto da scegliere. Lì `notice.read` scrive anche `until`. Quando nascono, e quando si chiudono da soli, è in [regole.md](regole.md), 10.
 

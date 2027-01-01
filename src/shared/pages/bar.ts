@@ -15,6 +15,7 @@ export interface BarPage extends PageBase {
   readonly xp: number; readonly xpNeeded: number | null        // «1.450 / 2.000 XP», contati da questo livello; null all'ultimo (SV-05)
   readonly points: number                                      // i punti sviluppo da spendere
   readonly avatar: 0 | 1                                       // chi si è scelto all'inizio (PA-23), e non cambia: è la foto sul pulsante di un lavoro che si fa di persona
+  readonly toReorder?: number                                  // quanti prodotti sono «Da riordinare»: il numero sul pulsante «Prodotti» (SC-33). C'è solo se ce n'è almeno uno
   readonly bell: Bell
 }
 /** La campana. */

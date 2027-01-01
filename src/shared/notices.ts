@@ -39,6 +39,8 @@ export interface NoticeData {
   readonly 'delivery.arrived': { readonly crates: number; readonly stockroom: number; readonly dock: number }
   /** `money`: i soldi di quel giorno, cioè di quanto è cambiato il saldo (SO-34, decisione 95). */
   readonly 'day.closed': { readonly day: number; readonly money: Cents }
+  /** Chi è venuto e non ha trovato niente di ciò che cercava (CL-145): quanti clienti, e il prodotto che hanno cercato di più. */
+  readonly 'customers.foundNothing': { readonly customers: number; readonly product: CatalogId }
   // questi tre li aggiunge la pagina, non le regole, e non finiscono nel salvataggio
   readonly 'save.failing': Readonly<Record<never, never>>                           // PA-104
   readonly 'game.slow': Readonly<Record<never, never>>                              // SC-154
