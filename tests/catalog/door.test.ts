@@ -43,7 +43,7 @@ test('CA-42: le buste di carta nel gioco sono come le descrivono i formati, e no
 })
 
 test('CA-06: le parole della colonna dati arrivano nel gioco con il loro nome', () => {
-  assert.deepEqual(catalog.getFurniture('cart-row').data, { carts: 8, medium: { width: 6, carts: 20, price: 120000 } })
+  assert.deepEqual(catalog.getFurniture('cart-row').data, { lends: 'cart' })
   assert.deepEqual(catalog.getFurniture('drinks-cooler').ring, 2)
   assert.deepEqual(catalog.getStructure('structure-elevator').data, { pricePerFloor: 2000000 })
   const upper = catalog.getTreeNode('node-double-fridge').rings

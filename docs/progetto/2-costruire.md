@@ -274,11 +274,11 @@ I trattini e le barre sono muri, i due punti sono porte.
 
 | Chi | Che cosa deve poter raggiungere | Da dove passa |
 |---|---|---|
-| Clienti fuori | Dalla strada, e da una casella accanto a ogni posto auto, tutti gli ingressi; e ritorno | All'aperto, tranne scarico, passaggio del camion, aree di manovra e posti auto |
+| Clienti fuori | Dalla strada, e da una casella accanto a ogni posto auto, tutti gli ingressi e, dalla fase 2, il fronte di ogni fila di carrelli; e ritorno | All'aperto, tranne scarico, passaggio del camion, aree di manovra e posti auto |
 | Clienti dentro | Da ogni ingresso, i lati per i clienti che CO-47 vuole liberi. Da lì una cassa, se ce n'è una, e un ingresso per uscire | Sale, porte per tutti e scale fisse, senza uscire dall'edificio |
 | Squadra | Da ogni ingresso, i lati per la squadra che CO-47 vuole liberi e una casella accanto a ogni arredo non ancora montato, sagoma o pacco | Dappertutto, anche fuori |
 | Merce | Da una casella accanto al blocco dei colli (ME-104), il retro e, di ogni arredo che tiene merce, i lati per la squadra che CO-47 vuole liberi | Scarico, retro, sale e scale fisse, senza passare da un ingresso |
-| Auto | Dalla strada, ogni posto auto già collegato (CO-85), tranne quello che si sta spostando o vendendo; e ritorno | Corsie, secondo il senso (CO-83) |
+| Auto | Dalla strada, ogni posto auto già collegato (CO-85), tranne quello che si sta spostando o vendendo; e ritorno | Corsie, secondo il senso (CO-83): con i sensi unici andata e ritorno sono due vie diverse, e si guardano tutte e due |
 | Camion | Dalla strada, lo scarico | Asfalto largo almeno 4 caselle (CO-86) |
 
 **CO-52 · Basta una casella.** Una via per chi va a piedi è aperta se è larga almeno una casella, camminando in quattro direzioni (PA-115). In un passaggio stretto non si rallenta: le persone si attraversano (CL-78). `fase 1 · guida 42 · dec. 77`
@@ -436,7 +436,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 
 **CO-82 · 💡 Da dove entrano le auto.** Da un posto auto aperto sulla strada, come i quattro iniziali; dal passaggio del camion, che vale come una corsia a doppio senso; da un raccordo di ingresso (269), mentre uno di uscita (270) serve ad andare via. I raccordi si mettono solo lungo la strada, il primo con la freccia che entra e il secondo con la freccia che esce. Una corsia che tocca la strada senza raccordo non è un accesso. `fase 2 · guida 47 e 60`
 
-**CO-83 · 💡 Le corsie.** Le auto non passano sull'asfalto senza strisce: per muoversi servono le corsie. I pezzi sono cinque, si girano con R come ogni arredo, e le frecce dicono da che parte vanno le auto. *Perché: così la strada e il senso di marcia li decide il giocatore.* `fase 2 · guida 47 e 60, dec. 53`
+**CO-83 · 💡 Le corsie.** Le auto non passano sull'asfalto senza strisce: per muoversi servono le corsie. I pezzi sono cinque, si girano con R come ogni arredo, e le frecce dicono da che parte vanno le auto. *Perché: così la strada e il senso di marcia li decide il giocatore.* A piedi si cammina anche sulle corsie: un'auto non si ferma per nessuno e passa attraverso le persone (CL-78). `fase 2 · guida 47 e 60, dec. 53 e 102`
 
 | Pezzo | Come ci passano le auto |
 |---|---|
@@ -459,11 +459,14 @@ I trattini e le barre sono muri, i due punti sono porte.
 
 **CO-86 · 💡 La via del camion.** Un quadrato di 4 × 4 caselle deve poter scorrere dalla strada fino a toccare lo scarico, sempre su asfalto libero, corsie, raccordi, passaggio iniziale o aree di manovra (284). Sui posti auto e sui marciapiedi del parcheggio il camion non passa; quello pubblico, fra il lotto e la strada, lo attraversa. Quando arriva, e quando riparte, fa la via più corta fra quelle possibili (PA-116). *Perché: l'asfalto c'è già (CO-126), e far comprare anche una strada per il camion sarebbe una spesa senza scelta.* `fase 2 · guida 47 e 60, dec. 41`
 
+- **Nel lotto svolta al massimo una volta,** con 8 caselle dritte prima e 8 dopo, e nella svolta resta libera una fila di caselle in più, dalla parte interna. *Perché: il camion che si vede è lungo, e una curva più stretta lo farebbe passare sopra un posto auto.*
+- **L'area di manovra (284) arriva con la fase 3:** fino ad allora ciò che la riguarda, qui e in CO-87, non vale.
+
 **CO-87 · 💡 Cambiare la via del camion.** Sul passaggio iniziale non si posa niente, ma si può togliere: resta asfalto libero, e al camion deve rimanere una via (CO-86). Un'area di manovra (284) ne tiene riservata un'altra: vale come il passaggio iniziale, quindi ci vanno anche le auto e non i clienti a piedi. `fase 2 · guida 47`
 
-**CO-88 · 💡 Gli attraversamenti.** Si mettono sopra una corsia, oppure sulla strada davanti al proprio lotto. Sono l'unica cosa che può stare sopra una corsia. `fase 2 · guida 60`
+**CO-88 · 💡 Gli attraversamenti.** Si mettono sopra una corsia, oppure sulla strada davanti al proprio lotto. Sono l'unica cosa che può stare sopra una corsia. Dicono dove si passa a piedi, ma non fermano le auto (CO-83). `fase 2 · guida 60 · dec. 102`
 
-**CO-89 · 💡 I tre progetti pronti.** Si ruotano come un arredo. Il prezzo è la somma dei pezzi del catalogo. `fase 2 · guida 16 e 60`
+**CO-89 · 💡 I tre progetti pronti.** Si ruotano come un arredo. Il prezzo è la somma dei pezzi del catalogo. Dove sta ogni pezzo lo dice un file del catalogo, un disegno per progetto. L'attraversamento si mette solo se lì c'è una corsia o la strada: se no non si mette e non si paga. *Perché: nel «4 posti» la fila riempie quasi tutta la misura, e l'attraversamento cade fuori.* `fase 2 · guida 16 e 60`
 
 | Progetto | Misura | Che cosa comprende |
 |---|---|---|
@@ -652,7 +655,7 @@ Tre posti auto in (4, 8), (4, 11) e (4, 14), con il davanti a ovest, sono colleg
 | 23 | CO-01, CO-02, CO-46 | Il confronto fra uno scaffale grande e due piccoli: ME-E2. L'attrattiva: cap. 4 |
 | 25 | CO-47, CO-78, CO-79, CO-134, CO-110, CO-111, CO-121, CO-122 | Quale modello conviene: è un consiglio, va nel manuale (cap. 8) |
 | 26 | CO-112–CO-121 | – |
-| 42 | CO-51–CO-53, CO-125 | Quanto conta la larghezza delle corsie, e l'effetto sul parcheggio: cap. 4 |
+| 42 | CO-51–CO-53, CO-125 | La larghezza delle corsie non conta: CL-79 (dec. 99). L'effetto sul parcheggio: cap. 4 |
 | 60 | CO-14–CO-18, CO-126, CO-81–CO-93, CO-129 | I prezzi dei singoli pezzi: catalogo |
 | 118 | CO-22 | La costruzione in serie: resta fuori anche da qui (dec. 40) |
 | Altre | CO-123 (7 e 26), CO-82, CO-83, CO-86, CO-87 (47), CO-105 (54 e 55), CO-09 (58), CO-38 (59), CO-108, CO-107 (84), CO-91 (87), CO-77 (28 e 97) | – |

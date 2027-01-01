@@ -30,8 +30,8 @@ const WHOLE = /^[1-9]\d*$/, YES = /^sì$/, CODES = /^\d{3}(-\d{3})?(,\d{3}(-\d{3
 const WORDS: Readonly<Partial<Record<FileName, Readonly<Record<string, RegExp>>>>> = {
   arredi: {
     'anello': /^[2-5]$/, 'su': new RegExp(`${CODES.source}|^structure-[a-z-]+$`), 'tocca': CODES, 'luce': WHOLE,
-    'ante-girevoli': /^\d+(-\d+)?(,\d+(-\d+)?)*$/, 'posti': WHOLE, 'terminali': WHOLE, 'colli': WHOLE, 'prezzo-piano': WHOLE, 'cestini': WHOLE, 'carrelli': WHOLE,
-    'media-largo': WHOLE, 'media-carrelli': WHOLE, 'media-prezzo': WHOLE, 'raggio': WHOLE, 'stagione': /^(inverno|primavera|estate|autunno|tutte)$/,
+    'ante-girevoli': /^\d+(-\d+)?(,\d+(-\d+)?)*$/, 'posti': WHOLE, 'terminali': WHOLE, 'colli': WHOLE, 'prezzo-piano': WHOLE,
+    'offre': /^(cestino|carrello)$/, 'raggio': WHOLE, 'stagione': /^(inverno|primavera|estate|autunno|tutte)$/,
     'auto': WHOLE, 'moto': WHOLE, 'bici': WHOLE, 'scena': YES,
   },
   prodotti: { 'simili': /^[a-z0-9-]+$/, 'impulso': YES, 'misure': /^\d+(\.\d)?x\d+(\.\d)?x\d+(\.\d)?$/ },

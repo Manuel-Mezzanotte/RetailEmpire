@@ -112,9 +112,9 @@ tests/models/             il controllo, in Node: non gli serve Blender
 
 **Un kit, un file.** Il catalogo dà a ogni arredo un `kit`. Gli arredi con lo stesso kit escono dalla stessa funzione, con misure diverse. ✅ I frigoriferi a una, due e tre porte sono usciti da una funzione sola. Il file si chiama come il kit, senza `kit-` e con il trattino basso: `kit-door-cooler` diventa `door_cooler.py`.
 
-**Le misure si leggono dal catalogo.** Larghezza, profondità, altezza, ripiani, lati di accesso e parti colorabili non si riscrivono nel programma. Un arredo si chiama come il suo `codice` (`017`), una forma come il suo `id` (`shape-bottle`). Due voci di CA-17 cambiano anche i file: la fila di carrelli 177 si vende in due misure e ha un secondo file, `177-medium.glb`; le strisce pedonali 271 sono un file solo, che il gioco ripete sulle corsie a doppio senso.
+**Le misure si leggono dal catalogo.** Larghezza, profondità, altezza, ripiani, lati di accesso e parti colorabili non si riscrivono nel programma. Un arredo si chiama come il suo `codice` (`017`), una forma come il suo `id` (`shape-bottle`). Le strisce pedonali (271) sono un file solo, che il gioco ripete sulle corsie a doppio senso (CA-17).
 
-**L'insegna ha tre grandezze** (CA-39): la prima è della fase 1, media e grande della 2. Cambia solo l'aspetto. Lettere e simboli sono gli stessi, ingranditi dal gioco; ogni grandezza ha il suo pannello. 💡
+**L'insegna ha tre grandezze** (CA-39): la prima è della fase 1, media e grande della 2. Cambia solo l'aspetto. Lettere e simboli sono gli stessi, ingranditi dal gioco; ogni grandezza ha il suo pannello: alto 0,80 m la prima, circa 1,15 la media, circa 1,70 la grande. Gli ultimi due salgono oltre il muro, e a muri bassi si rimpiccioliscono fino a starci (AS-141). 💡
 
 **Simboli e pittogrammi si disegnano una volta sola**, come tracciati SVG, in `src/shared/symbols/`. *Perché lì e non in `art/`:* li leggono in tre, cioè Blender per l'insegna, il Negozio 3D per etichette e cartellini, il tablet per «Nuova partita» e per le liste. Sono file JSON, come la tabella dei movimenti: `shop.json` i dodici simboli di AS-46, `labels.json` i pittogrammi (sezione 7), `faces.json` i visi (8.2), `floor.json` le macchie sul pavimento (fase 3). Ogni voce è un tracciato in un quadrato di 24 × 24. 💡 Il browser lo disegna con `Path2D`. Per l'insegna `kit.py` lo scrive in un `.svg` di passaggio, Blender ne legge i contorni anche senza finestra, e da lì si tira fuori il solido con i bordi smussati, come per ogni altro pezzo. ✅
 
@@ -332,10 +332,10 @@ Sulla radice ci sono il codice, le caselle occupate e, in `zones`, le zone di co
 
 **Il camion** (`truck_near`, `truck_far`) è un pezzo solo, con quattro parti mobili come un arredo. 💡 È lungo 6,3 m, largo 2,1 (2,35 con gli specchi) e alto 2,8.
 
-- **`truck_pivot_1` e `_2`** sono i due assi, davanti e dietro, ognuno con le sue due ruote: `kind` è `roll`. In retromarcia girano al contrario. *Perché non sterzano:* dall'alto non si nota, e servirebbero altre due parti mobili.
+- **`truck_pivot_1` e `_2`** sono i due assi, davanti e dietro, ognuno con le sue due ruote: `kind` è `roll`. In retromarcia girano al contrario. Le ruote davanti sterzano: lo fa il gioco (`driving.ts`), senza altre parti mobili.
 - **`truck_pivot_3` e `_4`** sono le porte dietro, a sinistra e a destra per chi le guarda. Si aprono di 265 gradi, fino a toccare quasi i fianchi. *Perché così tanto:* aperte a 90 gradi il camion sarebbe lungo un metro di più, e spalancate di lato coprirebbero i colli.
 - **`truck_load_1`** è il pianale: il punto sta in mezzo, e `size` e `back` si leggono come quelli di un'asse. Così i colli rimasti a bordo li dispone lo stesso conto dei ripiani. Il cassone è vuoto, chiaro dentro e senza bordo in fondo.
-- **La sua tinta è un azzurro polvere, `#6f9cb8`.** *Perché:* non è uno dei cinque colori aziendali (AS-17), quindi si capisce che è di un fornitore. Ne ho provati tre: il giallo senape e il terracotta attiravano l'occhio più della merce (AS-07). La scatola disegnata sui fianchi e sul tetto dice che cosa porta anche da 28 metri, senza una marca. 💡
+- **La sua tinta è un azzurro polvere, `#6f9cb8`.** *Perché:* non è uno dei sei colori aziendali (AS-17), quindi si capisce che è di un fornitore. Ne ho provati tre: il giallo senape e il terracotta attiravano l'occhio più della merce (AS-07). La scatola disegnata sui fianchi e sul tetto dice che cosa porta anche da 28 metri, senza una marca. 💡
 
 **Una porta dice dove vanno le sue ante.** 💡 Sulle sue due forme, oltre al nome, ci sono `leaf`, il pezzo dell'anta, e `hinges`, un elenco: `x` è la distanza del cardine dal centro, `closed` di quanti gradi è girata l'anta da chiusa, `open` quanti ne gira per aprirsi verso l'interno. L'anta ha l'origine sul cardine e da ferma va verso +X. La porta interna si apre dalle due parti: verso l'altra basta cambiare il segno di `open`.
 
@@ -387,7 +387,8 @@ Negli scaffali del magazzino la `luce` la dà il collo più alto. Negli altri ar
 | Cespuglio; due metri di siepe 💡 | 200 | 90 | – |
 | `outdoor.glb` intero 💡 | – | – | 60 kB |
 | Automobile 💡 | 2.500 | 400 | 16 kB |
-| Camion ✅ | 3.500 | 500 | 24 kB |
+| Camion ✅ | 3.500 | 500 | – |
+| `vehicles.glb`, il file intero: camion, quattro automobili, moto, bicicletta (fase 2) 💡 | – | – | 110 kB |
 | Bicicletta, moto 💡 | 800 | 150 | 8 kB |
 | Un metro di muro, finestre comprese; una casella di tetto 💡 | 200 | 60 | – |
 | Una porta intera: il telaio 200 e 60, ogni anta 200 e 30 💡 | 600 | 120 | – |

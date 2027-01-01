@@ -451,7 +451,7 @@ Chi decide al posto del giocatore e le regole automatiche sono nel cap. 7. La fi
 
 **SQ-141 · 💡 «Fermalo».** È sulla scheda di un ladro solo quando ha varcato la porta con merce non pagata. Con un clic il proprietario va a prenderlo, a passo doppio (PA-37). Passa davanti a tutta la sua lista e parte subito; dopo riprende il lavoro interrotto (PA-33), ma alla cassa non torna da solo (PA-34). Il ladro sparisce a 60 caselle di strada dalla porta, ma mai prima di aver lasciato il lotto (CO-10). Quando non si fa più in tempo, il pulsante è spento: «Ormai è troppo lontano». *Perché: prima della porta non ha ancora rubato niente, e così non si ferma la persona sbagliata. Quanti secondi ci sono per cliccare è in SQ-E17.* `fase 3 · guida 67, 79 · dec. 39, 54, 75`
 
-**SQ-183 · 💡 Preso o sparito.** Chi lo raggiunge lo ferma in un minuto (1 secondo vero): il ladro se ne va a mani vuote e la merce torna da sola al suo posto, come quella di una spesa recuperata (CL-104); se è tutto pieno, aspetta a terra accanto all'ingresso. Se il ladro sparisce la merce è persa. Cestino e carrello tornano comunque alla loro postazione. `fase 3 · guida 79 · dec. 54, 58`
+**SQ-183 · 💡 Preso o sparito.** Chi lo raggiunge lo ferma in un minuto (1 secondo vero): il ladro se ne va a mani vuote e la merce torna da sola al suo posto, come quella di una spesa recuperata (CL-104); se è tutto pieno, aspetta a terra accanto all'ingresso. Se il ladro sparisce la merce è persa. Cestini e carrelli non finiscono mai, quindi non si contano (CL-70). `fase 3 · guida 79 · dec. 54, 58`
 
 ### La guardia
 

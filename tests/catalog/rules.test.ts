@@ -71,8 +71,8 @@ test('CA-07: larghezza e profondità in caselle, guardando il fronte; l’altezz
 
 test('CA-08: quanti arredi stanno in ognuno degli otto modi', () => {
   const wanted = {
-    floor: [179, '001 017 108'], wall: [27, '167 206 218'], ceiling: [17, '165 207 245'], onTop: [7, '145 195 257'], flat: [3, '209 230 231'],
-    passage: [5, '168 169 228'], outdoor: [15, '259 276 282'], yard: [13, '260 266 272'],
+    floor: [176, '001 017 108'], wall: [27, '167 206 218'], ceiling: [17, '165 207 245'], onTop: [7, '145 195 257'], flat: [3, '209 230 231'],
+    passage: [5, '168 169 228'], outdoor: [18, '177 259 276 282'], yard: [13, '260 266 272'],
   } as const
   for (const [stands, [count, examples]] of Object.entries(wanted)) {
     const found = codesOf(FURNITURE.filter((model) => model.stands === stands))

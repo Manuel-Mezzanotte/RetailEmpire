@@ -38,7 +38,6 @@ export function wanted(phase: number): string[] {
   const now = (row: Row) => Number(row.fase) <= phase
   return [
     ...table('arredi').filter(now).map((row) => `furniture/${row.codice}`),
-    ...(phase >= 2 ? ['furniture/177-medium'] : []),
     ...table('forme').filter(now).map((row) => `shapes/${row.id}`),
     ...madeToMeasure(phase).map((name) => `shapes/${name}`),
     ...['crate-small', 'crate-medium', 'crate-large'].flatMap((name) => [`shapes/${name}`, `shapes/${name}--open`]),
