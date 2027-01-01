@@ -138,16 +138,16 @@ test('che cosa manca, prima di pagare: le buste, se non ce n’è da nessuna par
 })
 
 test('gli ordini inviati: una riga per consegna, dalla prima che arriva; con quanto manca, che cala di un minuto alla volta (SC-79)', () => {
-  const state = newShop(), page = () => read<OrdersPage>(state, { page: 'orders' })
+  const state = newShop(), page = () => read<OrdersPage>(state, { page: 'orders' }), { at: now } = FAKE.orders.full
   assert.deepEqual(still(page()), still(FAKE.orders.empty))
-  advance(state, 470_000)
+  advance(state, now - 50_000)
   send(state, 31, lines(['rice', 1]))
-  advance(state, MORNING)
+  advance(state, now)
   send(state, 34, lines(['spaghetti', 1], ['penne', 1]))
   assert.deepEqual(still(page()), still(FAKE.orders.full))
-  advance(state, MORNING + 100)
+  advance(state, now + 100)
   assert.deepEqual(page().deliveries.map(({ left }) => left), [70_000, 120_000], 'un minuto cominciato conta intero')
-  advance(state, MORNING + 60_000)
+  advance(state, now + 60_000)
   assert.deepEqual(page().deliveries.map(({ left }) => left), [10_000, 60_000])
   // ciò che è arrivato ma non è sceso è sempre in cima: 0 minuti, e solo i pezzi che restano a bordo
   const full = newShop(), waiting = () => read<OrdersPage>(full, { page: 'orders' }).deliveries
