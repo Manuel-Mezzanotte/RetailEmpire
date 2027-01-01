@@ -95,6 +95,7 @@ export const BROKEN: Readonly<Record<string, readonly Case[]>> = {
     ['parola sconosciuta', set('arredi', '004', { dati: after(' lucido=sì') })],
     ['parola ripetuta', set('arredi', '004', { dati: after(' luce=40') })],
     ['valore del tipo sbagliato', set('arredi', '133', { dati: swap('scena=sì', 'scena=1') })],
+    ['cestini contati, come prima della decisione 101', set('arredi', '175', { dati: swap('offre=cestino', 'offre=10') })],
     ['struttura: parola degli arredi', set('struttura', 'structure-column', { dati: 'luce=30' })],
     ['parola degli arredi in un prodotto', set('prodotti', 'rice', { dati: 'luce=30' })],
   ],
