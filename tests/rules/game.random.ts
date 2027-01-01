@@ -78,7 +78,8 @@ test('in dieci partite a caso arrivano dei pacchi, si comincia a montarli, si sm
  * `stored` conta passi, e una posa ne dura dieci: più di 5 vuol dire almeno una posa, e con questi dieci semi ce n'è una sola. Finché gli avvisi
  * non aspettavano la prima apertura erano sette, ma è solo sorte: il giocatore a caso tira una volta in più quando c'è un avviso da leggere, e con
  * meno avvisi i tiri dopo sono altri. Senza quel tiro, in 200 partite le pose sono 131 con le regole di prima e con quelle di adesso.
+ * `stocked` è sorte allo stesso modo: in 100 partite sono 65 con un collo per viaggio e 67 con due (ME-58), ma di dieci in dieci vanno da 3 a 14.
  */
 test('in dieci partite a caso si va a prendere la merce, si sistema sui ripiani, si porta in magazzino, e ciò che resta in mano si rimette a posto', () => {
-  assert.ok(rare.lifted > 10 && rare.stocked > 5 && rare.held > 50 && rare.stored > 5 && rare.returned > 5, `è successo poco: ${JSON.stringify(rare)}`)
+  assert.ok(rare.lifted > 10 && rare.stocked > 2 && rare.held > 50 && rare.stored > 5 && rare.returned > 5, `è successo poco: ${JSON.stringify(rare)}`)
 })
