@@ -42,7 +42,7 @@ test('SC-124: dalla campana scendono gli avvisi, i più gravi per primi e poi i 
       ['!', 'Cassa 1: non serve nessuno', '3 clienti aspettano: servi tu.', '11:21'],
       ['!', 'Non c’è posto per questi prodotti', '2 colli sono allo scarico: aggiungi uno scaffale.', '10:40'],
       ['i', 'Sono arrivati 14 colli', '12 sono in magazzino, 2 allo scarico.', '10:40'],
-      ['i', 'Il conto di venerdì è pronto', 'Utile +43,20 €', '00:00'],
+      ['i', 'Il conto di venerdì è pronto', 'Soldi di venerdì: +28,40 €', '00:00'],
     ])
     // in alto, quanti sono da sistemare; quelli che non chiedono niente stanno sotto «Da sapere», e sono più piccoli
     const all = drop(page).getByRole('listitem'), tall = await all.evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().height))
@@ -144,7 +144,7 @@ test('SC-127: un clic su un avviso porta lì, alla scheda della cosa o alla pagi
     const goes: readonly (readonly [string, () => Promise<unknown>])[] = [
       ['Non c’è posto per questi prodotti', async () => page.getByRole('region', { name: 'Scarico', exact: true }).waitFor()],
       ['Cassa 1: non serve nessuno', async () => card(page).waitFor()],
-      ['Il conto di venerdì è pronto', async () => tablet(page, 'Finanze').getByRole('heading', { name: 'Utile di venerdì, giorno 33' }).waitFor()],
+      ['Il conto di venerdì è pronto', async () => tablet(page, 'Finanze').getByRole('heading', { name: 'Soldi di venerdì, giorno 33' }).waitFor()],
       ['Sono arrivati 14 colli', async () => assert.equal(await tablet(page, 'Prodotti').locator('[aria-current]').last().innerText(), 'Magazzino')],
     ]
     await page.keyboard.press('n')

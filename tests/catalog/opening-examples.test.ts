@@ -100,20 +100,19 @@ test('formati.md, 6: in «Prezzi» c’è ogni prodotto in vendita, con il costo
   assert.deepEqual(PAGES.product.full.price, { cost: milk.cost, advised: milk.advised, price: milk.price })
 })
 
-test('formati.md, 6: il conto è quello del venerdì di cui parla l’avviso, e ogni riga torna con il catalogo', () => {
+test('formati.md, 6: il conto è quello del venerdì di cui parla l’avviso, e ogni casella torna con il catalogo e con il registro', () => {
   const amount = (row: string): number => account.full.rows.find((one) => one.row === row)!.amount
   const sold = [['fresh-milk', 26], ['rice', 12], ['butter', 4], ['yogurt', 8]] as const
   assert.equal(amount('income'), sum(sold.map(([product, units]) => units * getProduct(product).price)))
-  assert.equal(amount('goods'), -sum(sold.map(([product, units]) => units * getProduct(product).cost)))
-  // una busta a testa, e tre colli: 1,50 € più 0,50 € l'uno (ME-25)
-  assert.equal(amount('bags'), -account.full.receipts * getGoods('paper-bags').cost)
-  assert.equal(euros(amount('transport')), '−3,00 €')
-  assert.equal(amount('margin'), amount('income') + amount('goods'))
-  assert.equal(amount('profit'), amount('margin') + amount('bags') + amount('transport'))
+  // un collo di riso, uno di latte e uno di burro; il trasporto è 1,50 € più 0,50 € l'uno (ME-25)
+  assert.equal(amount('goods'), -sum((['rice', 'fresh-milk', 'butter'] as const).map((product) => getProduct(product).crate * getProduct(product).cost)))
+  assert.deepEqual([euros(amount('transport')), amount('building')], ['−3,00 €', 0])
+  assert.equal(amount('total'), sum(ledger.full.rows.filter((row) => dayOf(row.at) === account.full.day).map((row) => row.amount)))
   const notice = PAGES.notices.full.notices.find(({ code }) => code === 'day.closed')!
-  assert.deepEqual([notice.data, notice.goTo.page], [{ day: account.full.day, profit: amount('profit') }, { page: 'account', of: account.full.day }])
+  assert.deepEqual([notice.data, notice.goTo.page], [{ day: account.full.day, profit: amount('total') }, { page: 'account', of: account.full.day }])
   for (const { rows, day, today, previous, next, at, causes, closing, without } of [account.full, account.empty]) {
-    assert.deepEqual(rows.map(({ row }) => row), ['income', 'goods', 'margin', 'bags', 'transport', 'profit'], 'l’ordine di SO-34')
+    assert.deepEqual(rows.map(({ row }) => row), ['income', 'goods', 'building', 'transport', 'total'], 'l’ordine di SO-34')
+    assert.equal(rows.at(-1)!.amount, sum(rows.slice(0, -1).map((row) => row.amount)))
     assert.deepEqual([today, previous, next], [day === dayOf(at), day === 1 ? null : day - 1, day === dayOf(at) ? null : day + 1])
     assert.equal(without, sum(causes.map(({ customers }) => customers)) + closing)
     assert.ok(causes.every(({ customers }, turn) => customers > 0 && (turn === 0 || customers <= causes[turn - 1].customers)))

@@ -47,7 +47,7 @@ test('le parole degli avvisi: una cosa sola, o tutte dalla stessa parte', () => 
     'È arrivato 1 collo / È ancora sul camion.',
     'Sono arrivati 8 colli / 6 sono allo scarico, 2 sul camion.',
     'Sono arrivati 5 colli / 1 è in magazzino, 4 sul camion.',
-    'Il conto di domenica è pronto / Utile −12 €.',
+    'Il conto di domenica è pronto / Soldi di domenica: −12,00 €.',
   ])
   assert.deepEqual(spoken(moreNotices).map((notice) => lines(notice, 'en')), [
     'Checkout 1: nobody is serving / 1 customer is waiting: serve them yourself.',
@@ -64,6 +64,6 @@ test('le parole degli avvisi: una cosa sola, o tutte dalla stessa parte', () => 
     "1 crate arrived / It's still on the truck.",
     '8 crates arrived / 6 are at the loading dock, 2 on the truck.',
     '5 crates arrived / 1 is in the stockroom, 4 on the truck.',
-    "Sunday's statement is ready / Profit −€12.",
+    "Sunday's statement is ready / Sunday's money: −€12.00.",
   ])
 })

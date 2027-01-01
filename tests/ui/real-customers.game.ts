@@ -33,7 +33,9 @@ async function financeSays(page: Page, { tally }: CrowdWatcher, moves: readonly 
   const finance = tablet(page, 'Finanze'), part = async (name: string): Promise<string[]> => (await lines(finance.getByRole('region', { name, exact: true }))).map((line) => line.replaceAll('\u2060', ''))
   await finance.getByRole('button', { name: 'Conto', exact: true }).click()
   const money = await part('Conto'), row = (name: string): number => cents(money[money.indexOf(name) - 1])
-  assert.deepEqual(['Incassi', 'Merce venduta', 'Margine', 'Buste', 'Trasporto', 'Utile'].map(row), [tally.income, -tally.goods, tally.income - tally.goods, -tally.bags, 0, tally.income - tally.goods - tally.bags], money.join(' / '))
+  // di merce oggi non se n'è comprata; ciò che non è uno scontrino è l'arredo venduto, che sta in «Costruzioni» anche se fa entrare dei soldi
+  const back = moves.filter(([what]) => what !== '1 scontrino').reduce((sum, [, one]) => sum + one, 0)
+  assert.deepEqual(['Incassi', 'Merce comprata', 'Costruzioni', 'Trasporto', 'Soldi di oggi'].map(row), [tally.income, 0, back, 0, tally.income + back], money.join(' / '))
   const people = await finance.locator('dl').first().locator('dd').allInnerTexts(), causes = [...tally.causes.values()].reduce((sum, many) => sum + many, 0)
   assert.deepEqual(people, [String(tally.receipts), String(causes + tally.closing)])
   const why = (await finance.locator('li[data-money=missed]').allInnerTexts()).join('\n'), closing = (await part('Vendite perse')).find((line) => line.startsWith('Il negozio chiudeva')), number = (line = '0'): number => parseInt(line.replace(/^\D+/, ''), 10)

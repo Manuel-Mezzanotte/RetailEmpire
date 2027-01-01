@@ -258,11 +258,11 @@ export interface LedgerRow {
 }
 /** Dei pezzi di un prodotto, e quanto l'uno. Su uno scontrino ci sono anche le buste, a 0: il cliente non le paga. */
 export interface Line { readonly product: CatalogId; readonly units: number; readonly price: Cents }
-/** Un giorno: quanto si è mosso di ogni voce del registro, il conto di SO-34, e com'è andata con i clienti. */
+/** Un giorno: quanto si è mosso di ogni voce del registro, da cui vengono le caselle di SO-34, quanto pesa sull'utile, e com'è andata con i clienti. */
 export interface DayAccount {
   readonly day: number
   readonly kinds: KindTotal[]
-  /** Quanto pesa sull'utile ogni riga del conto: ciò che toglie è sotto zero. */
+  /** L'utile, diviso in ciò che lo fa (SO-16): ciò che toglie è sotto zero. */
   readonly profit: { income: Cents; goods: Cents; bags: Cents; transport: Cents }
   /** Quanti hanno pagato. */
   receipts: number
@@ -304,6 +304,7 @@ export interface NoticeFacts {
   readonly 'parcel.arrived': { readonly about: Id; data: { readonly furniture: Named } }
   readonly 'furniture.ready': { readonly about: Id; data: { readonly furniture: Named } }
   readonly 'delivery.arrived': { readonly about: null; data: { readonly crates: number; readonly stockroom: number; readonly dock: number } }
+  /** `profit`: i soldi di quel giorno, non l'utile (../shared/notices.ts). */
   readonly 'day.closed': { readonly about: null; data: { readonly day: number; readonly profit: Cents } }
 }
 export type NoticeCode = keyof NoticeFacts

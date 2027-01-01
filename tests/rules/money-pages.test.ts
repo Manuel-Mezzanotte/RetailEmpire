@@ -28,19 +28,35 @@ function firstDay(): State {
   return state
 }
 
-test('formati.md, 6: il conto di un giorno ha le righe di SO-34 con il loro segno, chi ha comprato e chi no, e si gira da un giorno all’altro', () => {
+test('formati.md, 6: il conto di un giorno ha le caselle di SO-34 con il loro segno, chi ha comprato e chi no, e si gira da un giorno all’altro', () => {
   const state = firstDay()
   const rows = [
-    { row: 'income', amount: 760 }, { row: 'goods', amount: -460 }, { row: 'margin', amount: 300 },
-    { row: 'bags', amount: -5 }, { row: 'transport', amount: -300 }, { row: 'profit', amount: -5 },
+    { row: 'income', amount: 760 }, { row: 'goods', amount: -3_940 }, { row: 'building', amount: -60_000 }, { row: 'transport', amount: -300 },
+    { row: 'total', amount: -63_480 },
   ]
   const nobody = { receipts: 1, without: 0, causes: [], closing: 0 }
   assert.deepEqual(account(state), { page: 'account', at: OPENING + 5_000, day: 1, today: true, previous: null, next: null, rows, ...nobody })
   until(state, 3)
   assert.deepEqual(account(state, 1), { page: 'account', at: state.now, day: 1, today: false, previous: null, next: 2, rows, ...nobody })
   const { day, today, previous, next, receipts, rows: nothing } = account(state)!
-  assert.deepEqual([day, today, previous, next, receipts, nothing.map(({ amount }) => amount)], [3, true, 2, null, 0, [0, 0, 0, 0, 0, 0]])
+  assert.deepEqual([day, today, previous, next, receipts, nothing.map(({ amount }) => amount)], [3, true, 2, null, 0, [0, 0, 0, 0, 0]])
   assert.deepEqual([account(state, 0), account(state, 4), readPage(state, { page: 'account', of: 'rice' })], [null, null, null], 'giorni che non ci sono stati')
+  sound(state)
+})
+
+test('SO-34, SO-E7: il conto dice i soldi, e il capitale più i soldi di ogni giorno fa sempre il saldo, anche vendendo più di quanto si compra', () => {
+  const state = newShop(), boxes = (day?: number) => account(state, day)!.rows.map(({ amount }) => amount), total = (day?: number): number => boxes(day).at(-1)!
+  // la prima spesa della guida: una cassa, due scaffali, tre colli di riso, uno di penne e uno di buste
+  for (const [about, price] of [['checkout-compact', 600_00], ['wall-shelf-small', 150_00], ['wall-shelf-small', 150_00]] as const) pay(state, { kind: 'furniture', about, amount: -price })
+  pay(state, { kind: 'goods', about: 60, lines: [line('rice', 30, 200), line('penne', 24, 50), line('paper-bags', 100, 5)], transport: 400 })
+  assert.deepEqual([boxes(), state.money.balance], [[0, -77_00, -900_00, -4_00, -981_00], 519_00])
+  until(state, 2)
+  // muri e arredi stanno insieme, e ciò che torna si toglie da lì: qui torna più di quanto si spende
+  pay(state, { kind: 'works', about: 'structure-window', amount: -150_00 })
+  pay(state, { kind: 'resale', about: 'checkout-compact', amount: 180_00 })
+  receipt(state, [line('rice', 2)], 1)
+  assert.deepEqual(boxes(), [6_00, 0, 30_00, 0, 36_00])
+  assert.equal(state.money.start + total(1) + total(), state.money.balance)
   sound(state)
 })
 

@@ -105,10 +105,10 @@ export const manual: readonly ManualEntry[] = [
     ],
   },
   {
-    id: 'account', section: 'Money', question: 'Did I make or lose money?', lines: [
-      { text: 'Click your balance, at the top. In the day’s statement, look at the profit.', goTo: { page: 'account' } },
-      { text: 'Only items you sold count. Goods you still have aren’t lost.', goTo: { page: 'account' } },
-      { text: 'Furniture isn’t in the statement. Every sale and every expense, one by one, is in the Ledger.', goTo: { page: 'ledger' } },
+    id: 'account', section: 'Money', question: 'Where did my money go?', lines: [
+      { text: 'Click your balance, at the top: the day’s statement shows how much came in, and what you spent it on.', goTo: { page: 'account' } },
+      { text: 'A day when you buy goods or furniture is red, and that’s normal. Goods turn back into money when you sell them.', goTo: { page: 'account' } },
+      { text: 'Every sale and every expense, one by one, is in the Ledger.', goTo: { page: 'ledger' } },
       { text: 'Further down are your missed sales: who left empty-handed, what they would have spent, and why.', goTo: { page: 'account' } },
     ],
   },

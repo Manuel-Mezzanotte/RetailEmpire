@@ -8,8 +8,9 @@ export const finance: Examples<typeof texts.it> = {
   words: { day: [{ day: 34 }] },
   account: {
     words: {
-      profitToday: [{ day: 34 }],
-      profitOf: [{ day: 33 }],
+      moneyToday: [{ day: 34 }],
+      moneyOf: [{ day: 33 }],
+      totalOf: [{ day: 33 }],
       shortDay: [{ day: 33 }],
       receipts: [{ receipts: 1 }, { receipts: 80 }],
       without: [{ customers: 1 }, { customers: 14 }],

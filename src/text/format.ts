@@ -23,6 +23,8 @@ export interface Format {
   readonly fullMoney: (cents: Cents) => string
   /** Un incasso, sopra la cassa: «+13,00 €» (AS-102). */
   readonly income: (cents: Cents) => string
+  /** Di quanto sono cambiati i soldi, sempre con il suo segno: «+43,20 €», «−12,00 €», e senza segno «0,00 €» (AS-28). */
+  readonly change: (cents: Cents) => string
   /** Quante cose sono: «1.500». */
   readonly count: (n: number) => string
   /** Una parte di un tutto, con lo spazio intorno: la pagina «1 / 2», gli XP «1.450 / 2.000». */
@@ -75,6 +77,7 @@ function formatWith({ thousands, decimals, euros, minus, hour, minute, and, week
     money: (cents) => sign(cents, minus) + amount(cents, false),
     fullMoney: (cents) => sign(cents, minus) + amount(cents, true),
     income: (cents) => `+${amount(cents, true)}`,
+    change: (cents) => (cents > 0 ? '+' : sign(cents, minus)) + amount(cents, true),
     count: (n) => sign(n) + grouped(size(n)),
     outOf: (part, whole) => `${grouped(part)}${GAP}/${GAP}${grouped(whole)}`,
     filled: (units, holds) => `${grouped(units)}/${grouped(holds)}`,

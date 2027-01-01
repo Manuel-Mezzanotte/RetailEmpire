@@ -23,27 +23,28 @@ export const finance = {
     // il pulsante si chiama così dovunque (SC-161)
     buttons: { goThere: 'Portami lì' },
     info: {
-      goods: 'Quanto erano costati i pezzi venduti. La merce comprata e non ancora venduta qui non conta.',
+      building: 'Arredi, muri e porte. Ciò che torna vendendoli si toglie da qui.',
     },
     words: {
       title: 'Conto',
-      // l'utile, grande, e i sette giorni accanto: ognuno è un pulsante
-      profitToday: ({ day }: { day: number }) => `Utile di oggi, ${weekday(day)}`,
-      profitOf: ({ day }: { day: number }) => `Utile di ${weekday(day)}, giorno ${count(day)}`,
-      week: 'L’utile, giorno per giorno',
+      // i soldi del giorno, in grande, e i sette giorni accanto: ognuno è un pulsante
+      moneyToday: ({ day }: { day: number }) => `Soldi di oggi, ${weekday(day)}`,
+      moneyOf: ({ day }: { day: number }) => `Soldi di ${weekday(day)}, giorno ${count(day)}`,
+      week: 'I soldi, giorno per giorno',
       today: 'Oggi',
       shortDay: ({ day }: { day: number }) => capital(weekday(day)).slice(0, 3),
       before: 'Il giorno prima',
       after: 'Il giorno dopo',
-      // le righe (SO-34), con i segni in mezzo
+      // le caselle (SO-34), con i segni in mezzo. L'ultima dice di che giorno sono i soldi
+      plus: 'più',
       minus: 'meno',
       equals: 'uguale',
       income: 'Incassi',
-      goods: 'Merce venduta',
-      margin: 'Margine',
-      bags: 'Buste',
+      goods: 'Merce comprata',
+      building: 'Costruzioni',
       transport: 'Trasporto',
-      profit: 'Utile',
+      totalToday: 'Soldi di oggi',
+      totalOf: ({ day }: { day: number }) => `Soldi di ${weekday(day)}`,
       // chi è entrato: quanti hanno pagato, quanti no e perché (CL-98)
       receipts: ({ receipts }: { receipts: number }) => plural(receipts, 'scontrino', 'scontrini'),
       without: ({ customers }: { customers: number }) => plural(customers, 'uscito senza comprare', 'usciti senza comprare'),

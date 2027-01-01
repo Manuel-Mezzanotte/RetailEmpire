@@ -6,7 +6,7 @@ import { furnitureName } from '../names'
 import type { Facts } from '../notices'
 import type { NoticeTexts } from '../sentences'
 
-const { money, count, hour, weekday } = format.en
+const { money, change, count, hour, weekday } = format.en
 const name = (furniture: Named): string => furnitureName(furniture, 'en')
 
 function whatToDo(missing: Facts['product.missing']): string {
@@ -83,7 +83,7 @@ export const notices: NoticeTexts = {
     first: plural(delivery.crates, '1 crate arrived', `${count(delivery.crates)} crates arrived`),
     second: whereTheyAre(delivery),
   }),
-  'day.closed': ({ day, profit }) => ({ first: `${weekday(day)}’s statement is ready`, second: `Profit ${money(profit)}.` }),
+  'day.closed': ({ day, profit }) => ({ first: `${weekday(day)}’s statement is ready`, second: `${weekday(day)}’s money: ${change(profit)}.` }),
   'game.slow': { first: 'Your computer is struggling', second: 'With Low quality the store runs more smoothly.' },
   'game.updated': { first: 'The game has been updated', second: 'Reload whenever you like: your game is saved first.' },
 }

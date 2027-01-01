@@ -139,6 +139,8 @@ test('un controllo sui soldi si accorge di un centesimo che non torna', () => {
     resale.amount -= 100
   })
   for (const row of ['income', 'goods', 'bags', 'transport'] as const) breaks(`il conto del giorno: ${row}`, ['SO-34'], ({ state }) => { state.money.days[0].profit[row]++ })
+  // una voce nuova senza la sua casella; e riaprendo la partita non la si riconosce
+  breaks('soldi che non stanno in nessuna casella del Conto', ['SO-34', 'PA-94'], ({ state }) => { pay(state, { kind: 'fine' as 'works', amount: -100, about: null }) })
   breaks('gli scontrini', ['SO-34'], ({ state }) => { state.money.days[0].receipts++ })
   // una riga sbagliata si vede anche quando il conto del giorno è sbagliato come lei
   const spoil = (state: State, change: Partial<LedgerRow>): void => { state.money.rows.splice(0, 1, { ...state.money.rows[0], ...change }) }

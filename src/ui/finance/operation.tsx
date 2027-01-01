@@ -1,39 +1,39 @@
 'use client'
 
-import { Equal, Minus, PiggyBank } from 'lucide-react'
+import { Equal, Minus, PiggyBank, Plus } from 'lucide-react'
 import { Fragment, type ReactNode } from 'react'
 import { PAPER_BAGS } from '@/catalog'
 import type { CatalogId, Cents } from '@/shared/basics'
 import type { AccountPage, AccountRow } from '@/shared/pages/account'
-import { finance, format } from '@/text'
+import { finance } from '@/text'
 import { Cutout } from '../game/miniature'
-import { useLanguage, useTexts } from '../language'
+import { useTexts } from '../language'
 import { Amount } from '../parts/amount'
 import { Icon } from '../parts/icon'
 import { Info } from '../parts/info'
 import { Photo, Picture } from '../parts/picture'
 import { Tile } from '../parts/tile'
 
-/** Tre pezzi della spesa, uno accanto all'altro: la merce venduta. */
-const GOODS: readonly CatalogId[] = ['rice', 'olive-oil', 'penne']
-type Row = AccountRow['row']
+/** La merce comprata: due prodotti e un mazzo di buste di carta. Le costruzioni: uno scaffale accanto a un pezzo di muro con la finestra. */
+const GOODS: readonly CatalogId[] = ['rice', 'penne', PAPER_BAGS], BUILDING: readonly CatalogId[] = ['wall-shelf-small', 'structure-wall-with-window']
 
-/** Le righe di SO-34 come un'operazione (SC-86): incassi − merce = margine − buste − trasporto = utile. */
-export function Operation({ rows }: Pick<AccountPage, 'rows'>) {
-  const { info, words } = useTexts(finance).account, amountOf = (wanted: Row): Cents => rows.find(({ row }) => row === wanted)?.amount ?? 0
+/** Le caselle di SO-34 come un'operazione (SC-86): incassi − merce comprata − costruzioni − trasporto = soldi di oggi. */
+export function Operation({ page: { rows, today, day } }: { readonly page: Pick<AccountPage, 'rows' | 'today' | 'day'> }) {
+  const { info, words } = useTexts(finance).account
   return (
-    <section aria-label={words.title} className="grid grid-cols-[1fr_26px_1fr_26px_1fr_26px_1fr_26px_1fr_26px_1fr] items-center">
+    <section aria-label={words.title} className="grid grid-cols-[1fr_34px_1fr_34px_1fr_34px_1fr_34px_1fr] items-center low:grid-cols-[1fr_30px_1fr_30px_1fr_30px_1fr_30px_1fr] narrow:grid-cols-[1fr_30px_1fr_30px_1fr_30px_1fr_30px_1fr]">
       {rows.map(({ row, amount }, i) => {
-        const Sign = row === 'margin' || row === 'profit' ? Equal : Minus
+        // una casella che per una volta fa entrare dei soldi ha davanti il «+»: succede vendendo più arredi di quanti se ne comprano
+        const [Sign, sign] = row === 'total' ? [Equal, words.equals] as const : amount > 0 ? [Plus, words.plus] as const : [Minus, words.minus] as const
         return (
           <Fragment key={row}>
-            {i > 0 && <span role="img" aria-label={Sign === Equal ? words.equals : words.minus} className="z-1 -ml-1.25 grid size-9 place-items-center rounded-full bg-foreground text-white shadow-[0_3px_0_#0d1a30] low:-ml-0.75 low:size-8 narrow:-ml-0.75 narrow:size-8"><Icon of={Sign} size={21} bold /></span>}
-            <Tile money={row === 'margin' || amount === 0 ? undefined : amount > 0 ? 'gain' : 'loss'} className="relative grid h-full min-w-0 grid-rows-[minmax(0,1fr)_auto] gap-2.25 p-2 pb-2.5 text-center leading-[1.12] low:gap-1.25 low:p-1.5 narrow:gap-1.25 narrow:p-1.5">
-              <PictureOf row={row} share={amountOf('income') > 0 ? amountOf('margin') / amountOf('income') : null} profit={amountOf('profit')} />
-              {row === 'goods' && <span className="absolute top-2 right-2"><Info about={words.goods}>{info.goods}</Info></span>}
+            {i > 0 && <span role="img" aria-label={sign} className="z-1 -ml-px grid size-9 place-items-center rounded-full bg-foreground text-white shadow-[0_3px_0_#0d1a30] low:size-8 narrow:size-8"><Icon of={Sign} size={21} bold /></span>}
+            <Tile money={amount === 0 ? undefined : amount > 0 ? 'gain' : 'loss'} className="relative grid h-full min-w-0 grid-rows-[minmax(0,1fr)_auto] gap-2.25 p-2 pb-2.5 text-center leading-[1.12] low:gap-1.25 low:p-1.5 narrow:gap-1.25 narrow:p-1.5">
+              <PictureOf row={row} amount={amount} />
+              {row === 'building' && <span className="absolute top-2 right-2"><Info about={words.building}>{info.building}</Info></span>}
               <div>
-                <Part amount={amount} isPlain={row === 'margin'} />
-                <span className="font-semibold whitespace-nowrap">{words[row]}</span>
+                <Amount cents={amount} className="block text-2xl leading-[1.12] tracking-[-0.02em] low:text-[19px] narrow:text-[19px]" />
+                <span className="font-semibold whitespace-nowrap">{row !== 'total' ? words[row] : today ? words.totalToday : words.totalOf({ day })}</span>
               </div>
             </Tile>
           </Fragment>
@@ -42,31 +42,17 @@ export function Operation({ rows }: Pick<AccountPage, 'rows'>) {
     </section>
   )
 }
-/** Il margine è un passaggio, non soldi che entrano: non ha né segno né colore, a meno che sia sotto zero. */
-function Part({ amount, isPlain }: { readonly amount: Cents; readonly isPlain: boolean }) {
-  const { fullMoney } = format[useLanguage()], look = 'block text-2xl leading-[1.12] tracking-[-0.02em] low:text-[19px] narrow:text-[19px]'
-  return isPlain && amount >= 0 ? <b className={`strong whitespace-nowrap ${look}`}>{fullMoney(amount)}</b> : <Amount cents={amount} className={look} />
-}
 
-/** `share`: quanta parte degli incassi resta di margine; `null` se non si è venduto niente. */
-function PictureOf({ row, share, profit }: { readonly row: Row; readonly share: number | null; readonly profit: Cents }): ReactNode {
+function PictureOf({ row, amount }: { readonly row: AccountRow['row']; readonly amount: Cents }): ReactNode {
   switch (row) {
     case 'income': return <Picture className="h-full"><Cutout model="checkout-compact" /></Picture>
-    case 'goods': return (
-      <Picture className="h-full">
-        <span className="absolute inset-x-[10%] inset-y-[14%] flex justify-center gap-1">{GOODS.map((model) => <Cutout key={model} model={model} className="h-full min-w-0 bg-bottom" />)}</span>
-      </Picture>
-    )
-    case 'margin': return <Picture className="h-full"><Slice share={share} /></Picture>
-    case 'bags': return <Picture className="h-full"><Cutout model={PAPER_BAGS} /></Picture>
+    case 'goods': return <Picture className="h-full"><Group of={GOODS} /></Picture>
+    case 'building': return <Picture className="h-full"><Group of={BUILDING} /></Picture>
     case 'transport': return <Picture className="h-full"><Photo of="truck" at="40% 40%" /></Picture>
-    case 'profit': return <Picture tone={profit > 0 ? 'gain' : profit < 0 ? 'loss' : 'plain'} className="h-full"><span className={profit > 0 ? 'text-gain' : profit < 0 ? 'text-loss' : ''}><Icon of={PiggyBank} size={66} /></span></Picture>
+    case 'total': return <Picture tone={amount > 0 ? 'gain' : amount < 0 ? 'loss' : 'plain'} className="h-full"><span className={amount > 0 ? 'text-gain' : amount < 0 ? 'text-loss' : ''}><Icon of={PiggyBank} size={66} /></span></Picture>
   }
 }
-/** Il cerchio: verde ciò che resta, rosa ciò che è costata la merce. Senza vendite è grigio: non è costato niente. */
-const Slice = ({ share }: { readonly share: number | null }) => (
-  <svg viewBox="0 0 100 100" className="absolute inset-0 m-auto h-[88%]" aria-hidden>
-    <circle cx="50" cy="50" r="38" fill="none" stroke={share === null ? '#c3d0de' : '#f0a3a8'} strokeWidth="17" />
-    <circle cx="50" cy="50" r="38" fill="none" stroke="#1f9d68" strokeWidth="17" pathLength="1" strokeDasharray={`${Math.min(1, Math.max(0, share ?? 0))} 1`} transform="rotate(-90 50 50)" />
-  </svg>
+/** Più cose una accanto all'altra, in piedi sulla stessa linea. */
+const Group = ({ of }: { readonly of: readonly CatalogId[] }) => (
+  <span className="absolute inset-x-[10%] inset-y-[14%] flex justify-center gap-1">{of.map((model) => <Cutout key={model} model={model} className="h-full min-w-0 bg-bottom" />)}</span>
 )

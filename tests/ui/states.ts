@@ -196,7 +196,7 @@ export async function inEveryState(lookAt: (page: Page, state: string) => Promis
     await page.keyboard.press('Escape')
     await page.keyboard.press('5')
     // i giorni prima arrivano uno alla volta: quando c'è il primo ci sono tutti
-    await anyTablet(page).getByRole('listitem').getByRole('button', { name: /^(Utile di|Profit) .*€/ }).nth(6).waitFor()
+    await anyTablet(page).getByRole('listitem').getByRole('button', { name: /^(Soldi di |.+’s money, ).*€/ }).nth(6).waitFor()
     await look(page, 'il conto')
     await button(page, /^(Registro|Ledger)$/).click()
     await anyTablet(page).getByRole('listitem').nth(3).waitFor()

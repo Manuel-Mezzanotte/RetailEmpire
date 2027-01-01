@@ -135,7 +135,7 @@ test('formati.md, 6: gli avvisi vanno dal più grave e poi dal più recente, e q
   assert.equal(list.filter(({ read }) => !read).length, PAGES.bar.full.bell.unread)
   assert.deepEqual([at, list[0]], [PAGES.bar.full.minute, PAGES.bar.full.bell.fresh[0]])
   assert.deepEqual(list.map((one) => plain(sayNotice(one, 'it').second)), [
-    'Nel retro ce n’è: rifornisci.', '3 clienti aspettano: servi tu.', '2 colli sono allo scarico: aggiungi uno scaffale.', '12 sono in magazzino, 2 allo scarico.', 'Utile 43,20 €.',
+    'Nel retro ce n’è: rifornisci.', '3 clienti aspettano: servi tu.', '2 colli sono allo scarico: aggiungi uno scaffale.', '12 sono in magazzino, 2 allo scarico.', 'Soldi di venerdì: +28,40 €.',
   ])
   assert.deepEqual(notices.empty.notices, [])
 })

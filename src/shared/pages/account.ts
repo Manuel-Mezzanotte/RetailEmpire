@@ -14,8 +14,11 @@ export interface AccountPage extends PageBase {
   readonly causes: readonly Cause[]                            // perché, dal motivo più frequente
   readonly closing: number                                     // quelli usciti senza niente perché si chiudeva, in una riga a parte (CL-134)
 }
-/** Ciò che toglie è sotto zero. `goods` è la merce venduta; `margin` è la somma delle prime due righe, `profit` quella di `margin` e delle righe dopo. */
-export interface AccountRow { readonly row: 'income' | 'goods' | 'margin' | 'bags' | 'transport' | 'profit'; readonly amount: Cents }
+/**
+ * Ciò che esce è sotto zero. `goods` è la merce comprata, buste comprese; `building` ciò che si paga in «Costruisci», sopra zero se vendendo o
+ * togliendo è tornato di più. `total`, i soldi di quel giorno, è la somma delle altre: di quanto è cambiato il saldo.
+ */
+export interface AccountRow { readonly row: 'income' | 'goods' | 'building' | 'transport' | 'total'; readonly amount: Cents }
 /** Un motivo (CL-98): `missing` è «Prodotto mancante», `price` «Prezzo troppo alto». */
 export type Cause = CauseCount & CauseMoment & {
   readonly goTo: GoTo                                          // «Portami lì»: il ripiano vuoto o la scheda del prodotto; per un prezzo la sua riga in «Prezzi» (SC-161)
