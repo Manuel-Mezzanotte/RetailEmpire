@@ -835,11 +835,12 @@ export interface Wardrobe {
   readonly items: readonly { id: string; part: string; shape: string; colors: readonly string[]; since: number; for?: readonly string[] }[]
   readonly never: readonly { shapes: readonly [string, string]; since: number }[]
   readonly share: Readonly<Record<'hat' | 'glasses', PerMille>>            // quanti li hanno
-  readonly outfits: Readonly<Record<string, readonly string[]>>            // i vestiti completi della fase 1: 'owner-0', 'customer-3'
+  readonly outfits: Readonly<Record<string, readonly string[]>>            // i vestiti completi della fase 1: 'owner-0', 'customer-3'; e i campioni dei profili: 'senior-1'
   readonly uniforms?: Readonly<Record<CatalogId, readonly string[]>>       // dalla fase 3: i pezzi di ogni ruolo
 }
 export type Dress = (person: PersonLook, member?: number) => readonly Wardrobe['items'][number][]   // member: il posto nel gruppo
-export type Tall = (person: PersonLook, member?: number) => PerMille       // l'altezza: da 920 a 1.080
+export type Tall = (person: PersonLook, member?: number) => PerMille       // l'altezza: da 920 a 1.080; un bambino 670
+export type Head = (person: PersonLook, member?: number) => { readonly size: PerMille; readonly ahead: number }   // quanto è grande la testa, e di quanti millimetri sta più avanti (AS-84, AS-86)
 ```
 
 ```json

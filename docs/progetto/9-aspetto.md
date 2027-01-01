@@ -401,7 +401,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-83 · Niente sopra le teste.** Né nomi, né icone, né barre. Per sapere chi è una persona la si clicca (CL-129). `fase 1 · guida 44`
 
-**AS-84 · 💡 Un indizio per ogni profilo.** La certezza la dà la scheda, ma da vicino si indovina. `fase 2 · guida 38`
+**AS-84 · 💡 Un indizio per ogni profilo.** La certezza la dà la scheda, ma da vicino si indovina. `fase 2 · guida 38 · dec. 105`
 
 | Profilo | Che cosa si nota |
 |---|---|
@@ -414,7 +414,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Appassionato di tecnologia | Cuffie grandi, dalla fase 4: prima non viene (CL-21) |
 | Cliente abituale | I suoi abiti: che torna spesso lo dice la sua scheda |
 
-**AS-86 · 💡 I bambini.** In una famiglia di tre o quattro, dalla terza persona in poi sono bambini, alti circa due terzi di un adulto. Stanno accanto agli adulti, correndo per tenere il passo, e non prendono niente. Cliccandoli si apre la scheda della famiglia. Quanto è grande la testa, da 1,0 a 1,2 volte quella di un adulto in proporzione, lo sceglie Manuel fra tre misure, nella sosta all'inizio della fase. `fase 2 · guida 45 e 47`
+**AS-86 · 💡 I bambini.** In una famiglia di tre o quattro, dalla terza persona in poi sono bambini, alti circa due terzi di un adulto. Stanno accanto agli adulti, correndo per tenere il passo, e non prendono niente. Cliccandoli si apre la scheda della famiglia. In proporzione al corpo la testa è 1,2 volte quella di un adulto 👤. *Perché: con la testa di un adulto, da lontano, sembrano adulti piccoli.* `fase 2 · guida 45 e 47 · dec. 105`
 
 **AS-87 · 💡 La faccia dice come va.** Vale per la soddisfazione dei clienti (CL-114) e per l'umore della squadra (SQ-78). Sono cinque visi per tre umori: quindici espressioni. Le sopracciglia scendono verso il naso solo nella faccia scontenta: altrimenti sembrano tutti arrabbiati. Nella fase 1 sorride chi ha trovato tutto, è scontento chi va via senza niente. `fase 1 · guida 76 e 104`
 
@@ -758,5 +758,5 @@ Lo fanno i programmi in `art/`, dopo che Manuel ha riconfermato il nome (decisio
 | 104 | AS-75, da AS-79 a AS-82, AS-87, AS-100, AS-E5, AS-E7. Le quantità del guardaroba e gli abbinamenti vietati sono in `modelli.md`, 8.2 e 8.3; il cambio di mansione è in SQ-117 |
 | 105 | AS-96, AS-99, AS-100. La scelta e il percorso sono nel cap. 4; chi decide quando il pezzo passa di mano è in `DECISIONI.md` |
 | Altre | 3, 8, 10, 13, 14, 17, 20, 21, 24, 37, 38, 40, 41, 42, 45, 46, 47, 54, 58, 70, 71, 73, 76, 78, 79, 80, 84, 95 e 107: regole singole, con la pagina scritta accanto |
-| Decisioni | 17 AS-09, AS-15; 18 AS-32; 20 AS-120, AS-128; 21 AS-133; 33 AS-03, da AS-11 a AS-13; 35 AS-146; 39 AS-95, AS-141; 45 AS-34; 47 AS-26, AS-54, AS-142; 48 AS-50; 52 AS-147; 54 AS-95; 61 AS-12, AS-81; 62 AS-12; 66 AS-90, AS-103, AS-149; 82 AS-110; 85 AS-27, AS-28, AS-48, AS-134, AS-139; 91 da AS-130 a AS-134; 92 AS-109, AS-110, AS-112, AS-119; 93 AS-111, AS-112; 94 AS-89; 103 AS-110, AS-119; 106 AS-69, AS-146 |
+| Decisioni | 17 AS-09, AS-15; 18 AS-32; 20 AS-120, AS-128; 21 AS-133; 33 AS-03, da AS-11 a AS-13; 35 AS-146; 39 AS-95, AS-141; 45 AS-34; 47 AS-26, AS-54, AS-142; 48 AS-50; 52 AS-147; 54 AS-95; 61 AS-12, AS-81; 62 AS-12; 66 AS-90, AS-103, AS-149; 82 AS-110; 85 AS-27, AS-28, AS-48, AS-134, AS-139; 91 da AS-130 a AS-134; 92 AS-109, AS-110, AS-112, AS-119; 93 AS-111, AS-112; 94 AS-89; 103 AS-110, AS-119; 105 AS-84, AS-86, AS-89; 106 AS-69, AS-146 |
 | Dal piano | AS-14, AS-60, AS-61, AS-63, AS-70, AS-108, AS-129 |

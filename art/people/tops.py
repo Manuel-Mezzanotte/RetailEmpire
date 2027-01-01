@@ -28,6 +28,10 @@ def trunk_bones(z):
     return b if z > (S.spine + S.chest) / 2 else a
 
 
+def trunk_bones_at(q):
+    return trunk_bones(q[2])
+
+
 def fan(skin, centre, way, x, lean, turns):
     """Un anello della manica. lean: 0 verticale come il taglio della spalla, 1 di traverso al braccio. Vicino all'ascella,
     se il raggio verso il basso finisce dentro il busto, l'anello si raddrizza, e se serve si apre in fuori, finché ne esce."""
@@ -51,13 +55,13 @@ def armpit(skin, q, way, x):
     raise ValueError('L’ascella non si trova: il braccio è troppo dentro il busto')
 
 
-def trunk(p, lod, torso=S.torso, rows=None, sleeve=S.sleeve, short=None, paint=lambda z0, z1, front: 'first', arm=lambda k: 'first', cuff='second', gap=None, over=None, push=0.0, ribs=False):
+def trunk(p, lod, torso=S.torso, rows=None, sleeve=S.sleeve, short=None, paint=lambda z0, z1, front: 'first', arm=lambda k: 'first', cuff='second', gap=None, over=None, push=0.0, ribs=False, follow=trunk_bones_at):
     """Il busto e le maniche di una maglia. Rende la pelle morbida su cui poggiano tasche, bottoni e cerniere.
 
     torso: le sue fette. rows: le quote delle righe, con 'arm' dove comincia l'apertura del braccio. short: dove finisce la manica corta, lungo il
     braccio; sotto resta il braccio nudo. paint(z0, z1, front): il colore di una fascia del busto; front vale per la striscia in mezzo al petto, larga
     due volte `gap`. arm(k): il colore della manica a una distanza dalla spalla. over: i raggi di una manica più sottile che esce da sotto (gilet). push: di quanto comincia più in fuori la manica
-    di un busto largo. ribs: le righe del busto restano dove sono, con lo spigolo vivo (trapunte)."""
+    di un busto largo. ribs: le righe del busto restano dove sono, con lo spigolo vivo (trapunte). follow: che ossa segue un punto del busto."""
     skin, plain = torso_skin(torso, sleeve), Soft(S.shoulder_blend).stack(torso, S.torso_square)
     under = skin if over is None else torso_skin(torso, over)
     cols, up = (8, 1) if lod else (14, 2)                   # colonne attorno al busto; quanto è alta l'apertura del braccio
@@ -110,7 +114,7 @@ def trunk(p, lod, torso=S.torso, rows=None, sleeve=S.sleeve, short=None, paint=l
 
     bones = {}
     for (r, c), i in at.items():
-        bones[i] = trunk_bones(points[i][2])
+        bones[i] = follow(points[i])
 
     cuffs = []
 
@@ -122,7 +126,7 @@ def trunk(p, lod, torso=S.torso, rows=None, sleeve=S.sleeve, short=None, paint=l
     for s, x in SIDES:
         way, out = along(x)
         shoulder = REST[f'arm_{s}']
-        follow = lambda q: blend(f'arm_{s}', f'fore_{s}', ease(S.upper - 0.045, S.upper + 0.045, (Vector(q) - shoulder).dot(way)))
+        bend = lambda q: blend(f'arm_{s}', f'fore_{s}', ease(S.upper - 0.045, S.upper + 0.045, (Vector(q) - shoulder).dot(way)))
         for q in ring_of[s]:
             bones[at[q]] = {'chest': 0.62, f'arm_{s}': 0.38}
 
@@ -139,7 +143,7 @@ def trunk(p, lod, torso=S.torso, rows=None, sleeve=S.sleeve, short=None, paint=l
             steps = steps[:1] + steps[2:]                   # al posto del secondo anello c'è il bordo del gilet
         for j, (t, lean) in enumerate(steps):               # gli anelli si aprono a ventaglio attorno all'ascella
             hits = fan(skin if j == 0 else under, shoulder + way * t, way, x, lean, turnc)
-            last = band(last, add(hits, follow if j else lambda q: near), arm(t))
+            last = band(last, add(hits, bend if j else lambda q: near), arm(t))
             if j == 0 and over is not None and not lod:     # il bordo del gilet: gira verso il dentro, e da lì esce la manica
                 last = band(last, add(np.mean(hits, 0) + (np.array(hits) - np.mean(hits, 0)) * 0.84, lambda q: near), arm(t))
         fixed |= set(last)
@@ -165,7 +169,7 @@ def trunk(p, lod, torso=S.torso, rows=None, sleeve=S.sleeve, short=None, paint=l
 
     # la maglia è chiusa sopra, sotto il collo, e all'orlo: altrimenti il sole ci passerebbe dentro, e nell'ombra a terra si vedrebbero dei buchi
     for r, zone, inside in ((len(heights) - 1, 'first', (0, 0, 0)), (0, paint(heights[0], heights[1], False), (0, 0, 1))):
-        p.shell([points[at[r, c]] for c in range(cols)], [tuple(range(cols))], zone, lambda q: trunk_bones(q[2]), core=inside)
+        p.shell([points[at[r, c]] for c in range(cols)], [tuple(range(cols))], zone, follow, core=inside)
     return skin
 
 
@@ -254,6 +258,81 @@ def vest(lod):
     if not lod:
         strip(p, skin, 0.0, 0.012, [0.550, 0.580, 0.665, 0.752, 0.830, 1.020], 0.013, 'third', deep=0.034)        # poggia sul dorso delle trapunte, e i bordi riempiono gli incavi
     stand(p, lod, 'first', 0.0, 8)
+    return p
+
+
+# Il cardigan di un anziano: la schiena è tonda in alto, e fa sembrare curvo chi lo porta (AS-84). Davanti e ai fianchi è quello di una camicia.
+ROUND = [(0.480, 0.196, 0.172, 0.002), (0.555, 0.190, 0.166, 0.002), (0.655, 0.186, 0.172, 0.003), (0.740, 0.184, 0.182, 0.010), (0.840, 0.166, 0.182, 0.030), (0.910, 0.142, 0.168, 0.042), (0.975, 0.121, 0.142, 0.042),
+         (1.036, 0.110, 0.114, 0.028), (1.085, 0.096, 0.100, 0.016)]
+
+
+def cardigan(lod):
+    """Un cardigan con lo scollo a V sopra una camicia, e la schiena tonda: è solo per i clienti anziani. `second` sono i bordi, `third` la camicia."""
+    p = Piece('top_cardigan', lod)
+    rows = [0.520, 0.572, 0.728, 'arm', 0.832, 0.956, 1.036] if lod else [0.520, 0.572, 0.706, 'arm', 0.824, 0.888, 0.956, 1.036]
+    skin = trunk(p, lod, ROUND, rows, (0.062, 0.064, 0.066), paint=lambda z0, z1, front: 'second' if z1 < 0.58 else 'first')
+    line = lambda x: [((0.0, 0, 0.538), FRONT), ((0.0, 0, 0.66), FRONT), ((0.0, 0, 0.78), FRONT), ((x * 0.004, 0, 0.865), FRONT), ((x * 0.050, 0, 0.945), FRONT), ((x * 0.078, 0, 1.010), FRONT)]
+    # nello scollo si vede la camicia: un triangolo, che i due bordi coprono ai lati
+    grid = np.array([[skin.exit((side * wide, 0, z), FRONT)[0] for side in (-1, 0, 1)] for z, wide in ((0.872, 0.004), (0.912, 0.026), (0.955, 0.050), (1.036, 0.078))])
+    patch(p, skin, grid, 0.006, 'third', lambda q: trunk_bones(q[2]))
+    for x in (-1, 1):
+        ribbon(p, skin, line(x)[3 if x < 0 else 0:], 0.019, 0.019, 'second', (3 if x < 0 else 5) if lod else (4 if x < 0 else 8))
+    if not lod:
+        for z in (0.60, 0.70, 0.80):
+            button(p, skin, (0, z), 0.012, 0.024, 'third')
+        for x in (-1, 1):
+            flat_pocket(p, skin, 0.100 * x, 0.590, 0.040, 0.070, 'first')
+    collar_flaps(p, 1, skin, 'third')
+    return p
+
+
+def ribbon(p, skin, spots, wide, thick, zone, n):
+    """Un bordo che segue una linea sul petto: scollo di un cardigan, risvolto di un cappotto. spots: raggi da dentro il busto."""
+    at, dirs = path([skin.exit(o, d)[0] for o, d in spots], n)
+    at = skin.snap(at)
+    grid = []
+    for q, way, out in zip(at, dirs, skin.slope(at)):
+        side = np.cross(way, out)
+        side /= np.linalg.norm(side)
+        grid.append([q + side * wide, q - side * wide])
+    grid = np.array(grid)
+    if np.cross(dirs[0], skin.slope(at[:1])[0])[0] > 0:
+        grid = grid[:, ::-1]
+    patch(p, skin, grid, thick, zone, lambda q: trunk_bones(q[2]))
+
+
+# Il cappotto: cade dritto dalle spalle e si apre fino al ginocchio, largo quanto basta a chi cammina.
+COAT = [(0.350, 0.226, 0.204, 0.000), (0.450, 0.210, 0.188, 0.000), (0.555, 0.194, 0.172, 0.000), (0.655, 0.187, 0.170, -0.004), (0.740, 0.183, 0.172, -0.008), (0.840, 0.169, 0.162, -0.002), (0.910, 0.144, 0.144, 0.004),
+        (0.975, 0.124, 0.124, 0.010), (1.036, 0.113, 0.109, 0.012), (1.085, 0.098, 0.101, 0.012)]
+
+
+def hem_bones(q):
+    """La stoffa sotto i fianchi: come quella di una gonna segue un po' la gamba dalla sua parte, di più davanti."""
+    if q[2] > 0.60:
+        return trunk_bones(q[2])
+    ahead = -q[1] / math.hypot(q[0], q[1])
+    share = (0.45 + (0.43 if ahead > 0 else 0.12) * ahead) * (0.62 + 0.38 * float(ease(0.0, 0.07, abs(q[0]))))
+    return blend('hips', 'thigh_l' if q[0] > 0 else 'thigh_r', share * float(ease(0.600, 0.420, q[2])))
+
+
+def coat(lod):
+    """Un cappotto elegante fino al ginocchio, chiuso, con i risvolti, la cintura e una sciarpa. `second` sono risvolti, cintura e polsi, `third` sciarpa e bottoni."""
+    p = Piece('top_coat', lod)
+    p.hangs = True
+    rows = [0.352, 0.600, 'arm', 0.832, 0.956, 1.036] if lod else [0.352, 0.470, 0.590, 0.700, 'arm', 0.824, 0.888, 0.956, 1.036]
+    skin = trunk(p, lod, COAT, rows, (0.064, 0.066, 0.069), push=0.008, follow=hem_bones)
+    # la cintura: un anello in vita
+    n = 6 if lod else 12
+    hits = [skin.exit((0, 0, z), (S.torso_round * math.cos(a), math.sin(a), 0))[0] for z in (0.628, 0.668) for a in (2 * math.pi * k / n for k in range(n))]
+    low, top = np.array(hits[:n]), np.array(hits[n:])
+    grow = lambda ring, by: np.array([q + np.array((q[0], q[1], 0)) / math.hypot(q[0], q[1]) * by for q in ring])
+    p.loft([grow(low, -0.004), grow(low, 0.011), grow(top, 0.011), grow(top, -0.004)], 'second', lambda q: trunk_bones(q[2]), core=lambda m: (m.x * 0.965, m.y * 0.965, 0.648), smooth=50)
+    for x in (-1, 1):
+        ribbon(p, skin, [((x * 0.012, 0, 0.795), FRONT), ((x * 0.046, 0, 0.885), FRONT), ((x * 0.084, 0, 0.985), FRONT)], 0.034, 0.013, 'second', 2 if lod else 4)
+    if not lod:
+        for x in (-1, 1):
+            button(p, skin, (x * 0.052, 0.535), 0.014, 0.013, 'third')
+    roll(p, lod, 'third')
     return p
 
 

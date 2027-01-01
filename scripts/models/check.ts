@@ -39,9 +39,10 @@ const CRATES: Record<string, Vec3> = { 'crate-small': [0.38, 0.24, 0.28], 'crate
 /** I pezzi dei file che ne contengono tanti: triangoli da vicino e da lontano (tabella 3.3). */
 const PIECES: [RegExp, near: number, far: number][] = [
   [/^wall-with-large-window$/, 400, 120], [/^(wall|partition|window|low-wall|glass-partition|facade)/, 200, 60], [/door$/, 200, 60], [/-leaf$/, 200, 30],
-  [/^stairs$/, 1500, 200], [/^(bag|wrench)$/, 600, 300], [/^(escalator|double-escalator|elevator)$/, 4500, 600], [/^(char|accent|symbol)_/, 700, 700],
+  [/^stairs$/, 1500, 200], [/^(bag|wrench|basket|cart)$/, 600, 300], [/^(escalator|double-escalator|elevator)$/, 4500, 600], [/^(char|accent|symbol)_/, 700, 700],
   [/^(panel_|disc$|badge$)/, 500, 500], [/^truck$/, 3500, 500], [/^car_/, 3000, 400],
   [/^tree_/, 900, 350], [/^house_/, 800, 180], [/^(bush|hedge)$/, 200, 90],
+  [/^(basket|cart)_(few|half|full)$/, 1350, 430], [/^gear_/, 500, 180], [/^top_coat$/, 800, 240],
 ]
 /** Quanto pesa al massimo, da scaricare, un file con tanti pezzi: in kB (tabella 3.3). Gli altri, 200. */
 const WEIGHTS: Readonly<Record<string, number>> = { people: 800, sign: 110, outdoor: 60, vehicles: 110 }

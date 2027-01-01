@@ -4,18 +4,18 @@ import type { Group, WebGLRenderer } from 'three'
 import { getFurniture } from '../catalog'
 import { cellNumber } from '../shared/basics'
 import type { CatalogId, Cell, Slot } from '../shared/basics'
-import { dress, tall } from '../shared/dress'
+import { dress, head, tall } from '../shared/dress'
 import type { Change } from '../shared/frame'
 import { ACTION, NONE, TRUCK } from '../shared/frame'
 import type { Motion as Entry } from '../shared/motions'
 import type { SoundName } from '../shared/sounds'
 import type { Reach, Shift, Timing } from './acting'
 import { Acting, EACH_PIECE, STILL, doorAt, freeAt, gesturePoint, graspAt, motionOf, movementFor, reachFor, shiftAt, takenAt, timesIn, touchAt, touchesBy } from './acting'
-import { BAG, bagColors, drawSymbol } from './bag'
+import { broughtBy, drawSymbol } from './bag'
 import type { Hands, Spot } from './carried'
 import { Carried } from './carried'
 import type { Items } from './clothes'
-import { FACE_LAYERS, drawFaces, faceOf, outfitOf, stoutOf } from './clothes'
+import { FACE_LAYERS, drawFaces, faceOf, headOf, outfitOf, stoutOf } from './clothes'
 import { Doors } from './doors'
 import { Feet } from './feet'
 import type { Furniture } from './furniture'
@@ -193,7 +193,7 @@ export class Cast {
     else if (change.is === 'mood') { const one = this.find(change.who); if (one) one.look.face = faceOf(one.items, change.face) }
     else if (change.is === 'hands') { const one = this.find(change.who); if (one) this.hold(one) }
     else if (change.is === 'shelf' || change.is === 'dock') { const one = this.find(change.by); if (one) this.counted(one) }
-    else if (change.is === 'colors') { for (const one of this.all.values()) if (one.carried.bag) this.dress(one) }
+    else if (change.is === 'colors') { for (const one of this.all.values()) if (one.carried.brings) this.dress(one) }
   }
 
   private enter(who: Slot, since: number): void {
@@ -201,7 +201,7 @@ export class Cast {
     if (row === undefined || !shown || who === TRUCK) return
     const before = this.all.get(row)
     if (before) this.leave(before)
-    const { person, face } = shown, items = dress(person), look: Look = { height: 1, stout: stoutOf(items), face: faceOf(items, face) }
+    const { person, face } = shown, items = dress(person), look: Look = { height: 1, stout: stoutOf(items), face: faceOf(items, face), ...headOf(head(person)) }
     const hands: Hands = { crate: () => this.crateAt(one), piece: (product) => this.pieceAt(one, product), stands: () => [this.play.motion.x[row], this.play.motion.z[row]], faces: () => this.play.motion.restYaw(row), body: () => this.groundOf(row) }
     const one: Person = { who, row, items, tall: tall(person) / 1000, look, since, until: Infinity, gesture: null, aside: STILL, settled: null, pathX: this.play.motion.x[row], pathZ: this.play.motion.z[row], passer: { x: this.play.motion.x[row], z: this.play.motion.z[row], speedX: 0, speedZ: 0, busy: false, holds: false, yaw: 0, laden: false, toX: 0, toZ: 0, asideX: 0, asideZ: 0, toChest: 0, toHead: 0, chest: 0, head: 0, placeX: 0, placeZ: 0, stoodX: 0, stoodZ: 0, sideX: 0, sideZ: 0, mates: new Map() }, waits: null, returns: false, carried: new Carried(this.goods), hands }
     this.all.set(row, one)
@@ -218,9 +218,9 @@ export class Cast {
     this.all.delete(one.row)
   }
 
-  /** Il vestito, e ciò che ha in mano: la busta di chi ha pagato, o la chiave di chi monta. */
+  /** Il vestito, e ciò che porta: la busta di chi ha pagato, il cestino o il carrello di chi compra, la chiave di chi monta. */
   private dress({ row, items, look, carried, gesture }: Person): void {
-    const outfit = outfitOf(items), more: Outfit['wears'] = carried.bag ? [{ part: 'more', shape: BAG, colors: bagColors(companyOf(this.play.shop).main) }] : gesture?.action === ACTION.build ? [WRENCH] : []
+    const outfit = outfitOf(items), more: Outfit['wears'] = carried.brings ? broughtBy(carried.brings, companyOf(this.play.shop)) : gesture?.action === ACTION.build ? [WRENCH] : []
     this.people.dress(row, { ...outfit, wears: [...outfit.wears, ...more] }, look)
   }
 
@@ -232,11 +232,11 @@ export class Cast {
 
   // ------------------------------------------------------------ ciò che si porta
   private hold(one: Person): void {
-    const { carried, gesture } = one, before = carried.bag
+    const { carried, gesture } = one, before = carried.brings
     // mentre le mani muovono un collo si vede già com'è dopo: le regole lo ridicono alla fine del gesto, e se si interrompe ci pensa `giveBack`
     if (gesture?.action === ACTION.crate && this.time < gesture.end - 0.05) return
     carried.hold(this.play.shop.people.get(one.who)?.holds ?? null, this.time)
-    if (carried.bag !== before) this.dress(one)
+    if (carried.brings !== before) this.dress(one)
   }
   private crateAt({ row, look, tall: whole }: Person): Spot {
     const { motion } = this.play, [x, y, z] = this.people.prop(row, motion, this.acting)
@@ -451,7 +451,7 @@ export class Cast {
     one.carried.put(gesture?.floor ?? null, time, gesture?.crates)
 
     if (!gesture || !this.perform(one, gesture, seconds)) {
-      const name = acting.has(...movementFor(walks ? (motion.speed[row] > RUNS ? ACTION.run : ACTION.walk) : action, one.carried.loaded ? 'both-hands' : 'nothing'))
+      const name = acting.has(...movementFor(walks ? (motion.speed[row] > RUNS ? ACTION.run : ACTION.walk) : action, one.carried.loaded ? 'both-hands' : one.carried.brings?.what === 'cart' ? 'cart' : 'nothing'))
       // fermi si respira, ognuno per conto suo
       acting.play(row, name, walks ? motion.step[row] : (time / (motionOf(name)?.seconds ?? 1) + row * 0.37) % 1, seconds)
     }
@@ -491,7 +491,7 @@ export class Cast {
       passer.busy = gesture !== null
       passer.holds = one.settled !== null || motion.action(row) === ACTION.wait
       passer.yaw = motion.yaw[row]
-      passer.laden = carried.loaded
+      passer.laden = carried.loaded || carried.brings?.what === 'cart'
     }
     // si guarda anche dove si sarà fra poco: altrimenti chi si scosta prima di uno spigolo ci finisce contro
     makeRoom(all, ({ x, z, speedX, speedZ }, toX, toZ) => [0, SOON].every((after) => {

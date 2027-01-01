@@ -20,7 +20,7 @@ sys.path.insert(0, HERE)
 
 BLENDER = '5.3.1'
 PHASE = 1                   # la fase finita: di questa non può mancare niente
-NEXT = 2                    # quella che si sta disegnando: arredi, forme e fogli si fanno man mano, e quelli che mancano si elencano
+NEXT = 2                    # quella che si sta disegnando: arredi, forme, fogli e movimenti si fanno man mano, e quelli che mancano si elencano
 
 
 def options(argv):
@@ -115,7 +115,7 @@ def jobs():
         out.append(Job('shapes', 'crate', f'{name}--open', thing(f'{name}--open', lambda m, size=size: crates.opened(m, *size))))
     out.append(Job('shapes', 'crate', 'parcel', thing('parcel', crates.parcel)))
     out.append(Job('', 'building', 'building', building))
-    out.append(Job('', 'people', 'people', lambda: importlib.import_module('people.assemble').people(PHASE)))
+    out.append(Job('', 'people', 'people', lambda: importlib.import_module('people.assemble').people(NEXT)))
     out.append(Job('', 'sign', 'sign', lambda: many('sign', *importlib.import_module('store_sign').sign())))
     out.append(Job('', 'outdoor', 'outdoor', lambda: many('outdoor', importlib.import_module('outdoor').outdoor(kit.Model), {})))
     out.append(Job('', 'vehicles', 'vehicles', lambda: many('vehicles', *importlib.import_module('vehicles').vehicles())))
