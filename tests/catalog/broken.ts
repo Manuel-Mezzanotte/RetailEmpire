@@ -95,6 +95,7 @@ export const BROKEN: Readonly<Record<string, readonly Case[]>> = {
     ['parola sconosciuta', set('arredi', '004', { dati: after(' lucido=sì') })],
     ['parola ripetuta', set('arredi', '004', { dati: after(' luce=40') })],
     ['valore del tipo sbagliato', set('arredi', '133', { dati: swap('scena=sì', 'scena=1') })],
+    ['cestini contati, come prima della decisione 101', set('arredi', '175', { dati: swap('offre=cestino', 'offre=10') })],
     ['struttura: parola degli arredi', set('struttura', 'structure-column', { dati: 'luce=30' })],
     ['parola degli arredi in un prodotto', set('prodotti', 'rice', { dati: 'luce=30' })],
   ],
@@ -123,7 +124,7 @@ export const BROKEN: Readonly<Record<string, readonly Case[]>> = {
   ],
   'Prezzi e misure scritti': [
     ['prezzo della guida', set('arredi', '001', { prezzo: '160' })],
-    ['cestini della guida', set('arredi', '175', { dati: swap('cestini=10', 'cestini=12') })],
+    ['attrattiva della guida', set('arredi', '002', { attrattiva: '2' })],
   ],
   'I progetti di parcheggio': [
     ['prezzo di una corsia', set('arredi', '267', { prezzo: '200' })],
@@ -378,7 +379,7 @@ export const BROKEN: Readonly<Record<string, readonly Case[]>> = {
   'Le tabelle di CATALOGO.md': [
     ['una cifra cambiata nella pagina', inPage('| 3 | 75 | 50 |', '| 3 | 76 | 50 |')],
     ['un prezzo di struttura cambiato nel file', set('struttura', 'structure-store-sign-medium', { prezzo: '260' })],
-    ['un prezzo cambiato nel file', set('arredi', '177', { prezzo: '490' })],
+    ['un prezzo cambiato nel file', set('arredi', '135', { dati: swap('prezzo-piano=10000', 'prezzo-piano=12000') })],
   ],
   'CATALOGO.md non ha buchi': [
     ['numerazione con un buco', inPage('**CA-20 · ', '**CA-43 · ')],

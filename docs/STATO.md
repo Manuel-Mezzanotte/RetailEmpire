@@ -1,6 +1,19 @@
 # A che punto siamo
 
-**La fase 1, «Il primo negozio», è chiusa: Manuel ha dato l'ok il 1° gennaio 2027, ed è su `main`.** La fase 2, «I clienti», comincia quando lui dice «inizia la fase 2». Che cosa si è fatto, e che cosa è diverso dal previsto, è in [RESOCONTO.md](RESOCONTO.md). Le quattro cose che ha chiesto dopo la sua partita del 31 dicembre (decisioni 94, 95 e 97, e la spesa vera dei muri) sono nel gioco dal 1° gennaio 2027. Questa pagina la aggiorna chi unisce, a ogni unione.
+**La fase 1, «Il primo negozio», è chiusa: Manuel ha dato l'ok il 1° gennaio 2027, ed è su `main`.** **La fase 2, «I clienti», è cominciata lo stesso giorno,** sul ramo `customers`. Che cosa si è fatto nella prima, e che cosa è diverso dal previsto, è in [RESOCONTO.md](RESOCONTO.md). Le quattro cose che ha chiesto dopo la sua partita del 31 dicembre (decisioni 94, 95 e 97, e la spesa vera dei muri) sono nel gioco dal 1° gennaio 2027. Questa pagina la aggiorna chi unisce, a ogni unione.
+
+**Fase 2, «I clienti».** Il foglio di lavoro è [fasi/fase-2.md](fasi/fase-2.md).
+
+| Passo | Stato |
+|---|---|
+| Domande a Manuel (decisioni da 98 a 104) | fatte |
+| Disegni delle finestre, otto tavole `f2-*` (decisione 104) | approvati da Manuel |
+| Due prove a vuoto, regole e catalogo messi a posto | fatte |
+| Sosta: un esempio di ogni famiglia di persone e di merce | in corso |
+| Basi, tre sottoagenti insieme ([fasi/fase-2.md](fasi/fase-2.md), 2) | da iniziare |
+| Giri 1, 2, 3 e 4 | da iniziare |
+
+Di codice nuovo nel gioco non c'è ancora niente: ciò che segue è la fase 1, com'è adesso.
 
 - **La vetrina** è la ventinovesima unione, `aa340c59`, su http://localhost:3060, con le partite vere di Manuel. In più rispetto a quella che ha giocato:
   - **due colli per viaggio**, anche di prodotti diversi, ognuno con il suo posto già tenuto (decisione 94);
@@ -46,7 +59,7 @@
 - **Sei cose si giudicano solo a occhio** (AS-11, AS-13, AS-14, AS-47, AS-113 e AS-118): se giocando a Manuel una non piace, si cambia. Le altre 19 delle 25 di `by-eye.json`, che elenca `npm run rules:missing -- --phase 1`, vanno.
 - **Nessuno ha ascoltato i suoni nel gioco:** sono solo misurati. Lo fa Manuel, giocando e da `/dev/sounds`.
 - **Le misure in Helium** ci sono, con 400 persone finte e con il gioco vero ([negozio-3d.md](tecnica/negozio-3d.md), 9). Manca l'isolato con 1.500 arredi (CO-109).
-- **È della fase 2, e qui non manca:** in «Prezzi» solo i prodotti sbloccati (decisione 96, SC-82). Il gioco lo fa già, ma fino all'albero della fase 3 è tutto aperto (SV-21). E prima della fase 2 si chiede a Manuel dove si vede l'utile quando arrivano le tasse ([DECISIONI.md](DECISIONI.md), «Ancora aperte»).
+- **È della fase 2, e qui non manca:** in «Prezzi» solo i prodotti sbloccati (decisione 96, SC-82). Il gioco lo fa già, ma fino all'albero della fase 3 è tutto aperto (SV-21). Dove si vede l'utile Manuel l'ha deciso: in una riga sotto il Conto (decisione 98).
 
 **Le regole.** Tutte le 578 della fase hanno la loro prova, o stanno fra quelle che si guardano a occhio. Gli esempi dei capitoli hanno tutti la loro prova, o la fase in cui arrivano.
 
@@ -76,7 +89,7 @@
 
 **Le finestre nuove sono nel gioco.** Il modello resta [finestre/STILE-E.md](finestre/STILE-E.md), i pezzi pronti sono in [finestre/MATTONI.md](finestre/MATTONI.md).
 
-**Si aspetta «inizia la fase 2».** Prima di cominciare: le domande di [DECISIONI.md](DECISIONI.md), «Ancora aperte», il piano della fase raccontato a Manuel e la sua conferma. Poi, da `main`, il ramo `customers` ([COME-SI-LAVORA.md](COME-SI-LAVORA.md), «I comandi»).
+**Il prossimo passo sono le basi della fase 2:** tre pezzi che non toccano gli stessi file, in [fasi/fase-2.md](fasi/fase-2.md), 2. Il ramo della fase è `customers`, nato da `main`. La sosta con Manuel serve ai Modelli prima del giro 1, e non ferma le basi.
 
 1. Si leggono questa pagina, [DECISIONI.md](DECISIONI.md) e [COME-SI-LAVORA.md](COME-SI-LAVORA.md). Il percorso intero di prova, dalla registrazione al primo scontrino, è `tests/journey.game.ts`.
 2. Dentro `first-store` c'è tutto fino alla ventinovesima unione, con tutte le finestre della fase 1 sui disegni approvati.

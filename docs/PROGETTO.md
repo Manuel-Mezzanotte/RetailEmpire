@@ -58,6 +58,7 @@ Quando una regola non è scritta, si sceglie la soluzione che le rispetta.
 | [PIANO.md](PIANO.md) | L'ordine dei lavori: cinque fasi, e quando ognuna è finita |
 | [COME-SI-LAVORA.md](COME-SI-LAVORA.md) | Chi fa cosa, i rami, le prove |
 | [fasi/fase-1.md](fasi/fase-1.md) | La fase 1 divisa fra officine e giri, regola per regola, con le risposte a chi comincia |
+| [fasi/fase-2.md](fasi/fase-2.md) | Lo stesso per la fase 2, con le basi e le regole della fase 1 che cambiano |
 | [ricerca/retail-tycoon.md](ricerca/retail-tycoon.md) | Che cosa funzionava nel gioco da cui nasce l'idea, e che cosa ne abbiamo preso |
 
 ## Come si legge una regola

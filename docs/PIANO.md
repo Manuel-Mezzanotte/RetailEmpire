@@ -7,7 +7,7 @@ Cinque fasi grandi. Alla fine di ognuna c'è un gioco che si può provare, più 
 | Fase | Titolo | Ramo | Alla fine si può… | Stato |
 |---|---|---|---|---|
 | 1 | Il primo negozio | `first-store` | Creare un account, costruire un negozietto, ordinare, esporre, vendere da soli e riprendere la partita da un altro computer | **chiusa** il 1° gennaio 2027 ([resoconto](RESOCONTO.md)) |
-| 2 | I clienti | `customers` | Servire un quartiere vero: clienti diversi, file, parcheggio, recensioni, gli alimentari tranne forno e gastronomia, e i conti | da iniziare |
+| 2 | I clienti | `customers` | Servire un quartiere vero: clienti diversi, file, parcheggio, recensioni, gli alimentari tranne forno e gastronomia, e i conti | **in corso** dal 1° gennaio 2027 ([foglio della fase](fasi/fase-2.md)) |
 | 3 | La squadra | `staff` | Assumere, fare i turni, spendere i punti nell'albero e lasciare un reparto ai dipendenti | da iniziare |
 | 4 | L'ipermercato | `hypermarket` | Costruire su più piani con tutti gli arredi e i prodotti, attraverso le stagioni | da iniziare |
 | 5 | L'autonomia | `autonomy` | Lasciare che il negozio vada avanti da solo, e giocare online | da iniziare |
@@ -28,7 +28,7 @@ In ogni fase lavorano quattro sottoagenti insieme, sempre sulle stesse quattro p
 ## Il giro di una fase
 
 1. **Via di Manuel**, con le risposte alle domande di «Prima di iniziare».
-2. **Prova a vuoto.** Un sottoagente che non conosce il progetto fa finta di costruire la fase con in mano solo i documenti, e segna dove si fermerebbe. Ne nasce il foglio della fase, in `docs/fasi/`: chi costruisce quale regola, in quale giro, e le risposte a chi comincia. Per la fase 1 è già fatta ([fasi/fase-1.md](fasi/fase-1.md)). *Perché:* quella volta ha trovato 45 punti da chiarire, e scoprirli costruendo sarebbe costato giorni.
+2. **Prova a vuoto.** Un sottoagente che non conosce il progetto fa finta di costruire la fase con in mano solo i documenti, e segna dove si fermerebbe. Ne nasce il foglio della fase, in `docs/fasi/`: chi costruisce quale regola, in quale giro, e le risposte a chi comincia. Per le fasi 1 e 2 è già fatta ([fase-1.md](fasi/fase-1.md), [fase-2.md](fasi/fase-2.md)). *Perché:* quella volta ha trovato 45 punti da chiarire, e scoprirli costruendo sarebbe costato giorni.
 3. **Basi.** Più sottoagenti insieme preparano ciò che le quattro officine hanno in comune: i formati con cui si parlano e dei dati finti, così ognuna può lavorare senza aspettare le altre. Un altro sottoagente controlla ogni punto e cerca di farlo fallire; poi il direttore dà il via alle officine.
 4. **Quattro giri**, tre nella fase 5. In ogni giro le officine costruiscono insieme un pezzo che alla fine funziona tutto intero. Ogni giro comincia con un'**apertura**: un sottoagente scrive ciò che in quel giro serve a due officine, così nessuna aspetta l'altra. Anche l'apertura la prova un altro, prima che le officine partano. E il giro finisce così: altri sottoagenti provano i pezzi, gli autori correggono, un sottoagente unisce i quattro rami e rifà tutte le prove. Il giro dopo riparte dal risultato unito.
 5. **Prova della fase.** Un sottoagente che non ha scritto niente gioca nel browser e misura. Un altro confronta le regole scritte con il gioco vero.
@@ -94,14 +94,22 @@ Nel quarto giro la scena di carico viene per prima: vetri e colori si fanno solo
 
 Il quartiere. Arrivano persone diverse, in auto e a piedi, con una lista vera. Tutti gli alimentari tranne forno e gastronomia.
 
+**Prima di iniziare: le risposte di Manuel** (1° gennaio 2027), nelle decisioni da 98 a 104
+- L'utile si legge in una riga sotto il Conto (98). Le corsie strette non contano (99). Di un prodotto si leggono «Venduti» e «Non trovati», e sul prezzo nessun numero (100).
+- Cestini e carrelli si comprano una volta e non finiscono mai; senza, si portano quattro pezzi a mano (101). Le auto passano attraverso le persone (102).
+- I suoni nuovi si fanno tutti insieme alla fine: l'elenco è in [SUONI.md](SUONI.md), e fino ad allora restano muti (103).
+- **I disegni di tutte le finestre della fase sono già approvati** (104): otto tavole, che sono il modello esatto.
+
 | Giro | Regole | Modelli | Negozio 3D | Sito e tablet |
 |---|---|---|---|---|
-| **1. Chi entra** | Profili, liste, budget, alternative, gruppi; mani, cestini e carrelli; minimo e massimo del magazzino | Il guardaroba dei clienti; cestini e carrelli; scaffalature; conserve, colazione, snack, bevande | Folla composta a pezzi, gruppi che camminano insieme, carrelli | Scheda del cliente; magazzino e soglie |
-| **2. La corsia e la fila** | Scelta della cassa, pazienza, spesa abbandonata e recupero; terreni ed edificio che si ingrandiscono; dentro, muri, vetri e porte per fare le sezioni (decisione 80); 💡 ciò che sta sopra un altro arredo si sposta con lui (CO-69) | Muretto, parete di vetro, divisorio con finestra, ingresso interno a due ante; ortofrutta, frigoriferi e freezer, casse; frutta, verdura, surgelati, carne e pesce | File, soste, buste e carrelli lasciati; l'edificio che cresce | Avvisi completi con i tre livelli; dettaglio di ogni prodotto; terreni e porzioni |
-| **3. Il quartiere** | Affluenza, attrattiva, auto e parcheggio, recensioni, stelle, ritorni; il piazzale che si allarga | Automobili, piazzale, piante | Traffico nel piazzale, sera e notte | Stelle e recensioni, parcheggi, riepilogo della sera |
-| **4. I conti** | Prezzi e domanda di ogni profilo, spese, tasse, utile e saldo, rosso, prestiti, liquidazione, difficoltà; esperienza e tappe; partite automatiche di trenta giorni | Porta automatica, insegna media e grande; ritocchi | Prestazioni con 200 clienti | Finanze e statistiche; in «Prezzi» solo i prodotti sbloccati, più la merce rimasta (decisione 96, SC-82) |
+| **1. Chi entra** | Gruppi, profili, liste, budget, alternative; prezzi che ognuno accetta, e la difficoltà; a mano, con il cestino o con il carrello; che cosa si ricorda di ogni gruppo; minimo e massimo del magazzino | Persone fatte a pezzi, con bambini e anziani; cestini e carrelli; scaffalature; conserve, colazione, snack, bevande | Folla composta a pezzi, gruppi che camminano insieme, carrelli che si riempiono | Scheda del cliente; magazzino con minimo e massimo; Costruisci con dieci categorie e la ricerca; la difficoltà in «Nuova partita»; in «Prezzi» solo i prodotti sbloccati, più la merce rimasta (decisione 96, SC-82) |
+| **2. La corsia e la fila** | Scelta della cassa, pazienza, soddisfazione, spesa abbandonata e recupero; la sala curata (CL-162); terreni ed edificio che si ingrandiscono, con il piazzale; la via del camion; dentro, muri, vetri e porte per fare le sezioni (decisione 80); 💡 ciò che sta sopra un altro arredo si sposta con lui (CO-69) | Muretto, parete di vetro, divisorio con finestra, ingresso interno a due ante; ortofrutta, frigoriferi e freezer, celle, casse, piante da banco; frutta, verdura, surgelati, carne e pesce | File, soste, buste e spese a terra; l'edificio che cresce; il camion con una via che cambia; una prova piccola del piazzale | La visita finita; gli avvisi della fila; le vendite di ogni prodotto; terreni, porzioni, stanze, «Sostituisci» |
+| **3. Il quartiere** | Affluenza, attrattiva, recensioni, stelle, ritorni; auto e parcheggio; i conti della giornata; esperienza e tappe | Automobili, moto e biciclette; gli arredi del piazzale, piante, luci | Il giorno che gira, sera e notte; poi il traffico nel piazzale; 200 clienti insieme | Stelle, recensioni, attrattiva, rinunce e ritorni; parcheggi; riepilogo della sera |
+| **4. I conti** | Spese, tasse, utile e saldo, rosso, prestiti, liquidazione; i progetti di parcheggio; partite automatiche di trenta giorni, che cercano errori e conti che non tornano | Porta automatica, insegna media e grande; ritocchi | L'insegna che cresce; le misure finali in Helium | Finanze e statistiche; i progetti di parcheggio, anche da personalizzare e salvare |
 
-**Prima di iniziare:** le domande per Manuel sono in [DECISIONI.md](DECISIONI.md), «Ancora aperte». Una riguarda il giro 4: dove si vede l'utile quando arrivano le tasse (decisione 95).
+Quale regola finisce in quale giro, chi la costruisce, che cosa si prepara prima e quali regole della fase 1 cambiano è in [fasi/fase-2.md](fasi/fase-2.md). Nel terzo giro sono in due le Regole, uno per il quartiere e uno per il piazzale; nel terzo e nel quarto sono in due Sito e tablet. *Perché:* il terzo è il più pieno, e quasi tutte le finestre nuove stanno negli ultimi due.
+
+All'inizio del primo giro c'è una **sosta**: Manuel guarda un esempio di ogni famiglia di persone, confezioni, banchi e auto, prima che se ne facciano tanti.
 
 Edificio e terreni crescono nel secondo giro perché nei primi due arrivano 84 prodotti, i carrelli e le file: nella sala di partenza, 120 caselle, non ci starebbero.
 
@@ -110,8 +118,9 @@ Edificio e terreni crescono nel secondo giro perché nei primi due arrivano 84 p
 - In un sabato pieno i conti tornano (guida 49): arrivati = entrati + rinunce fuori; entrati = acquisti + uscite senza acquisti.
 - Gli esempi della guida sul prestito e su chi riparte dopo aver finito i soldi danno gli stessi numeri (SO-E13, SO-E14).
 - Dopo un sabato pieno il negozio si svuota da solo: nessuno resta fermo davanti a uno scaffale o a una cassa.
-- Le partite automatiche dicono quanto dura il negozietto, a confronto con le 5-6 ore di SO-74 (4-7 nella guida): se escono dagli scarti di SO-78 si toccano le leve di SO-76. Il minimarket si misura nella fase 3: con circa 212 scontrini al giorno chiede sei persone a tempo pieno (SO-75).
-- Con 200 clienti il gioco resta a 60 fotogrammi al secondo o più nel browser di Manuel, e nessun fotogramma dura più di 50 millesimi (`tecnica/negozio-3d.md`, 10).
+- Le partite automatiche giocano trenta giorni, nelle tre difficoltà, senza un errore e con i conti che tornano ogni sera. **Quanto si guadagna non si misura** 💡: quanto dura il negozietto lo giudica Manuel giocando.
+- Le partite cominciate nella fase 1 si aprono tutte, e vanno avanti.
+- Con 200 clienti, le auto e la sera, in una partita pronta, il gioco resta a 60 fotogrammi al secondo o più nel browser di Manuel, e nessun fotogramma dura più di 50 millesimi (`tecnica/negozio-3d.md`, 10).
 
 ---
 
@@ -212,6 +221,9 @@ In più ci sono i 36 pezzi dell'edificio, dal muro alla scala mobile, con insegn
 | All'inizio della fase 1 | Scegliere lo stile fra tre |
 | Ultimo giro della fase 1 | Lasciare Helium in vista per due minuti, mentre l'assistente ci misura la scena di carico |
 | Fase 1, il 30 dicembre 2026 | Scegliere il logo e i suoni: **fatto**, l'insegna con la busta-corona (decisione 91) e i 16 suoni rifatti con Codex (decisione 92) |
+| Fase 2, il 1° gennaio 2027 | Approvare i disegni delle finestre: **fatto**, otto tavole (decisione 104) |
+| Fase 2, all'inizio del primo giro | Guardare la sosta: otto clienti, un bambino in tre misure, cestini e carrelli, dieci confezioni, un banco di frutta e uno di pesce, un'auto |
+| Dopo la fase 2, o a gioco finito | Preparare con Codex i suoni che mancano, da [SUONI.md](SUONI.md) (decisione 103) |
 | Alla fine di ogni fase | Giocare, dire cosa sistemare, dare l'ok per `main` |
 | Fase 4 | Ascoltare e scegliere i brani dei diffusori |
 | Fase 5 | Approvare l'informativa; Cloudflare; i comandi sul mini PC; giocare una partita vera; provare il gioco in Firefox, in Safari e su un PC Windows |
@@ -224,7 +236,7 @@ In più ci sono i 36 pezzi dell'edificio, dal muro alla scala mobile, con insegn
 | Lo stile dei modelli non piace | Inizio della fase 1 | Si cambia dopo tre modelli, non dopo trecento |
 | Una fase produce troppi modelli e la qualità cala | A ogni giro, guardandoli affiancati nel gioco | Si lavora per famiglie: approvato il primo, gli altri ne riusano i pezzi |
 | I pezzi delle quattro officine non combaciano | A ogni giro, quando si uniscono | Formati comuni scritti prima; cambiarli passa dal direttore |
-| L'economia è noiosa o impossibile | Dal quarto giro della fase 1 | Partite automatiche che dicono dove ci si annoia o ci si blocca |
+| L'economia è noiosa o impossibile | Giocando, a ogni fase; dalla 3 anche con le partite automatiche | Nella fase 2 i numeri li ritocca Manuel; poi le partite automatiche dicono dove ci si annoia o ci si blocca |
 | Il gioco pesa troppo da scaricare | A ogni unione | Un controllo automatico ferma chi supera il limite |
 | Il lavoro si interrompe a metà per i limiti d'uso | In qualunque momento | Commit piccoli e frequenti, mandati sul ramo: si riprende dall'ultimo |
 

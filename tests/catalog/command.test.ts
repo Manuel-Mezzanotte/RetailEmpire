@@ -41,14 +41,14 @@ test('due id che nei tiri danno lo stesso numero fermano tutto', () => {
 })
 
 test('un prezzo che si legge anche in CATALOGO.md: lo dice, e la pagina si riscrive da sola', () => {
-  const dearer = changed(set('prodotti', 'honey', { prezzo: '7.20' }), set('arredi', '177', { prezzo: '490' }))
+  const dearer = changed(set('prodotti', 'honey', { prezzo: '7.20' }), set('arredi', '135', { dati: 'colli=12 prezzo-piano=12000' }))
   const text = explain(inspected(dearer))
   assert.match(text, /CATALOGO\.md, riga \d+, colonna Prezzi in euro: c’è «da 2,30 a 6,90», dai file viene «da 2,30 a 7,20»/)
   assert.match(text, /npm run catalog -- --page/)
   const page = pageOf(dearer), [before, after] = [REAL.documents.page, page].map((whole) => whole.split('\n'))
   assert.ok(page.includes('da 2,30 a 7,20') && !page.includes('da 2,30 a 6,90'))
   assert.equal(after.length, before.length)
-  assert.equal(after.filter((line, i) => line !== before[i]).length, 2, 'cambiano solo le righe di quei due prezzi')
+  assert.equal(after.filter((line, i) => line !== before[i]).length, 3, 'cambiano solo le righe di quei due prezzi: il secondo si legge in due tabelle')
   assert.deepEqual(inspected({ ...dearer, documents: { ...dearer.documents, page } }).failures, [])
 })
 

@@ -30,5 +30,5 @@ for (const check of CHECKS) {
 
 test('ogni catalogo rotto è di un controllo che c’è', () => {
   for (const start of Object.keys(BROKEN)) assert.equal(CHECKS.filter((check) => check.says.startsWith(start)).length, 1, start)
-  assert.equal(Object.values(BROKEN).flat().length, 218)
+  assert.equal(Object.values(BROKEN).flat().length, 219)
 })

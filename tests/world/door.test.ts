@@ -504,8 +504,8 @@ test('CO-40: ciò che si appende sta nella casella davanti al suo muro, girato v
 
 test('CO-40: in un angolo chi è largo due caselle si sposta quanto basta per starci; chi è profondo cresce verso la stanza', async () => {
   assert.deepEqual(await leaning({ model: 'fridge-double-door' }, [wall(12, 2, 'north', 1), wall(13, 2, 'north', 1), wall(13, 12, 'north', 1), wall(2, 11, 'west', 1)]), [[12, 2, 2, null], [12, 2, 2, null], [12, 11, 0, 'place.doorBlocked'], [2, 10, 1, null]])
-  // una fila di carrelli è 6 × 2
-  assert.deepEqual((await leaning({ model: 'cart-row-large' }, [wall(5, 2, 'north', 1), wall(5, 12, 'north', 0), wall(14, 4, 'west', 0), wall(12, 2, 'north', 1)])).map((at) => at?.slice(0, 3)), [[5, 2, 2], [5, 10, 0], [12, 4, 3], [8, 2, 2]])
+  // una scaffalatura portapallet è 4 × 2, e va nel retro: il muro fra sala e retro la mette di là, dove si sposta di una casella per starci
+  assert.deepEqual((await leaning({ model: 'pallet-rack' }, [wall(5, 2, 'north', 1), wall(5, 12, 'north', 0), wall(14, 4, 'west', 0), wall(12, 2, 'north', 1)])).map((at) => at?.slice(0, 3)), [[5, 2, 2], [5, 10, 0], [14, 3, 1], [10, 2, 2]])
 })
 
 test('CO-40: con la sala che arriva al confine, di là dal muro il terreno non è tuo, e lo scaffale va dentro', async () => {
@@ -516,10 +516,10 @@ test('CO-40: con la sala che arriva al confine, di là dal muro il terreno non �
 })
 
 test('CO-40: dove non ci sta in nessun modo resta davanti al punto indicato', async () => {
-  // della sala restano due colonne, la 5 e la 6: una fila di carrelli ne vuole sei
+  // della sala restano due colonne, la 5 e la 6: una scaffalatura portapallet ne vuole quattro
   const structure = startStructure()
   for (let row = 2; row <= 11; row++) for (let col = 2; col <= 13; col++) if (col !== 5 && col !== 6) structure.rooms[0][cellNumber(lot(col, row))] = 0
-  assert.deepEqual((await leaning({ model: 'cart-row-large' }, [wall(6, 2, 'north', 1)], undefined, structure))[0]?.slice(0, 3), [6, 2, 2])
+  assert.deepEqual((await leaning({ model: 'pallet-rack' }, [wall(6, 2, 'north', 1)], undefined, structure))[0]?.slice(0, 3), [6, 2, 2])
 })
 
 test('CO-04, CO-40: con R lo si gira anche contro un muro, e resta così finché il muro guarda da quella parte', async () => {

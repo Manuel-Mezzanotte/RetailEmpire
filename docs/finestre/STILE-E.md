@@ -2,7 +2,7 @@
 
 **Tutte le finestre del gioco si fanno così (decisione 85).** Questi disegni non sono esempi: sono le finestre come devono essere. Parole di Manuel: «come devono essere fatte in pratica, perché devono essere così come me le hai fatte». Chi costruisce una finestra apre la sua tavola, la tiene accanto e alla fine confronta.
 
-- **Vale la tavola** per l'aspetto, l'ordine e le parole; **vale il [capitolo 8](../progetto/8-schermate.md)** per ciò che la finestra fa. Se si contraddicono ci si ferma e si chiede al direttore.
+- **Vale la tavola** per l'aspetto, l'ordine e le parole; **vale il [capitolo 8](../progetto/8-schermate.md)** per ciò che la finestra fa. Se si contraddicono ci si ferma e si chiede al direttore; per le tavole `f2-*` vince la tavola (decisione 104).
 - **Le cifre e i nomi delle tavole sono di esempio.** Prezzi, colli e capienze vengono dal catalogo e dalle regole.
 - **Ciò che nella tavola non c'è** (un errore, una riga che arriva con una fase dopo) si fa con gli stessi pezzi, senza inventarne altri.
 
@@ -22,6 +22,20 @@
 | Ordini inviati; Impostazioni › Partita, Gioco, Comandi, Account | [e-tablet](e-tablet.webp) | approvata il 30 dicembre |
 | Menu, carica partita, accesso, registrazione, nuova partita | [e-pagine](e-pagine.webp) | approvata il 30 dicembre |
 | Il logo e l'icona, in ogni posto | [e-logo](e-logo.webp) | approvata il 30 dicembre, con le correzioni della decisione 91 |
+| Fase 2. Cliente mentre compra, in fila e uscito, con la causa; i suoi pensieri; spesa a terra | [f2-clienti](f2-clienti.webp) | approvata il 1° gennaio 2027 |
+| Fase 2. Barra in alto con stelle e soldi impegnati, avvisi, lista dei lavori; schede di portacestini, carrelli, decorazione, posto auto, corsia, arredo di scena, arredo che aiuta; insegna in tre grandezze | [f2-negozio](f2-negozio.webp) | approvata il 1° gennaio 2027 |
+| Fase 2. Clienti: Recensioni, Attrattiva, Rinunce, le visite di una causa, Ritorni | [f2-quartiere](f2-quartiere.webp) | approvata il 1° gennaio 2027 |
+| Fase 2. Il riepilogo della sera, un'ora cliccata, un giorno vecchio | [f2-sera](f2-sera.webp) | approvata il 1° gennaio 2027 |
+| Fase 2. Pagina di un prodotto e sue vendite, Magazzino con «Da riordinare», «Assegna un modulo», Liquida, la difficoltà in «Nuova partita» | [f2-prodotto](f2-prodotto.webp) | approvata il 1° gennaio 2027 |
+| Fase 2. Costruisci con dieci categorie e la ricerca, pagina di un arredo, barra della posa, «Che cosa ci metti?», Ordina con dieci reparti | [f2-catalogo](f2-catalogo.webp) | approvata il 1° gennaio 2027 |
+| Fase 2. Esterni, Terreni dall'alto, Strutture, Ingrandisci, Demolisci, Stanze, Progetti, Sostituisci, posto auto senza strada | [f2-costruire](f2-costruire.webp) | approvata il 1° gennaio 2027 |
+| Fase 2. Conto di un giorno e di una settimana, sotto zero, arredi da rivendere, Scadenze, Vendite, Prestito, soldi impegnati | [f2-soldi](f2-soldi.webp) | approvata il 1° gennaio 2027 |
+
+**Le tavole della fase 2 (decisione 104).**
+
+- **Che cosa lì è provvisorio:** la merce e gli arredi nuovi, cestini, carrelli e piante; auto, posti auto, corsie e verde; la facciata. Nel gioco ci vanno le foto dei modelli veri. Tasse, utenze, rate e banca non hanno una figura: per ora sono icone.
+- **Il Conto:** [f2-soldi](f2-soldi.webp) prende il posto di [e-conto](e-conto.webp) in tre cose. Le vendite perse sono una tessera viola sola, che apre Clienti › Rinunce; fra «−» e «=» si vedono solo le uscite diverse da zero; sotto c'è la riga dell'utile. Il resto di `e-conto` vale ancora.
+- **La ricerca «cest»** nel gioco trova anche la pila di cestini con ruote e il portacestini grande, che nella tavola non ci sono.
 
 **Il logo vale come in `e-logo`.** In `e-pagine` ed `e-tablet` c'è ancora quello vecchio, a scaffali: sono state disegnate prima. In `e-logo` l'icona a 16 punti è la busta con il pane: al suo posto va la coroncina (AS-132).
 
@@ -31,7 +45,7 @@ Il primo disegno dello stile E (`stile-e.png`, nelle bozze) aveva anche **un car
 
 Ciò che non ha una tavola (una conferma, un avviso a tutto schermo, il caricamento) si fa con le stesse regole, partendo dalla tavola più vicina.
 
-Le misure al pixel sono nei file con cui le tavole sono state disegnate, sul Mac di Manuel: `.bozze/fase-1/finestre/stile-e.mjs`, `tavole-e.mjs` e `tavole-e2.mjs`; quello del logo è in `.bozze/fase-1/logo-nuovo/insieme/`. Servono a leggere una misura, non a copiare il codice.
+Le misure al pixel sono nei file con cui le tavole sono state disegnate, sul Mac di Manuel: `.bozze/fase-1/finestre/stile-e.mjs`, `tavole-e.mjs` e `tavole-e2.mjs`; per la fase 2 gli `.html` in `.bozze/fase-2/finestre/`; quello del logo è in `.bozze/fase-1/logo-nuovo/insieme/`. Servono a leggere una misura, non a copiare il codice.
 
 **L'idea.** Una finestra è un vassoio azzurro con sopra dei blocchetti bianchi, uno per cosa. Lo spessore dice se si preme, l'immagine dice che cos'è, il colore dice solo ciò che è scritto qui.
 

@@ -109,11 +109,10 @@ function tablesOf(view: View): PageTable[] {
   }, {
     head: 'Arredo | La sua regola',
     rows: () => {
-      const [bagging, lift, carts, crossing] = ['117', '135', '177', '271'].map((code) => view.piece(code)), name = (piece: Row<'arredi'>): string => `${piece.nome_it} (${piece.codice})`, more = view.data(carts), price = (euro: string | undefined): string => thousands(Number(euro))
+      const [bagging, lift, crossing] = ['117', '135', '271'].map((code) => view.piece(code)), name = (piece: Row<'arredi'>): string => `${piece.nome_it} (${piece.codice})`, price = (euro: string | undefined): string => thousands(Number(euro))
       return [
         [name(bagging), `Vale per la cassa con cassiere che tocca (${ranges(codes(view.data(bagging).get('tocca') ?? ''))})`],
         [name(lift), `Il prezzo comprende due piani. Ogni altro piano costa ${price(view.data(lift).get('prezzo-piano'))} €`],
-        [name(carts), `Una voce sola in due misure: ${more.get('carrelli')} carrelli in ${carts.largo} caselle a ${price(carts.prezzo)} €, oppure ${more.get('media-carrelli')} carrelli in ${more.get('media-largo')} caselle a ${price(more.get('media-prezzo'))} €`],
         [name(crossing), 'Su una corsia a doppio senso si allunga da solo, allo stesso prezzo'],
       ]
     },

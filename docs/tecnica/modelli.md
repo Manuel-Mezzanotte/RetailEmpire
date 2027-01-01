@@ -112,9 +112,9 @@ tests/models/             il controllo, in Node: non gli serve Blender
 
 **Un kit, un file.** Il catalogo dà a ogni arredo un `kit`. Gli arredi con lo stesso kit escono dalla stessa funzione, con misure diverse. ✅ I frigoriferi a una, due e tre porte sono usciti da una funzione sola. Il file si chiama come il kit, senza `kit-` e con il trattino basso: `kit-door-cooler` diventa `door_cooler.py`.
 
-**Le misure si leggono dal catalogo.** Larghezza, profondità, altezza, ripiani, lati di accesso e parti colorabili non si riscrivono nel programma. Un arredo si chiama come il suo `codice` (`017`), una forma come il suo `id` (`shape-bottle`). Due voci di CA-17 cambiano anche i file: la fila di carrelli 177 si vende in due misure e ha un secondo file, `177-medium.glb`; le strisce pedonali 271 sono un file solo, che il gioco ripete sulle corsie a doppio senso.
+**Le misure si leggono dal catalogo.** Larghezza, profondità, altezza, ripiani, lati di accesso e parti colorabili non si riscrivono nel programma. Un arredo si chiama come il suo `codice` (`017`), una forma come il suo `id` (`shape-bottle`). Le strisce pedonali (271) sono un file solo, che il gioco ripete sulle corsie a doppio senso (CA-17).
 
-**L'insegna ha tre grandezze** (CA-39): la prima è della fase 1, media e grande della 2. Cambia solo l'aspetto. Lettere e simboli sono gli stessi, ingranditi dal gioco; ogni grandezza ha il suo pannello. 💡
+**L'insegna ha tre grandezze** (CA-39): la prima è della fase 1, media e grande della 2. Cambia solo l'aspetto. Lettere e simboli sono gli stessi, ingranditi dal gioco; ogni grandezza ha il suo pannello: alto 0,80 m la prima, circa 1,15 la media, circa 1,70 la grande. Gli ultimi due salgono oltre il muro, e a muri bassi si rimpiccioliscono fino a starci (AS-141). 💡
 
 **Simboli e pittogrammi si disegnano una volta sola**, come tracciati SVG, in `src/shared/symbols/`. *Perché lì e non in `art/`:* li leggono in tre, cioè Blender per l'insegna, il Negozio 3D per etichette e cartellini, il tablet per «Nuova partita» e per le liste. Sono file JSON, come la tabella dei movimenti: `shop.json` i dodici simboli di AS-46, `labels.json` i pittogrammi (sezione 7), `faces.json` i visi (8.2), `floor.json` le macchie sul pavimento (fase 3). Ogni voce è un tracciato in un quadrato di 24 × 24. 💡 Il browser lo disegna con `Path2D`. Per l'insegna `kit.py` lo scrive in un `.svg` di passaggio, Blender ne legge i contorni anche senza finestra, e da lì si tira fuori il solido con i bordi smussati, come per ogni altro pezzo. ✅
 
@@ -333,10 +333,10 @@ Sulla radice ci sono il codice, le caselle occupate e, in `zones`, le zone di co
 
 **Il camion** (`truck_near`, `truck_far`) è un pezzo solo, con quattro parti mobili come un arredo. 💡 È lungo 6,3 m, largo 2,1 (2,35 con gli specchi) e alto 2,8.
 
-- **`truck_pivot_1` e `_2`** sono i due assi, davanti e dietro, ognuno con le sue due ruote: `kind` è `roll`. In retromarcia girano al contrario. *Perché non sterzano:* dall'alto non si nota, e servirebbero altre due parti mobili.
+- **`truck_pivot_1` e `_2`** sono i due assi, davanti e dietro, ognuno con le sue due ruote: `kind` è `roll`. In retromarcia girano al contrario. Le ruote davanti sterzano: lo fa il gioco (`driving.ts`), senza altre parti mobili.
 - **`truck_pivot_3` e `_4`** sono le porte dietro, a sinistra e a destra per chi le guarda. Si aprono di 265 gradi, fino a toccare quasi i fianchi. *Perché così tanto:* aperte a 90 gradi il camion sarebbe lungo un metro di più, e spalancate di lato coprirebbero i colli.
 - **`truck_load_1`** è il pianale: il punto sta in mezzo, e `size` e `back` si leggono come quelli di un'asse. Così i colli rimasti a bordo li dispone lo stesso conto dei ripiani. Il cassone è vuoto, chiaro dentro e senza bordo in fondo.
-- **La sua tinta è un azzurro polvere, `#6f9cb8`.** *Perché:* non è uno dei cinque colori aziendali (AS-17), quindi si capisce che è di un fornitore. Ne ho provati tre: il giallo senape e il terracotta attiravano l'occhio più della merce (AS-07). La scatola disegnata sui fianchi e sul tetto dice che cosa porta anche da 28 metri, senza una marca. 💡
+- **La sua tinta è un azzurro polvere, `#6f9cb8`.** *Perché:* non è uno dei sei colori aziendali (AS-17), quindi si capisce che è di un fornitore. Ne ho provati tre: il giallo senape e il terracotta attiravano l'occhio più della merce (AS-07). La scatola disegnata sui fianchi e sul tetto dice che cosa porta anche da 28 metri, senza una marca. 💡
 
 **Una porta dice dove vanno le sue ante.** 💡 Sulle sue due forme, oltre al nome, ci sono `leaf`, il pezzo dell'anta, e `hinges`, un elenco: `x` è la distanza del cardine dal centro, `closed` di quanti gradi è girata l'anta da chiusa, `open` quanti ne gira per aprirsi verso l'interno. L'anta ha l'origine sul cardine e da ferma va verso +X. La porta interna si apre dalle due parti: verso l'altra basta cambiare il segno di `open`.
 
@@ -385,9 +385,9 @@ Negli scaffali del magazzino la `luce` la dà il collo più alto. Negli altri ar
 | Cespuglio; due metri di siepe 💡 | 200 | 90 | – |
 | `outdoor.glb` intero 💡 | – | – | 60 kB |
 | Automobile 💡 | 3.000 | 400 | 16 kB |
-| Camion ✅ | 3.500 | 500 | 24 kB |
+| Camion ✅ | 3.500 | 500 | – |
+| `vehicles.glb`, il file intero: camion, quattro automobili, moto, bicicletta (fase 2) 💡 | – | – | 110 kB |
 | Bicicletta, moto 💡 | 800 | 150 | 8 kB |
-| `vehicles.glb` intero 💡 | – | – | 110 kB |
 | Un metro di muro, finestre comprese; una casella di tetto 💡 | 200 | 60 | – |
 | Una porta intera: il telaio 200 e 60, ogni anta 200 e 30 💡 | 600 | 120 | – |
 | Scala fissa 💡 | 1.500 | 200 | – |
@@ -645,11 +645,11 @@ Ogni voce è una riga di `src/shared/wardrobe.json`, con un codice fisso, come `
 
 **Il proprietario** è una donna o un uomo, con un aspetto fisso (PA-23, AS-88): due combinazioni dello stesso guardaroba, che i clienti non usano. 💡 Lei ha la coda e le ciglia, lui il ciuffo: così si distinguono anche da lontano e di spalle (AS-81).
 
-**I bambini** (fase 2, AS-86) sono fatti con gli stessi pezzi, più due numeri: tutto il corpo a 0,67, la testa 1,35 volte più grande. ✅ Senza il secondo sembrano adulti visti da lontano. Per stare al passo dei genitori usano la corsa: camminando farebbero più di quattro passi al secondo. 💡 ❓ **Domanda aperta per la fase 2:** quei due numeri li avevamo provati con una persona dalle proporzioni vere. In quella di oggi la testa è già un terzo dell'altezza: 1,35 volte più grande sarebbe quasi mezzo bambino.
+**I bambini** (fase 2, AS-86) sono fatti con gli stessi pezzi, più due numeri: tutto il corpo a 0,67, la testa 1,35 volte più grande. ✅ Senza il secondo sembrano adulti visti da lontano. Per stare al passo dei genitori usano la corsa: camminando farebbero più di quattro passi al secondo. 💡 ❓ Quei due numeri li avevamo provati con una persona dalle proporzioni vere. In quella di oggi la testa è già un terzo dell'altezza: 1,35 volte più grande sarebbe quasi mezzo bambino. **Si preparano quindi tre misure della testa, 1,0, 1,1 e 1,2,** e Manuel sceglie nella sosta all'inizio della fase 2.
 
 **I clienti anziani** (fase 2, AS-84) hanno la testa 4 cm più avanti e un cardigan con il dorso tondo. La schiena sembra curva, ma le braccia restano dove sono e la mano arriva ai ripiani. 💡 ❓
 
-**Ciò che si aggiunge.** Zaino, borse, macchina fotografica e cuffie distinguono i profili (AS-84, fase 2). La giacca d'inverno prende il posto della maglia (AS-75, fase 4). I segni delle feste sono in AS-77 (fase 4).
+**Ciò che si aggiunge.** Zaino, borse e macchina fotografica distinguono i profili (AS-84, fase 2); le cuffie arrivano nella 4, con chi le porta. Si portano insieme a busta o cestino: hanno quindi un posto loro in `people.ts`, accanto a `more`, che è ciò che si ha in mano. La giacca d'inverno prende il posto della maglia (AS-75, fase 4). I segni delle feste sono in AS-77 (fase 4).
 
 **Ciò che si porta** è un pezzo anche lui. Nella fase 1 la busta con il simbolo del negozio (AS-90) e la chiave per montare; dalla 2 cestino e carrello, dove la spesa è un mucchio di confezioni in tre altezze: poche, metà, pieno; dopo la cassa nel carrello ci sono le buste, una, due o tre 💡; dalla 3 scopa e mocio con secchio; dalla 5 la tavoletta (AS-94). Prodotti, colli e scatole degli ingombranti non sono pezzi nuovi: sono gli stessi dei ripiani e dello scarico ([negozio-3d.md](negozio-3d.md), 4.2). Il carrello di rifornimento (130), il transpallet (131) e il carrello per ingombranti (132) sono invece arredi del catalogo: hanno il manico alla stessa altezza degli altri carrelli (8.1), e chi li spinge usa lo stesso movimento.
 
