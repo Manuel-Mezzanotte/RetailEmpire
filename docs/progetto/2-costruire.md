@@ -655,7 +655,7 @@ Tre posti auto in (4, 8), (4, 11) e (4, 14), con il davanti a ovest, sono colleg
 | 23 | CO-01, CO-02, CO-46 | Il confronto fra uno scaffale grande e due piccoli: ME-E2. L'attrattiva: cap. 4 |
 | 25 | CO-47, CO-78, CO-79, CO-134, CO-110, CO-111, CO-121, CO-122 | Quale modello conviene: è un consiglio, va nel manuale (cap. 8) |
 | 26 | CO-112–CO-121 | – |
-| 42 | CO-51–CO-53, CO-125 | Quanto conta la larghezza delle corsie, e l'effetto sul parcheggio: cap. 4 |
+| 42 | CO-51–CO-53, CO-125 | La larghezza delle corsie non conta: CL-79 (dec. 99). L'effetto sul parcheggio: cap. 4 |
 | 60 | CO-14–CO-18, CO-126, CO-81–CO-93, CO-129 | I prezzi dei singoli pezzi: catalogo |
 | 118 | CO-22 | La costruzione in serie: resta fuori anche da qui (dec. 40) |
 | Altre | CO-123 (7 e 26), CO-82, CO-83, CO-86, CO-87 (47), CO-105 (54 e 55), CO-09 (58), CO-38 (59), CO-108, CO-107 (84), CO-91 (87), CO-77 (28 e 97) | – |
