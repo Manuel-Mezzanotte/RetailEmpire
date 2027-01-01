@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { getGoods } from '../../src/catalog'
 import { advance, check, createGame, fingerprint, pack, readPage, unpack } from '../../src/rules'
 import { openReady, READY, replay } from '../../src/ready'
+import { homeOf } from '../../src/rules/customers/neighbourhood'
 import { cellNumber, lot } from '../../src/shared/basics'
 import type { AccountPage } from '../../src/shared/pages/account'
 import type { CheckoutPage } from '../../src/shared/pages/checkout'
@@ -115,6 +117,37 @@ test('la partita pronta «tenth-day»: dieci giorni di conti, i primi due con i 
   assert.equal(fingerprint(again), fingerprint(state), 'un’ora dopo')
 })
 
+test('la partita pronta «neighbourhood», CL-04 e CL-05: un negozietto al giorno 10, con cestini e carrelli, e in sala un gruppo di ogni profilo che può venire', () => {
+  const state = openReady('neighbourhood'), { now, people, furniture, visits, money, groups, history } = state
+  assert.equal(now, 9 * DAY + 600_000, 'le 10:00 del decimo giorno')
+  assert.equal(visits.openDays, 9)
+  assert.ok(money.days.slice(0, 9).every(({ receipts }) => receipts > 20), 'ha venduto tutti i giorni')
+  const inside = people.filter(({ visit }) => visit?.party?.entered && !visit.leaving)
+  // i tecnologici non trovano niente (CL-21), e gli abituali non ci sono ancora (CL-10)
+  assert.deepEqual([...new Set(inside.map(({ visit }) => homeOf(visit!.group).profile))].sort(), ['family', 'senior', 'student', 'visitor', 'wealthy', 'worker'], 'se cambiano le regole dei clienti, si cambiano il seme e l’ora')
+  assert.ok(inside.some(({ visit }) => visit!.party!.people > 1), 'qualcuno è in compagnia')
+  assert.deepEqual(furniture.filter(({ model }) => ['cart-row', 'basket-stand-small'].includes(model)).map(({ model, state: stage }) => [model, stage]), [['cart-row', 'ready'], ['basket-stand-small', 'ready']])
+  assert.ok(groups.length > 100 && history.visits.length > 100, `${groups.length} gruppi, ${history.visits.length} visite`)
+  const again = unpack(pack(state))
+  for (const one of [state, again]) advance(one, one.now + 60_000)
+  assert.equal(fingerprint(again), fingerprint(state), 'salvata e riaperta va avanti uguale')
+})
+
+test('la partita pronta «two-checkouts»: due casse servite nello stesso momento, con almeno otto persone in fila a ognuna, e dei carrelli', () => {
+  const state = openReady('two-checkouts'), { now, people, lines, furniture } = state
+  assert.equal(now, 632_000, 'le 10:32')
+  const scans = people.flatMap(({ kind, gesture }) => (gesture?.kind === 'scan' ? [[kind, gesture.checkout]] : []))
+  assert.deepEqual(scans, lines.map(({ checkout }) => ['employee', checkout]), 'ognuna ha il suo cassiere, che passa la spesa')
+  assert.deepEqual([lines.length, lines.every((line) => line.people.length >= 8)], [2, true], `in fila: ${lines.map((line) => line.people.length).join(' e ')}`)
+  assert.ok(furniture.some(({ model, state: stage }) => model === 'cart-row' && stage === 'ready'))
+  // servono tutti e due fino alla chiusura, e poi restano lì: la partita si salva e si riapre anche allora
+  advance(state, now + 15_000)
+  assert.equal(new Set(state.money.rows.filter(({ kind }) => kind === 'sale').map(({ about }) => about)).size, 2, 'scontrini da tutte e due')
+  for (let hour = 0; hour < 24; hour++) { advance(state, state.now + 60_000); assert.deepEqual(check(state), [], `dopo ${hour + 1} ore`) }
+  assert.deepEqual([state.people.filter(({ kind }) => kind === 'employee').length, state.tasks.length], [2, 0], 'al mattino nessuno li ha rimessi a servire')
+  assert.equal(fingerprint(unpack(pack(state))), fingerprint(state))
+})
+
 test('una mossa che non si può più fare dice quale, invece di dare un’altra partita', () => {
   const at = 421_000, later = 422_000, there = { ...lot(5, 5), facing: 2 } as const
   const shelf = { do: 'dev.furniture', model: 'wall-shelf-small', place: there } as const
@@ -123,6 +156,23 @@ test('una mossa che non si può più fare dice quale, invece di dare un’altra 
   assert.throws(() => replay(createGame(START), [{ at, command: shelf }, { at, command: shelf }]), /la mossa 2, «dev\.furniture» a 421000, non si può più fare: \{"code":"place\.taken"/)
   assert.throws(() => replay(createGame(START), [{ at, command: { ...shelf, goods: [{ product: 'fresh-milk', units: 1 }] } }]), /la mossa 1.*"shelf\.needs"/)
   assert.throws(() => replay(createGame(START), [{ at, command: { ...shelf, goods: Array.from({ length: 2 }, () => ({ product: 'rice', units: 1 })) } }]), /non ha 2 ripiani/)
+  // un cassiere dove non c'è una cassa
+  assert.throws(() => replay(createGame(START), [{ at, command: { do: 'dev.cashier', checkout: 999 } }]), /la mossa 1, «dev\.cashier» a 421000, non si può più fare: \{"code":"gone"/)
   // i soldi in più si danno per primi: dopo, il registro non tornerebbe
   assert.throws(() => replay(createGame(START), [{ at, command: shelf }, { at: later, command: { do: 'dev.money', more: 100 } }]), /si cambia prima di ogni altra mossa/)
+})
+
+test('i ripiani di nuovo pieni: ogni pezzo è comprato e pagato, e ciò che non ha un prodotto resta vuoto', () => {
+  const shelf = { do: 'dev.furniture', model: 'gondola-small', place: { ...lot(5, 5), facing: 0 }, goods: [{ product: 'rice', units: 3 }] } as const, at = 421_000
+  const state = replay(createGame(START), [{ at, command: { do: 'dev.money', more: 100_000 } }, { at, command: shelf }]), { balance } = state.money
+  replay(state, [{ at, command: { do: 'dev.refill' } }])
+  const [rice, empty] = state.furniture.at(-1)!.shelves, more = rice.units - 3
+  assert.ok(more > 0)
+  assert.deepEqual(empty, { label: null, product: null, units: 0 })
+  assert.deepEqual([balance - state.money.balance, state.history.goods.map(({ product, bought }) => [product, bought])], [more * getGoods('rice').cost, [['rice', rice.units]]])
+  // pieni sono già pieni: non si paga altro
+  const full = fingerprint(state)
+  replay(state, [{ at, command: { do: 'dev.refill' } }])
+  assert.equal(fingerprint(state), full)
+  assert.deepEqual(check(state), [])
 })
