@@ -39,6 +39,8 @@ export interface Cell { readonly col: number; readonly row: number; readonly flo
 export interface Place extends Cell { readonly facing: Facing }
 /** Il bordo fra due caselle: sempre il lato nord o il lato ovest di una casella, così si scrive in un modo solo. */
 export interface Edge extends Cell { readonly side: 'north' | 'west' }
+/** Il lato di una porzione di edificio, in caselle (CO-23, CO-34). */
+export type Portion = 1 | 3 | 6
 /** Un arredo dentro una frase: «Cassa 1» (CO-123). Mai un id da solo. */
 export interface Named { readonly id: Id; readonly model: CatalogId; readonly number: number }
 /** Una tinta: 0-7 le neutre, 8-15 le chiare, 16-23 le forti di AS-26, dall'alto in basso; 24-29 i sei colori di PA-21. */
@@ -216,6 +218,36 @@ Un esempio, con la sua frase: `{ "ok": false, "why": { "code": "place.closesWay"
 
 ## 4. Il messaggio alla vista
 
+**Chi viene a fare la spesa ha i suoi nomi in un file solo**, `src/shared/visitors.ts`. Li usano il messaggio alla vista, le pagine, le regole, i testi e il guardaroba: un nome nuovo nasce qui. Ogni elenco è nell'ordine della sua tabella, nel capitolo 4.
+
+```ts
+// src/shared/visitors.ts
+export const PROFILES = ['student', 'worker', 'family', 'senior', 'wealthy', 'visitor', 'regular', 'techFan'] as const          // gli otto di CL-04
+export type Profile = (typeof PROFILES)[number]
+export const TRAVELS = ['foot', 'bike', 'motorcycle', 'car'] as const                                                          // con che cosa si arriva (CL-03)
+export type Travel = (typeof TRAVELS)[number]
+export const CARRIERS = ['hand', 'basket', 'cart'] as const                                                                    // come si porta la spesa (CL-65)
+export type Carrier = (typeof CARRIERS)[number]
+export const CAUSES = ['parkingFull', 'traffic', 'nothingSold', 'missing', 'price', 'noBags', 'queue', 'blocked', 'tooFar'] as const   // le cause di CL-98: a parità vince la prima (CL-97)
+export type CauseName = (typeof CAUSES)[number]
+
+/** Un pensiero (CL-130). Il prodotto c'è quando si pensa a quello. Quelli della pulizia arrivano con la fase 3, in fondo. */
+export type Thought =
+  | { is: 'goodPrices' }                                       // «I prezzi mi sembrano buoni.»
+  | { is: 'tooDear'; product: CatalogId }                      // «Qui costa troppo.»: il prodotto che ha lasciato
+  | { is: 'notFound'; product: CatalogId }                     // «Non trovo il latte.»
+  | { is: 'nothingSold' }                                      // «Qui non c'è niente che mi serve.»
+  | { is: 'longQueue' }                                        // «Questa fila non finisce più.»
+  | { is: 'noBags' }                                           // «Qui sono finite le buste.»
+  | { is: 'foundAll' }                                         // «Ho trovato tutto.»
+  | { is: 'wantsBasket' } | { is: 'wantsCart' }                // «Con un cestino prenderei altro.», «Con un carrello prenderei altro.»
+  | { is: 'noPlants' }                                         // «Qui non c'è nemmeno una pianta.»
+  | { is: 'noParking' }                                        // «Nemmeno un posto libero.»
+```
+
+- **Abituale è l'ottavo profilo, ma si aggiunge a quello che si aveva** (CL-04, CL-10). Alla vista arriva sempre quello con cui il gruppo è nato, *perché* chi diventa abituale tiene i suoi vestiti (AS-82, AS-84): che torna spesso lo dice la sua scheda.
+- **Due nomi si somigliano e non sono la stessa cosa:** `missing` è la causa per cui si va via, `notFound` il pensiero di chi non trova un articolo. Il secondo non vuol dire per forza il primo.
+
 Parte dieci volte al secondo e porta **solo le novità**. Perché è fatto così è in [negozio-3d.md](negozio-3d.md), 7.
 
 ```ts
@@ -255,10 +287,12 @@ export const ACTION = {
   idle: 0, walk: 1, run: 2, wait: 3,       // wait: in fila alla cassa
   take: 4, stock: 5, crate: 6,             // un cliente prende; si sistema un ripiano; si alza o si posa un collo, o si toglie la merce da un ripiano in sala
   build: 7, scan: 8, pay: 9, miss: 10,     // miss: l'avrebbe preso, ma manca o costa troppo (AS-97)
-  drive: 11,                               // camion e automobili
+  drive: 11,                               // camion, automobili, moto e biciclette
+  talk: 12,                                // parla e indica: chi chiede aiuto alla cassa (CL-87)
 } as const
 export const NONE = 65_535, NO_SHELF = 0
-export const TRUCK: Slot = 65_000          // il camion è uno solo; le automobili, dalla fase 2, da 60 000 in su
+export const TRUCK: Slot = 65_000          // il camion è uno solo
+export const VEHICLES: Slot = 60_000       // da qui in su, fino al camion, i posti di automobili, moto e biciclette
 ```
 
 **Un esempio.** Sono le 09:00:00. La persona 12 lascia la casella (60, 77) e va in quella a nord, fra un decimo di secondo. Al passo del proprietario ci mette 0,4 secondi:
@@ -269,8 +303,9 @@ export const TRUCK: Slot = 65_000          // il camion è uno solo; le automobi
 - **Il posto di chi esce resta suo fino alla fine del messaggio.** Nello stesso messaggio in cui c'è il suo `leave` ci può essere ancora un suo tratto, per esempio quello di chi si ferma sull'uscita. Quindi la vista legge prima chi entra, poi i tratti, e per ultimo chi esce. *Perché:* un cliente arriva all'uscita ed esce nello stesso istante. Togliendo prima il posto, quel tratto non sarebbe di nessuno.
 - Di un gruppo si manda solo chi guida la spesa. Quanti sono con lui è scritto in `PersonLook`.
 - Il camion non ha un `enter`: compare con il suo primo tratto e sparisce con `leave`.
+- **Un'auto, una moto o una bici ha un `enter` con `vehicle` al posto di `person`**, un posto da 60 000 in su, e un `leave` come tutti. In mezzo fa solo `drive`, da una casella all'altra, e resta `idle` dove ha parcheggiato. *Perché un posto suo e non quello di chi ci è arrivato:* la persona cammina per il negozio mentre l'auto è ferma fuori.
 
-**Cinque casi in cui la vista ha bisogno di sapere di più**
+**Sei casi in cui la vista ha bisogno di sapere di più**
 
 | Che cosa succede | Che cosa si manda |
 |---|---|
@@ -278,6 +313,7 @@ export const TRUCK: Slot = 65_000          // il camion è uno solo; le automobi
 | Chi viene spostato da una posa (CO-124) | Un `walk` «subito» di un terzo di secondo. Per le regole è già arrivato |
 | Chi alza o posa della merce nel retro, o la toglie da un ripiano della sala (ME-51, ME-63) | `crate`, con l'arredo, il ripiano, i pezzi e se li posa. Allo scarico l'arredo non c'è, il ripiano è il posto del collo, e chi lo fa guarda i colli. Dietro un'anta che gira, l'anta si apre anche per questo. Se in una fermata sola lavora su più posti, il tratto dice il primo e i pezzi di quello. *Perché se posa o prende:* chi ha già un collo in mano, davanti a un modulo con lo stesso prodotto, può fare tutte e due le cose, e la mano deve sapere che cosa muovere quando tocca. *Perché il posto:* i colli sono sei, e deve chinarsi su quello giusto |
 | Il carrello (fase 2) | Se sta davanti o dietro, a ogni tratto ([regole.md](regole.md), 9) |
+| Chi prende un cestino o un carrello, e chi riporta il carrello (CL-65, CL-70) | `take`, con il portacestini o la fila di carrelli come arredo, nessun ripiano e 0 pezzi; con «la posa» se lo riporta. Che cosa ha con sé lo dice `hands`, alla fine del gesto. Il cestino non si riporta: dopo aver pagato `hands` dice la busta, e basta |
 | Il camion (ME-34) | Per arrivare due `drive`, mandati insieme: 8 secondi sulla strada e 5 nel piazzale, e finisce al minuto della consegna. Poi `idle`, che guarda a nord, per 10. Per uscire altri due `drive`, di 9 e 10. Se a bordo resta della merce (ME-35), o se sta per arrivare un'altra consegna, resta fermo lì |
 
 ### I cambiamenti
@@ -286,7 +322,8 @@ export const TRUCK: Slot = 65_000          // il camion è uno solo; le automobi
 /** `at`: l'istante in cui si deve vedere. Per il resto aspettano il loro turno come i tratti. */
 export type Change = { readonly at: Time } & (
   | { is: 'enter'; who: Slot; person: PersonLook }                                   // ha la faccia calma e nessuna fretta, finché non arriva un `mood`
-  | { is: 'leave'; who: Slot }
+  | { is: 'enter'; who: Slot; vehicle: VehicleLook }                                 // un'auto, una moto o una bici, con un posto da `VEHICLES` in su
+  | { is: 'leave'; who: Slot }                                                       // una persona o un veicolo
   | { is: 'hands'; who: Slot; holds: Holding | null }
   | { is: 'mood'; who: Slot; face: 'happy' | 'calm' | 'upset'; hurry: boolean }     // AS-87, AS-98
   | { is: 'path'; cells: Uint16Array }                                              // la strada del proprietario (AS-88): i numeri delle caselle, per `cellFrom`
@@ -303,6 +340,8 @@ export type Change = { readonly at: Time } & (
   | { is: 'name'; name: string }                                                    // il nome del negozio, su ogni insegna (PA-26)
   | { is: 'colors'; main: Tint; second: Tint }
   | { is: 'structure'; structure: StructureLook }                                   // raro: sempre intera
+  | { is: 'ground'; id: Id; now: GroundLook | null }                                // una spesa lasciata a terra (CL-101), o diventata una busta che aspetta posto (CL-104); null: non c'è più
+  | { is: 'sign'; model: CatalogId }                                                // quale insegna c'è adesso (SC-199)
 )
 
 export interface PersonLook {
@@ -310,9 +349,16 @@ export interface PersonLook {
   readonly kind: 'owner' | 'customer' | 'employee'
   readonly look: number              // da questo numero la vista ricava viso, capelli e abiti
   readonly wardrobe: number          // l'edizione del guardaroba con cui è nato
-  readonly profile?: string          // 'family', 'student'…
+  readonly profile?: Profile         // solo i clienti: quello con cui è nato il gruppo. Chi diventa abituale tiene i suoi vestiti (AS-84): lo dice la scheda
+  readonly travel?: Travel           // solo i clienti: con che cosa è arrivato oggi (CL-03)
   readonly role?: CatalogId          // dalla fase 3: la divisa
   readonly companions: number        // quante persone sono con lui
+}
+/** Un'auto, una moto o una bici (CL-105, CL-111): un gruppo arriva sempre con la stessa (AS-69). */
+export interface VehicleLook {
+  readonly id: Id                    // il suo, non quello di chi ci è arrivato
+  readonly model: CatalogId          // quale modello, fra quelli di `vehicles.glb`
+  readonly tint: Tint
 }
 export interface Holding {
   readonly what: 'basket' | 'cart' | 'bag' | 'crate' | 'units'
@@ -321,6 +367,8 @@ export interface Holding {
   readonly paid?: true                       // dalla fase 2, con un carrello: la spesa è nelle buste (AS-90)
   readonly bulky?: CatalogId                 // dalla fase 4: l'ingombrante sul carrello, nella sua scatola (AS-147)
 }
+/** Una spesa a terra: ci si clicca sopra, e ha la sua scheda. Con `bag` è già stata raccolta, oppure chi l'ha lasciata non aveva né cestino né carrello. */
+export interface GroundLook { readonly id: Id; readonly cell: Cell; readonly holds: Holding }
 export interface FurnitureLook extends Named {                                      // «Frigorifero a due porte 1»
   readonly place: Place
   readonly state: 'ghost' | 'parcel' | 'ready'
@@ -355,7 +403,9 @@ export interface StructureLook {
 - **`cargo` parte quando il camion parte per venire qui, e ogni volta che da bordo è sceso qualcosa.** Dice sempre tutto ciò che resta: nessun collo, cassone vuoto. *Perché:* da fermo il camion ha le porte aperte e dentro si vede. Se allo scarico non c'è posto la merce è ancora lì, e un cassone vuoto direbbe che è sparita. 💡
 - **`icon` parte solo quando cambia** (SC-132). Quella di un arredo venduto se ne va con lui: non arriva un messaggio per toglierla.
 - **`by` dice chi ha cambiato la quantità:** la vista cancella l'anticipo di quella persona (negozio-3d.md, 7.5).
-- **`products` serve tre volte:** dice che cosa c'è nell'inventario di un cliente (SC-65), che non si vede in mano (AS-89); quali pezzi si posano sulla cassa, anche dopo aver riaperto la partita; e, dalla fase 4, se dalla busta di chi ha pagato spunta una baguette (AS-90). Nella fase 1 cestini e carrelli non ci sono (CL-61): va tutto nell'inventario, con `what: 'units'`.
+- **`products` serve tre volte:** dice che cosa c'è nell'inventario di un cliente (SC-65), che non si vede in mano (AS-89); quali pezzi si posano sulla cassa, anche dopo aver riaperto la partita; e, dalla fase 4, se dalla busta di chi ha pagato spunta una baguette (AS-90). Nella fase 1 cestini e carrelli non ci sono (CL-61): va tutto nell'inventario, con `what: 'units'`. Dalla fase 2 `units` è di chi compra a mano (CL-65), `basket` e `cart` di chi ha un cestino o un carrello, anche vuoti.
+- **`fill` è quanto è alto il mucchio** dentro un cestino, un carrello o una busta: 0 vuoto, poi un terzo, due terzi, pieno. Per un collo e per ciò che si ha in mano è 0. 💡
+- **Una spesa a terra arriva nello stesso istante in cui `hands` svuota le mani di chi la lascia.** Se poi ne resta una parte senza posto arriva un altro `ground`, con lo stesso `id`, e dentro ha una `bag` con ciò che resta.
 - **Il guardaroba ha un'edizione** 💡. Aggiungere un capo cambierebbe i vestiti di tutti, e Elena deve tornare con i suoi (AS-82). Un gruppo che ha già un'edizione sceglie solo fra i capi di quella; i capi nuovi si aggiungono sempre in fondo. Da `look` ai vestiti ci arriva una funzione sola, `dress` ([modelli.md](modelli.md), 8.3).
 
 ---
@@ -376,7 +426,9 @@ export interface Snapshot {
   readonly dock: readonly (DockCrate | null)[]                                      // sei posti; sette solo con l'ultimo collo di buste (ME-113)
   readonly cargo: readonly DockCrate[]   // i colli a bordo del camion, come in `Change`; nessuno se è via o ha già scaricato tutto
   readonly people: readonly { who: Slot; person: PersonLook; holds: Holding | null; face: 'happy' | 'calm' | 'upset'; hurry: boolean }[]
-  readonly segments: ArrayBuffer    // il tratto in corso di ogni persona e, se c'è, del camion, con i suoi tempi
+  readonly vehicles: readonly { who: Slot; vehicle: VehicleLook }[]                 // automobili, moto e biciclette; il camion no
+  readonly ground: readonly GroundLook[]   // le spese a terra, dalla più vecchia
+  readonly segments: ArrayBuffer    // il tratto in corso di ogni persona, di ogni veicolo e, se c'è, del camion, con i suoi tempi
   readonly count: number            // quanti tratti: valgono i primi `count`, come in Frame
   readonly path: Uint16Array        // la strada del proprietario (AS-88), come in `Change`; vuota se è fermo
 }
@@ -917,18 +969,31 @@ export interface Studio {
 export type Portrait = { model: CatalogId } | { crate: CatalogId } | { front: string; symbol: number; avatar: 0 | 1 }   // un arredo, un prodotto, un pezzo di muro; il collo chiuso di un prodotto, con la sua etichetta; o l'insegna di SC-22 con il suo nome
 
 export type Held =
-  | { model: CatalogId; moving?: Id }                                      // da comprare; con `moving`, da spostare
+  | { model: CatalogId; moving?: Id; replacing?: Id }                      // da comprare; con `moving`, da spostare; con `replacing`, al posto di quell'arredo, che intanto si nasconde (SC-49)
   | { piece: CatalogId; moving?: Edge }                                    // un pezzo di muro (CO-128, CO-33)
   | { brush: 'floor' | 'walls'; whole: boolean }                           // «Dipingi»; whole: tutta la stanza (CO-115)
   | { dropper: true }                                                      // il contagocce (CO-116)
+  | { portion: Portion; room: number | 'sales' | 'back' | null }           // «Ingrandisci» (SC-195): la stanza che cresce; null: quella che la porzione tocca; 'sales' e 'back': una stanza nuova
+  | { demolish: 'piece' | Portion; becomes: 'sales' | 'back' | null }      // «Demolisci» da Costruisci (SC-216); becomes: che cosa diventano una sala e un retro che si uniscono (CO-27); null finché non si è scelto
+  | { dock: true }                                                         // lo scarico, tutto intero, da spostare (CO-37)
+  | { project: readonly YardPiece[] }                                      // un progetto del piazzale, o un disegno del giocatore: si gira come un arredo (SC-48)
+/** Un pezzo di un progetto. `at` si conta dall'angolo a nord ovest del disegno, che è la casella (1, 1), prima di girarlo. */
+export interface YardPiece { readonly model: CatalogId; readonly at: Place }
 export type Preview =
   | { spots: readonly PaintSpot[]; tint: Tint | null }                     // prima di «Applica» (CO-119)
   | { remove: Edge }                                                       // prima di «Demolisci»: il pezzo diventa rosso (SC-45)
+  | { rooms: true }                                                        // «Stanze»: ogni stanza con la sua tinta, il nome e quante caselle sono (SC-46)
+  | { lots: readonly { lot: number; open: boolean }[] }                    // «Terreni»: quelli da mostrare, visti dall'alto; open: si può già comprare, se no ha il lucchetto (SC-47)
+  | { sign: CatalogId }                                                    // un'altra grandezza dell'insegna, sulla facciata (SC-199)
 
 /** Una cosa del negozio, sempre con il suo id. I «posti» della sezione 4 restano fra le regole e il mondo. */
 export type Thing =
   | { furniture: Id; shelf?: number } | { person: Id } | { owner: true }
   | { wall: Edge; side: 0 | 1 } | { cell: Cell } | { dock: true } | { truck: true } | { sign: true }
+  | { ground: Id }                                                         // una spesa a terra (CL-101)
+  | { car: Id }                                                            // un'auto, una moto o una bici: la scheda apre anche la visita di chi ci è arrivato (SC-59)
+  | { room: number }                                                       // il suo numero in `rooms`, da 1: si sceglie solo mentre si vedono le stanze
+  | { lot: number }                                                        // il suo numero in LOTS: si sceglie solo mentre si vedono i terreni
 
 export type WorldEvent =
   // si carica, si rompe
@@ -944,11 +1009,17 @@ export type WorldEvent =
   | { is: 'spare'; segments: ArrayBuffer } | { is: 'resync' }              // da girare alle regole (sezione 9)
   // il mouse: x e y sono punti dello schermo, dove la pagina scrive la riga, il prezzo o il motivo (SC-35, SC-39, SC-41)
   | ({ readonly x: number; readonly y: number } & (
-      | { is: 'over'; thing: Thing | null; about: FurnitureLook | { piece: CatalogId } | { crates: number } | { aboard: number } | null }   // crates: allo scarico; aboard: ancora sul camion
+      | { is: 'over'; thing: Thing | null; about: FurnitureLook | { piece: CatalogId } | { crates: number } | { aboard: number } | { left: Holding } | null }   // crates: allo scarico; aboard: ancora sul camion; left: a terra
       | { is: 'pick'; thing: Thing }                                       // un clic
       | { is: 'walkTo'; cell: Cell }                                       // un clic destro breve (SC-38): la casella indicata, anche se è occupata
       | { is: 'held'; what: Held; at: Place | Edge | null; why: Reason | null   // la sagoma ha cambiato casella o verso
-          replaces?: { pieces: CatalogId[]; back: Cents }; after?: Cents }    // solo un pezzo di muro: che cosa copre, prima ciò che vale di più; il saldo dopo, con ciò che torna, se i soldi bastano
+          replaces?: { pieces: CatalogId[]; back: Cents }                  // ciò che sparisce, prima quello che vale di più, e quanto torna: sotto un pezzo di muro, sotto una porzione nuova, o ciò che si demolisce
+          after?: Cents                                                    // solo un pezzo di muro e una porzione: il saldo dopo, con ciò che torna, se i soldi bastano
+          cost?: Cents                                                     // solo una porzione e un progetto: si pagano solo le caselle, o i pezzi, che non ci sono ancora (CO-23, CO-92)
+          room?: number                                                    // solo una porzione: la stanza che crescerebbe qui
+          joins?: true                                                     // solo demolendo: una sala e un retro diventano una stanza sola, e prima si sceglie quale (CO-27)
+          lacks?: Reason                                                   // si può mettere lo stesso, ma a un posto auto o a un progetto manca la strada (CO-129, SC-213)
+          cared?: { before: PerMille; after: PerMille } }                  // solo una decorazione o una luce: quanta sala è curata adesso, e quanta con lei qui (CL-162)
       | { is: 'place'; what: Held; at: Place | Edge; again: boolean }      // un clic su una sagoma verde; again: con Maiusc (CO-42)
       | { is: 'brush'; spots: readonly PaintSpot[] } | { is: 'tint'; tint: Tint }
     ))
@@ -970,6 +1041,14 @@ export type WorldEvent =
 - **L'indirizzo arriva quando l'immagine si può già mostrare**: metterlo al posto del vecchio non dà lampi. ✅ Fino ad allora la pagina tiene l'immagine che ha.
 - **`front` può essere vuoto:** c'è l'insegna con il solo simbolo. Chi scrive in fretta non deve aspettare niente: la pagina chiede a ogni lettera, e lo studio salta i nomi di mezzo. Chi li aspettava riceve l'ultima. ✅
 - **Se `draw` fallisce** la pagina lascia il riquadro com'è; richiedendo la stessa cosa lo studio ci riprova.
+
+**Le cose della fase 2**
+- **Di una porzione `at` è la casella più a nord e più a ovest**, con il verso a 0, che non conta. Anche demolendo una porzione; demolendo un pezzo è il suo bordo.
+- **Un terreno non si tiene in mano.** La pagina chiama `preview({ lots })` e la vista si alza; un clic dà `pick` con `{ lot }`, la pagina lo accende con `select`, e si compra dalla barra (SC-47). *Perché:* un terreno sta dove sta, e con un clic sul negozio partirebbero 10.000 €. Uno che ha il lucchetto si sceglie lo stesso: la barra dice perché non si compra.
+- **Le stanze uguale:** `preview({ rooms: true })`, poi `pick` con `{ room }`. Nelle altre viste un clic sul pavimento resta un clic sul pavimento. I numeri delle stanze sono quelli di `StructureLook`: se due stanze si uniscono possono cambiare, e allora la pagina chiude la scheda.
+- **Quali caselle cura una decorazione le disegna il mondo da solo** (CL-162), con in mano una di loro e anche quando è scelta. Passandoci sopra con il mouse si leggono solo nome e numero, come per ogni arredo.
+- **Lo scarico in mano** si gira e si posa tutto intero. Una cassa o un frigo si spostano ancora con `moving`.
+- **Il verde non basta più a dire che va tutto bene:** con `lacks` la sagoma resta verde e si può posare, ma sotto il prezzo si legge che cosa manca (SC-213).
 
 **La porta dei suoni.** `src/audio/index.ts` dà una funzione sola, `createSounds()`. Ciò che torna ha anche `warmUp()`, che serve solo alla pagina: costruisce il motore, che resta fermo, e scarica i suoni.
 
@@ -1011,15 +1090,10 @@ Quanto si sente ciò che nasce in un punto, quanto brusio c'è, quanti suoni ins
 
 Con un pezzo di muro è uguale, con `wall.put`: `cost` è il prezzo del pezzo, `value` è `replaces.back`, 0 se non copre niente di pagato. «Messi 3 pezzi, spesi 450 €» (SC-44) li conta la pagina: i sì ricevuti, e i loro `cost`. Con «Dipingi» ogni `brush` si aggiunge all'elenco della pagina, che chiama `preview`; «Applica» manda un `paint` solo.
 
-**Che cosa si aggiunge dopo**
+**Che cosa si aggiunge dopo.** Ciò che serve alla fase 2 è già qui sopra, per tutti e quattro i giri.
 
 | Fase | Dove | Che cosa |
 |---|---|---|
-| 2 | `Held` | L'arredo nuovo al posto del vecchio, che intanto si nasconde (SC-49); una porzione di edificio (SC-195); «Demolisci» da Costruisci (SC-216) |
-| 2 | `Held` | Un terreno (SC-47), lo scarico (CO-37), un progetto del piazzale con tutti i suoi pezzi (SC-48) |
-| 2 | `Thing` | Una spesa a terra (CL-101), un'auto e chi ci è arrivato (SC-59), una stanza (SC-46), un terreno (SC-47) |
-| 2 | `over`, `held` | Le caselle che una decorazione rende belle, per la scritta accanto alla sagoma (CL-162) |
-| 2 | `view`, `Preview` | Le stanze e i terreni (SC-46, SC-47); l'insegna più grande (SC-199) |
 | 3 | `Portrait` | Una persona con la divisa (SQ-115) |
 | 3 | `Held`, `select` | Per una telecamera o uno specchio `reach`, quanto lontano vede ([regole.md](regole.md), 7): dipende dai nodi aperti, che il mondo non conosce. Le caselle a terra le disegna lui (AS-101) |
 | 3 | `held` | Quanti arredi con merce vedrebbe da lì (SC-40) |
@@ -1037,9 +1111,9 @@ I casi difficili, seguiti dalle regole fino a ciò che si vede. L'ultima colonna
 |---|---|---|
 | Cambio alla cassa (SQ-56) | Chi smonta: `scan` fino all'ultimo scontrino, poi `walk`. Chi arriva: `walk`, `scan`. La cassa non ha mai l'icona | Comandi dei turni |
 | Si sposta un frigo pieno (CO-65, 66) | Comando `furniture.move`. Un `furniture` con il posto nuovo e gli stessi ripiani. Chi lo stava usando riceve un tratto «subito» verso il posto nuovo | Niente |
-| L'insegna più grande (SC-199, fase 2) | Un cambiamento dice quale c'è adesso | `{ is: 'sign'; model: CatalogId }`, un comando |
-| Un'auto arriva e parcheggia (fase 2) | Un posto da 60.000 in su, tratti `drive` da una casella all'altra. Quali posti sono collegati, e quali caselle si uniscono da sole, lo dice `yardOf(plan)`, in `rules/placement`: regole e vista la chiamano sulla loro pianta | Un `kind` e l'aspetto dell'auto, `{ model: CatalogId; tint: Tint }`: quale modello e che colore, tirati a sorte per gruppo, sempre gli stessi. Per il piazzale nessun messaggio |
-| Una spesa a terra (CL-101…104, fase 2) | Le mani del cliente si svuotano con `hands`; nello stesso istante un cambiamento dice che cosa è rimasto, e in quale casella. È una cosa su cui si clicca, con la sua scheda. Chi la raccoglie: `walk`, poi `crate` senza arredo, per due minuti. Alla fine la merce torna a posto tutta insieme, con altri `shelf`, o con `dock` se non ci sta, e un altro cambiamento toglie la cosa. Se qualcosa non trova posto la cosa resta, diventa una `bag` e si svuota da sola, con altri `shelf`: intanto «Recupera prodotti» è spento, con il suo motivo | Un cambiamento con un `id`, la casella e un `Holding`, e lo stesso elenco in `Snapshot`; in `Thing` e in `OwnerWork` una voce con quell'`id`; una scheda; un motivo |
+| L'insegna più grande (SC-199, fase 2) | Un cambiamento dice quale c'è adesso: `sign` | Un comando |
+| Un'auto arriva e parcheggia (fase 2) | Un posto da 60.000 in su, tratti `drive` da una casella all'altra. Quali posti sono collegati, e quali caselle si uniscono da sole, lo dice `yardOf(plan)`, in `rules/placement`: regole e vista la chiamano sulla loro pianta | Niente: in `enter` e in `Snapshot` c'è già `VehicleLook`, cioè quale modello e che colore, tirati a sorte per gruppo, sempre gli stessi. Per il piazzale nessun messaggio |
+| Una spesa a terra (CL-101…104, fase 2) | Le mani del cliente si svuotano con `hands`; nello stesso istante un cambiamento dice che cosa è rimasto, e in quale casella. È una cosa su cui si clicca, con la sua scheda. Chi la raccoglie: `walk`, poi `crate` senza arredo, per due minuti. Alla fine la merce torna a posto tutta insieme, con altri `shelf`, o con `dock` se non ci sta, e un altro cambiamento toglie la cosa. Se qualcosa non trova posto la cosa resta, diventa una `bag` e si svuota da sola, con altri `shelf`: intanto «Recupera prodotti» è spento, con il suo motivo | Il cambiamento `ground`, l'elenco in `Snapshot` e la voce in `Thing` ci sono già. Mancano una voce in `OwnerWork` con quell'`id`, una scheda e un motivo |
 | Un furto (SQ-140, 182, 183, fase 3) | Un ladro arriva come `customer` e fa gli stessi tratti di un cliente. **Nessun messaggio dice che è un ladro.** *Perché:* accorgersene è il gioco, e ciò che la pagina non riceve non può mostrarlo per sbaglio. Uscito, continua a camminare sul marciapiede. Se un varco suona, il suo `furniture` ha `alarm` finché il ladro non è preso o sparito: luce e suono li fa la vista (AS-101, AS-119). Se in più nessuna guardia lo riconosce, compaiono insieme l'icona sul varco e un avviso urgente che porta da lui, e insieme spariscono (AS-103, SC-132). L'avviso è uno per ladro: `about` è lui, non il varco. Chi lo insegue: `run`, poi un minuto di `stop`. Le sue mani si svuotano con `hands`, e la merce torna a posto come quella di una spesa a terra: ciò che non ci sta compare in una `bag` accanto all'ingresso. Quando non c'è più la sua scheda resta e dice com'è finita, con la cifra (SC-37, 230); se è uscito a mani vuote è quella di un cliente che non ha comprato, con la causa e la sua fotografia (SC-229). Viene dalla sua riga in `history` ([salvataggi.md](salvataggi.md), 1) | L'azione `stop`; `alarm` in `FurnitureLook`; un'icona; un codice di avviso; `person` in `goTo`; nella scheda del cliente com'è finita, e la cifra |
 | «Fermalo» (SQ-141, SC-69, SC-230, fase 3) | Un lavoro del proprietario. Dove lo raggiunge lo dice `intercept` ([regole.md](regole.md), 9). La scheda ha il pulsante solo da quando il ladro ha varcato la porta con merce non pagata; se non si fa più in tempo è spento, con il suo motivo. Appena le regole rispondono sì la pagina chiama `follow`, e la vista va dal ladro | In `OwnerWork` `{ kind: 'catch'; person: Id }`; il motivo `catch.tooFar`; `follow` nel mondo (sezione 11) |
 | Copiare i turni (SQ-179…181, SC-108, fase 3) | La pagina chiede che cosa succederebbe, e riceve quanti turni vengono sostituiti e quali saltano, con il motivo. «Copia» manda lo stesso dato come comando. Risponde sempre la stessa funzione | In `PageRequest` la copia che si sta scegliendo; un comando |

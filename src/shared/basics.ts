@@ -24,6 +24,8 @@ export interface Cell { readonly col: number; readonly row: number; readonly flo
 export interface Place extends Cell { readonly facing: Facing }
 /** Il bordo fra due caselle: sempre il lato nord o il lato ovest di una casella, così si scrive in un modo solo. */
 export interface Edge extends Cell { readonly side: 'north' | 'west' }
+/** Il lato di una porzione di edificio, in caselle (CO-23, CO-34). */
+export type Portion = 1 | 3 | 6
 /** Un arredo dentro una frase: «Cassa 1» (CO-123). Mai un id da solo. */
 export interface Named { readonly id: Id; readonly model: CatalogId; readonly number: number }
 /** Una tinta: 0-7 le neutre, 8-15 le chiare, 16-23 le forti di AS-26, dall'alto in basso; 24-29 i sei colori di PA-21. */

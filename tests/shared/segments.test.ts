@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { ACTION, NO_SHELF, NONE, readSegment, readSegments, SEGMENT_BYTES, TRUCK, writeSegment } from '@/shared/frame'
+import { ACTION, NO_SHELF, NONE, readSegment, readSegments, SEGMENT_BYTES, TRUCK, VEHICLES, writeSegment } from '@/shared/frame'
 import type { Segment } from '@/shared/frame'
 
 /** L'esempio di formati.md, 4: la persona 12 va dalla casella (60, 77) a quella a nord. */
@@ -88,6 +88,13 @@ test('formati, 4: un numero che non entra nel suo posto ferma tutto, invece di d
 })
 
 test('formati, 4: i numeri delle azioni non cambiano mai', () => {
-  assert.deepEqual(ACTION, { idle: 0, walk: 1, run: 2, wait: 3, take: 4, stock: 5, crate: 6, build: 7, scan: 8, pay: 9, miss: 10, drive: 11 })
+  assert.deepEqual(ACTION, { idle: 0, walk: 1, run: 2, wait: 3, take: 4, stock: 5, crate: 6, build: 7, scan: 8, pay: 9, miss: 10, drive: 11, talk: 12 })
   assert.deepEqual([NONE, NO_SHELF, TRUCK], [65_535, 0, 65_000])
+})
+
+test('formati, 4: automobili, moto e biciclette hanno i loro posti, fra le persone e il camion', () => {
+  const block = room(1)
+  writeSegment(block, 0, { ...EXAMPLE, who: VEHICLES, action: ACTION.drive })
+  assert.equal(readSegment(block, 0).who, VEHICLES)
+  assert.ok(VEHICLES < TRUCK && TRUCK < NONE)
 })

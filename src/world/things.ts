@@ -25,6 +25,10 @@ function nameOf(thing: Thing | null): string {
   if ('person' in thing) return `person ${thing.person}`
   if ('wall' in thing) return `wall ${edgeKey(thing.wall)} ${thing.side}`
   if ('cell' in thing) return `cell ${thing.cell.floor} ${thing.cell.col} ${thing.cell.row}`
+  if ('room' in thing) return `room ${thing.room}`
+  if ('lot' in thing) return `lot ${thing.lot}`
+  if ('ground' in thing) return `ground ${thing.ground}`
+  if ('car' in thing) return `car ${thing.car}`
   return Object.keys(thing)[0]
 }
 
@@ -61,6 +65,7 @@ export function whereIs(play: Playback, thing: Thing): { x: number; z: number; f
     if (!cells.length) return null
     return { x: cells.reduce((sum, cell) => sum + cell.col - 0.5, 0) / cells.length, z: cells.reduce((sum, cell) => sum + cell.row - 0.5, 0) / cells.length, floor: 0 }
   }
+  if (!('sign' in thing)) return null                            // non ancora: spese a terra, automobili, stanze, terreni
   // l'insegna sta sopra ogni ingresso: si va a quello più a sud. Una porta sullo scarico non ne ha
   const { structure } = shop, doors = structure.edges.filter(({ opens }) => opens).map(({ edge, piece }) => edgesOf(edge, getStructure(piece).width)).filter((edges) => isEntrance(structure, edges))
   if (!doors.length) return null

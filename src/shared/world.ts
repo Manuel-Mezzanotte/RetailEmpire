@@ -1,8 +1,8 @@
 // Fra la pagina e il negozio 3D (docs/tecnica/formati.md, 11). La mappa piatta ha la stessa porta.
-import type { CatalogId, Cell, Cents, Edge, Id, PerMille, Place, Time, Tint } from './basics'
+import type { CatalogId, Cell, Cents, Edge, Id, PerMille, Place, Portion, Time, Tint } from './basics'
 import type { PaintSpot } from './commands'
 import type { PageState } from './envelopes'
-import type { Frame, FurnitureLook } from './frame'
+import type { Frame, FurnitureLook, Holding } from './frame'
 import type { Reason, Reply } from './reasons'
 import type { Snapshot } from './snapshot'
 import type { Ears, SoundName, Spot } from './sounds'
@@ -36,20 +36,33 @@ export interface Studio {
 export type Portrait = Readonly<{ model: CatalogId } | { crate: CatalogId } | { front: string; symbol: number; avatar: 0 | 1 }>   // un arredo, un prodotto, un pezzo di muro; il collo chiuso di un prodotto, con la sua etichetta; o l'insegna di SC-22 con il suo nome
 
 export type Held = Readonly<
-  | { model: CatalogId; moving?: Id }                                      // da comprare; con `moving`, da spostare
+  | { model: CatalogId; moving?: Id; replacing?: Id }                      // da comprare; con `moving`, da spostare; con `replacing`, al posto di quell'arredo, che intanto si nasconde (SC-49)
   | { piece: CatalogId; moving?: Edge }                                    // un pezzo di muro (CO-128, CO-33)
   | { brush: 'floor' | 'walls'; whole: boolean }                           // «Dipingi»; whole: tutta la stanza (CO-115)
   | { dropper: true }                                                      // il contagocce (CO-116)
+  | { portion: Portion; room: number | 'sales' | 'back' | null }           // «Ingrandisci» (SC-195): la stanza che cresce; null: quella che la porzione tocca; 'sales' e 'back': una stanza nuova
+  | { demolish: 'piece' | Portion; becomes: 'sales' | 'back' | null }      // «Demolisci» da Costruisci (SC-216); becomes: che cosa diventano una sala e un retro che si uniscono (CO-27); null finché non si è scelto
+  | { dock: true }                                                         // lo scarico, tutto intero, da spostare (CO-37)
+  | { project: readonly YardPiece[] }                                      // un progetto del piazzale, o un disegno del giocatore: si gira come un arredo (SC-48)
 >
+/** Un pezzo di un progetto. `at` si conta dall'angolo a nord ovest del disegno, che è la casella (1, 1), prima di girarlo. */
+export interface YardPiece { readonly model: CatalogId; readonly at: Place }
 export type Preview = Readonly<
   | { spots: readonly PaintSpot[]; tint: Tint | null }                     // prima di «Applica» (CO-119)
   | { remove: Edge }                                                       // prima di «Demolisci»: il pezzo diventa rosso (SC-45)
+  | { rooms: true }                                                        // «Stanze»: ogni stanza con la sua tinta, il nome e quante caselle sono (SC-46)
+  | { lots: readonly { readonly lot: number; readonly open: boolean }[] }  // «Terreni»: quelli da mostrare, visti dall'alto; open: si può già comprare, se no ha il lucchetto (SC-47)
+  | { sign: CatalogId }                                                    // un'altra grandezza dell'insegna, sulla facciata (SC-199)
 >
 
 /** Una cosa del negozio, sempre con il suo id. I «posti» della sezione 4 restano fra le regole e il mondo. */
 export type Thing = Readonly<
   | { furniture: Id; shelf?: number } | { person: Id } | { owner: true }
   | { wall: Edge; side: 0 | 1 } | { cell: Cell } | { dock: true } | { truck: true } | { sign: true }
+  | { ground: Id }                                                         // una spesa a terra (CL-101)
+  | { car: Id }                                                            // un'auto, una moto o una bici: la scheda apre anche la visita di chi ci è arrivato (SC-59)
+  | { room: number }                                                       // il suo numero in `rooms`, da 1: si sceglie solo mentre si vedono le stanze
+  | { lot: number }                                                        // il suo numero in LOTS: si sceglie solo mentre si vedono i terreni
 >
 
 export type WorldEvent =
@@ -68,11 +81,17 @@ export type WorldEvent =
     >
   // il mouse: x e y sono punti dello schermo, dove la pagina scrive la riga, il prezzo o il motivo (SC-35, SC-39, SC-41)
   | ({ readonly x: number; readonly y: number } & Readonly<
-      | { is: 'over'; thing: Thing | null; about: FurnitureLook | Readonly<{ piece: CatalogId }> | Readonly<{ crates: number }> | Readonly<{ aboard: number }> | null }   // crates: allo scarico; aboard: ancora sul camion
+      | { is: 'over'; thing: Thing | null; about: FurnitureLook | Readonly<{ piece: CatalogId }> | Readonly<{ crates: number }> | Readonly<{ aboard: number }> | Readonly<{ left: Holding }> | null }   // crates: allo scarico; aboard: ancora sul camion; left: a terra
       | { is: 'pick'; thing: Thing }                                       // un clic
       | { is: 'walkTo'; cell: Cell }                                       // un clic destro breve (SC-38): la casella indicata, anche se è occupata
       | { is: 'held'; what: Held; at: Place | Edge | null; why: Reason | null   // la sagoma ha cambiato casella o verso
-          replaces?: Readonly<{ pieces: readonly CatalogId[]; back: Cents }>; after?: Cents }   // solo un pezzo di muro: che cosa copre, prima ciò che vale di più; il saldo dopo, con ciò che torna, se i soldi bastano
+          replaces?: Readonly<{ pieces: readonly CatalogId[]; back: Cents }>   // ciò che sparisce, prima quello che vale di più, e quanto torna: sotto un pezzo di muro, sotto una porzione nuova, o ciò che si demolisce
+          after?: Cents                                                    // solo un pezzo di muro e una porzione: il saldo dopo, con ciò che torna, se i soldi bastano
+          cost?: Cents                                                     // solo una porzione e un progetto: si pagano solo le caselle, o i pezzi, che non ci sono ancora (CO-23, CO-92)
+          room?: number                                                    // solo una porzione: la stanza che crescerebbe qui
+          joins?: true                                                     // solo demolendo: una sala e un retro diventano una stanza sola, e prima si sceglie quale (CO-27)
+          lacks?: Reason                                                   // si può mettere lo stesso, ma a un posto auto o a un progetto manca la strada (CO-129, SC-213)
+          cared?: Readonly<{ before: PerMille; after: PerMille }> }        // solo una decorazione o una luce: quanta sala è curata adesso, e quanta con lei qui (CL-162)
       | { is: 'place'; what: Held; at: Place | Edge; again: boolean }      // un clic su una sagoma verde; again: con Maiusc (CO-42)
       | { is: 'brush'; spots: readonly PaintSpot[] } | { is: 'tint'; tint: Tint }
     >)

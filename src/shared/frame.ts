@@ -1,5 +1,6 @@
 // Il messaggio alla vista: dieci volte al secondo, solo le novità (docs/tecnica/formati.md, 4). Perché è fatto così: negozio-3d.md, 7.
 import type { CatalogId, Cell, Cents, Edge, Id, Named, PerMille, Place, Slot, Time, Tint } from './basics'
+import type { Profile, Travel } from './visitors'
 
 export interface Frame {
   readonly step: number            // cresce di uno: se ne manca uno, la vista chiede lo stato completo
@@ -18,11 +19,13 @@ export const ACTION = {
   idle: 0, walk: 1, run: 2, wait: 3,       // wait: in fila alla cassa
   take: 4, stock: 5, crate: 6,             // un cliente prende; si sistema un ripiano; si alza o si posa un collo, o si toglie la merce da un ripiano in sala
   build: 7, scan: 8, pay: 9, miss: 10,     // miss: l'avrebbe preso, ma manca o costa troppo (AS-97)
-  drive: 11,                               // camion e automobili
+  drive: 11,                               // camion, automobili, moto e biciclette
+  talk: 12,                                // parla e indica: chi chiede aiuto alla cassa (CL-87)
 } as const
 export type Action = (typeof ACTION)[keyof typeof ACTION]
 export const NONE = 65_535, NO_SHELF = 0
-export const TRUCK: Slot = 65_000          // il camion è uno solo; le automobili, dalla fase 2, da 60 000 in su
+export const TRUCK: Slot = 65_000          // il camion è uno solo
+export const VEHICLES: Slot = 60_000       // da qui in su, fino al camion, i posti di automobili, moto e biciclette
 
 /** Un tratto, scritto per esteso: che cosa fa una persona fra due istanti. */
 export interface Segment {
@@ -105,7 +108,8 @@ export function readSegments(from: Pick<Frame, 'segments' | 'count'>): readonly 
 /** `at`: l'istante in cui si deve vedere. Per il resto aspettano il loro turno come i tratti. */
 export type Change = { readonly at: Time } & Readonly<
   | { is: 'enter'; who: Slot; person: PersonLook }                                   // ha la faccia calma e nessuna fretta, finché non arriva un `mood`
-  | { is: 'leave'; who: Slot }
+  | { is: 'enter'; who: Slot; vehicle: VehicleLook }                                 // un'auto, una moto o una bici, con un posto da `VEHICLES` in su
+  | { is: 'leave'; who: Slot }                                                       // una persona o un veicolo
   | { is: 'hands'; who: Slot; holds: Holding | null }
   | { is: 'mood'; who: Slot; face: 'happy' | 'calm' | 'upset'; hurry: boolean }     // AS-87, AS-98
   | { is: 'path'; cells: Uint16Array }                                              // la strada del proprietario (AS-88): i numeri delle caselle, per `cellFrom`
@@ -122,6 +126,8 @@ export type Change = { readonly at: Time } & Readonly<
   | { is: 'name'; name: string }                                                    // il nome del negozio, su ogni insegna (PA-26)
   | { is: 'colors'; main: Tint; second: Tint }
   | { is: 'structure'; structure: StructureLook }                                   // raro: sempre intera
+  | { is: 'ground'; id: Id; now: GroundLook | null }                                // una spesa lasciata a terra (CL-101), o diventata una busta che aspetta posto (CL-104); null: non c'è più
+  | { is: 'sign'; model: CatalogId }                                                // quale insegna c'è adesso (SC-199)
 >
 
 export interface PersonLook {
@@ -129,9 +135,16 @@ export interface PersonLook {
   readonly kind: 'owner' | 'customer' | 'employee'
   readonly look: number              // da questo numero la vista ricava viso, capelli e abiti
   readonly wardrobe: number          // l'edizione del guardaroba con cui è nato
-  readonly profile?: string          // 'family', 'student'…
+  readonly profile?: Profile         // solo i clienti: quello con cui è nato il gruppo. Chi diventa abituale tiene i suoi vestiti (AS-84): lo dice la scheda
+  readonly travel?: Travel           // solo i clienti: con che cosa è arrivato oggi (CL-03)
   readonly role?: CatalogId          // dalla fase 3: la divisa
   readonly companions: number        // quante persone sono con lui
+}
+/** Un'auto, una moto o una bici (CL-105, CL-111): un gruppo arriva sempre con la stessa (AS-69). */
+export interface VehicleLook {
+  readonly id: Id                    // il suo, non quello di chi ci è arrivato
+  readonly model: CatalogId          // quale modello, fra quelli di `vehicles.glb`
+  readonly tint: Tint
 }
 export interface Holding {
   readonly what: 'basket' | 'cart' | 'bag' | 'crate' | 'units'
@@ -140,6 +153,8 @@ export interface Holding {
   readonly paid?: true                       // dalla fase 2, con un carrello: la spesa è nelle buste (AS-90)
   readonly bulky?: CatalogId                 // dalla fase 4: l'ingombrante sul carrello, nella sua scatola (AS-147)
 }
+/** Una spesa a terra: ci si clicca sopra, e ha la sua scheda. Con `bag` è già stata raccolta, oppure chi l'ha lasciata non aveva né cestino né carrello. */
+export interface GroundLook { readonly id: Id; readonly cell: Cell; readonly holds: Holding }
 export interface FurnitureLook extends Named {                                      // «Frigorifero a due porte 1»
   readonly place: Place
   readonly state: 'ghost' | 'parcel' | 'ready'

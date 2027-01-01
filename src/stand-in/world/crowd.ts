@@ -215,7 +215,7 @@ export class Crowd implements AnyShop {
       furniture: this.pieces.map(({ slot, look }) => ({ slot, now: look, icon: null })), prices: Object.fromEntries([...products].map((id) => [id, 199])),
       dock: START_PLAN.crates.map(() => ({ product: 'rice', units: getGoods('rice').crate })), cargo: [],
       people: this.walkers.map(({ who, look, holds: held }) => ({ who, person: { id: 100_000 + who, kind: 'customer', look, wardrobe: 1, companions: 0 }, holds: held, face: 'calm', hurry: false })),
-      segments: this.write(this.walkers.map(({ doing }) => doing)), count: this.walkers.length, path: new Uint16Array(),
+      vehicles: [], ground: [], segments: this.write(this.walkers.map(({ doing }) => doing)), count: this.walkers.length, path: new Uint16Array(),
     }
   }
   apply(): Reply { throw new Error('la scena di carico non prende ordini') }
