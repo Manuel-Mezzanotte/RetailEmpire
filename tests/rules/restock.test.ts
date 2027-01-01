@@ -284,7 +284,7 @@ test('ME-57: un ripiano con la merce di prima è pieno di quella: 10 bottiglie d
   assert.deepEqual(told, ['take d0 18', 'take 1.1 10', 'put 2.1 18', 'put 3.2 10', 'take d0 6', 'put 1.1 6', 'fine'])
 })
 
-test('ME-58 e ME-59: a mano si porta un collo di un prodotto solo; 8 bottiglie di latte e 10 yogurt sono due colli, e due viaggi', () => {
+test('ME-59: in un collo c’è un prodotto solo, e mai più pezzi di quanti ce ne stanno: 8 bottiglie di latte e 10 yogurt sono due colli', () => {
   const state = shopWith([FRIDGE, 4, 2, S]), fridge = last(state)
   label(state, fridge, 'fresh-milk', 'yogurt')
   toShelf(state, fridge, 2, 'yogurt', 10)
@@ -718,7 +718,7 @@ test('ME-66: lo stesso se il ripiano viene venduto; se è stato solo spostato lo
   assert.deepEqual([ownerOf(near.state).since, ownerOf(near.state).wake, ownerOf(near.state).gesture?.kind], [since, wake, 'put'])
 })
 
-test('ME-E15: il primo giorno, minuto per minuto: alle 09:50 le penne sono esposte, alle 10:09 le buste sono nella cassa', () => {
+test('ME-E15: il primo giorno, minuto per minuto: in un viaggio solo, alle 09:52 le penne sono esposte e alle 10:00 le buste sono nella cassa', () => {
   const state = newShop()
   must(state, { do: 'furniture.buy', model: 'checkout-compact', place: { ...at(9, 9), facing: E }, cost: 60_000 })
   must(state, { do: 'furniture.buy', model: SHELF, place: { ...at(2, 2), facing: S }, cost: 15_000 })
@@ -737,11 +737,11 @@ test('ME-E15: il primo giorno, minuto per minuto: alle 09:50 le penne sono espos
   must(state, work({ kind: 'build', furniture: till }))
   until(clock(9, 30))
   assert.equal(state.furniture.find(({ id }) => id === till)?.state, 'ready')
-  // 14 caselle, 1 minuto, 20 caselle, 5 minuti e mezzo: 20,1 minuti; poi 21 caselle, 1 minuto, 19 caselle, 2 minuti e mezzo: 19,5
-  assert.deepEqual(whole(state, restock(shelf, 1)), ['5.6 | 16,9 | take | d0 24', '14.6 | 2,3 | put | 2.1 24', '20.1 | 2,3 | fine'])
-  assert.deepEqual([onShelves(state, shelf), Math.floor(state.now / 1_000)], [[['penne', 24]], clock(9, 50)])
-  assert.deepEqual(whole(state, restock(till, 1)), ['8.4 | 18,8 | take | d1 100', '17 | 8,9 | put | 1.1 100', '19.5 | 8,9 | fine'])
-  assert.deepEqual([onShelves(state, till), Math.floor(state.now / 1_000)], [[['paper-bags', 100]], clock(10, 9)])
+  must(state, restock(shelf, 1))
+  must(state, restock(till, 1))
+  // 14 caselle e 1 minuto, 3 caselle e 1 minuto, 21 caselle e 5 minuti e mezzo: 22,7 minuti; poi 12 caselle, e 2 minuti e mezzo per le buste
+  assert.deepEqual(story(state), ['5.6 | 16,9 | take | d0 24', '7.8 | 18,8 | take | d1 100', '17.2 | 2,3 | put | 2.1 24', '27.5 | 8,9 | put | 1.1 100', '30 | 8,9 | fine'])
+  assert.deepEqual([onShelves(state, shelf), onShelves(state, till), Math.floor(state.now / 1_000)], [[['penne', 24]], [['paper-bags', 100]], clock(10, 0)])
 })
 
 test('le buste: si portano alla cassa un collo alla volta fino a 500, e ogni cassa è un ripiano per conto suo (ME-111, ME-112)', () => {
