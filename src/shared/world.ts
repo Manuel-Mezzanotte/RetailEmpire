@@ -72,7 +72,7 @@ export type WorldEvent =
       | { is: 'pick'; thing: Thing }                                       // un clic
       | { is: 'walkTo'; cell: Cell }                                       // un clic destro breve (SC-38): la casella indicata, anche se è occupata
       | { is: 'held'; what: Held; at: Place | Edge | null; why: Reason | null   // la sagoma ha cambiato casella o verso
-          replaces?: Readonly<{ piece: CatalogId; back: Cents }>; after?: Cents }   // solo un pezzo di muro: che cosa copre; il saldo dopo, con ciò che torna, se i soldi bastano
+          replaces?: Readonly<{ pieces: readonly CatalogId[]; back: Cents }>; after?: Cents }   // solo un pezzo di muro: che cosa copre, prima ciò che vale di più; il saldo dopo, con ciò che torna, se i soldi bastano
       | { is: 'place'; what: Held; at: Place | Edge; again: boolean }      // un clic su una sagoma verde; again: con Maiusc (CO-42)
       | { is: 'brush'; spots: readonly PaintSpot[] } | { is: 'tint'; tint: Tint }
     >)

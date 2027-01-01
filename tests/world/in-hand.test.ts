@@ -182,12 +182,12 @@ test('CO-21: di un lavoro sui muri si sa tutto prima del clic: quanto costa, qua
     return [why, replaces, after, Math.round(right - left), looksIn(ghosts(inHand.group))]
   }
   // 1.500 € in cassa e una vetrata da 150 €: il muro pieno che c'è sotto non vale niente
-  assert.deepEqual(aim('structure-window', edge(5)), [null, { piece: 'structure-wall', back: 0 }, 135_000, 1, [GREEN]])
+  assert.deepEqual(aim('structure-window', edge(5)), [null, { pieces: ['structure-wall'], back: 0 }, 135_000, 1, [GREEN]])
   // finché si guarda e basta non è successo niente
   assert.equal(shop.snapshot().balance, 150_000)
   assert.ok(shop.apply({ do: 'wall.put', piece: 'structure-window', at: edge(5), cost: 15_000, value: 0 }).ok)
   // una finestra grande, 200 €, prende due bordi, e copre la vetrata, che ne fa tornare 120
-  assert.deepEqual(aim('structure-wall-with-large-window', edge(5)), [null, { piece: 'structure-window', back: 12_000 }, 135_000 + 12_000 - 20_000, 2, [GREEN]])
+  assert.deepEqual(aim('structure-wall-with-large-window', edge(5)), [null, { pieces: ['structure-window', 'structure-wall'], back: 12_000 }, 135_000 + 12_000 - 20_000, 2, [GREEN]])
   // con 50 € in cassa e i 120 che tornano ne mancano 30, e un saldo dopo non c'è
   const [short, , after, , red] = aim('structure-wall-with-large-window', edge(5), { balance: 5_000 })
   assert.deepEqual([short, after, red], [{ code: 'money.short', missing: 3_000 }, undefined, [RED]])

@@ -47,7 +47,8 @@ export const bars: Examples<typeof texts.it> = {
   },
   walls: {
     words: {
-      instead: [{ piece: 'structure-wall-with-window', back: 1_500 }, { piece: 'structure-wall', back: 0 }],
+      instead: [{ pieces: ['structure-wall-with-window'], back: 1_500 }, { pieces: ['structure-wall', 'structure-wall'], back: 0 }, { pieces: ['structure-window', 'structure-wall'], back: 12_000 }],
+      insteadMany: [{ count: 2, back: 18_400 }],
       placed: [{ placed: 1, spent: 6_000 }, { placed: 3, spent: 18_000 }, { placed: 2, spent: 0 }, { placed: 2, spent: -4_000 }],
     },
   },

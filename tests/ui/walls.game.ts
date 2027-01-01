@@ -79,6 +79,25 @@ test('SC-44: un pezzo per clic, e resta in mano: la barra dice quanto costa e qu
     // «spesi» è ciò che è uscito dal saldo, non il prezzo pieno (SO-14)
     await says(page, `Messi 3 pezzi, spesi ${said(START - left)}`)
     assert.equal(await tablet(page).count(), 0)
+    // uno largo due può coprirne due diversi: si leggono tutti e due, e se i nomi non ci stanno quanti sono
+    await pieces(page).nth(2).click()
+    for (const [col, covered] of [[3, 'Vetrata nel muro esterno e Muro, tornano '], [4, 'Vetrata nel muro esterno e Muro con finestra, tornano '], [3, '2 pezzi, tornano ']] as const) {
+      if (covered.startsWith('2')) {
+        // una finestra grande, accanto una vetrata, e sopra tutte e due un ingresso
+        const grand = await front(page, 4)
+        await page.mouse.click(grand.x, grand.y)
+        await bar(page).getByText(/^Messi 4 pezzi/).waitFor()
+        await pieces(page).nth(3).click()
+        const glass = await front(page, 3)
+        await page.mouse.click(glass.x, glass.y)
+        await bar(page).getByText(/^Messi 5 pezzi/).waitFor()
+        await pieces(page).nth(4).click()
+      }
+      await front(page, col)
+      const line = bar(page).getByText(`Al posto di: ${covered}`)
+      await line.waitFor({ timeout: 5_000 })
+      assert.ok(await line.evaluate((one) => one.getBoundingClientRect().right <= one.parentElement!.getBoundingClientRect().right), covered)
+    }
     // finito, si ricomincia da zero
     await page.keyboard.press('Escape')
     await bar(page).waitFor({ state: 'detached' })

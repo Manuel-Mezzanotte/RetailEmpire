@@ -61,10 +61,13 @@ function Piece({ item: { piece, price, can }, isChosen }: { readonly item: WallI
   )
 }
 
+/** Quante lettere stanno sulla riga di ciò che si copre, scritte normali e scritte strette: oltre, invece dei nomi si legge quanti pezzi sono. */
+const ONE_LINE = 58, CONDENSED = 72
 /** Che pezzo si ha in mano e quanto costa, che cosa coprirebbe, quanti se ne sono messi. Larga sempre uguale: i pezzi e i tasti restano dove sono. */
 function Sums({ open: { piece, price, quote, covers, placed, spent } }: { readonly open: Extract<Open, { is: 'walls' }> }) {
   const language = useLanguage(), { money } = format[language], texts = useTexts(bars), { words } = texts.walls, placing = texts.placing.words
   // sul muro il saldo lo dice la sagoma, che conta anche ciò che torna (CO-128)
+  const { pieces = [], back = 0 } = covers?.replaces ?? {}, named = pieces.length > 0 && words.instead({ pieces, back }), instead = named && named.length > CONDENSED ? words.insteadMany({ count: pieces.length, back }) : named
   const after = covers ? covers.after : quote?.after, cost = quote?.price ?? price
   return (
     <Tile className="flex w-112 flex-col justify-center px-3.5 pt-1 pb-1.5 leading-tight">
@@ -73,7 +76,7 @@ function Sums({ open: { piece, price, quote, covers, placed, spent } }: { readon
         <span className="shrink-0 font-semibold">{cost === 0 ? placing.free : after === null || after === undefined ? money(cost) : placing.price({ price: cost, after })}</span>
       </p>
       <p className="min-h-5 text-muted-foreground">
-        {covers?.replaces ? words.instead(covers.replaces) : quote?.short && <span className="flex items-center gap-1.5 font-semibold text-warning"><Icon of={TriangleAlert} size={18} />{placing[SHORT[quote.short]]}</span>}
+        {instead ? <span className={cn('whitespace-nowrap', instead.length > ONE_LINE && 'font-condensed')}>{instead}</span> : quote?.short && <span className="flex items-center gap-1.5 font-semibold text-warning"><Icon of={TriangleAlert} size={18} />{placing[SHORT[quote.short]]}</span>}
       </p>
       <p className="min-h-5 text-muted-foreground">{placed > 0 && words.placed({ placed, spent })}</p>
     </Tile>

@@ -419,10 +419,10 @@ test('CO-128: di un pezzo di muro si legge che cosa copre, quanto torna e quanto
   const over = (piece: string, x: number): ReturnType<typeof last> => { page.world.hold({ piece }); page.pointAt(x, 77); page.frames(1); return last() }
   // un muro con finestra costa 80 euro
   let held = over('structure-wall-with-window', 51.5)
-  assert.deepEqual([held.why, held.replaces, held.after], [null, { piece: 'structure-wall', back: 0 }, 32_000])
-  // una porta, larga due, costa 400 euro e copre un muro e la vetrata da 150: si nomina la vetrata, e torna ciò che rende
+  assert.deepEqual([held.why, held.replaces, held.after], [null, { pieces: ['structure-wall'], back: 0 }, 32_000])
+  // una porta, larga due, costa 400 euro e copre un muro e la vetrata da 150: la vetrata viene prima, e torna ciò che rende
   held = over('structure-door', 52.5)
-  assert.deepEqual([held.why, held.replaces, held.after], [null, { piece: 'structure-window', back: 12_000 }, 12_000])
+  assert.deepEqual([held.why, held.replaces, held.after], [null, { pieces: ['structure-window', 'structure-wall'], back: 12_000 }, 12_000])
   // dove c'è già lo stesso pezzo non si fa niente
   assert.deepEqual(over('structure-window', 53.5).why, { code: 'wall.same', piece: 'structure-window' })
 })

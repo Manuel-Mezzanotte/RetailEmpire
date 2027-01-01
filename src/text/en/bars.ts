@@ -8,6 +8,8 @@ import type { bars as italian } from '../it/bars'
 const { money, count, outOf, hour, clock, weekday, duration } = format.en
 const WORK = { build: 'Assemble', restock: 'Restock', restockProduct: 'Restock all', takeBack: 'Take back to stockroom', putBack: 'Put away', store: 'Take to stockroom', serve: 'Serve' } as const
 const isFar = (at: number, now: number): boolean => at - now >= 1_440_000
+/** Quanto torna di un muro che si copre (CO-128). */
+const comesBack = (back: number): string => (back === 0 ? 'nothing back' : `you get ${money(back)} back`)
 
 export const bars: typeof italian = {
   sections: {
@@ -113,7 +115,8 @@ export const bars: typeof italian = {
     buttons: { done: 'Done' },
     words: {
       label: 'Wall pieces',
-      instead: ({ piece, back }) => `Replaces: ${nameOf(piece).en}, ${back === 0 ? 'nothing back' : `you get ${money(back)} back`}`,
+      instead: ({ pieces, back }) => `Replaces: ${[...new Set(pieces)].map((piece) => nameOf(piece).en).join(' and ')}, ${comesBack(back)}`,
+      insteadMany: ({ count: many, back }) => `Replaces: ${count(many)} pieces, ${comesBack(back)}`,
       placed: ({ placed, spent }) => `${plural(placed, '1 piece', `${count(placed)} pieces`)} placed, ${money(Math.abs(spent))} ${spent < 0 ? 'back' : 'spent'}`,
     },
   },

@@ -14,7 +14,7 @@ import type { Playback } from './playback'
 /** Il risultato: perché no, e per un pezzo di muro che cosa copre, quanto resta dopo, e tutti i muri a lavoro finito. */
 export interface Verdict {
   readonly why: Reason | null
-  readonly replaces?: { readonly piece: string; readonly back: Cents }
+  readonly replaces?: { readonly pieces: readonly CatalogId[]; readonly back: Cents }
   readonly after?: Cents
   readonly edges?: StructureLook['edges']
 }
@@ -24,9 +24,9 @@ export function judge({ plan, shop: { balance } }: Playback, what: Held, at: Pla
   if (!('piece' in what) || !('side' in at)) return { why: null }
   const why = checkWall(plan, what, at, balance), work = wallWork(plan, what, at)
   if ('code' in work) return { why }
-  // un pezzo largo può coprirne due: si nomina quello che vale di più
-  const [first] = [...work.covers].sort((a, b) => b.back - a.back)
-  const replaces = first && { piece: first.piece, back: work.back }, { edges } = work
+  // un pezzo largo può coprirne due: prima quello che vale di più
+  const pieces = [...work.covers].sort((a, b) => b.back - a.back).map(({ piece }) => piece)
+  const replaces = pieces.length > 0 ? { pieces, back: work.back } : undefined, { edges } = work
   // se i soldi non bastano si legge quanti ne mancano: un saldo dopo, che non ci sarà mai, direbbe il contrario
   return why?.code === 'money.short' ? { why, replaces, edges } : { why, replaces, after: balance + work.back - work.price, edges }
 }

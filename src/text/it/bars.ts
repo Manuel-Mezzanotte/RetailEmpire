@@ -13,6 +13,8 @@ const DAY = 1_440_000
 /** Come si chiama ogni incarico: le stesse parole del pulsante che lo dà (SC-58). */
 const WORK: Readonly<Record<OwnerWork['kind'], string>> = { build: 'Monta', restock: 'Rifornisci', restockProduct: 'Rifornisci tutti', takeBack: 'Riporta in magazzino', putBack: 'Rimetti a posto', store: 'Porta in magazzino', serve: 'Servi' }
 const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1)
+/** Quanto torna di un muro che si copre (CO-128). */
+const comesBack = (back: Cents): string => (back === 0 ? 'non torna niente' : `${plural(back / 100, 'torna', 'tornano')} ${money(back)}`)
 /** Oltre un giorno intero l'ora da sola inganna: «alle 08:00» sembrerebbe domani. */
 const isFar = (at: Time, now: Time): boolean => at - now >= DAY
 
@@ -135,8 +137,9 @@ export const bars = {
     buttons: { done: 'Basta' },
     words: {
       label: 'I pezzi di muro',
-      // SC-44: che cosa c'è già lì, e quanto torna (CO-128)
-      instead: ({ piece, back }: { piece: CatalogId; back: Cents }) => `Al posto di: ${nameOf(piece).it}, ${back === 0 ? 'non torna niente' : `${plural(back / 100, 'torna', 'tornano')} ${money(back)}`}`,
+      // SC-44: che cosa c'è già lì, e quanto torna (CO-128). Un pezzo largo può coprirne di diversi: se i nomi non ci stanno, quanti sono
+      instead: ({ pieces, back }: { pieces: readonly CatalogId[]; back: Cents }) => `Al posto di: ${[...new Set(pieces)].map((piece) => nameOf(piece).it).join(' e ')}, ${comesBack(back)}`,
+      insteadMany: ({ count: many, back }: { count: number; back: Cents }) => `Al posto di: ${count(many)} pezzi, ${comesBack(back)}`,
       placed: ({ placed, spent }: { placed: number; spent: Cents }) => `${plural(placed, 'Messo 1 pezzo', `Messi ${count(placed)} pezzi`)}, ${spent < 0 ? plural(-spent / 100, 'tornato', 'tornati') : plural(spent / 100, 'speso', 'spesi')} ${money(Math.abs(spent))}`,
     },
   },
