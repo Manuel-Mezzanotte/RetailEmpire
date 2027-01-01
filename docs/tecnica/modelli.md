@@ -396,7 +396,7 @@ Negli scaffali del magazzino la `luce` la dà il collo più alto. Negli altri ar
 
 I limiti senza 💡 vengono dai modelli di prova, con un po' di margine: il frigo a tre porte ha 3.896 triangoli e pesa 24,5 kB, lo scaffale da una casella 1.018 e 7 kB, la bottiglia 162 e 3,1 kB, il carrello 556, la lettera più complicata 651. Il camion ne ha 3.338 e pesa 20,9 kB: all'inizio il limite era di 20, ma ha anche l'interno, le quattro ruote e le due porte. ✅
 
-*Perché i freschi ne hanno più di una confezione:* una scatola è a spigoli anche dal vero, una fragola no. Con 240 triangoli lattuga, banane, fragole e pesci mostravano le facce piatte. ✅ Oggi il più pesante è il cestino di fragole, con 398 triangoli; le cozze pesano 5,8 kB. Su un ripiano se ne disegnano quaranta al massimo, e da lontano restano 60.
+*Perché i freschi ne hanno più di una confezione:* una scatola è a spigoli anche dal vero, una fragola no. Con 240 triangoli lattuga, banane, fragole e pesci mostravano le facce piatte. ✅ Oggi il più pesante è il cestino di fragole, con 398 triangoli; le cozze pesano 5,7 kB. Su un ripiano se ne disegnano quaranta al massimo, e da lontano restano 60.
 
 *Perché l'automobile ne ha 3.000:* ha la carrozzeria curva da tutte le parti, le ruote tonde, i vetri con il riflesso e la targa. ✅ Oggi ne ha 2.952, e tutto `vehicles.glb` pesa 37 kB.
 
