@@ -2,6 +2,7 @@
 // disegnano insieme; dove sta ogni pezzo lo dice `shelving.ts`.
 import { Group } from 'three'
 import type { Material } from 'three'
+import index from '../../public/models/index.json'
 import { SUPPLIES, getGoods, getShape, holds, measuresOf } from '../catalog'
 import type { CatalogId, Cell, Slot } from '../shared/basics'
 import type { FurnitureModel } from '../shared/catalog'
@@ -277,14 +278,19 @@ export class Goods {
   dispose(): void { for (const thing of [...this.still.values(), ...this.moving.values(), this.shade]) thing?.dispose() }
 }
 
-export const shapeKey = (product: CatalogId): string => `shapes/${getGoods(product).shape}`
+/** Chi ha un file fatto su misura, e quale (docs/tecnica/formati.md, 10). */
+const OWN = index.products as Readonly<Record<CatalogId, string>>
+/** La forma di un prodotto: il suo file su misura se ce l'ha, se no quello della sua forma. */
+export const shapeKey = (product: CatalogId): string => (Object.hasOwn(OWN, product) ? OWN[product] : `shapes/${getGoods(product).shape}`)
 /** Un pezzo o un collo; `open`, aperto. */
 interface Thing { readonly product: CatalogId; readonly crate: boolean; readonly open?: number }
 /** La forma di un pezzo, o del suo collo, chiuso o aperto. */
 const keyOf = ({ product, crate, open }: Thing): string => (crate ? `shapes/${crateFor(product)}${open === undefined ? '' : OPEN}` : shapeKey(product))
 const sameSpot = (a: Spot, b: Spot): boolean => a.x === b.x && a.z === b.z && a.turn === b.turn
-/** Quanto è grande la forma di un prodotto com'è nel suo file, in metri. */
+/** Quanto è grande la forma di un prodotto com'è nel suo file, in metri. Un file su misura porta il nome del suo prodotto, ed è grande come lui. */
 function shapeSize(product: CatalogId): readonly [width: number, depth: number, height: number] {
+  const [, own] = shapeKey(product).split('--') as (string | undefined)[]
+  if (own) return sizeOf(own)
   const [width, depth, height] = getShape(getGoods(product).shape).measures
   return [width / 1000, depth / 1000, height / 1000]
 }
