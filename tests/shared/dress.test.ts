@@ -12,7 +12,7 @@ const wardrobe = file as unknown as Wardrobe
 const PARTS = ['skin', 'face', 'hair', 'top', 'pants', 'shoes']
 const person = (kind: PersonLook['kind'], look: number): PersonLook => ({ id: 1, kind, look, wardrobe: 1, companions: 0 })
 /** I campioni della fase 2: otto clienti, uno o più per profilo, un secondo anziano e lo stesso bambino con tre teste. */
-const SAMPLES = ['student-0', 'worker-0', 'family-0', 'family-1', 'family-2', 'family-3', 'family-4', 'senior-0', 'senior-1', 'wealthy-0', 'visitor-0', 'regular-0']
+const SAMPLES = ['student-0', 'worker-0', 'family-0', 'family-1', 'family-2', 'senior-0', 'senior-1', 'wealthy-0', 'visitor-0', 'regular-0']
 const wears = (kind: PersonLook['kind'], look: number, member?: number): string => dress(person(kind, look), member).map(({ id }) => id).join()
 
 test('modelli, 8.3: la stessa persona ha gli stessi vestiti e la stessa altezza in due esecuzioni', () => {
@@ -81,10 +81,10 @@ test('AS-84: ogni campione della fase 2 ha addosso ciò che fa riconoscere il su
   assert.deepEqual(dress({ ...person('customer', 0), profile: 'mai-visto' }), dress(person('customer', 0)))
 })
 
-test('AS-86: in una famiglia dal terzo in poi sono bambini, alti due terzi, con la testa da 1, 1,1 o 1,2; un anziano la tiene più avanti', () => {
+test('AS-86: in una famiglia dal terzo in poi sono bambini, alti due terzi, con la testa 1,2 volte più grande; un anziano la tiene più avanti', () => {
   const family = { ...person('customer', 0), profile: 'family' }, each = [0, 1, 2, 3, 4]
   assert.deepEqual(each.map((member) => tall(family, member)), [1_000, 1_000, 670, 670, 670])
-  assert.deepEqual(each.map((member) => head(family, member)), [1_000, 1_000, 1_000, 1_100, 1_200].map((size) => ({ size, ahead: 0 })))
+  assert.deepEqual(each.map((member) => head(family, member)), [1_000, 1_000, 1_200, 1_200, 1_200].map((size) => ({ size, ahead: 0 })))
   assert.deepEqual(head({ ...person('customer', 0), profile: 'senior' }), { size: 1_000, ahead: 40 })
   for (const one of [person('customer', 2), person('owner', 0), { ...person('customer', 2), profile: 'student' }]) assert.deepEqual([tall(one), head(one)], [1_000, { size: 1_000, ahead: 0 }])
 })

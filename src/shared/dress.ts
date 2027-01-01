@@ -29,14 +29,15 @@ while (Object.hasOwn(outfits, `customer-${customers}`)) customers += 1
 
 /**
  * I campioni della fase 2, uno o più per profilo (AS-84): `senior-0` è il vestito numero 0 di un anziano. Servono a far vedere come sono: chi è
- * vestito davvero così lo deciderà il tiro a sorte. In una famiglia dal terzo in poi sono bambini (AS-86).
+ * vestito davvero così lo deciderà il tiro a sorte. `family-2` è il bambino.
  */
 const sampleOf = ({ kind, look, profile }: PersonLook, member: number): string | null => {
   const name = `${profile}-${look + member}`
   return kind === 'customer' && profile && Object.hasOwn(outfits, name) ? name : null
 }
-/** Un bambino è alto due terzi di un adulto. Quanto ha grande la testa lo sceglie Manuel: i tre bambini sono uguali, e l'hanno 1, 1,1 e 1,2 volte. */
-const CHILD = 670, HEADS: Readonly<Record<string, PerMille>> = { 'family-2': 1_000, 'family-3': 1_100, 'family-4': 1_200 }
+/** Un bambino (AS-86): alto due terzi di un adulto, con la testa un quinto più grande (decisione 105). In una famiglia lo sono dal terzo in poi. */
+const CHILD = { tall: 670, head: 1_200 }
+const isChild = (person: PersonLook, member: number): boolean => person.kind === 'customer' && person.profile === 'family' && (member >= 2 || sampleOf(person, member) === 'family-2')
 /** La testa di un anziano sta più avanti di tanti millimetri: con il dorso tondo del cardigan lo fa sembrare un po' curvo. */
 const STOOPS = 40
 
@@ -50,9 +51,7 @@ export const dress: Dress = (person, member = 0) => {
   return outfits[name].flatMap((id) => wardrobe.get(id) ?? [])
 }
 /** Quanto è alta. Nella fase 1 sono tutti uguali. */
-export const tall: Tall = (person, member = 0) => (Object.hasOwn(HEADS, sampleOf(person, member) ?? '') ? CHILD : 1_000)
+export const tall: Tall = (person, member = 0) => (isChild(person, member) ? CHILD.tall : 1_000)
 /** Com'è la sua testa. Nella fase 1 sono tutte uguali. */
-export const head: Head = (person, member = 0) => {
-  const name = sampleOf(person, member)
-  return { size: (name ? HEADS[name] : undefined) ?? 1_000, ahead: name?.startsWith('senior-') ? STOOPS : 0 }
-}
+export const head: Head = (person, member = 0) =>
+  ({ size: isChild(person, member) ? CHILD.head : 1_000, ahead: sampleOf(person, member)?.startsWith('senior-') ? STOOPS : 0 })

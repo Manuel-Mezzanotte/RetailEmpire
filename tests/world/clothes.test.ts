@@ -103,7 +103,7 @@ test('modelli, 8.2: l’oggetto del profilo si porta insieme a cestino e carrell
 
 test('AS-84, AS-86: la testa è un numero solo: di quanto è più grande, o di quanto sta più avanti', async () => {
   const { put, numbers } = await crowd()
-  assert.deepEqual(headOf({ size: 1_100, ahead: 0 }), { head: 1.1, stoop: 0 })
+  assert.deepEqual(headOf({ size: 1_200, ahead: 0 }), { head: 1.2, stoop: 0 })
   for (const [row, its, written] of [[3, { head: 1.2 }, 0.2], [4, { stoop: 0.04 }, -0.04], [5, {}, 0]] as const) {
     put(row, EVERYTHING, [], its)
     assert.ok(Math.abs(numbers(row)[19] - written) < 1e-6, `${numbers(row)[19]}`)

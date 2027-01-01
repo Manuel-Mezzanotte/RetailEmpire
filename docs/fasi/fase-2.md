@@ -239,8 +239,11 @@ Sono elenchi di mosse in `src/ready/` ([TECNICA.md](../TECNICA.md), 12). *Perch�
 
 Una sola, all'inizio del giro 1 💡: guarda un esempio di ogni famiglia prima che se ne facciano tanti (decisione 33, AS-32).
 
-- Otto clienti, uno per profilo, con un anziano e una famiglia con un bambino, la testa in tre misure: 1,0, 1,1 e 1,2 (AS-86). Al posto dell'appassionato di tecnologia, che arriva nella fase 4, una seconda famiglia o un abituale.
+- Otto clienti, uno per profilo, con un anziano e una famiglia con un bambino (AS-86). Al posto dell'appassionato di tecnologia, che arriva nella fase 4, una seconda famiglia o un abituale.
 - Cestino e carrello vuoti, a metà e pieni, in mano a qualcuno.
+
+**Questi li ha approvati** (decisione 105 👤), e per i bambini ha scelto la testa a 1,2. Restano da vedere:
+
 - Dieci confezioni, una per forma nuova; un banco di frutta e verdura e uno del pesce; uno scaffale di bevande.
 - Un'automobile.
 
