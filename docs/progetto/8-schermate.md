@@ -401,7 +401,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 L'aspetto è in [e-negozio](../finestre/e-negozio.webp): lo scaffale con un prodotto solo, lo scaffale industriale e il frigorifero con dieci ripiani. Ogni ripiano è una tessera con immagine, barra e «8/16».
 
 - **Con un prodotto solo si clicca tutto il suo riquadro** (dec. 97): immagine, nome e prezzo aprono la scheda di quel prodotto (SC-84). È una tessera spessa, perché si preme. *Perché: Manuel ha cliccato la figura, e si aspettava di arrivare lì.*
-- **Con più ripiani il clic su uno lo sceglie, come prima** 💡: serve per «Rifornisci» e «Cambia prodotto». Sotto i ripiani compare il prodotto scelto: tutta quella riga, nome e prezzo, apre la sua scheda. Vale anche per i moduli del retro. *Perché: un clic solo non può fare due cose, e scegliere il ripiano serve più spesso.*
+- **Con più ripiani il clic su uno lo sceglie, come prima** 💡: serve per «Rifornisci» e «Cambia prodotto». Sotto i ripiani compare il prodotto scelto: tutta quella riga, nome e prezzo, apre la sua scheda. Vale anche per i moduli del retro: se la merce arriva in un modulo vuoto mentre la scheda è aperta, la riga compare la volta dopo, perché la scheda non si deve muovere. *Perché: un clic solo non può fare due cose, e scegliere il ripiano serve più spesso.*
 
 
 **SC-198 · 💡 Se non ci sta tutto.** Con tre o più porte la scheda ne mostra una alla volta: in cima ci sono «1», «2», «3», e quella scelta è accesa. I pulsanti che non entrano in una riga vanno su due. *Perché: tagliare i nomi è vietato (SC-183).* `fase 1 · guida 24`
@@ -558,7 +558,7 @@ Ordina, la scheda di un prodotto e Magazzino sono in [e-prodotti](../finestre/e-
 
 **SC-86 · Conto.** È il conto di un giorno, con le caselle di SO-34: tessere in fila, con «−» e «=» in mezzo, come un'operazione ([e-conto](../finestre/e-conto.webp)). In alto i soldi del giorno, grandi, con il segno, e una colonna per ognuno degli ultimi sette giorni, verde o rossa: cliccandola si apre il conto di quel giorno 💡. Quello di oggi porta scritto «Soldi di oggi, lunedì», uno passato «Soldi di sabato, giorno 34»; l'ultima casella dice «Soldi di oggi» o «Soldi di sabato» 💡. Sotto ci sono gli scontrini e quanti sono usciti senza comprare, con le cause (CL-98) e «Portami lì». Ogni causa dice quanti clienti e quanto valeva la vendita persa (CL-55): «Prodotto mancante · 5 clienti · 14,20 € persi». Cliccandola si apre la fotografia dell'ultimo caso (CL-99); dopo sette giorni la fotografia non c'è più, e la riga non si apre. `fase 1 · guida 51 e 52 · dec. 95`
 
-- **Le caselle della fase 1 sono cinque.** La tavola `e-conto` ha ancora quelle di prima: finché non è rifatta, per le caselle vale SO-34, per tutto il resto la tavola.
+- **Le caselle della fase 1 sono cinque,** quelle di SO-34. I segni stanno fra una e l'altra, e una casella che va al contrario ha il «+» davanti.
 - **Che cosa mostra ognuna** 💡: «Incassi» la cassa; «Merce comprata» due prodotti e un mazzo di buste di carta; «Costruzioni» uno scaffale accanto a un pezzo di muro con la finestra; «Trasporto» il camion; «Soldi di oggi» il salvadanaio. Il cerchio del margine non c'è più.
 - **Il segno segue i soldi** 💡: le uscite sono rosse con «−», le entrate verdi con «+». Una casella che per una volta fa entrare soldi ha davanti il «+» (SO-34). A zero non ha colore.
 - **Una ⓘ su «Costruzioni»** 💡: «Arredi, muri e porte. Ciò che torna vendendoli si toglie da qui.» *Perché lì: è l'unica che può essere verde.* Quella sulla merce non serve più.
