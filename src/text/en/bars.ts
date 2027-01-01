@@ -114,7 +114,7 @@ export const bars: typeof italian = {
     words: {
       label: 'Wall pieces',
       instead: ({ piece, back }) => `Replaces: ${nameOf(piece).en}, ${back === 0 ? 'nothing back' : `you get ${money(back)} back`}`,
-      placed: ({ placed, spent }) => `${plural(placed, '1 piece', `${count(placed)} pieces`)} placed, ${money(spent)} spent`,
+      placed: ({ placed, spent }) => `${plural(placed, '1 piece', `${count(placed)} pieces`)} placed, ${money(Math.abs(spent))} ${spent < 0 ? 'back' : 'spent'}`,
     },
   },
   paint: {

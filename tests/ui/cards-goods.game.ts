@@ -138,7 +138,7 @@ test('ME-46: anche la scheda di uno scaffale del retro dice quanti colli aspetta
     await storing(page).waitFor({ state: 'detached', timeout: 40_000 })
     // il riso è andato da solo nel suo modulo (ME-40), e le penne del camion in quello libero; il latte vuole uno scaffale freddo, che non c'è
     assert.deepEqual(await lines(card(page)), [
-      RACK, 'Riso', '10 su 100', 'Solo questo', 'Penne', '24 su 100', '1 collo allo scarico', 'Porta in magazzino', 'Latte fresco: serve uno scaffale refrigerato',
+      RACK, 'Riso', '10 su 100', 'Solo questo', 'Penne', '24 su 100', 'Riso', '3,00 €', '1 collo allo scarico', 'Porta in magazzino', 'Latte fresco: serve uno scaffale refrigerato',
       'Cambia prodotto', 'Sposta', 'Pagato 260 €', 'Vendi',
     ])
     assert.deepEqual([await store(page).isEnabled(), await at(store(page))], [false, pressing], 'il pulsante si è mosso da solo')

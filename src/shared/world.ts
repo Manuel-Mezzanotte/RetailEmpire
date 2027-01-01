@@ -1,5 +1,5 @@
 // Fra la pagina e il negozio 3D (docs/tecnica/formati.md, 11). La mappa piatta ha la stessa porta.
-import type { CatalogId, Cell, Cents, Edge, Id, PerMille, Place, Tint } from './basics'
+import type { CatalogId, Cell, Cents, Edge, Id, PerMille, Place, Time, Tint } from './basics'
 import type { PaintSpot } from './commands'
 import type { PageState } from './envelopes'
 import type { Frame, FurnitureLook } from './frame'
@@ -11,6 +11,7 @@ export interface World {
   // la partita
   open(all: Snapshot, camera: PageState['camera'] | null): Promise<void>   // SC-25. Con null la vista resta dov'è: dopo un salto, o dopo un `resync`
   frame(f: Frame): void
+  time(): Time                                                             // l'istante che si vede adesso: scorre a ogni fotogramma, e in pausa sta fermo (SC-79)
   close(): void
   // come si guarda
   settings(s: { readonly quality: 'high' | 'medium' | 'low'; readonly language: 'it' | 'en'; readonly calm: boolean }): void     // calm: meno movimento (AS-107)

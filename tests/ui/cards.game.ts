@@ -70,7 +70,7 @@ test('SC-54: in una scheda si legge sempre nello stesso ordine: nome e mirino, c
     ])
     await whereStill(card(page))
     const all = await where(card(page)), [name, find, keys, shelves, title, restock, change, back, move, sell] = await Promise.all([
-      card(page).getByRole('heading'), button(page, 'Porta la vista qui'), card(page).getByRole('group', { name: 'Quali ripiani' }), shelf(page, 1), button(page, 'Latte fresco'), button(page, 'Rifornisci'),
+      card(page).getByRole('heading'), button(page, 'Porta la vista qui'), card(page).getByRole('group', { name: 'Quali ripiani' }), shelf(page, 1), button(page, /^Latte fresco \d/), button(page, 'Rifornisci'),
       button(page, 'Cambia prodotto'), button(page, 'Riporta in magazzino'), button(page, 'Sposta'), button(page, 'Vendi'),
     ].map(where))
     assert.ok(Math.abs(name.y + name.height / 2 - find.y - find.height / 2) < 2 && find.x > name.x, 'il mirino non è sulla riga del nome')
@@ -224,7 +224,7 @@ test('SC-172: se la finestra è bassa scorrono i ripiani e non i pulsanti: quell
     await resize(page, SMALLEST)
     const scrolling = card(page).locator('.scrolls'), scrolled = (): Promise<number> => scrolling.evaluate((node) => node.scrollTop)
     // dalla pagina del latte si torna al frigo, già sul quinto ripiano, che dall'inizio non si vedrebbe tutto
-    await button(page, 'Latte fresco').click()
+    await button(page, /^Latte fresco \d/).click()
     await tablet(page, 'Prodotti').getByRole('button', { name: /quinto ripiano a sinistra/ }).click()
     await card(page).locator('li[value="5"] button[aria-pressed="true"]').waitFor()
     const its = await whereStill(shelf(page, 5)), view = await where(scrolling)
@@ -380,15 +380,15 @@ test('SC-60: «Rifornisci», o Invio, manda il proprietario: chi se ne occupa si
 test('SC-59 e ME-39: di un arredo da deposito si leggono i moduli, con prodotto, pezzi e se sono di un prodotto solo; si assegnano e si liberano, e la merce resta dov’è', async () => {
   await inShop(async (page) => {
     const rest = ['Cambia prodotto', 'Sposta', 'Pagato 260 €', 'Vendi']
-    // liberi, ma con della merce: ce l'ha messa una consegna. Da rifornire e da riportare indietro non c'è niente
-    assert.deepEqual(await openCard(page, 'Scaffale industriale piccolo 1', 16, 2), ['Scaffale industriale piccolo 1', 'Spaghetti', '60 su 100', 'Penne', '72 su 100', ...rest])
+    // si è cliccato un modulo: sotto c'è la riga del suo prodotto (SC-60). Liberi, ma con della merce: ce l'ha messa una consegna. Da rifornire e da riportare indietro non c'è niente
+    assert.deepEqual(await openCard(page, 'Scaffale industriale piccolo 1', 16, 2), ['Scaffale industriale piccolo 1', 'Spaghetti', '60 su 100', 'Penne', '72 su 100', 'Spaghetti', '1,40 €', ...rest])
     await button(page, 'Cambia prodotto').click()
     await list(page).waitFor()
     // libero lo è già: non c'è niente da togliere
     assert.equal(await button(page, 'Nessun prodotto').count(), 0)
     await list(page).getByRole('button', { name: /^Spaghetti/ }).click()
     await list(page).waitFor({ state: 'detached' })
-    assert.deepEqual(await lines(card(page)), ['Scaffale industriale piccolo 1', 'Spaghetti', '60 su 100', 'Solo questo', 'Penne', '72 su 100', ...rest])
+    assert.deepEqual(await lines(card(page)), ['Scaffale industriale piccolo 1', 'Spaghetti', '60 su 100', 'Solo questo', 'Penne', '72 su 100', 'Spaghetti', '1,40 €', ...rest])
     assert.equal(await heard(page, 1), 'Spaghetti, primo modulo, 60/100, Solo questo')
     // con tutti e due: ciò che c'è resta, e si legge che cosa ci andrà dopo
     await shelf(page, 1).getByRole('button').click()
@@ -583,7 +583,7 @@ test('SC-13 e SC-04: nelle schede ogni nome si clicca, anche nel motivo di un pu
   /** Il «‹»: dice il nome della pagina da cui si è venuti. */
   const back = (page: Page, to: string): Locator => button(page, `Indietro: ${to}`)
   /** Clicca un nome, controlla dove si è arrivati, e torna indietro. */
-  const thereAndBack = async (page: Page, name: Locator, product: string, from: string): Promise<void> => {
+  const thereAndBack = async (page: Page, name: { click(): Promise<void> }, product: string, from: string): Promise<void> => {
     await name.click()
     await tablet(page, 'Prodotti').getByRole('heading', { name: product, exact: true }).waitFor()
     await back(page, from).click()
@@ -594,15 +594,25 @@ test('SC-13 e SC-04: nelle schede ogni nome si clicca, anche nel motivo di un pu
     // il primo clic ha scelto un ripiano: da lì se ne sceglie un altro, e si va via da quello
     await openCard(page, 'Frigorifero a due porte 1', 8, 2)
     await shelf(page, 9).getByRole('button').click()
-    await thereAndBack(page, button(page, 'Mozzarella').first(), 'Mozzarella', 'Frigorifero a due porte 1')
+    const row = button(page, /^Mozzarella \d/)
+    await thereAndBack(page, row, 'Mozzarella', 'Frigorifero a due porte 1')
+    // tutta la riga, anche il prezzo in fondo
+    await thereAndBack(page, row.getByText('€'), 'Mozzarella', 'Frigorifero a due porte 1')
     assert.deepEqual([(await about(page))[0], await yellow(page)], ['Mozzarella', [9]])
     // con «Tutto» non si parla di un prodotto solo, e non c'è un nome da cliccare
     await button(page, 'Tutto').click()
     assert.deepEqual([await about(page), await button(page, 'Tutti i ripiani').count()], [['Tutti i ripiani'], 0])
-    // dove il ripiano è uno solo il nome è accanto al prodotto
+    // dove il ripiano è uno solo si clicca tutto il riquadro: l'immagine in basso a sinistra, il prezzo, e Invio da tastiera (SC-60)
     await openCard(page, 'Scaffale a parete piccolo 1', 2, 2)
-    await thereAndBack(page, button(page, 'Couscous').first(), 'Couscous', 'Scaffale a parete piccolo 1')
+    const tile = button(page, /^Couscous \d/)
+    for (const click of [() => tile.click({ position: { x: 40, y: 150 } }), () => tile.getByText('€').click(), () => tile.press('Enter')]) await thereAndBack(page, { click }, 'Couscous', 'Scaffale a parete piccolo 1')
   })
+  await inShop(async (page) => {
+    // scelto un modulo del retro, sotto compare la riga del suo prodotto
+    await openCard(page, 'Scaffale industriale piccolo 1', 16, 2)
+    await shelf(page, 2).getByRole('button').click()
+    await thereAndBack(page, button(page, /^Penne \d/), 'Penne', 'Scaffale industriale piccolo 1')
+  }, FULL)
   await inShop(async (page) => {
     await openCard(page, 'Scarico', 18, 9)
     await thereAndBack(page, button(page, 'Riso'), 'Riso', 'Scarico')

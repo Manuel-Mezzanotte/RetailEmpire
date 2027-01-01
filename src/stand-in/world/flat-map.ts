@@ -1,7 +1,7 @@
 // La mappa piatta (docs/TECNICA.md, 11): il negozio visto dall'alto a quadretti. Ha la stessa porta del mondo vero, così regole e
 // tablet si guardano senza aspettare il 3D. È uno strumento di chi costruisce: conta che si leggano nomi e numeri, non che sia bella.
 import { getFurniture, getGoods, getStructure, holds } from '../../catalog'
-import type { Cell, Edge, Place, Tint } from '../../shared/basics'
+import type { Cell, Edge, Place, Tint, Time } from '../../shared/basics'
 import { COLUMNS, ROWS, cellNumber } from '../../shared/basics'
 import type { PaintSpot } from '../../shared/commands'
 import type { Change, FurnitureLook } from '../../shared/frame'
@@ -61,6 +61,7 @@ export class FlatMap implements Painter {
   }
   changed(change: Change): void { if (change.is === 'receipt') this.receipts.push({ checkout: change.checkout, total: change.total, left: RECEIPT }) }
   settings(): void {}
+  time(): Time { return (this.scene?.play.clock.time ?? 0) * 1000 }
   close(): void { this.scene = null }
   resize(width: number, height: number): void {
     this.density = Math.min(2, globalThis.devicePixelRatio || 1)

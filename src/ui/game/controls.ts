@@ -340,10 +340,10 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
 
   /** Un pezzo per clic, e resta in mano (SC-44). Si paga il prezzo che si legge, e torna l’80% di ciò che copre. */
   function putWall({ piece, price, quote, covers }: Walls, at: Edge): void {
-    const mine = hand, cost = quote?.price ?? price
-    rules.send({ do: 'wall.put', piece, at, cost, value: covers?.replaces?.back ?? 0 }).then((reply) => {
+    const mine = hand, cost = quote?.price ?? price, value = covers?.replaces?.back ?? 0
+    rules.send({ do: 'wall.put', piece, at, cost, value }).then((reply) => {
       world.answer(reply)
-      if (reply.ok && hand === mine && state.open.is === 'walls') set({ open: { ...state.open, placed: state.open.placed + 1, spent: state.open.spent + cost } })
+      if (reply.ok && hand === mine && state.open.is === 'walls') set({ open: { ...state.open, placed: state.open.placed + 1, spent: state.open.spent + cost - value } })
     }).catch(report)
   }
 

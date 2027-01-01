@@ -1,7 +1,7 @@
 'use client'
 
 import { cn } from 'cn'
-import type { CSSProperties } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { nameOf } from '@/catalog'
 import type { Delivery, OrdersPage } from '@/shared/pages/orders'
 import type { SignPage } from '@/shared/pages/sign'
@@ -39,7 +39,7 @@ function OnTheRoad({ delivery: { arrives, left, goods }, now, wide }: { readonly
         <span className={cn('strong', left === 0 && 'text-warning')}>{left === 0 ? words.waiting : words.arrivesIn({ left })}</span>
         <span className="ml-auto text-muted-foreground">{words.crates({ crates: goods.reduce((sum, { crates }) => sum + crates, 0) })}</span>
       </p>
-      <Road left={left} wide={wide} />
+      <Road arrives={arrives} wide={wide} />
       <ul className={cn('flex min-w-0 gap-2.5 whitespace-nowrap low:gap-3.5', wide ? 'text-lg leading-[1.1]' : 'text-[17px] leading-[1.1] low:text-base low:leading-[1.1]')}>
         {some.map(({ product, units }) => (
           <li key={product} className={cn('flex min-w-0 items-center gap-2.25 low:gap-1.75', wide ? 'pr-6.5' : 'pr-2.5 low:pr-0')}>
@@ -57,20 +57,44 @@ function OnTheRoad({ delivery: { arrives, left, goods }, now, wide }: { readonly
 const FAR = 120_000
 const BUSHES = [[6, 30], [17, 22], [29, 38], [43, 26], [55, 34], [68, 24]] as const
 
+interface RoadProps extends Pick<Delivery, 'arrives'> { readonly wide: boolean }
 /** La strada, il negozio in fondo, e il camion che ci si avvicina. È un disegno: l'ora e quanto manca stanno già scritti sopra. */
-function Road({ left, wide }: Pick<Delivery, 'left'> & { readonly wide: boolean }) {
-  const near = 1 - Math.min(left, FAR) / FAR
-  // appena partito il camion si vede già tutto: è lungo poco più del doppio di quanto è alto
-  const at = wide ? `max(min(258px, 167cqh), ${15 + near * 71}%)` : `${22 + near * 65}%`
+function Road({ arrives, wide }: RoadProps) {
   return (
     <div aria-hidden className="relative min-h-0 overflow-hidden rounded-2xl [container-type:size] bg-[linear-gradient(180deg,#cfe6f4_0_46%,#a9c98c_46%_58%,#e6ddcb_58%_62%,#4c5a70_62%_93%,#3c485c_93%)] after:absolute after:inset-x-0 after:top-[77%] after:-mt-0.5 after:h-1 after:bg-[repeating-linear-gradient(90deg,#f3d36c_0_26px,transparent_26px_50px)]">
       {BUSHES.map(([left, size]) => <span key={left} className="absolute bottom-[42%] rounded-[50%_50%_46%_46%] bg-[#7fae62] opacity-75" style={{ left: `${left}%`, width: size, height: size }} />)}
       <Storefront className={cn('absolute right-0 bottom-[38%] z-1', wide ? 'h-[min(118px,58%)]' : 'h-[min(76px,58%)]')} />
-      <span
-        className={cn('absolute bottom-[13%] left-(--at) z-2 aspect-[811/371] -translate-x-full bg-contain bg-center bg-no-repeat drop-shadow-[0_3px_2px_rgb(20_30_50/35%)]', wide ? 'h-[min(118px,76%)]' : 'h-[min(74px,62%)]')}
-        style={{ '--at': at, backgroundImage: 'url(/photos/truck-side.webp)' } as CSSProperties}
-      />
+      <Truck arrives={arrives} wide={wide} />
     </div>
+  )
+}
+
+/**
+ * Il camion va avanti un poco a ogni fotogramma, con l'orologio del negozio che si vede: in pausa è fermo. Si sposta solo lui, da 0 (lontano)
+ * a 1 (arrivato), senza ridisegnare la pagina. *Perché `transform`:* con `left` il browser lo appoggia sul punto intero più vicino, e va a scatti.
+ */
+function Truck({ arrives, wide }: RoadProps) {
+  const { world } = useShop(), truck = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    let request = 0, last = -1
+    const move = (): void => {
+      request = requestAnimationFrame(move)
+      const near = 1 - Math.min(Math.max(arrives - world.time(), 0), FAR) / FAR
+      if (near !== last) truck.current?.style.setProperty('--near', String(last = near))
+    }
+    move()
+    return () => cancelAnimationFrame(request)
+  }, [arrives, world])
+  return (
+    <span
+      ref={truck}
+      className={cn(
+        'absolute bottom-[13%] left-0 z-2 aspect-[811/371] translate-x-[calc(var(--from)*(1-var(--near))+var(--to)*var(--near)-100%)] bg-contain bg-center bg-no-repeat drop-shadow-[0_3px_2px_rgb(20_30_50/35%)] will-change-transform',
+        // appena partito, dove c'è posto, si vede già tutto: è lungo poco più del doppio di quanto è alto
+        wide ? 'h-[min(118px,76%)] [--from:min(258px,167cqh)] [--to:86cqw]' : 'h-[min(74px,62%)] [--from:22cqw] [--to:87cqw]',
+      )}
+      style={{ backgroundImage: 'url(/photos/truck-side.webp)' }}
+    />
   )
 }
 
