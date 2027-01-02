@@ -148,14 +148,14 @@ export function makeRoom(all: readonly Passer[], room: Room): void {
   crossing.sort((a, b) => a[2] - b[2])
   const leans = new Map<Passer, At>()
   for (const [one, other] of crossing) {
-    const met = walking(one) && walking(other) && across(one, other, room, company, leans)
+    const met = goes(one) && goes(other) && across(one, other, room, company, leans)
     if (!met) continue
     (met.mine && met.his ? between : held).push(met)
     if (missing(met) > 0) for (const [who, way] of [[one, 1], [other, -1]] as const) if (!leans.has(who)) leans.set(who, [met.x * way, met.z * way])
   }
   // poi chi sta fermo: gli si passa dal lato in cui ci si deve già scostare per chi viene incontro
   for (const [one, other] of crossing) {
-    const met = !(walking(one) && walking(other)) && across(one, other, room, company, leans)
+    const met = !(goes(one) && goes(other)) && across(one, other, room, company, leans)
     if (met) (met.mine && met.his ? between : held).push(met)
   }
   // fra più persone ferme l'ultima parola è di quella che si incontra prima
@@ -171,7 +171,7 @@ export function makeRoom(all: readonly Passer[], room: Room): void {
     for (const meeting of held) part(meeting)
     for (const one of all) if (one.toX || one.toZ) hold(one, MOST, room)
   }
-  spread([...paired, ...between].filter(({ one, other }) => walking(one) && walking(other)), held, room)
+  spread([...paired, ...between].filter(({ one, other }) => goes(one) && goes(other)), held, room)
   for (const one of all) { one.sideX = one.toX; one.sideZ = one.toZ }
   for (let again = 0; again < ROUNDS; again++) for (const [one, other] of together) lineUp(one, other, room)
   for (const [one, other] of close) apart(one, other, room)
@@ -209,7 +209,7 @@ function apart(one: Passer, other: Passer, room: Room): void {
   if (need <= 0 || far < 1e-3 || !(walking(one) || walking(other))) return
   const mine = free(one, -farX / far, -farZ / far, room) > 0 ? one.gives : 0, his = free(other, farX / far, farZ / far, room) > 0 ? other.gives : 0
   if (!mine && !his) return
-  const most = walking(one) && walking(other) ? FARTHER : SUDDEN
+  const most = goes(one) && goes(other) ? FARTHER : SUDDEN
   if (mine) moveAway(one, -farX / far, -farZ / far, (need * mine) / (mine + his), most, room)
   if (his) moveAway(other, farX / far, farZ / far, (need * his) / (mine + his), most, room)
 }
@@ -242,13 +242,15 @@ const shifted = (one: Passer, other: Passer): At => [other.asideX - other.stoodX
 
 /** Lo stesso, quando chi si è appena messo in fila sarà tornato in mezzo alla sua casella: non si scosta più, e chi arriva gli gira intorno. */
 const settling = (one: Passer, other: Passer): At => {
-  const mine = walking(one) ? 1 : 0, his = walking(other) ? 1 : 0
+  const mine = goes(one) ? 1 : 0, his = goes(other) ? 1 : 0
   return [(other.asideX - other.stoodX) * his - (one.asideX - one.stoodX) * mine, (other.asideZ - other.stoodZ) * his - (one.asideZ - one.stoodZ) * mine]
 }
 
 /** Vanno dalla stessa parte tutti e due. In curva chi è davanti è già girato: conta il corpo, che gira piano. */
 const alike = (one: Passer, other: Passer): boolean => walking(one) && walking(other) && Math.cos(one.yaw - other.yaw) > (one.mates.has(other) ? TURNED : ALIKE)
 const walking = (one: Passer): boolean => Math.hypot(one.speedX, one.speedZ) > STANDS
+/** Cammina, e non sta già rallentando per mettersi al suo posto in fila. */
+const goes = (one: Passer): boolean => walking(one) && one.gives > 0
 
 /** Il secondo visto dal primo, nel punto in cui sono più vicini: un carrello arriva più avanti di chi lo spinge. */
 function nearest(one: Passer, other: Passer): At {
@@ -270,7 +272,7 @@ function across(one: Passer, other: Passer, room: Room, company: ReadonlyMap<Pas
   // la sua destra, per uno che va così: chi va a nord ha a destra l'est
   const rightX = -speedZ / speed, rightZ = speedX / speed, [farX, farZ] = nearest(one, other), x = farX - speedX * TAKES, z = farZ - speedZ * TAKES
   // ci si scosta in anticipo; ma fra due che camminano si torna in mezzo solo quando l'altro è passato davvero
-  const both = walking(one) && walking(other), now = (farX * speedX + farZ * speedZ) / speed, along = now - speed * TAKES, apart = along > 0 || !both ? Math.abs(along) : Math.max(0, -now), starts = along > 0 ? Math.min(FARTHEST, Math.max(STARTS, speed * EARLY)) : STARTS
+  const both = goes(one) && goes(other), now = (farX * speedX + farZ * speedZ) / speed, along = now - speed * TAKES, apart = along > 0 || !both ? Math.abs(along) : Math.max(0, -now), starts = along > 0 ? Math.min(FARTHEST, Math.max(STARTS, speed * EARLY)) : STARTS
   const near = smooth((starts - apart) / (starts - FULL)) * smooth((speed - SLOWEST) / (TOGETHER - SLOWEST)), side = x * rightX + z * rightZ
   if (near <= 0) return null
   const wide = one.half + other.half + AIR, [seenX, seenZ] = shifted(one, other), seen = side + seenX * rightX + seenZ * rightZ
@@ -281,7 +283,7 @@ function across(one: Passer, other: Passer, room: Room, company: ReadonlyMap<Pas
   // chi aspetta non si sposta: gli si gira intorno, e ogni volta si guarda dov'è più comodo
   const known = both ? one.meets.get(other) : 0, mates = !both ? [] : (company.get(one) ?? []).map((mate) => mate.meets.get(other)).concat((company.get(other) ?? []).map((mate) => one.meets.get(mate)))
   const kept = ways.find(({ to, most }) => to === known && most > APART), theirs = ways.find(({ to, far }) => far > APART && mates.includes(to))
-  const mover = walking(one) ? one : other, lean = both ? null : leans.get(mover), leant = lean && ways.find(({ to, far }) => far > MOST - FACING && (lean[0] * rightX + lean[1] * rightZ) * to * (mover === one ? 1 : -1) > ALIKE)
+  const mover = goes(one) ? one : other, lean = both ? null : leans.get(mover), leant = lean && ways.find(({ to, far }) => far > MOST - FACING && (lean[0] * rightX + lean[1] * rightZ) * to * (mover === one ? 1 : -1) > ALIKE)
   const { to: way, mine, his } = kept ?? theirs ?? leant ?? best
   if (both) { one.meets.set(other, way); other.meets.set(one, way) }
   const x1 = rightX * way, z1 = rightZ * way, road = -side * way
