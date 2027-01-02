@@ -1,7 +1,7 @@
-// Che cosa ferma `npm run world:limits` (docs/tecnica/negozio-3d.md, 9): i limiti della scena «50», riscritti a mano.
+// Che cosa ferma `npm run world:limits` (docs/tecnica/negozio-3d.md, 9): i limiti di `full-plan`, riscritti a mano.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { broken, slower, type Measures, type Row } from '../../scripts/world/judge'
+import { LIMITS, broken, slower, type Measures, type Row } from '../../scripts/world/judge'
 
 const VIEWS = ['near', 'normal', 'far']
 const row = (quality: Row['quality'], view: string, more: Partial<Row> = {}): Row => {
@@ -14,14 +14,18 @@ const measures = (changed: Row['quality'] = 'high', more: Partial<Row> = {}, all
   rows: (['high', 'medium', 'low'] as const).flatMap((quality) => VIEWS.map((view) => row(quality, view, quality === changed ? more : {}))), ...all,
 })
 
-test('negozio-3d, 9: al limite si passa, appena sopra no: 6, 4 e 3 millesimi, 130 chiamate, 800.000 e 500.000 triangoli', () => {
+test('negozio-3d, 9: al limite si passa, appena sopra no: 6, 4 e 3 millesimi, 180 chiamate in Alta e 130 nelle altre, 800.000 e 500.000 triangoli', () => {
   assert.deepEqual(broken(measures()), [])
-  for (const [quality, ms, triangles] of [['high', 6, 800_000], ['medium', 4, 500_000], ['low', 3, 500_000]] as const) {
-    assert.deepEqual(broken(measures(quality, { ms, triangles, calls: 130 })), [], quality)
+  for (const [quality, ms, triangles, calls] of [['high', 6, 800_000, 180], ['medium', 4, 500_000, 130], ['low', 3, 500_000, 130]] as const) {
+    assert.deepEqual(broken(measures(quality, { ms, triangles, calls })), [], quality)
     assert.equal(broken(measures(quality, { ms: ms + 0.01 })).length, 3, quality)
     assert.equal(broken(measures(quality, { triangles: triangles + 1 })).length, 3, quality)
-    assert.equal(broken(measures(quality, { calls: 131 })).length, 3, quality)
+    assert.equal(broken(measures(quality, { calls: calls + 1 })).length, 3, quality)
   }
+})
+
+test('negozio-3d, 9: le scene con la gente finta tengono i limiti di prima: 130 chiamate per la «50» in ogni qualità, 260 per la «400»', () => {
+  for (const [scene, calls] of [['50', 130], ['100', 130], ['200', 180], ['400', 260]] as const) for (const quality of ['high', 'medium', 'low'] as const) assert.equal(LIMITS[scene][quality].calls, calls, scene)
 })
 
 test('negozio-3d, 9: una misura che non vale ferma anche lei: senza scheda vera, con meno punti, con una riga che manca o un numero che non c’è', () => {

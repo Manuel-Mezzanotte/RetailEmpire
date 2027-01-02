@@ -831,8 +831,28 @@ Limite, e fra parentesi la misura di oggi nel punto peggiore ✅:
   - **JavaScript, con i clienti finti, passa i 150 MB della tabella qui sotto.** Il browser conta anche ciò che non ha ancora buttato via: con gli stessi 600 clienti il browser delle prove ne dice 131.
   - **Con 600 persone in Bassa va più piano che in Alta,** e il perché non si sa ancora. ❓ Non è il calcolo delle persone: nel browser delle prove un fotogramma intero costa 2,5 ms in Bassa e da 5,4 a 7 in Alta, anche misurando Bassa per prima e per ultima. Quindi ogni fotogramma sta largo nel suo tempo; resta da guardare come Helium e il Mac si danno il ritmo quando la scheda ha poco da fare.
   - L'isolato con 1.500 arredi (CO-109) lì non è ancora misurato: la pagina non ha quella scena.
-- **Le chiamate della scena «50» erano 110,** pensate per 8 forme di merce. In `full-plan` ce n'è una ventina, e ogni forma costa una chiamata per sé e una per la sua ombra: il limite è salito a 130. Il tempo sta nel suo.
-- **Di riserva,** se in una fase dopo il tempo stringe: una scatola sola, uguale per tutte le confezioni, come loro *ombra*. Toglie circa 21 chiamate a `full-plan`. *Perché non nella fase 1:* da vicino l'ombra potrebbe non somigliare alla confezione, e allora non serviva. **Si fa all'apertura del giro 1 della fase 2** 💡: ogni capo nuovo costa una chiamata e ogni forma di merce due, e con le circa 20 forme e i 20 capi in più si arriverebbe verso 200. Così una forma nuova ne costa una sola. Subito dopo il limite di chiamate della scena «50» si riscrive una volta, con la misura nuova; i millisecondi restano quelli.
+- **Il 2 gennaio 2027,** con l'ombra unica della merce, i vestiti tirati a sorte e `people.glb` di `1cd09876` (Mac con altri lavori in corso): ✅
+
+  | Scena | ms: Alta, Media, Bassa | Chiamate: Alta, Media, Bassa | Triangoli: Alta, Media, Bassa | Memoria della scheda |
+  |---|---|---|---|---|
+  | `full-plan`, 54 clienti con le regole vere | 3,5 · 1,6 · 0,6 | 107 · 75 · 70 | 0,46 · 0,30 · 0,10 M | 161 · 59 · 25 MB |
+  | 50, clienti finti | 3,7 · 2,1 · 1,6 | 115 · 85 · 74 | 0,75 · 0,60 · 0,23 M | 162 · 60 · 26 MB |
+  | 400, clienti finti | 6,9 · 3,5 · 2,9 | 185 · 143 · 136 | 3,3 · 2,2 · 0,7 M | 171 · 67 · 29 MB |
+
+  - La scena «50» in Media, da vicino, passa il limite dei triangoli: 0,60 M su 0,5. ❓ Non si sa se lo passava già prima: non la misura nessuna unione.
+- **Il limite delle chiamate di `full-plan` vale per tutta la fase 2:** 180 in Alta, 130 in Media e Bassa. 💡 Si arriva lì così, se tutto si vede insieme:
+
+  | | Alta | Media |
+  |---|---|---|
+  | Oggi, con 32 pezzi di persona e 19 forme di merce | 107 | 75 |
+  | Gli 11 pezzi che oggi mancano: busta, cestino, carrello, spesa, gilet, chiave | +16 | +11 |
+  | Le altre 29 forme di merce della fase 2 | +29 | +29 |
+  | Una dozzina di arredi di tipo nuovo (stima) | +24 | +12 |
+  | Totale | 176 | 127 |
+
+  *Perché non resta 130 anche in Alta:* fermerebbe le unioni nel giro 1, quando il tempo sta ancora a metà del suo limite. Chi gioca sente i millesimi, e quelli restano 6, 4 e 3. Le scene finte tengono i limiti della tabella sopra.
+- **Le chiamate erano 110,** poi 130: nella fase 1 ogni forma di merce ne costava una per sé e una per la sua ombra.
+- **Di riserva,** se il tempo stringe: una sagoma sola come ombra delle persone (5.3). In `full-plan` toglierebbe circa 25 chiamate in Alta.
 
 I ms valgono su questo Mac, con i punti della sezione 1. Il margine serve a ciò che nella prova non c'era: automobili, alberi, segnali, edificio vero, e tutte le 114 forme della merce insieme (92 del catalogo, 22 su misura).
 
