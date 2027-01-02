@@ -39,10 +39,10 @@ export interface Brings { readonly what: 'bag' | 'basket' | 'cart'; readonly fil
 /** Un collo sta fra le due braccia, che si muovono, o fermo in un posto. */
 export type Where = 'arms' | Spot
 /**
- * Le mani di una persona, adesso: dove sta il collo fra le braccia, e dove un pezzo tenuto nella destra. E lei: dove si è fermata, da che parte
+ * Le mani di una persona, adesso: dove sta il collo fra le braccia, dove un pezzo tenuto nella destra e dove il cestino che pende dalla sinistra. E lei: dove si è fermata, da che parte
  * si sta girando, e dove si vede il corpo, che davanti a un'anta fa un passo di lato.
  */
-export interface Hands { crate(): Spot; piece(product: CatalogId): Spot; stands(): readonly [x: number, z: number]; faces(): number; body(): readonly [x: number, z: number] }
+export interface Hands { crate(): Spot; piece(product: CatalogId): Spot; basket(): Spot; stands(): readonly [x: number, z: number]; faces(): number; body(): readonly [x: number, z: number] }
 
 /**
  * `round`: fra le braccia è girato dall'altra parte. Una scatola è uguale davanti e dietro: si tiene come la si trova, senza farla girare.
@@ -79,6 +79,10 @@ export class Carried {
   /** Dove ha appena posato un collo, e quando: se le regole dicono che ha ancora della merce, lo riprende da lì. */
   private laid: { readonly product: CatalogId; readonly at: Spot; readonly by: number } | null = null
   private with: Brings | null = null
+  /** Il suo cestino: fa la stessa strada di un collo, ma pende dalla mano sinistra. Non è merce: lo disegna chi disegna le persone. */
+  private own: Crate | null = null
+  /** Dove vanno i pezzi presi da chi ha un carrello: dentro la vasca. Lo dice chi muove il carrello. */
+  into: Spot | null = null
   /** Quanti pezzi si vedono nel collo che serve, quando è a terra, aperto. `null`: lo ha solo appoggiato, e resta chiuso. */
   inside: number | null = null
   /** L'istante che si è appena disegnato. */
@@ -101,6 +105,8 @@ export class Carried {
     const what = holds?.what === 'bag' || holds?.what === 'basket' || holds?.what === 'cart' ? holds.what : null, fill = what === 'bag' ? 0 : holds?.fill ?? 0
     // finché è la stessa cosa resta lo stesso oggetto: chi guarda sa se è cambiata
     if (what !== (this.with?.what ?? null) || fill !== (this.with?.fill ?? 0)) this.with = what && { what, fill }
+    if (what !== 'basket') this.own = null
+    else this.own ??= { loose: { product: '', crate: true, x: 0, y: 0, z: 0, turn: 0, scale: 0 }, where: 'arms', from: 'arms', since: time, lasts: 0, round: false, up: 0, units: 0 }
     this.crates = (holds?.what === 'crate' ? holds.products ?? [] : []).map((product): Crate => {
       const nth = rest.findIndex(({ loose }) => loose.product === product)
       if (nth >= 0) { const [one] = rest.splice(nth, 1); one.home = undefined; return one }
@@ -129,6 +135,13 @@ export class Carried {
       const where = down ? this.freeOf(places) : 'arms'
       goes(one, { where, from: one.where, since: time, lasts: down ? SETS_DOWN : PICKS_UP }, true)
     }
+  }
+  /** Dove sta il suo cestino, adesso. */
+  get basket(): Spot | null { return this.own?.loose ?? null }
+  /** Posa il cestino lì a terra, e con `null` lo riprende. */
+  putBasket(to: Spot | null, time: number): void {
+    const { own } = this
+    if (own && (own.where === 'arms') === !!to) goes(own, { where: to ?? 'arms', from: own.where, since: time, lasts: to ? SETS_DOWN : PICKS_UP }, true)
   }
   /** Il primo di quei posti dove non c'è già un suo collo. */
   private freeOf(places: readonly Spot[]): Spot { return places.find(({ x, y, z }) => !this.crates.some(({ where }) => where !== 'arms' && Math.hypot(where.x - x, where.y - y, where.z - z) < TOUCHING)) ?? places[0] }
@@ -204,6 +217,7 @@ export class Carried {
   update(time: number, hands: Hands): void {
     const rises = Math.max(0, time - this.drawn) * RISES
     this.drawn = time
+    if (this.own) place(this.own, time, { ...hands, crate: hands.basket })
     // dal basso: l'ultimo che poserà è quello che tiene con le mani, e gli altri gli stanno sopra
     let under = 0
     for (let i = this.crates.length - 1; i >= 0; i--) {
@@ -229,8 +243,8 @@ export class Carried {
   }
   /** Un pezzo adesso: verso la mano, nella mano, o dalla mano al suo posto. */
   private pass({ loose, from, to, turn, since, held, leaves, arrives }: Piece, time: number, hands: Hands): void {
-    const hand = hands.piece(loose.product), out = time > leaves, other = out ? to : from, box = (this.used ?? this.crates.at(0))?.loose
-    // dentro il collo; se il collo non c'è più, si resta nella mano
+    const hand = hands.piece(loose.product), out = time > leaves, other = out ? to : from, box = (this.used ?? this.crates.at(0) ?? this.own)?.loose ?? this.into
+    // dentro il collo, il cestino o il carrello; se non c'è più, si resta nella mano
     const there: Spot = other === 'crate' ? (box ? { x: box.x, y: box.y, z: box.z, turn, scale: hand.scale * INSIDE } : hand) : other ?? { ...hand, scale: 0 }
     const part = Math.max(0, Math.min(1, out ? (time - leaves) / (arrives - leaves) : (time - since) / Math.max(held - since, 1e-6)))
     move(loose, out ? hand : there, out ? there : hand, part)

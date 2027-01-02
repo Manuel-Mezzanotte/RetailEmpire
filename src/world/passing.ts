@@ -46,8 +46,8 @@ export interface Passer {
    * attraverso: lo guarda passare, e basta. Chi ci sta arrivando si scosta sempre meno.
    */
   gives: number
-  /** Mezza larghezza, di chi cammina o del carrello che spinge; e quanto il carrello arriva più avanti di lui, in metri. */
-  half: number; ahead: number
+  /** Mezza larghezza, di chi cammina o del carrello che ha; quanto il carrello arriva lontano da lui, in metri, e da che parte. */
+  half: number; ahead: number; points: number
   /** Da che parte guarda il corpo, e se ha le braccia piene: allora il petto resta dritto, altrimenti un collo finirebbe addosso all'altro. */
   yaw: number; laden: boolean
   /** Dove si disegna, rispetto al mezzo della sua casella, chi è fermo a un ripiano con altri (AS-145). */
@@ -67,6 +67,12 @@ export interface Passer {
   /** Con chi sta facendo la stessa strada, così vicino da toccarlo: 1 se lo tiene alla sua destra, -1 alla sua sinistra. Non cambia finché vanno insieme. */
   readonly mates: Map<Passer, 1 | -1>
 }
+
+/** Uno che non si è ancora scostato da nessuno, in quel punto. */
+export const passerAt = (x: number, z: number): Passer => ({
+  x, z, speedX: 0, speedZ: 0, busy: false, gives: 1, half: HALF, ahead: 0, points: 0, narrow: false, yaw: 0, laden: false, toX: 0, toZ: 0, asideX: 0, asideZ: 0, toChest: 0, toHead: 0, chest: 0, head: 0,
+  placeX: 0, placeZ: 0, stoodX: 0, stoodZ: 0, sideX: 0, sideZ: 0, mates: new Map(),
+})
 
 /**
  * Dove può stare chi si ferma a un ripiano, dai posti migliori: quanto a destra, e quanto dietro, visto da lui. Per le regole sono tutti in
@@ -182,7 +188,7 @@ const walking = (one: Passer): boolean => Math.hypot(one.speedX, one.speedZ) > S
 function nearest(one: Passer, other: Passer): At {
   const x = other.x - one.x, z = other.z - one.z
   if (!one.ahead && !other.ahead) return [x, z]
-  const [x1, z1, x2, z2] = [Math.sin(one.yaw), Math.cos(one.yaw), Math.sin(other.yaw), Math.cos(other.yaw)]
+  const [x1, z1, x2, z2] = [Math.sin(one.points), Math.cos(one.points), Math.sin(other.points), Math.cos(other.points)]
   let mine = 0, his = 0
   for (let again = 0; again < ROUNDS; again++) {
     mine = Math.max(0, Math.min(one.ahead, (x + x2 * his) * x1 + (z + z2 * his) * z1))
@@ -311,7 +317,7 @@ export type Edge = readonly [x1: number, z1: number, x2: number, z2: number]
 export function stayOut(one: Passer, [roadX, roadZ]: At, edgesBy: (x: number, z: number) => readonly Edge[]): void {
   if (!one.asideX && !one.asideZ) return
   for (const part of one.ahead ? [0, 0.5, 1] : [0]) {
-    const x = roadX + Math.sin(one.yaw) * one.ahead * part, z = roadZ + Math.cos(one.yaw) * one.ahead * part
+    const x = roadX + Math.sin(one.points) * one.ahead * part, z = roadZ + Math.cos(one.points) * one.ahead * part
     for (const edge of edgesBy(x + one.asideX, z + one.asideZ)) {
       const [nearX, nearZ] = awayFrom(edge, x + one.asideX, z + one.asideZ), far = Math.hypot(nearX, nearZ), road = Math.hypot(...awayFrom(edge, x, z)), least = Math.min(one.half, road * 2 - one.half)
       if (far >= least || far < 1e-3) continue

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Edge, Passer } from '../../src/world/passing'
-import { HALF, makeRoom, placeAmong, stayOut, stepAside } from '../../src/world/passing'
+import { HALF, makeRoom, passerAt, placeAmong, stayOut, stepAside } from '../../src/world/passing'
 import { getFurniture } from '../../src/catalog'
 import { openReady } from '../../src/ready'
 import { cellNumber, lot } from '../../src/shared/basics'
@@ -23,7 +23,7 @@ function scripted(shown: Snapshot): AnyShop {
   return { get now() { return now }, paused: false, hasNews: false, advance(until) { now = until }, takeFrame: () => ({ now, paused: false, changes: [], ...blockOf([]) }), snapshot: () => shown, apply: () => assert.fail('qui non si dà nessun ordine') }
 }
 /** Uno che cammina, o sta fermo: z cresce verso sud, x verso est. */
-const passer = (x: number, z: number, speedX: number, speedZ: number, busy = false): Passer => ({ x, z, speedX, speedZ, busy, gives: 1, half: HALF, ahead: 0, narrow: false, yaw: Math.atan2(speedX, speedZ), laden: false, toX: 0, toZ: 0, asideX: 0, asideZ: 0, toChest: 0, toHead: 0, chest: 0, head: 0, placeX: 0, placeZ: 0, stoodX: 0, stoodZ: 0, sideX: 0, sideZ: 0, mates: new Map() })
+const passer = (x: number, z: number, speedX: number, speedZ: number, busy = false): Passer => ({ ...passerAt(x, z), speedX, speedZ, busy, yaw: Math.atan2(speedX, speedZ), points: Math.atan2(speedX, speedZ) })
 /** Un secondo e mezzo di strada. Dà quanto si sono avvicinati al massimo, e di quanto si era scostato ognuno in quel momento. */
 function meet(one: Passer, other: Passer, room: (who: Passer) => number = () => 0.35): { readonly least: number; readonly aside: readonly number[]; readonly fastest: number } {
   let least = Infinity, aside: number[] = [], fastest = 0
@@ -168,7 +168,7 @@ test('AS-145, CL-78: due che fanno la stessa strada nello stesso momento si affi
   Object.assign(one, { speedX: 2.5, speedZ: 0 })
   go(0.1)
   Object.assign(other, { speedX: 2.5, speedZ: 0, x: one.x - 0.2, z: one.z })
-  for (const who of [one, other]) who.yaw = Math.PI / 2
+  for (const who of [one, other]) who.yaw = who.points = Math.PI / 2
   go(0.5)
   assert.equal(Math.sign(far()[1] * -1), right, 'si sono scambiati di posto')
   // fra due scaffali, con venti centimetri per parte, il resto lo fa il passo indietro

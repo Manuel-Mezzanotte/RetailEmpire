@@ -60,6 +60,8 @@ export class Motion {
   private shelves = new Uint8Array(0)
   private pieces = new Uint8Array(0)
   private lays = new Uint8Array(0)
+  /** Il carrello, in ogni tratto: 1 davanti, 2 dietro, 0 niente. */
+  private carts = new Uint8Array(0)
   private furnitures = new Uint16Array(0)
   private from = new Float64Array(0)
   private to = new Float64Array(0)
@@ -113,6 +115,7 @@ export class Motion {
     this.shelves[at] = segment.shelf
     this.pieces[at] = segment.units
     this.lays[at] = segment.puts ? 1 : 0
+    this.carts[at] = segment.cart === 'ahead' ? 1 : segment.cart === 'behind' ? 2 : 0
     this.furnitures[at] = segment.furniture
     this.from[at * 2] = segment.fromX; this.from[at * 2 + 1] = segment.fromZ
     this.to[at * 2] = segment.toX; this.to[at * 2 + 1] = segment.toZ
@@ -159,6 +162,7 @@ export class Motion {
     this.floors[at] = this.floors[like]
     this.shelves[at] = NO_SHELF
     this.pieces[at] = this.lays[at] = 0
+    this.carts[at] = this.carts[like]
     this.furnitures[at] = NONE
     this.from[at * 2] = fromX; this.from[at * 2 + 1] = fromZ
     this.to[at * 2] = toX; this.to[at * 2 + 1] = toZ
@@ -316,6 +320,31 @@ export class Motion {
     }
     return false
   }
+  /**
+   * Dove va il carrello di chi cammina: davanti o dietro, e da che parte sta la sua strada `far` metri più avanti in linea d'aria. Più in là di
+   * ciò che si sa si va dritto. Un tratto «dietro» fra due «davanti» è una curva: il carrello la fa senza fermarsi. `null`: non cammina.
+   */
+  carting(row: number, far: number): { readonly wants: 'ahead' | 'behind'; readonly way: number } | null {
+    if (!this.length[row] || !moves(this.action(row))) return null
+    const startX = this.roadX[row], startZ = this.roadZ[row]
+    let wants = this.carts[this.current(row)], fromX = startX, fromZ = startZ, aheadX = Math.sin(this.yaw[row]), aheadZ = Math.cos(this.yaw[row])
+    for (let i = 0; i < this.length[row]; i++) {
+      const at = row * PLACES + ((this.head[row] + i) % PLACES), toX = this.to[at * 2], toZ = this.to[at * 2 + 1], dx = toX - fromX, dz = toZ - fromZ, long = Math.hypot(dx, dz)
+      if (!moves(this.kind[at])) break
+      if (wants === 2 && this.carts[at] === 1) wants = 1
+      if (long < 1e-6) continue
+      aheadX = dx / long
+      aheadZ = dz / long
+      // il punto di questo tratto che sta proprio a `far` da qui
+      const x = fromX - startX, z = fromZ - startZ, along = x * aheadX + z * aheadZ, out = Math.sqrt(Math.max(0, far * far - x * x - z * z + along * along)) - along
+      if (out <= long) return { wants: wants === 2 ? 'behind' : 'ahead', way: Math.atan2(x + aheadX * Math.max(0, out), z + aheadZ * Math.max(0, out)) }
+      fromX = toX
+      fromZ = toZ
+    }
+    return { wants: wants === 2 ? 'behind' : 'ahead', way: Math.atan2(fromX + aheadX * far - startX, fromZ + aheadZ * far - startZ) }
+  }
+  /** Dove sta il suo carrello per le regole, adesso. */
+  cart(row: number): 'ahead' | 'behind' { return this.length[row] && this.carts[this.current(row)] === 2 ? 'behind' : 'ahead' }
   /** Quanti tratti aspettano il loro turno. */
   waiting(row: number): number { return Math.max(0, this.length[row] - 1) }
 
@@ -347,7 +376,7 @@ export class Motion {
     this.head = bigger(this.head, new Uint8Array(rows)); this.length = bigger(this.length, new Uint8Array(rows))
     this.kind = bigger(this.kind, new Uint8Array(places)); this.floors = bigger(this.floors, new Uint8Array(places))
     this.shelves = bigger(this.shelves, new Uint8Array(places)); this.pieces = bigger(this.pieces, new Uint8Array(places))
-    this.lays = bigger(this.lays, new Uint8Array(places))
+    this.lays = bigger(this.lays, new Uint8Array(places)); this.carts = bigger(this.carts, new Uint8Array(places))
     this.furnitures = bigger(this.furnitures, new Uint16Array(places))
     this.from = bigger(this.from, new Float64Array(places * 2)); this.to = bigger(this.to, new Float64Array(places * 2))
     this.times = bigger(this.times, new Float64Array(places * 2))

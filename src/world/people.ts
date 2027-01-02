@@ -4,6 +4,7 @@ import { BufferAttribute, DataTexture, DynamicDrawUsage, FloatType, Group, Insta
 import type { Material } from 'three'
 import type { Zone } from '../shared/models'
 import type { Acting } from './acting'
+import type { Spot } from './carried'
 import type { Feet } from './feet'
 import type { Recipe, Wardrobe } from './materials'
 import type { PeopleModel, Point, Wear } from './model'
@@ -19,6 +20,11 @@ const MOST = 512
  * al secondo e al terzo, di quanto alzare le suole.
  */
 const COLUMNS = 5
+/**
+ * Le righe dopo le persone sono di ciò che uno ha ma non segue il suo corpo: il carrello, che non gira con lui, e il cestino, che posa a terra
+ * mentre prende (docs/tecnica/negozio-3d.md, 7.5). La riga `MOST + n` è della persona `n`, e ne usa i colori. I pezzi sono nelle stesse serie.
+ */
+const ROWS = MOST * 2
 /** Dove sta, fra i numeri di una persona, di quanto è girato il petto; subito dopo c'è la testa. */
 const CHEST_AT = 17
 /**
@@ -95,8 +101,8 @@ export function underThe({ bones, poses, soles }: Pick<PeopleModel, 'bones' | 'p
 }
 
 export interface Outfit {
-  /** I pezzi, con la forma che hanno nel file e i loro colori. Il corpo c'è sempre. */
-  readonly wears: readonly { readonly part: Part; readonly shape: string; readonly colors: readonly string[] }[]
+  /** I pezzi, con la forma che hanno nel file e i loro colori. Il corpo c'è sempre. `apart`: non segue il corpo, e dove sta lo dice `beside`. */
+  readonly wears: readonly { readonly part: Part; readonly shape: string; readonly colors: readonly string[]; readonly apart?: boolean }[]
   readonly skin: string
 }
 /**
@@ -137,12 +143,13 @@ function recipeFor(poses: DataTexture, who: DataTexture, symbol: number): Recipe
   return {
     name: 'people', uniforms: { uPoses: { value: poses }, uWho: { value: who } }, head: POSE,
     start: /* glsl */ `
-      int person = int(aWho + 0.5), zone = int(aData.x + 0.5); float row = aWho;
+      int person = int(aWho + 0.5), zone = int(aData.x + 0.5); bool apart = person >= ${MOST}; float row = apart ? aWho - ${MOST}.0 : aWho;
       vec4 spot = texelFetch(uWho, ivec2(0, person), 0), moves = texelFetch(uWho, ivec2(1, person), 0), look = texelFetch(uWho, ivec2(2, person), 0), feet = texelFetch(uWho, ivec2(3, person), 0), worn = texelFetch(uWho, ivec2(4, person), 0);
       // il petto e la testa si girano per conto loro verso chi passa (7.7): quanto li segue questo punto lo dice il quarto numero di aStout
       float facing = spot.w + (aStout.w < 0.0 ? 1.0 : aStout.w) * worn.y - min(aStout.w, 0.0) * worn.z;
       r0 = r1 = r2 = vec4(0.0);
-      pose(moves.y, moves.z); if (moves.z < 0.999) pose(moves.x, 1.0 - moves.z);`,
+      // ciò che non segue il corpo resta come nasce
+      if (apart) { r0.x = r1.y = r2.z = 1.0; } else { pose(moves.y, moves.z); if (moves.z < 0.999) pose(moves.x, 1.0 - moves.z); }`,
     normal: /* glsl */ `
       objectNormal = vec3(dot(r0.xyz, normal), dot(r1.xyz, normal), dot(r2.xyz, normal));
       objectNormal.xz = turned(objectNormal.xz, facing);`,
@@ -161,7 +168,7 @@ function recipeFor(poses: DataTexture, who: DataTexture, symbol: number): Recipe
     column: `zone < 2 ? 0 : int(aPart + 0.5) + zone - 2`,
     passes: 'varying vec3 vHair;',
     // solo sul viso e sul disco c'è un disegno
-    after: `bool disc = zone == 3 && int(aPart + 0.5) == ${columnOf('more')}; vFinish.a = zone == 1 || disc ? 1.0 : 0.0; vHair = zone == 1 ? texelFetch(uColors, ivec2(${columnOf('hair')}, person), 0).rgb : vec3(0.0);`,
+    after: `bool disc = zone == 3 && int(aPart + 0.5) == ${columnOf('more')}; vFinish.a = zone == 1 || disc ? 1.0 : 0.0; vHair = zone == 1 ? texelFetch(uColors, ivec2(${columnOf('hair')}, int(row + 0.5)), 0).rgb : vec3(0.0);`,
     label: `vec3(aFace, disc ? ${symbol}.0 : look.z)`, drawn: FACE,
   }
 }
@@ -170,7 +177,7 @@ interface Series { readonly near: Mesh; readonly far: Mesh; readonly who: Instan
 
 export class People {
   readonly group = new Group()
-  private readonly table = new Float32Array(MOST * COLUMNS * 4)
+  private readonly table = new Float32Array(ROWS * COLUMNS * 4)
   private readonly who: DataTexture
   private readonly poses: DataTexture
   private readonly series = new Map<string, Series>()
@@ -181,13 +188,14 @@ export class People {
   private readonly under: Float32Array
   /** Come una persona si mette al suo posto: serve anche a chi la disegna fuori dalle serie. */
   readonly recipe: Recipe
+  private readonly bases = new Map<string, Point>()
   private stale = false
 
   /** `casts`: fanno ombra vera. Senza, hanno solo la macchia sotto i piedi. `symbol`: in che strato è disegnato il simbolo del negozio. */
   constructor(private readonly model: PeopleModel, wardrobe: Wardrobe, private readonly palette: Palette, faces: Layers, private readonly casts: boolean, symbol: number) {
     const lines = model.poses.length / (model.bones.length * 12), poses = withHangers(model)
     this.poses = numbers(poses, poses.length / lines / 4, lines)
-    this.who = numbers(this.table, COLUMNS, MOST)
+    this.who = numbers(this.table, COLUMNS, ROWS)
     this.recipe = recipeFor(this.poses, this.who, symbol)
     this.material = wardrobe.opaque(this.recipe, faces.texture)
     this.shadow = wardrobe.shadow(this.recipe)
@@ -213,6 +221,33 @@ export class People {
     this.table[at] = chest
     // la testa sta sul petto: qui c'è ciò che ci aggiunge
     this.table[at + 1] = head - chest
+  }
+
+  /** Dove sta, adesso, ciò che non segue il suo corpo: il mezzo della sua base. Senza, non si vede. */
+  beside(row: number, shape: string, at: Spot | null): void {
+    const first = (MOST + row) * COLUMNS * 4, { table } = this, its = this.dressed.get(row), [x, y, z] = this.baseOf(shape), scale = at?.scale ?? 0, turn = at?.turn ?? 0, cos = Math.cos(turn), sin = Math.sin(turn)
+    table[first] = (at?.x ?? 0) - (x * cos + z * sin) * scale
+    table[first + 1] = (at?.y ?? 0) - y * scale
+    table[first + 2] = (at?.z ?? 0) - (z * cos - x * sin) * scale
+    table[first + 3] = turn
+    table[first + 8] = scale
+    table[first + 9] = its?.look.stout ?? 0
+  }
+  /** Il mezzo della base di un pezzo che si porta, come nasce nel file. */
+  private baseOf(shape: string): Point {
+    const known = this.bases.get(shape)
+    if (known) return known
+    const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity], at = this.model.pieces.get(shape)?.near.at ?? new Float32Array(3)
+    for (let i = 0; i < at.length; i++) { low[i % 3] = Math.min(low[i % 3], at[i]); high[i % 3] = Math.max(high[i % 3], at[i]) }
+    const base: Point = [(low[0] + high[0]) / 2, low[1], (low[2] + high[2]) / 2]
+    this.bases.set(shape, base)
+    return base
+  }
+  /** Dove sta un pezzo che pende dalla mano sinistra. */
+  hanging(row: number, shape: string, motion: Motion, acting: Acting): Spot {
+    const scale = this.heightOf(row), turn = motion.yaw[row] + this.table[row * COLUMNS * 4 + CHEST_AT], cos = Math.cos(turn), sin = Math.sin(turn)
+    const palm = this.palm(row, 0, motion, acting), base = this.baseOf(shape), [x, y, z] = base.map((value, k) => (value - this.model.palms[0][k]) * scale)
+    return { x: palm[0] + x * cos + z * sin, y: palm[1] + y, z: palm[2] + z * cos - x * sin, turn, scale }
   }
 
   /** Quanto è alta questa persona rispetto alle altre. */
@@ -248,7 +283,7 @@ export class People {
     }
     for (const [row, { outfit }] of this.dressed) {
       add('body', null, row)
-      for (const { shape, part } of outfit.wears) add(shape, part, row)
+      for (const { shape, part, apart } of outfit.wears) add(shape, part, apart ? MOST + row : row)
     }
     for (const [shape, { part, rows }] of wanted) {
       const series = this.series.get(shape) ?? this.make(shape, part)
@@ -289,10 +324,10 @@ export class People {
     const { outfit } = dressed, { pieces, bones } = this.model
     return {
       same: [outfit, row, near],
-      shape: () => together([{ shape: 'body', part: null }, ...outfit.wears].flatMap(({ shape, part }) => {
+      shape: () => together([{ shape: 'body', part: null, apart: false }, ...outfit.wears].flatMap(({ shape, part, apart }) => {
         const wear = pieces.get(shape)?.[near ? 'near' : 'far']
-        return wear ? [{ wear, joints: jointsOf(wear, bones), column: columnOf(part) }] : []
-      }), row),
+        return wear ? [{ wear, joints: jointsOf(wear, bones), column: columnOf(part), row: apart ? MOST + row : row }] : []
+      })),
     }
   }
 
@@ -368,13 +403,14 @@ function geometryOf(wear: Wear, joints: Uint8Array, who: InstancedBufferAttribut
   return geometry
 }
 /** I pezzi di una persona, uno dopo l'altro: solo ciò che dice dove sta ogni punto. */
-function together(pieces: readonly { readonly wear: Wear; readonly joints: Uint8Array; readonly column: number }[], row: number): InstancedBufferGeometry {
+function together(pieces: readonly { readonly wear: Wear; readonly joints: Uint8Array; readonly column: number; readonly row: number }[]): InstancedBufferGeometry {
   const count = pieces.reduce((sum, { wear }) => sum + wear.at.length / 3, 0), geometry = new InstancedBufferGeometry()
-  const at = new Float32Array(count * 3), data = new Uint8Array(count * 4), bones = new Uint8Array(count * 4), stout = new Int8Array(count * 4), parts = new Uint8Array(count), index: number[] = []
+  const at = new Float32Array(count * 3), data = new Uint8Array(count * 4), bones = new Uint8Array(count * 4), stout = new Int8Array(count * 4), parts = new Uint8Array(count), who = new Uint16Array(count), index: number[] = []
   let first = 0
-  for (const { wear, joints, column } of pieces) {
+  for (const { wear, joints, column, row } of pieces) {
     at.set(wear.at, first * 3); data.set(wear.data, first * 4); bones.set(joints, first * 4); stout.set(wear.stout, first * 4)
     parts.fill(column, first, first + wear.at.length / 3)
+    who.fill(row, first, first + wear.at.length / 3)
     for (const corner of wear.index) index.push(first + corner)
     first += wear.at.length / 3
   }
@@ -383,7 +419,7 @@ function together(pieces: readonly { readonly wear: Wear; readonly joints: Uint8
   geometry.setAttribute('aBones', new BufferAttribute(bones, 4))
   geometry.setAttribute('aStout', new BufferAttribute(stout, 4, true))
   geometry.setAttribute('aPart', new BufferAttribute(parts, 1))
-  geometry.setAttribute('aWho', new BufferAttribute(new Uint16Array(count).fill(row), 1))
+  geometry.setAttribute('aWho', new BufferAttribute(who, 1))
   geometry.setIndex(index)
   return geometry
 }
