@@ -1,23 +1,46 @@
-// L'inventario di un cliente (capitolo 8, SC-65) nei casi che nella partita con la fila non ci sono. Senza browser: si legge l'HTML che ne esce.
+// La scheda di un cliente (capitolo 8, SC-65) nei momenti che in una partita pronta non ci sono tutti. Senza browser: si legge l'HTML che ne esce.
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { CustomerPage } from '@/shared/pages/customer'
+import type { CustomerPage, Visit } from '@/shared/pages/customer'
+import { MOMENTS, PAGES } from '@/stand-in/rules'
 import { Inventory } from '@/ui/cards/customer-card'
+import { VisitCard } from '@/ui/cards/visit-card'
 import { ShopContext, type ShownShop } from '@/ui/game/shop'
 import { PageName } from '@/ui/parts/back'
 
 /** Le miniature qui non si disegnano: del negozio guardano solo i colori. */
 const SHOP = { company: { main: 27, second: 24 } } as ShownShop
-const read = (page: Pick<CustomerPage, 'goods' | 'total'>): string[] => renderToStaticMarkup(<ShopContext value={SHOP}><PageName value="Cliente"><Inventory page={{ look: 15, ...page }} /></PageName></ShopContext>)
-  .replaceAll('\u00a0', ' ').split(/<[^>]*>/).filter(Boolean)
+const html = (what: ReactNode): string => renderToStaticMarkup(<ShopContext value={SHOP}><PageName value="Cliente">{what}</PageName></ShopContext>)
+const read = (what: ReactNode): string[] => html(what).replaceAll('\u00a0', ' ').split(/<[^>]*>/).filter(Boolean)
+const inventory = (page: Pick<CustomerPage, 'goods' | 'total'>): string[] => read(<Inventory page={{ look: 15, ...page }} />)
+const card = (page: CustomerPage, changed: Partial<Visit> = {}): ReactNode => <VisitCard page={page} visit={{ ...page.visit ?? assert.fail('la pagina d’esempio non ha la visita'), ...changed }} />
 
-test('SC-65: di chi non ha preso niente si legge anche quello, e la spesa è zero', () => {
-  assert.deepEqual(read({ goods: [], total: 0 }), ['Spesa finora', '0,00 €', 'Non ha preso niente.'])
-})
-
-test('SC-65: di ogni prodotto si leggono i pezzi e quanto costano tutti insieme, nell’ordine in cui li ha presi', () => {
-  assert.deepEqual(read({ goods: [{ product: 'spaghetti', units: 3, cost: 420 }, { product: 'butter', units: 1, cost: 230 }], total: 650 }), [
+test('SC-65: di chi è entrato prima della fase 2 si legge solo l’inventario: a mani vuote anche quello, e la spesa è zero', () => {
+  assert.deepEqual(inventory({ goods: [], total: 0 }), ['Spesa finora', '0,00 €', 'Non ha preso niente.'])
+  assert.deepEqual(inventory({ goods: [{ product: 'spaghetti', units: 3, cost: 420 }, { product: 'butter', units: 1, cost: 230 }], total: 650 }), [
     'Spesa finora', '6,50 €', '3', 'Spaghetti', '4,20 €', '1', 'Burro', '2,30 €',
   ])
+})
+
+test('SC-65, CL-129: di chi è in fila si legge chi è, che cosa fa, i tre numeri e la lista, con in cima ciò che è andato male', () => {
+  assert.deepEqual(read(card(MOMENTS.inLine)), [
+    'Anna Ferri', 'Lavoratrice, 4 visite', 'Ha finito la spesa.', 'In fila da 16 minuti', '«Questa fila non finisce più.»', 'Nel cestino', '14,90 €', 'Trovati', '4 su 6', 'Ha con sé', '38 €',
+    '1', 'Burro', 'manca', '1', 'Pasta fresca', 'troppo cara', '2', 'Latte senza lattosio', 'un simile', '1', 'Riso', '3,00 €', '1', 'Uova', '3,30 €', '4', 'Yogurt', '4,40 €',
+  ])
+})
+
+test('SC-65, CL-129: l’articolo che sta cercando si legge una volta sola, e ciò che non ci sta viene per ultimo', () => {
+  const { full } = PAGES.customer, all = read(card(full))
+  assert.deepEqual([all.filter((line) => line === 'Latte fresco').length, all[all.indexOf('Latte fresco') - 1]], [1, 'Cerca'])
+  const list = [{ product: 'salt', units: 1, went: 'noRoom', cost: null }, { product: 'rice', units: 1, went: 'taken', cost: 220 }, { product: 'eggs', units: 1, went: 'missing', cost: null }] as const
+  assert.deepEqual(read(card(full, { list, doing: { is: 'toCheckout', full: true } })).slice(-9), ['1', 'Uova', 'mancano', '1', 'Riso', '2,20 €', '1', 'Sale', 'non ci sta'])
+})
+
+test('formati.md, 6: soddisfazione, pazienza e pensieri che le regole non contano ancora non si vedono, nemmeno vuoti', () => {
+  const { full } = PAGES.customer, bars = (page: ReactNode): number => html(page).split('role="meter"').length - 1
+  assert.equal(bars(card(full)), 2)
+  const bare = card(full, { satisfaction: null, patience: null, thoughts: [] })
+  assert.deepEqual([bars(bare), read(bare).some((line) => line.startsWith('«'))], [0, false])
 })

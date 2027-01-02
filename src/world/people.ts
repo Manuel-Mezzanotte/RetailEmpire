@@ -178,6 +178,10 @@ function recipeFor(poses: DataTexture, who: DataTexture, symbol: number): Recipe
   }
 }
 
+/** Dove sta ognuno e da che parte guarda, e dove posa i piedi: una riga a persona, o quattro numeri. */
+type Places = { readonly [Of in 'x' | 'z' | 'yaw']: ArrayLike<number> }
+type Soles = { readonly [Of in keyof Pick<Feet, 'lift' | 'shift'>]: ArrayLike<number> }
+
 interface Series { readonly near: Mesh; readonly far: Mesh; readonly who: InstancedBufferAttribute }
 
 export class People {
@@ -260,7 +264,7 @@ export class People {
   heightOf(row: number): number { return this.dressed.get(row)?.look.height ?? 1 }
 
   /** Scrive dove sono tutti adesso. */
-  update(motion: Motion, acting: Acting, feet: Feet): void {
+  update(motion: Places, acting: Acting, feet: Soles): void {
     if (this.stale) this.share()
     for (const [row, { look, hat }] of this.dressed) {
       const at = row * COLUMNS * 4, { table } = this

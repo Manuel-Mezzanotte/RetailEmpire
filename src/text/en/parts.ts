@@ -13,6 +13,7 @@ export const parts: typeof italian = {
     explain: ({ about }) => `What it means: ${about}`,
     language: 'Language',
     close: 'Close',
+    clear: 'Clear the search',
     showIt: 'Show it in the store',
     used: ({ used, most }) => `${used} of ${most}`,
     backTo: ({ page }) => `Back to: ${page}`,

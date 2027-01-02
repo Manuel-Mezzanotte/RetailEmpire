@@ -98,7 +98,7 @@ function Order() {
   return (
     <div className="grid h-full grid-rows-[auto_minmax(0,1fr)_auto] gap-3.5 low:gap-2.5">
       <div className="flex items-center justify-between">
-        <Tabs size="tall" label="Reparti" chosen="pantry" onChoose={nothing} all={[{ id: 'pantry', name: 'Dispensa', picture: <Cutout model="penne" /> }, { id: 'cold', name: 'Banco frigo', picture: <Cutout model="fresh-milk" /> }, { id: 'supplies', name: 'Materiali', picture: <Cutout model="paper-bags" /> }]} />
+        <Tabs size="stack" label="Reparti" chosen="pantry" onChoose={nothing} all={[{ id: 'pantry', name: 'Dispensa', picture: <Cutout model="penne" /> }, { id: 'cold', name: 'Banco frigo', picture: <Cutout model="fresh-milk" /> }, { id: 'supplies', name: 'Materiali', picture: <Cutout model="paper-bags" /> }]} />
         <SearchField label="Cerca un prodotto" value="" onChange={nothing} />
       </div>
       <Catalog columns="order">{GOODS.slice(0, 10).map(tile)}<CatalogTitle>Banco frigo</CatalogTitle>{GOODS.slice(10).map(tile)}</Catalog>

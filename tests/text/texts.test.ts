@@ -2,7 +2,7 @@
 // esempio in examples/, e il resto lo guarda questa.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { CARRIED_BY_HAND, FURNITURE, isBuilt, nameOf, NOT_SOLD_YET } from '@/catalog'
+import { CARRIED_BY_HAND, CARRIES, FURNITURE, isBuilt, nameOf, NOT_SOLD_YET } from '@/catalog'
 import type { Named } from '@/shared/basics'
 import { bars, bell, cards, entry, finance, furniture, furnitureName, manual, manualPage, parts, saves, tablet, visit, type Language, type ManualEntry } from '@/text'
 import { notices as noticesEn } from '@/text/en/notices'
@@ -77,6 +77,13 @@ test('SC-158, SC-175: le voci del manuale sono le stesse nelle due lingue, e ogn
 test('ME-58: il manuale dice quanti colli si portano per volta, nelle due lingue', () => {
   const said = (['it', 'en'] as const).map((language) => manual[language].flatMap(({ lines }) => lines).filter(({ text }) => / (per volta|at a time)\.$/.test(text)).map(({ text }) => text.split('. ').at(-1)))
   assert.deepEqual([CARRIED_BY_HAND, ...said], [2, ['Porti dentro due colli per volta.'], ['You take in two crates at a time.']])
+})
+
+test('CL-65: il manuale dice quanti pezzi si portano in mano e in un cestino, nelle due lingue', () => {
+  for (const language of ['it', 'en'] as const) {
+    const said = manual[language].find(({ id }) => id === 'baskets')?.lines[0].text.match(/\d+/g)?.map(Number)
+    assert.deepEqual(said, [CARRIES.hand, CARRIES.basket], language)
+  }
 })
 
 test('SC-180, SC-181, SC-187: il controllo dei testi si accorge degli sbagli', () => {

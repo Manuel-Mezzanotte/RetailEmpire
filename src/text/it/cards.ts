@@ -110,6 +110,8 @@ export const cards = {
       // con anche quelli in viaggio: dopo c'è un camion con il loro numero, e tutta la frase non ci starebbe
       have: ({ units }: { units: number }) => `ne hai ${count(units)}`,
       unfit: 'Non adatti qui',
+      // perché, in due parole: dove va quel prodotto, o che cosa non gli va bene di qui. Al massimo 17 caratteri
+      goes: { cold: 'va al freddo', frozen: 'va nel gelo', bin: 'va in cassetta', shelf: 'va su un ripiano', notCold: 'non va al freddo', notFrozen: 'non va nel gelo', tooBig: 'non ci sta', elsewhere: 'va altrove' },
     },
   },
   /** Un pezzo di muro (SC-59), e la domanda di «Demolisci» (SC-45). */

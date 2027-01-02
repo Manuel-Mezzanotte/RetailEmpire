@@ -65,8 +65,13 @@ export const entry = {
       avatar: 'Avatar',
       female: 'Femminile',
       male: 'Maschile',
+      // PA-24, PA-25
+      difficulty: 'Difficoltà',
+      levels: { easy: 'Facile', normal: 'Medio', hard: 'Difficile' },
+      changes: { patience: 'Pazienza dei clienti', bills: 'Spese di ogni giorno', prices: 'Prezzi accettati' },
+      usual: 'normale',
       // SC-189
-      forGood: 'Simbolo e avatar poi non si cambiano.',
+      forGood: 'Simbolo, avatar e difficoltà poi non si cambiano.',
       // letti ad alta voce, o fermandoci sopra il mouse
       sign: 'L’insegna del tuo negozio',
       taken: ({ color }: { color: string }) => `${color}, già scelto nell’altra riga`,

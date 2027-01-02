@@ -27,8 +27,10 @@ export function PictureOf({ notice: { code, about, data }, className }: { readon
     return <Picture tone={tone} className={className}><span className={money > 0 ? 'text-gain' : money < 0 ? 'text-loss' : ''}><Icon of={PiggyBank} size={30} /></span></Picture>
   }
   if (sign) return <Picture className={className}><Icon of={sign} size={30} /></Picture>
-  const model = code === 'checkout.bags' ? PAPER_BAGS : code === 'product.missing' ? about : code === 'shop.nothingToSell' ? EMPTY_SHELF : isNamed(data.furniture) ? data.furniture.model : null
-  const waiting = <Waiting of={code === 'product.missing' ? Package : code === 'checkout.bags' ? ShoppingBag : Store} />
+  // chi è uscito a mani vuote cercava un prodotto: si vede quello
+  const isGoods = code === 'product.missing' || code === 'customers.foundNothing'
+  const model = code === 'checkout.bags' ? PAPER_BAGS : isGoods ? about ?? data.product : code === 'shop.nothingToSell' ? EMPTY_SHELF : isNamed(data.furniture) ? data.furniture.model : null
+  const waiting = <Waiting of={isGoods ? Package : code === 'checkout.bags' ? ShoppingBag : Store} />
   return <Picture className={className}>{model === null ? waiting : <Cutout model={String(model)} instead={waiting} />}</Picture>
 }
 /** La prima volta che si apre la campana le miniature sono ancora da disegnare: finché non arrivano c'è un'icona. Quelle già pronte arrivano prima di lei. */

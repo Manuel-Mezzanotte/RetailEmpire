@@ -3,11 +3,17 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
 import { chosen, redrawn, resize, tabTo, where, whereStill } from './looking'
-import { add, choose, departments, inCart, inOrder, names, pages, pay, receipt, review, tablet, tile, tiles } from './products-page'
+import { add, choose, departments, inCart, inOrder, names, pages, pay, receipt, review, sent, tablet, tile, tiles } from './products-page'
 import { balance, button, lines } from './shop-page'
 
-const DISPENSA = ['Spaghetti', 'Penne', 'Riso', 'Farina', 'Zucchero', 'Sale', 'Aceto', 'Polenta', 'Couscous']
+const DISPENSA = ['Spaghetti', 'Penne', 'Riso', 'Farina', 'Zucchero', 'Sale', 'Olio d’oliva', 'Aceto', 'Polenta', 'Couscous']
+const CONSERVE = ['Passata', 'Pelati', 'Tonno', 'Ceci', 'Fagioli', 'Piselli', 'Mais', 'Pesto', 'Ketchup', 'Maionese']
+const COLAZIONE = ['Caffè', 'Tè', 'Cacao', 'Cereali', 'Muesli', 'Biscotti', 'Fette biscottate', 'Miele', 'Confettura', 'Crema di nocciole']
+const SNACK = ['Patatine', 'Cracker', 'Grissini', 'Taralli', 'Popcorn', 'Arachidi', 'Cioccolato', 'Caramelle', 'Barrette', 'Gomme da masticare']
+const BEVANDE = ['Acqua naturale', 'Acqua frizzante', 'Cola', 'Aranciata', 'Limonata', 'Tè freddo', 'Succo di mela', 'Succo di pera', 'Gassosa', 'Bevanda energetica', 'Birra', 'Vino rosso', 'Vino bianco', 'Spumante']
 const BANCO = ['Latte fresco', 'Latte senza lattosio', 'Yogurt', 'Burro', 'Panna', 'Mozzarella', 'Ricotta', 'Uova', 'Budino', 'Pasta fresca']
+/** Ciò che si vende oggi, reparto dopo reparto: quelli di un giro arrivano insieme alle loro confezioni. */
+const SOLD = [...DISPENSA, ...CONSERVE, ...COLAZIONE, ...SNACK, ...BEVANDE, ...BANCO]
 const WINDOWS = [{ width: 1152, height: 620 }, { width: 1280, height: 720 }, { width: 1440, height: 900 }]
 
 /** La riga del carrello, in fondo a «Ordina». */
@@ -22,12 +28,12 @@ const smaller = (page: Page): Locator => tablet(page).getByRole('listitem').filt
 
 test('SC-77: un catalogo solo con dentro ogni reparto, e in fondo i materiali; una tessera dice i pezzi del collo, quanti ne hai già, quanti stanno arrivando e quanto costa il collo intero', async () => {
   await inOrder(async (page) => {
-    // l'ultimo tasto sono gli ordini già inviati: quanti sono si legge prima di aprirli
-    assert.deepEqual(await lines(departments(page)), ['Dispensa', 'Banco frigo', 'Materiali', 'Ordini inviati 1'])
-    assert.deepEqual(await names(page), [...DISPENSA, ...BANCO, 'Buste di carta'])
+    // degli ordini già inviati quanti sono si legge prima di aprirli
+    assert.deepEqual([await lines(departments(page)), await lines(sent(page))], [['Dispensa', 'Conserve e salse', 'Colazione', 'Snack e dolci', 'Bevande', 'Banco frigo', 'Materiali'], ['Ordini inviati', '1']])
+    assert.deepEqual(await names(page), [...SOLD, 'Buste di carta'])
     // gli stessi numeri del disegno di SC-77: il costo è quello del collo intero, e i pezzi in viaggio sono accanto a un camioncino
     const wanted = {
-      Spaghetti: ['Spaghetti', '20,00 €', '20 pezzi, ne hai 12', 'Aggiungi'], Penne: ['Penne', '12,00 €', '24 pezzi, ne hai 0', 'Aggiungi'],
+      Spaghetti: ['Spaghetti', '20,00 €', '20 pezzi, ne hai 12', ', Da riordinare', 'Aggiungi'], Penne: ['Penne', '12,00 €', '24 pezzi, ne hai 0', 'Aggiungi'],
       Riso: ['Riso', '20,00 €', '10 pezzi, ne hai 4', 'in viaggio', '10', 'Aggiungi'], Farina: ['Farina', '6,60 €', '12 pezzi, ne hai 0', 'Aggiungi'],
       'Buste di carta': ['Buste di carta', '5,00 €', '100 pezzi, ne hai 0', 'Aggiungi'],
     }, drawn = new Set<string | null>()
@@ -59,10 +65,34 @@ test('SC-77: il tasto di un reparto porta lì, e scorrendo si accende quello che
     assert.ok(box.y + box.height <= bar.y + 1, 'le buste restano sotto la riga del carrello')
     // con la rotella, fino in cima e poi di nuovo giù: si accende il reparto che si guarda
     await tile(page, 'Buste di carta').hover()
-    await page.mouse.wheel(0, -4_000)
+    await page.mouse.wheel(0, -20_000)
     await lit(page).getByText('Dispensa').waitFor()
-    await page.mouse.wheel(0, 4_000)
+    await page.mouse.wheel(0, 20_000)
     await lit(page).getByText('Materiali').waitFor()
+  })
+})
+
+test('SC-77: con tutto il catalogo i reparti stanno su una riga sola, ognuno con la sua immagine, e si leggono interi; il titolo di quello che si guarda e la ricerca restano in cima', async () => {
+  await inOrder(async (page) => {
+    for (const { width, height } of WINDOWS) {
+      await resize(page, { width, height })
+      const keys = departments(page).getByRole('button'), all = await Promise.all((await keys.all()).map(where))
+      assert.ok(Math.max(...all.map(({ y }) => y)) - Math.min(...all.map(({ y }) => y)) < 8, JSON.stringify(all))
+      assert.deepEqual(await keys.evaluateAll((every) => every.filter((one) => one.scrollWidth > one.clientWidth).map((one) => one.textContent)), [], `a ${width} × ${height} un nome non ci sta`)
+    }
+    const search = tablet(page).getByRole('searchbox'), title = tablet(page).getByRole('listitem').filter({ hasText: /^Dispensa$/ }), before = await Promise.all([search, title].map(where))
+    await tile(page, 'Farina').hover()
+    await page.mouse.wheel(0, 120)
+    await page.waitForFunction(() => document.querySelector('[role=dialog] .scrolls')?.scrollTop === 120)
+    assert.deepEqual(await Promise.all([search, title].map(where)), before)
+    // i titoli di due reparti non si leggono mai uno sopra l'altro: né andandoci con il tasto, né scorrendo da uno all'altro
+    await choose(page, 'Banco frigo')
+    for (let more = 0; more < 12; more++) {
+      const tops = await tablet(page).locator('.catalog-title').evaluateAll((all) => all.map((one) => one.getBoundingClientRect().top).toSorted((a, b) => a - b))
+      assert.ok(tops.every((top, at) => at === 0 || top - tops[at - 1] >= 40), `${more}: ${tops.map(Math.round).join(' ')}`)
+      await tablet(page).locator('.scrolls').evaluate((box) => { box.scrollTop -= 8 })
+      await redrawn(page)
+    }
   })
 })
 
@@ -70,7 +100,7 @@ test('SC-77, SC-09: la ricerca guarda in tutti i reparti, e scelto un reparto si
   await inOrder(async (page) => {
     const search = tablet(page).getByRole('searchbox', { name: 'Cerca un prodotto' })
     assert.equal(await tablet(page).locator('input, select, textarea, [role=combobox], [role=checkbox]').count(), 1)
-    await search.fill('LAT')
+    await search.fill('LATT')
     assert.deepEqual(await names(page), ['Latte fresco', 'Latte senza lattosio'])
     assert.equal(await lit(page).count(), 0)
     // vale anche il nome di un reparto: dentro ci sono tutti i suoi prodotti
@@ -82,23 +112,23 @@ test('SC-77, SC-09: la ricerca guarda in tutti i reparti, e scelto un reparto si
     await search.press('Enter')
     await choose(page, 'Banco frigo')
     await lit(page).getByText('Banco frigo').waitFor()
-    assert.deepEqual([await search.inputValue(), (await names(page)).length], ['', 20])
+    assert.deepEqual([await search.inputValue(), (await names(page)).length], ['', SOLD.length + 1])
   })
 })
 
-test('SC-77: «Aggiungi» lascia il posto a «−», il numero e «+», e la riga in fondo dice quanti colli e quanto si paga; il «+» resta sotto il mouse', async () => {
+test('SC-77: «Aggiungi» lascia il posto a «−», il numero e «+», e la riga in fondo dice quanti prodotti e quanto si paga; il «+» resta sotto il mouse', async () => {
   await inOrder(async (page) => {
     assert.deepEqual(await lines(cartBar(page)), ['Il carrello è vuoto.'])
     const bar = await where(cartBar(page))
     await add(page, 'Zucchero')
     // 8,40 € la merce, e 2 € il trasporto di un ordine con un collo (ME-25)
     await inBar(page, '10,40 €')
-    assert.deepEqual(await lines(cartBar(page)), ['Carrello', '1 prodotto, 1 collo', '10,40 €', 'trasporto compreso', 'Guarda e paga'])
+    assert.deepEqual(await lines(cartBar(page)), ['Carrello', '1 prodotto', '10,40 €', 'trasporto compreso', 'Guarda e paga'])
     const moved = await where(cartBar(page))
     assert.deepEqual([moved.y, moved.height], [bar.y, bar.height], 'la riga del carrello si è mossa')
     const plus = button(page, 'Un collo in più: Zucchero'), before = await where(plus)
     await plus.dblclick()
-    await inBar(page, '1 prodotto, 3 colli')
+    await inBar(page, '28,20 €')
     assert.deepEqual(await where(plus), before, 'il «+» è scappato da sotto il mouse')
     await add(page, 'Penne')
     await inBar(page, '40,70 €')
@@ -111,13 +141,13 @@ test('SC-77: «Aggiungi» lascia il posto a «−», il numero e «+», e la rig
       watcher.disconnect()
       return all.map((text) => text.replaceAll('\u00a0', ' ').replace(/\n+/g, ' | '))
     })
-    for (const text of read) assert.match(text, /^Carrello \| 2 prodotti, [45] colli \| (40,70|49,60) € \| trasporto compreso \| Guarda e paga$/)
+    for (const text of read) assert.match(text, /^Carrello \| 2 prodotti \| (40,70|49,60) € \| trasporto compreso \| Guarda e paga$/)
     // sulla tessera si legge quanti pezzi arriveranno: 4 × 12
-    assert.deepEqual(await lines(tile(page, 'Zucchero')), ['48 pezzi', 'Zucchero', '8,40 €', '12 pezzi, ne hai 100', '4', 'Vai al carrello'])
+    assert.deepEqual(await lines(tile(page, 'Zucchero')), ['48 pezzi', 'Zucchero', '8,40 €', '12 pezzi, ne hai 70', ', Da riordinare', '4', 'Vai al carrello'])
     // a 1 il «−» toglie il prodotto, e torna «Aggiungi»
     await button(page, 'Un collo in meno: Penne').click()
     await tile(page, 'Penne').getByText('Aggiungi', { exact: true }).waitFor()
-    await inBar(page, '1 prodotto, 4 colli')
+    await inBar(page, '37,10 €')
     // non si è ancora pagato niente
     await balance(page, '2.450 €')
   })
@@ -165,7 +195,7 @@ test('SC-78, ME-28: «Guarda e paga» mette i colli al posto del catalogo, che s
     assert.deepEqual(await inCart(page), [['Spaghetti', '60,00 €', '3', '60 pezzi']])
     // si torna al catalogo, e il carrello è ancora quello
     await button(page, 'Indietro: Dispensa').click()
-    await inBar(page, '1 prodotto, 3 colli')
+    await inBar(page, '63,00 €')
     await review(page)
     // appena cambiato un collo sul pulsante c'è ancora la cifra di prima: un clic in quell'istante non paga niente (SC-07)
     await pay(page, '63,00 €').waitFor()
@@ -206,7 +236,7 @@ test('SC-77, SC-07: chi preme in fretta su «Aggiungi» li fa valere tutti, dove
   await inOrder(async (page) => {
     await hurry(page, button(page, 'Aggiungi Spaghetti'), 0.9, 5)
     await hurry(page, button(page, 'Aggiungi Penne'), 0.1, 2)
-    await inBar(page, '2 prodotti, 6 colli')
+    await inBar(page, '116,50 €')
     const before = await tablet(page).getByText(/€$/).first().innerText()
     await hurry(page, button(page, 'Guarda e paga'), 0.5, 3)
     await tablet(page).getByRole('button', { name: /^Paga / }).waitFor()
@@ -289,7 +319,7 @@ test('SC-78, SC-183: un nome lungo e un costo grande stanno tutti e due nella te
 test('SC-78: con tanti prodotti lo scontrino si riassume per reparto, e la somma è la stessa', async () => {
   await inOrder(async (page) => {
     await resize(page, { width: 1440, height: 900 })
-    for (const name of DISPENSA) await add(page, name)
+    for (const name of DISPENSA.filter((one) => one !== 'Olio d’oliva')) await add(page, name)
     await add(page, 'Buste di carta')
     await review(page)
     // dieci righe ci stanno ancora: 112,80 la merce, 6,50 il trasporto
@@ -504,7 +534,7 @@ test('SC-167: l’ordine si fa anche con la sola tastiera, e chi preme «Aggiung
     await page.keyboard.press('Enter')
     await button(page, 'Un collo in più: Spaghetti').and(page.locator(':focus')).waitFor()
     await page.keyboard.press('Enter')
-    await inBar(page, '1 prodotto, 2 colli')
+    await inBar(page, '42,50 €')
     // subito dopo «+» c'è «Vai al carrello», che col mouse non si vede: porta a «Guarda e paga» senza passare da tutto il catalogo
     await page.keyboard.press('Tab')
     await button(page, 'Vai al carrello').and(page.locator(':focus')).waitFor()

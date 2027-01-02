@@ -7,7 +7,6 @@ import { fits, FURNITURE, getGoods, isBuilt, nameOf } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
 import type { ProductPage as Page, ProductShelf } from '@/shared/pages/product'
 import { format, furnitureName, tablet } from '@/text'
-import { placeName } from '../../cards/chosen-name'
 import { PriceTile } from '../../finance/price-tag'
 import { CommandButton } from '../../game/command-button'
 import { Cutout } from '../../game/miniature'
@@ -24,6 +23,7 @@ import { Photo, Picture, Shelf } from '../../parts/picture'
 import { Scroller } from '../../parts/scroller'
 import { Tile, TileButton } from '../../parts/tile'
 import { groupName, groupOf } from './groups'
+import { Reserve } from './reserve'
 import { withCrate } from './use-cart'
 
 /**
@@ -49,10 +49,11 @@ export function ProductPage({ product }: { readonly product: CatalogId }) {
             {page?.price && <PriceTile product={product} tag={page.price} />}
           </div>
           {page && (
-            <div className="flex min-h-0 flex-col gap-3.5 low:gap-2.5">
+            <div className="flex min-h-0 flex-col gap-3.5 short:gap-3 middling:gap-2.5 low:gap-2">
               <Goods page={page} />
+              {page.stock && <Reserve product={product} stock={page.stock} />}
               <Shelves page={page} />
-              <CommandButton main wide whyAbove size="large" photo={<Photo of="owner" />} className="justify-center text-[23px] low:min-h-13.5" can={page.can.restock} command={{ do: 'owner.work', work: { kind: 'restockProduct', product } }}>{buttons.restockAll}</CommandButton>
+              <CommandButton main wide whyAbove size="large" photo={<Photo of="owner" />} className="justify-center text-[23px] middling:min-h-13 low:min-h-12 low:text-xl" can={page.can.restock} command={{ do: 'owner.work', work: { kind: 'restockProduct', product } }}>{buttons.restockAll}</CommandButton>
             </div>
           )}
         </div>
@@ -111,7 +112,7 @@ function Goods({ page }: { readonly page: Page }) {
     { name: isSupply(product) ? words.atCheckouts : words.displayed, units: displayed, picture: stand && <Cutout model={stand} />, note: withCustomers > 0 && words.withCustomers({ units: withCustomers }) },
   ]
   return (
-    <section aria-label={words.where} className="grid shrink-0 gap-3.5 low:gap-2.5">
+    <section aria-label={words.where} className="grid shrink-0 gap-3.5 short:gap-3 middling:gap-2.5 low:gap-2">
       <dl className="grid grid-cols-[1fr_30px_1fr_30px_1fr_30px_1fr] items-center narrow:grid-cols-[1fr_24px_1fr_24px_1fr_24px_1fr]">
         {places.map((place, at) => <Fragment key={place.name}>{at > 0 && <span className="grid place-items-center text-[#8aa3b6]"><Icon of={ChevronRight} size={26} bold /></span>}<Place {...place} /></Fragment>)}
       </dl>
@@ -134,39 +135,50 @@ interface PlaceProps {
 function Place({ name, units, picture, note, more }: PlaceProps) {
   const { count } = format[useLanguage()]
   return (
-    <Tile className="flex flex-col p-2 pb-2.5 text-center leading-none low:pb-2">
-      <div title={more || undefined}><Picture className="h-24 low:h-10">{picture}{note && <Badge className="absolute right-0 bottom-0 py-0.75 leading-tight tabular-nums">{note}</Badge>}</Picture></div>
-      <dd className={cn('strong mt-2 text-[32px] leading-none tabular-nums low:mt-1.5 low:text-[26px] low:leading-none', units === 0 && 'text-muted-foreground')}>{count(units)}{more && <span className="sr-only">, {more}</span>}</dd>
+    <Tile className="flex flex-col p-2 pb-2.5 text-center leading-none middling:pb-2 low:p-1.5 low:pb-1.75">
+      <div title={more || undefined}><Picture className="h-24 short:h-15 middling:h-10 low:h-8.5">{picture}{note && <Badge className="absolute right-0 bottom-0 py-0.75 leading-tight tabular-nums">{note}</Badge>}</Picture></div>
+      <dd className={cn('strong mt-2 text-[32px] leading-none tabular-nums middling:mt-1.5 middling:text-[27px] middling:leading-none low:mt-1 low:text-2xl low:leading-none', units === 0 && 'text-muted-foreground')}>{count(units)}{more && <span className="sr-only">, {more}</span>}</dd>
       <dt className="mt-1 text-[17px] leading-tight font-semibold low:mt-0.5 low:text-base low:leading-tight">{name}</dt>
     </Tile>
   )
 }
 function Sold({ units, name }: { readonly units: number; readonly name: string }) {
-  return <Tile className="flex items-center gap-3 px-4.5 py-2.75 leading-none low:py-1.5"><dd className={cn('strong text-[34px] leading-none tabular-nums low:text-[26px] low:leading-none', units === 0 && 'text-muted-foreground')}>{format[useLanguage()].count(units)}</dd><dt className="text-[17px] leading-tight font-semibold low:text-base low:leading-tight">{name}</dt></Tile>
+  return <Tile className="flex items-center gap-3 px-4.5 py-2.75 leading-none short:py-2 low:py-1.25"><dd className={cn('strong text-[34px] leading-none tabular-nums middling:text-[27px] middling:leading-none low:text-2xl low:leading-none', units === 0 && 'text-muted-foreground')}>{format[useLanguage()].count(units)}</dd><dt className="text-[17px] leading-tight font-semibold low:text-base low:leading-tight">{name}</dt></Tile>
 }
 
-/** I suoi ripiani in sala; per le buste, le casse. Ognuno apre il suo arredo, già lì. */
+/** I ripiani che un prodotto ha nello stesso arredo, sommati: «Frigorifero a due porte 1, 14 su 16». Quelli che non si riforniscono più stanno per conto loro. */
+type Stand = Omit<ProductShelf, 'shelf'> & { readonly shelf: number | undefined }
+function standsOf(shelves: readonly ProductShelf[]): readonly Stand[] {
+  const stands = new Map<string, Stand>()
+  for (const one of shelves) {
+    const key = `${one.furniture.id} ${one.assigned}`, before = stands.get(key)
+    stands.set(key, before ? { ...before, shelf: undefined, units: before.units + one.units, holds: before.holds + one.holds } : one)
+  }
+  return [...stands.values()]
+}
+
+/** I suoi ripiani in sala, arredo per arredo; per le buste, le casse. Ognuno apre il suo arredo, già lì se il ripiano è uno solo. */
 function Shelves({ page: { product, shelves } }: { readonly page: Page }) {
-  const { words } = useTexts(tablet).products, ofCheckouts = isSupply(product)
+  const { words } = useTexts(tablet).products, ofCheckouts = isSupply(product), stands = standsOf(shelves)
   // finché ci stanno tutti arrivano fino al bordo, come le tessere sopra: il posto della barra si lascia solo quando serve
   return (
     <section aria-label={ofCheckouts ? words.checkouts : words.shelves} className="flex min-h-0 flex-1 flex-col">
-      {shelves.length > 0
-        ? <Scroller className={cn(shelves.length <= 4 && 'pr-0 [scrollbar-gutter:auto]', shelves.length > 2 && 'low:pr-3 low:[scrollbar-gutter:stable]')}><ul className="grid grid-cols-2 gap-3.5 low:gap-2.5">{shelves.map((shelf) => <li key={`${shelf.furniture.id} ${shelf.shelf}`}><ShelfTile shelf={shelf} /></li>)}</ul></Scroller>
+      {stands.length > 0
+        ? <Scroller className={cn(stands.length <= 2 && 'pr-0 [scrollbar-gutter:auto]')}><ul className="grid grid-cols-2 gap-3.5 short:gap-3 middling:gap-2.5 low:gap-2.5">{stands.map((stand) => <li key={`${stand.furniture.id} ${stand.assigned}`}><StandTile stand={stand} /></li>)}</ul></Scroller>
         : <Empty>{ofCheckouts ? words.noCheckout : words.noShelf}</Empty>}
     </section>
   )
 }
-function ShelfTile({ shelf: { furniture, shelf, units, holds, assigned } }: { readonly shelf: ProductShelf }) {
+function StandTile({ stand: { furniture, shelf, units, holds, assigned } }: { readonly stand: Stand }) {
   const { controls } = useShop(), from = usePageName(), language = useLanguage(), { count } = format[language], { words } = useTexts(tablet).products
   // il numero non va a capo da solo: «Scaffale a parete / piccolo 4»
-  const name = furnitureName(furniture, language).replace(/ (?=\d+$)/, '\u00a0'), place = placeName(furniture.model, shelf, language)
+  const name = furnitureName(furniture, language).replace(/ (?=\d+$)/, '\u00a0')
   return (
-    <TileButton onClick={() => controls.go({ to: 'card', of: furniture.id, shelf }, from)} className="grid size-full grid-cols-[92px_minmax(0,1fr)_28px] items-center gap-3.5 p-2.25 pb-2.75 leading-[1.15] narrow:grid-cols-[72px_minmax(0,1fr)_24px] narrow:gap-2.5">
-      <Picture className="h-24 low:h-16"><Cutout model={furniture.model} /></Picture>
+    <TileButton onClick={() => controls.go({ to: 'card', of: furniture.id, shelf }, from)} className="grid size-full grid-cols-[92px_minmax(0,1fr)_28px] items-center gap-3.5 p-2.25 pb-2.75 leading-[1.15] narrow:grid-cols-[72px_minmax(0,1fr)_24px] narrow:gap-2.5 low:p-1.5 low:pb-2">
+      <Picture className="h-24 short:h-17 middling:h-14.5 low:h-11.5"><Cutout model={furniture.model} /></Picture>
       <span className="grid min-w-0 gap-2 text-[17px] leading-[1.15] low:gap-1 low:text-base low:leading-[1.15]">
-        {/* il nome su una riga e il lato sotto: nella finestra stretta un nome lungo si scrive più stretto, o andrebbe su tre (SC-183) */}
-        <span className={cn(name.length > 18 && 'narrow:font-condensed')}>{place ? <><span className="block">{name},</span>{place}</> : name}</span>
+        {/* nella finestra stretta un nome lungo si scrive più stretto, o andrebbe su tre righe (SC-183) */}
+        <span className={cn(name.length > 18 && 'narrow:font-condensed', name.length > 24 && 'font-condensed')}>{name}</span>
         {/* il cartellino è già di un altro prodotto, o non c'è più: ciò che resta si vende, e altro non ne arriva */}
         {!assigned && <span className="text-base leading-tight font-normal text-muted-foreground">{words.oldShelf}</span>}
         <span className="flex items-center gap-2.5 font-normal whitespace-nowrap"><FillBar value={units} of={holds} className="min-w-8 flex-1" /><Filled text={words.filled({ units, holds })} units={count(units)} /></span>

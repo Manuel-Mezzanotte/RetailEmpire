@@ -38,6 +38,14 @@ export const manual: readonly ManualEntry[] = [
     ],
   },
   {
+    id: 'choose', section: 'Building', question: 'Which furniture should I choose?', lines: [
+      { text: 'Click a piece of furniture: its page tells you how many items it holds, when it arrives and where it goes.', goTo: { page: 'build' } },
+      { text: 'Each shelf holds one product. The more shelves you have, the more different things you sell.', goTo: { page: 'build', show: 'shelving' } },
+      { text: 'Milk, yogurt and other chilled goods need a fridge: they can’t go on a normal shelf.', goTo: { page: 'build', show: 'refrigeration' } },
+      { text: '“Ambience” tells you how much better a piece makes the store look.', goTo: { page: 'build' } },
+    ],
+  },
+  {
     id: 'windows', section: 'Building', question: 'How do I add a window?', lines: [
       { text: 'Under “Structure”, pick a piece and press “Place”.', goTo: { page: 'build', show: 'structures' } },
       { text: 'Click an exterior wall: the new piece replaces the old one. Each click adds one, and Esc stops.', goTo: { page: 'build', show: 'structures' } },
@@ -74,6 +82,20 @@ export const manual: readonly ManualEntry[] = [
       { text: 'A rack in the back room makes that place. Milk, yogurt and other chilled goods need the refrigerated one.', goTo: { page: 'build', show: 'stockroom' } },
       { text: 'Once it’s assembled, click the loading dock, then “Take to stockroom”. You take in two crates at a time.', goTo: { page: 'dock' } },
       { text: 'Want to keep a place just for rice? Click the rack, choose a module and press “Add a product”.', goTo: { page: 'shop' } },
+    ],
+  },
+  {
+    id: 'modules', section: 'Goods', question: 'How many modules should I leave free?', lines: [
+      { text: 'About half. A free module takes any product, in turn: as soon as it’s empty, it’s free again.', goTo: { page: 'stockroom' } },
+      { text: 'Give the others to the products you sell fastest. A module with a product waits for it, even when empty.', goTo: { page: 'stockroom' } },
+      { text: 'If you assign them all, goods for the other products stay at the loading dock.', goTo: { page: 'dock' } },
+    ],
+  },
+  {
+    id: 'reorder', section: 'Goods', question: 'How do I know what to reorder?', lines: [
+      { text: 'Look in “Stockroom”: the products to reorder are at the top, with how many crates you need.', goTo: { page: 'stockroom' } },
+      { text: 'Press “Order”: those crates go in your cart. You pay for them later, when you like.', goTo: { page: 'stockroom' } },
+      { text: 'On a product’s page you choose its minimum and maximum. Once it’s down to the minimum, it’s time to reorder.', goTo: { page: 'stockroom' } },
     ],
   },
   {
@@ -125,6 +147,22 @@ export const manual: readonly ManualEntry[] = [
       { text: 'Order a crate: they’re under “Supplies”.', goTo: { page: 'order', show: 'supplies' } },
       { text: 'Once they’re here, click the checkout and press “Restock”.', goTo: { page: 'checkout' } },
       { text: 'Not one left, and no money either? You can still order one crate: your balance goes below zero.', goTo: { page: 'order', show: 'supplies' } },
+    ],
+  },
+  {
+    id: 'customers', section: 'Customers', question: 'Why does a customer leave empty-handed?', lines: [
+      { text: 'Click them: you see who they are, how much they can spend, what they want and what they found.', goTo: { page: 'shop' } },
+      { text: 'If a product is missing or costs too much, some take a similar one and some go without.', goTo: { page: 'prices' } },
+      { text: 'If it’s the very thing they need, some leave all their shopping behind.', goTo: { page: 'account' } },
+      { text: 'A notice tells you how many found nothing, and the product they wanted most. Order it, and give it a shelf.', goTo: { page: 'order' } },
+    ],
+  },
+  {
+    id: 'baskets', section: 'Customers', question: 'What are baskets and carts for?', lines: [
+      { text: 'To sell more. A customer carries 4 items by hand, 12 in a basket, and everything in a cart.', goTo: { page: 'build', show: 'customerServices' } },
+      { text: 'The basket stand goes on the sales floor. Put it near the entrance: customers take a basket as they come in.', goTo: { page: 'build', show: 'customerServices' } },
+      { text: 'The cart row goes outside, in the lot: customers take a cart before they come in.', goTo: { page: 'build', show: 'customerServices' } },
+      { text: 'They never run out: one of each is enough. Without them, customers still come in, and buy less.', goTo: { page: 'shop' } },
     ],
   },
   {

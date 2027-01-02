@@ -16,6 +16,12 @@ export function withCrate(lines: readonly OrderLine[], product: CatalogId, by: 1
   return lines.map((line) => (line.product === product ? { product, crates: line.crates + by } : line)).filter(({ crates }) => crates > 0)
 }
 
+/** Almeno quei colli di un prodotto: se nel carrello ce n'è già di più, restano quelli. */
+export function withAtLeast(lines: readonly OrderLine[], product: CatalogId, crates: number): readonly OrderLine[] {
+  if (!lines.some((line) => line.product === product)) return [...lines, { product, crates }]
+  return lines.map((line) => (line.product === product ? { product, crates: Math.max(line.crates, crates) } : line))
+}
+
 interface Cart {
   readonly lines: readonly OrderLine[]
   readonly put: (lines: readonly OrderLine[]) => void

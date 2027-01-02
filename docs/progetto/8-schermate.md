@@ -195,7 +195,7 @@ Fra due copie diverse, su quella arrivata più in là si legge «Più avanti», 
 
 ## In partita
 
-**SC-28 · Lo schermo di gioco.** In alto c'è la barra dei numeri, alta 44. In basso, al centro, i pulsanti del tablet, alti 56. In basso a sinistra i comandi della vista. In mezzo non c'è niente: solo il negozio. Una scheda che si apre o si chiude non sposta niente: nelle finestre larghe meno di 1370 finisce sopra i pulsanti in basso, così non ne copre nessuno. Vale anche per «Apertura»: nella finestra più piccola, con il salto lungo, i giorni scorrono. Se il proprietario ha dei lavori in attesa, sopra i pulsanti c'è la sua lista (SC-231). `fase 1 · guida 5 e 6`
+**SC-28 · Lo schermo di gioco.** In alto c'è la barra dei numeri, alta 44. In basso, al centro, i pulsanti del tablet, alti 56. In basso a sinistra i comandi della vista. In mezzo non c'è niente: solo il negozio. Una scheda che si apre o si chiude non sposta niente: nelle finestre larghe meno di 1400 finisce sopra i pulsanti in basso, così non ne copre nessuno. Vale anche per «Apertura»: nella finestra più piccola, con il salto lungo, i giorni scorrono. Se il proprietario ha dei lavori in attesa, sopra i pulsanti c'è la sua lista (SC-231). `fase 1 · guida 5 e 6`
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────────────┐

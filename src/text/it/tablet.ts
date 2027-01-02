@@ -3,11 +3,14 @@
 import { nameOf } from '../../catalog'
 import type { CatalogId, Cents, Size, Time } from '../../shared/basics'
 import { format, plural, thePercent } from '../format'
+import { packOf } from '../packs'
 import type { Topic } from '../sentences'
 import { theProduct } from './endings'
 
 const { count, fullMoney, money, hour, weekday, duration } = format.it
 const DAY = 1_440_000
+/** Il nome di un prodotto in mezzo a una frase: «di latte fresco». */
+const inside = (id: CatalogId): string => nameOf(id).it.replace(/^\p{Lu}(?=\p{Ll})/u, (first) => first.toLowerCase())
 /** Il giorno di un arrivo, se non è oggi: «martedì». */
 const otherDay = (at: Time, now: Time): string | null => {
   const [then, today] = [at, now].map((time) => Math.floor(time / DAY) + 1)
@@ -17,7 +20,9 @@ const otherDay = (at: Time, now: Time): string | null => {
 const when = (at: Time, now: Time): string => [otherDay(at, now), `alle ${hour(at)}`].filter(Boolean).join(' ')
 const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1)
 const crateCount = (crates: number): string => plural(crates, '1 collo', `${count(crates)} colli`)
-const unitCount = (units: number): string => plural(units, '1 pezzo', `${count(units)} pezzi`)
+const PACKS = { item: ['pezzo', 'pezzi'], bag: ['sacchetto', 'sacchetti'], bunch: ['casco', 'caschi'], punnet: ['vaschetta', 'vaschette'] } as const
+/** «20 pezzi», «20 sacchetti» (SC-209). */
+const unitCount = (units: number, product?: CatalogId): string => plural(units, `1 ${PACKS[packOf(product)][0]}`, `${count(units)} ${PACKS[packOf(product)][1]}`)
 /** Che cosa manca in sala per un prodotto, dalla categoria del catalogo (ME-24). */
 const LACKING: Readonly<Record<string, string>> = { shelving: 'uno scaffale', refrigeration: 'un frigo', checkouts: 'una cassa' }
 
@@ -36,11 +41,14 @@ export const tablet = {
       all: 'Tutto',
       shelving: 'Scaffali',
       refrigeration: 'Frigoriferi',
+      produce: 'Banchi',
       checkouts: 'Casse',
+      customerServices: 'Servizi',
       stockroom: 'Magazzino',
+      decor: 'Decorazioni',
+      outdoor: 'Esterni',
       structures: 'Strutture',
       categories: 'Categorie',
-      // torna con la fase 2, quando gli arredi saranno tanti (../../ui/tablet/search.ts)
       search: 'Cerca un arredo',
       // al posto di «Compra»: sotto c’è la cifra
       missing: ({ missing }: { missing: Cents }) => plural(missing / 100, 'ti manca', 'ti mancano'),
@@ -53,18 +61,36 @@ export const tablet = {
       tints: ({ tints }: { tints: number }) => `${count(tints)} colori`,
       // quanti ne tiene, accanto alle misure (SC-74): su un ripiano ce ne sta uno
       products: ({ products }: { products: number }) => plural(products, 'un prodotto', `fino a ${count(products)} prodotti`),
-      // sull’immagine: quanti pezzi al massimo, su tutti i ripiani (SC-74)
-      upTo: ({ units }: { units: number }) => `fino a ${unitCount(units)}`,
-      // quanto contiene (SC-75), con un prodotto che ci va: «5 ripiani · Latte fresco 8 l’uno»
-      shelf: ({ product, units }: { product: CatalogId; units: number }) => `1 ripiano · ${nameOf(product).it} ${count(units)}`,
-      shelves: ({ shelves, product, units }: { shelves: number; product: CatalogId; units: number }) => `${count(shelves)} ripiani · ${nameOf(product).it} ${count(units)} l’uno`,
-      modules: ({ shelves, product, units }: { shelves: number; product: CatalogId; units: number }) => `${count(shelves)} moduli · ${nameOf(product).it} ${count(units)} l’uno`,
+      // la pagina di un arredo (SC-75): una tessera per cosa, con la cifra grande e sotto che cos’è. Quanto contiene, con un prodotto che ci va
+      pieces: ({ units, product }: { units: number; product: CatalogId }) => unitCount(units, product),
+      perShelf: ({ product, shelves }: { product: CatalogId; shelves: number }) => `di ${inside(product)}${shelves > 1 ? ' per ripiano' : ''}`,
+      perBin: ({ product, bins }: { product: CatalogId; bins: number }) => `di ${inside(product)}${bins > 1 ? ' per cassetta' : ''}`,
+      perModule: ({ product }: { product: CatalogId }) => `di ${inside(product)} per modulo`,
       bags: ({ units }: { units: number }) => plural(units, '1 busta', `${count(units)} buste`),
+      forBags: 'per chi paga',
+      // ciò che dà a chi fa la spesa (CL-65)
+      basket: ({ units }: { units: number }) => `Fino a ${unitCount(units)}`,
+      inBasket: 'in ogni cestino',
+      cart: 'Ci sta tutto',
+      inCart: 'anche le angurie',
+      // quando arriva
+      trip: ({ building }: { building: Time }) => (building > 0 ? `di viaggio, poi ${duration(building)}` : 'di viaggio, poi si usa subito'),
+      atOnce: 'Subito',
+      noTrip: 'appena hai pagato',
+      // quanto è bello il negozio con lui (CL-34)
+      appeal: ({ points }: { points: number }) => `Ambiente +${count(points)}`,
+      nicer: 'il negozio è più bello',
+      // dove va (CO-45)
+      goes: { sales: 'In sala', back: 'Nel retro', backGround: 'Nel retro', outside: 'Fuori', inside: 'Dentro', dockWall: 'Allo scarico' },
+      there: { sales: 'dove girano i clienti', back: 'dove i clienti non entrano', backGround: 'al piano terra', outside: 'va nel piazzale', inside: 'in sala o nel retro', dockWall: 'contro il muro del retro' },
+      // sotto il prezzo
+      after: ({ after }: { after: Cents }) => `dopo restano ${money(after)}`,
+      missingAll: ({ missing }: { missing: Cents }) => `${plural(missing / 100, 'ti manca', 'ti mancano')} ${money(missing)}`,
     },
   },
   products: {
     buttons: {
-      // le pagine, accanto ai nomi delle sezioni (SC-70); «Ordini inviati» sta in fondo ai reparti (SC-77)
+      // le pagine, accanto ai nomi delle sezioni (SC-70); «Ordini inviati» sta accanto alla ricerca (SC-77)
       order: 'Ordina',
       stockroom: 'Magazzino',
       sent: 'Ordini inviati',
@@ -93,6 +119,8 @@ export const tablet = {
       orderUnits: ({ units }: { units: number }) => `Ordina ${count(units)}`,
       // un prodotto senza un modulo: apre gli scaffali del retro, e ogni modulo libero ha «Metti qui» (SC-224)
       assignModule: 'Assegna un modulo',
+      // lo stesso, dove accanto si legge già «Nessun modulo»
+      assign: 'Assegna',
       putHere: 'Metti qui',
     },
     info: {
@@ -104,10 +132,14 @@ export const tablet = {
       pages: 'Pagine',
       groups: 'Reparti',
       supplies: 'Materiali',
+      // sul tasto di un reparto, sotto l’immagine, se il suo nome intero in una delle due lingue non ci sta: al massimo 16 caratteri
+      shortGroups: { 'dept-canned-goods': 'Conserve e salse', 'dept-snacks': 'Snack e dolci', 'dept-chilled': 'Banco frigo' },
       search: 'Cerca un prodotto',
+      // il titolo di ciò che si è trovato, al posto del reparto
+      found: 'Prodotti trovati',
       // sotto il nome di un prodotto (SC-77): quanti pezzi arrivano ogni volta, e quanti ce ne sono nel negozio. Quelli in viaggio sono accanto a un camioncino
-      have: ({ crate, have }: { crate: number; have: number }) => `${unitCount(crate)}, ne hai ${count(have)}`,
-      units: ({ units }: { units: number }) => unitCount(units),
+      have: ({ crate, have, product }: { crate: number; have: number; product: CatalogId }) => `${unitCount(crate, product)}, ne hai ${count(have)}`,
+      units: ({ units, product }: { units: number; product: CatalogId }) => unitCount(units, product),
       // chi legge ad alta voce sente di che prodotto sono «Aggiungi», «−» e «+»
       first: ({ product }: { product: CatalogId }) => `Aggiungi ${nameOf(product).it}`,
       less: ({ product }: { product: CatalogId }) => `Un collo in meno: ${nameOf(product).it}`,
@@ -116,7 +148,6 @@ export const tablet = {
       // il carrello (SC-77, SC-78, SC-201)
       cart: 'Carrello',
       emptyCart: 'Il carrello è vuoto.',
-      inCart: ({ products, crates }: { products: number; crates: number }) => `${plural(products, '1 prodotto', `${count(products)} prodotti`)}, ${crateCount(crates)}`,
       withTransport: 'trasporto compreso',
       receipt: 'Scontrino dell’ordine',
       line: ({ product, crates }: { product: CatalogId; crates: number }) => `${count(crates)} × ${nameOf(product).it}`,
@@ -212,6 +243,8 @@ export const tablet = {
       moreMaximum: 'Alza il massimo',
       // al posto di minimo e massimo (SC-224), e mentre se ne sceglie uno
       noModule: 'Nessun modulo',
+      // il prodotto c'è, ma non un posto per lui: accanto c'è «Aggiungi uno scaffale»
+      noPlaceFor: ({ product }: { product: CatalogId }) => `Non c’è un modulo libero per ${theProduct(product)}.`,
       whereToPut: ({ product }: { product: CatalogId }) => `Dove mettiamo ${theProduct(product)}?`,
       fitHere: ({ units }: { units: number }) => plural(units, 'ce ne sta 1', `ce ne stanno ${count(units)}`),
     },

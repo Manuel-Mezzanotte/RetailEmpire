@@ -2,12 +2,13 @@
    (docs/finestre/STILE-E.md, decisione 85): i colori sono quelli di AS-28, le misure quelle di SC-170. Lo legge src/app/globals.css, dove
    c'è Tailwind: ogni nome qui sotto diventa una classe (`bg-main`, `w-card`). Quale pezzo si usa per che cosa: docs/finestre/MATTONI.md. */
 
-/* Una finestra bassa stringe tessere e margini; una stretta toglie le miniature e una colonna (STILE-E.md, «Ogni finestra a 1152×620»). */
-@custom-variant low (@media (max-height: 699.98px));
+/* Una finestra bassa stringe tessere e margini; una stretta toglie le miniature e una colonna (STILE-E.md, «Ogni finestra a 1152×620»).
+   In quest'ordine: fra due che valgono insieme vince l'ultima, e la più bassa deve vincere. */
+/* le pagine più alte, come Registrazione, «Nuova partita» e un prodotto, si stringono già da qui */
+@custom-variant short (@media (max-height: 889.98px));
 /* 1280 × 720: con le tessere alte come al solito l'ultima fila finirebbe giusto in fondo, e l'elenco sembrerebbe finito (SC-72) */
 @custom-variant middling (@media (min-height: 700px) and (max-height: 759.98px));
-/* Registrazione e «Nuova partita» sono le pagine più alte: si stringono già da qui */
-@custom-variant short (@media (max-height: 889.98px));
+@custom-variant low (@media (max-height: 699.98px));
 @custom-variant narrow (@media (max-width: 1299.98px));
 
 /* `static`: i nomi ci sono tutti anche come variabili, usati o no. */
@@ -51,6 +52,7 @@
   --color-picture-loss: #fadfe0;
   --color-picture-missed: #e8e2fb;
   --color-picture-you: #ecede7;
+  --color-picture-chosen: #fff3c9;
 
   /* Blu: il pulsante principale, uno solo per finestra (AS-28). `main-low` è in fondo alla sfumatura, `main-edge` il suo spessore. */
   --color-main: #3d96f5;
@@ -97,6 +99,13 @@
   --color-fill: #eab35f;
   --color-fill-low: #d18f35;
   --color-fill-empty: #d5e1ea;
+  /* Come sta un cliente, nelle sue due barre: bene, così così, male. */
+  --color-mood-well: #3cc48b;
+  --color-mood-well-low: #1fa36c;
+  --color-mood-so: #ffb54a;
+  --color-mood-so-low: #e2861b;
+  --color-mood-badly: #ee6a72;
+  --color-mood-badly-low: #cf2f3b;
   --color-hours: #0c8752;
   --color-hours-low: #0a7346;
   --color-hours-edge: #07532f;
@@ -291,6 +300,16 @@
     translate: 0 3px;
   }
 
+  /* Dove mettere ciò che si è scelto: giallo come una scelta, ma ancora da premere. */
+  .press.invites {
+    --edge: var(--color-chosen-edge);
+    --color-rim: #ffe7a3;
+    --color-foreground: var(--color-chosen-foreground);
+    --color-muted-foreground: var(--color-chosen-foreground);
+    background: linear-gradient(180deg, var(--color-chosen), var(--color-chosen-low));
+  }
+  .press.invites:hover { box-shadow: 0 var(--thick) 0 var(--edge), inset 0 0 0 2px #fff3cf; }
+
   /* Il pulsante principale: blu, uno solo per finestra. */
   .press.main {
     --edge: var(--color-main-edge);
@@ -411,6 +430,18 @@
     gap: 12px 9px;
   }
   .card-tiles > * { grid-column: 1 / -1; }
+
+  /* Il titolo di un reparto che resta in cima. Il fondo, del colore del vassoio lì dietro, c'è solo mentre è fermo in alto: sotto ci passano le
+     tessere. Un browser che non sa dire quando è fermo lo mostra sempre. Chi si sposta con Tab non finisce mai lì sotto. */
+  .catalog-title > span { background: linear-gradient(180deg, color-mix(in srgb, var(--color-tray) 76%, var(--color-tray-low)) 78%, transparent); }
+  .scrolls:has(.catalog-title) { scroll-padding-top: 68px; }
+  @supports (container-type: scroll-state) {
+    .catalog-title { container-type: scroll-state; }
+    .catalog-title > span { background: none; }
+    @container scroll-state(stuck: top) {
+      .catalog-title > span { background: linear-gradient(180deg, color-mix(in srgb, var(--color-tray) 76%, var(--color-tray-low)) 78%, transparent); }
+    }
+  }
 
   /* Ciò che scorre dentro una pagina: la barra è larga 10, a 12 da ciò che scorre. */
   .scrolls {

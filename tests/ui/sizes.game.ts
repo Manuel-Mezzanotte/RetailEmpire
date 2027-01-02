@@ -89,7 +89,7 @@ test('SC-170: barre, scheda, tablet, margini, tessere per fila e colonna delle s
       const order = await across()
       await button(page, 'Magazzino').click()
       await button(page, /^Spaghetti/).first().waitFor()
-      const stock = await tablet(page, 'Prodotti').getByRole('button', { name: /magazzino/ }).evaluateAll((all) => all.filter((node) => Math.round(node.getBoundingClientRect().top) === Math.round(all[0].getBoundingClientRect().top)).length)
+      const stock = await across()
       await page.keyboard.press('Escape')
       await tablet(page, 'Prodotti').waitFor({ state: 'detached' })
       return { margins: [y, x, size.height - y - height], tablet: [width, height], column: column.width, build, order, stock, pictures }
@@ -97,7 +97,7 @@ test('SC-170: barre, scheda, tablet, margini, tessere per fila e colonna delle s
     assert.deepEqual(await measure(SMALLEST), { margins: [20, 14, 24], tablet: [1124, 576], column: 84, build: 4, order: 4, stock: 2, pictures: false })
     const usual = await measure(USUAL)
     assert.deepEqual({ ...usual, pictures: null }, { margins: [28, 24, 34], tablet: [1232, 658], column: 90, build: 4, order: 4, stock: 2, pictures: null })
-    const large = { margins: [28, 24, 34], tablet: [1872, 1018], column: 90, build: 6, order: 7, stock: 4, pictures: true }
+    const large = { margins: [28, 24, 34], tablet: [1872, 1018], column: 90, build: 6, order: 7, stock: 3, pictures: true }
     assert.deepEqual(await measure(LARGEST), large)
     // su uno schermo ancora più grande il tablet resta quello, in mezzo
     assert.deepEqual({ ...await measure({ width: 2560, height: 1440 }), margins: null }, { ...large, margins: null })
@@ -114,10 +114,10 @@ test('SC-170: barre, scheda, tablet, margini, tessere per fila e colonna delle s
   })
 })
 
-test('SC-28: sotto i 1370 punti la scheda finisce sopra i pulsanti in basso e non ne copre nessuno; dove c’è posto scende di fianco', async () => {
+test('SC-28: sotto i 1400 punti la scheda finisce sopra i pulsanti in basso e non ne copre nessuno; dove c’è posto scende di fianco', async () => {
   await inShop(async (page) => {
     await openFridge(page)
-    for (const [width, height] of [[1152, 620], [1200, 900], [1280, 720], [1369, 700], [1370, 700], [1440, 900]] as const) {
+    for (const [width, height] of [[1152, 620], [1200, 900], [1280, 720], [1399, 700], [1400, 700], [1440, 900]] as const) {
       await resize(page, { width, height })
       const side = await whereStill(card(page)), about = `${width} × ${height}`
       for (const name of ['Costruisci', 'Prodotti', 'Finanze', 'Muri', 'Tu', 'Tutto il negozio']) {
@@ -205,12 +205,14 @@ test('SC-172: se non ci sta in altezza scorre il contenuto: titolo, ✕ e pulsan
     await scrolls(panel, panel.getByRole('list'), [panel.getByRole('button', { name: 'Costruisci', exact: true }), panel.getByRole('button', { name: 'Chiudi' })])
     await page.keyboard.press('Escape')
     await panel.waitFor({ state: 'detached' })
-    await page.keyboard.press('1')
-    await panel.getByRole('listitem').nth(4).getByRole('button').first().click()
-    await panel.getByRole('button', { name: /^Indietro: / }).waitFor()
-    await scrolls(panel, panel.locator('.scrolls').last(), [panel.getByRole('button', { name: 'Costruisci', exact: true }), panel.getByRole('button', { name: 'Chiudi' }), panel.getByRole('button', { name: 'Compra' })])
+    // la pagina di un arredo ci sta sempre tutta, e non scorre; in quella di un prodotto scorrono gli arredi che lo vendono
+    await page.keyboard.press('2')
+    const products = tablet(page, 'Prodotti')
+    await products.getByRole('button', { name: /^Spaghetti/ }).first().click()
+    await products.getByRole('button', { name: /^Indietro: / }).waitFor()
+    await scrolls(products, products.locator('.scrolls > ul'), [products.getByRole('button', { name: 'Finanze', exact: true }), products.getByRole('button', { name: 'Chiudi' }), products.getByRole('button', { name: 'Rifornisci tutti' })])
     await page.keyboard.press('Escape')
-    await panel.waitFor({ state: 'detached' })
+    await products.waitFor({ state: 'detached' })
     await resize(page, USUAL)
     await openFridge(page)
     await resize(page, SMALLEST)

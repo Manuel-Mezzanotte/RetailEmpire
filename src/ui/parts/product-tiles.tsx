@@ -34,8 +34,8 @@ export function ModuleTile({ picture, name, units, holds, amount, long = false, 
   return (
     <TileButton {...button} className={cn('grid h-22 grid-cols-[62px_minmax(0,1fr)] items-center gap-2.75 rounded-[15px] p-1.75 text-base leading-[1.15] [--thick:5px] low:h-20 low:grid-cols-[50px_minmax(0,1fr)] low:gap-2', className)}>
       <Picture tone={button.chosen ? 'white' : 'plain'} className="h-full">{picture}</Picture>
-      <span className="block min-w-0 pr-1">
-        <span className="flex items-baseline justify-between gap-1.5 whitespace-nowrap"><ShortName className="min-w-0 text-lg leading-[1.15]">{name}</ShortName>{!long && <span>{amount}</span>}</span>
+      <span className="@container block min-w-0 pr-1">
+        <span className="flex items-baseline justify-between gap-1.5 whitespace-nowrap"><ShortName className="min-w-0 text-lg leading-[1.15] @max-[140px]:font-condensed">{name}</ShortName>{!long && <span>{amount}</span>}</span>
         {long
           ? <span className="mt-1 flex items-center gap-2 whitespace-nowrap"><FillBar value={units} of={holds} className="min-w-8 flex-1" /><span>{amount}</span></span>
           : <FillBar value={units} of={holds} className="mt-2.25" />}

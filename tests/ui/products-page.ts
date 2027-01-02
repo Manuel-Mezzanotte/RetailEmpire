@@ -5,9 +5,11 @@ import { button, inShop, lines, tablet as anySection } from './shop-page'
 
 export const tablet = (page: Page): Locator => anySection(page, 'Prodotti')
 
-/** Le pagine nella testata, «Ordina», «Magazzino» e «Prezzi»; e i reparti di «Ordina», sotto, con «Ordini inviati» per ultimo. */
+/** Le pagine nella testata, «Ordina», «Magazzino» e «Prezzi»; e i reparti di «Ordina», sotto. */
 export const pages = (page: Page): Locator => tablet(page).getByRole('navigation', { name: 'Pagine' })
 export const departments = (page: Page): Locator => tablet(page).getByRole('navigation', { name: 'Reparti' })
+/** «Ordini inviati», accanto alla ricerca: c'è solo mentre si sceglie che cosa ordinare. */
+export const sent = (page: Page): Locator => tablet(page).getByRole('button', { name: /^Ordini inviati/ })
 export const choose = (page: Page, department: string): Promise<void> => departments(page).getByRole('button', { name: department, exact: true }).click()
 
 /** Le tessere del catalogo. In mezzo ci sono anche i titoli dei reparti, che di pulsanti non ne hanno. */

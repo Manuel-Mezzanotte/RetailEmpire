@@ -13,14 +13,14 @@ const at = (entry: string): Kept => ({ entry, search: '', of: null })
 /** La voce di ciò che si ha davanti. Niente, se una sua non c'è: il manuale si riapre dov'era. */
 export function entryFor(open: Open, { build, products }: Remembered): Kept {
   switch (open.is) {
-    case 'card': return typeof open.of === 'number' ? { search: '', of: open.of } : at(typeof open.of !== 'object' ? OF_ONLY_ONES[open.of] : 'wall' in open.of ? 'windows' : 'serve')
+    case 'card': return typeof open.of === 'number' ? { search: '', of: open.of } : at(typeof open.of !== 'object' ? OF_ONLY_ONES[open.of] : 'wall' in open.of ? 'windows' : 'customers')
     case 'opening': return at('opening')
     case 'placing': return at('buy')
     case 'moving': return at('move')
     case 'walls': case 'movingWall': return at('windows')
     case 'painting': return at('paint')
     case 'tablet': switch (open.section) {
-      case 'build': return at(build.category === 'stockroom' ? 'stockroom' : build.category === 'structures' ? 'windows' : 'buy')
+      case 'build': return at(build.of === null ? OF_CATEGORIES[build.category] ?? 'buy' : 'choose')
       case 'products': return at(typeof products.page === 'object' ? 'shelf' : OF_PRODUCTS[products.page])
       case 'finance': return at('account')
       case 'settings': return at('save')
@@ -29,6 +29,7 @@ export function entryFor(open: Open, { build, products }: Remembered): Kept {
     default: return {}
   }
 }
+const OF_CATEGORIES: Partial<Record<Remembered['build']['category'], string>> = { stockroom: 'stockroom', structures: 'windows', customerServices: 'baskets' }
 const OF_ONLY_ONES = { dock: 'stockroom', truck: 'order', owner: 'tasks', sign: 'paint' } as const satisfies Record<Extract<Extract<Open, { is: 'card' }>['of'], string>, string>
 const OF_PRODUCTS = { order: 'order', cart: 'order', sent: 'order', stockroom: 'stockroom', racks: 'stockroom', prices: 'prices' } as const satisfies Record<Extract<ProductsPage, string>, string>
 
@@ -36,7 +37,8 @@ const OF_PRODUCTS = { order: 'order', cart: 'order', sent: 'order', stockroom: '
 export function entryOfFurniture({ page, model }: { readonly page: 'furniture' | 'checkout' | 'parcel'; readonly model: CatalogId }): Kept {
   if (page === 'parcel') return at('buy')
   if (page === 'checkout') return at('serve')
-  return at(getFurniture(model).category === 'stockroom' ? 'stockroom' : 'shelf')
+  const { category, data: { lends } } = getFurniture(model)
+  return at(lends ? 'baskets' : category === 'stockroom' ? 'stockroom' : 'shelf')
 }
 
 /** Fra più casse, quella che ha più bisogno: senza buste, poi con la fila e nessuno che serve; se vanno tutte bene, la prima. */

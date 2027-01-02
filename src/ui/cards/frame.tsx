@@ -19,7 +19,7 @@ export function Frame({ of, back, children, ...card }: FrameProps) {
   useOwnFocus(box)
   return <CameFrom value={back ?? from}><Card {...card} ref={box} tabIndex={-1} onFind={back ? undefined : () => controls.flyTo(thingOf(of))} onClose={() => controls.close()}>
     {/* un blocco solo: in una finestra bassa le tessere scorrono, e non si schiacciano una sull'altra */}
-    <div className="card-tiles">{children}</div>
+    {card.still ? children : <div className="card-tiles">{children}</div>}
   </Card></CameFrom>
 }
 

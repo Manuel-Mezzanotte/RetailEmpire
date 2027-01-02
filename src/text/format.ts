@@ -41,6 +41,8 @@ export interface Format {
   readonly duration: (time: Time) => string
   /** «87,5%», e se è tonda «87%». */
   readonly percent: (perMille: PerMille) => string
+  /** Di quanto cambia qualcosa, sempre con il segno: «+30%», «−25%». */
+  readonly percentChange: (perMille: PerMille) => string
   /** Il giorno della settimana di un giorno della partita. Il giorno 1 è lunedì (PA-49). */
   readonly weekday: (day: number) => string
 }
@@ -73,6 +75,10 @@ function formatWith({ thousands, decimals, euros, minus, hour, minute, and, week
   }
   const units = (n: number, [one, many]: Habits['minute']): string => grouped(n) + GAP + plural(n, one, many)
   const clock = (minutes: number): string => `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`
+  const percent = (perMille: PerMille): string => {
+    const whole = grouped(Math.floor(size(perMille) / 10)), rest = size(perMille) % 10
+    return `${sign(perMille)}${rest > 0 ? whole + decimals + rest : whole}%`
+  }
   return {
     money: (cents) => sign(cents, minus) + amount(cents, false),
     fullMoney: (cents) => sign(cents, minus) + amount(cents, true),
@@ -89,10 +95,8 @@ function formatWith({ thousands, decimals, euros, minus, hour, minute, and, week
       if (hours === 0) return units(rest, minute)
       return units(hours, hour) + (rest > 0 ? and + units(rest, minute) : '')
     },
-    percent: (perMille) => {
-      const whole = grouped(Math.floor(size(perMille) / 10)), rest = size(perMille) % 10
-      return `${sign(perMille)}${rest > 0 ? whole + decimals + rest : whole}%`
-    },
+    percent,
+    percentChange: (perMille) => (perMille > 0 ? '+' : '') + percent(perMille),
     weekday: (day) => week[(day - 1) % week.length],
   }
 }

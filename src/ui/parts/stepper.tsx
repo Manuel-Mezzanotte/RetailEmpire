@@ -8,6 +8,8 @@ import { TileButton } from './tile'
 /** Colonne, altezza dei due pulsanti, spessore, numero. Sono le misure delle tavole, dalla tessera più stretta alla scheda grande. */
 const SIZES = {
   small: { row: 'grid-cols-[38px_1fr_38px]', key: 'h-8.5 rounded-[11px] [--thick:4px]', icon: 18, number: 'text-[22px]' },
+  // due nella stessa riga, ognuno con il suo nome accanto: il minimo e il massimo di una scorta
+  limit: { row: 'grid-cols-[46px_58px_46px] gap-1.25 low:grid-cols-[36px_42px_36px] low:gap-1', key: 'h-10.5 rounded-[13px] [--thick:5px] short:h-9.5 low:h-8.5', icon: 20, number: 'text-[26px]' },
   normal: { row: 'grid-cols-[42px_1fr_42px]', key: 'h-9 rounded-[13px] [--thick:4px]', icon: 20, number: 'text-[22px]' },
   large: { row: 'grid-cols-[50px_1fr_50px]', key: 'h-10.5 rounded-[13px] [--thick:5px]', icon: 20, number: 'text-[30px]' },
   huge: { row: 'grid-cols-[62px_1fr_62px] low:grid-cols-[50px_1fr_50px]', key: 'h-13 rounded-[13px] [--thick:5px] low:h-9.5', icon: 22, number: 'text-[38px] low:text-[26px]' },

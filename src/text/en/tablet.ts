@@ -1,8 +1,10 @@
 // Gli stessi testi di ../it/tablet.ts, in inglese. Se qui ne manca uno il gioco non si costruisce.
 import { nameOf } from '../../catalog'
+import type { CatalogId } from '../../shared/basics'
 import { format, plural } from '../format'
 import type { tablet as italian } from '../it/tablet'
 import { inside } from '../names'
+import { packOf } from '../packs'
 
 const { count, fullMoney, money, hour, weekday, duration, percent } = format.en
 const DAY = 1_440_000
@@ -15,7 +17,8 @@ const when = (at: number, now: number): string => {
   return `${day ? `on ${day} ` : ''}at ${hour(at)}`
 }
 const crateCount = (crates: number): string => plural(crates, '1 crate', `${count(crates)} crates`)
-const unitCount = (units: number): string => plural(units, '1 item', `${count(units)} items`)
+const PACKS = { item: ['item', 'items'], bag: ['bag', 'bags'], bunch: ['bunch', 'bunches'], punnet: ['pack', 'packs'] } as const
+const unitCount = (units: number, product?: CatalogId): string => plural(units, `1 ${PACKS[packOf(product)][0]}`, `${count(units)} ${PACKS[packOf(product)][1]}`)
 const LACKING: Readonly<Record<string, string>> = { shelving: 'a shelving unit', refrigeration: 'a fridge', checkouts: 'a checkout' }
 
 export const tablet: typeof italian = {
@@ -29,8 +32,12 @@ export const tablet: typeof italian = {
       all: 'All',
       shelving: 'Shelves',
       refrigeration: 'Fridges',
+      produce: 'Counters',
       checkouts: 'Checkouts',
+      customerServices: 'Services',
       stockroom: 'Stockroom',
+      decor: 'Decor',
+      outdoor: 'Outdoors',
       structures: 'Structure',
       categories: 'Categories',
       search: 'Search for a piece of furniture',
@@ -40,11 +47,25 @@ export const tablet: typeof italian = {
       surfaces: 'Walls and floors',
       tints: ({ tints }) => `${count(tints)} colors`,
       products: ({ products }) => plural(products, 'one product', `up to ${count(products)} products`),
-      upTo: ({ units }) => `up to ${unitCount(units)}`,
-      shelf: ({ product, units }) => `1 shelf · ${nameOf(product).en} ${count(units)}`,
-      shelves: ({ shelves, product, units }) => `${count(shelves)} shelves · ${nameOf(product).en} ${count(units)} each`,
-      modules: ({ shelves, product, units }) => `${count(shelves)} modules · ${nameOf(product).en} ${count(units)} each`,
+      pieces: ({ units, product }) => unitCount(units, product),
+      perShelf: ({ product, shelves }) => `of ${inside(product)}${shelves > 1 ? ' per shelf' : ''}`,
+      perBin: ({ product, bins }) => `of ${inside(product)}${bins > 1 ? ' per bin' : ''}`,
+      perModule: ({ product }) => `of ${inside(product)} per module`,
       bags: ({ units }) => plural(units, '1 bag', `${count(units)} bags`),
+      forBags: 'for paying customers',
+      basket: ({ units }) => `Up to ${unitCount(units)}`,
+      inBasket: 'in each basket',
+      cart: 'Holds it all',
+      inCart: 'even watermelons',
+      trip: ({ building }) => (building > 0 ? `on the way, then ${duration(building)}` : 'on the way, then it’s ready'),
+      atOnce: 'Right away',
+      noTrip: 'as soon as you pay',
+      goes: { sales: 'Sales floor', back: 'Back room', backGround: 'Back room', outside: 'Outside', inside: 'Indoors', dockWall: 'Loading dock' },
+      appeal: ({ points }) => `Ambience +${count(points)}`,
+      nicer: 'the store looks better',
+      there: { sales: 'where customers walk', back: 'customers can’t go in', backGround: 'on the ground floor', outside: 'goes in the lot', inside: 'sales floor or back room', dockWall: 'against the back room wall' },
+      after: ({ after }) => `${money(after)} left after this`,
+      missingAll: ({ missing }) => `${plural(missing / 100, 'you’re short', 'you’re short by')} ${money(missing)}`,
     },
   },
   products: {
@@ -68,6 +89,7 @@ export const tablet: typeof italian = {
       leaveFree: 'Leave it free',
       orderUnits: ({ units }) => `Order ${count(units)}`,
       assignModule: 'Assign a module',
+      assign: 'Assign',
       putHere: 'Put it here',
     },
     info: {
@@ -78,16 +100,17 @@ export const tablet: typeof italian = {
       pages: 'Pages',
       groups: 'Departments',
       supplies: 'Supplies',
+      shortGroups: { 'dept-canned-goods': 'Cans and sauces', 'dept-snacks': 'Snacks', 'dept-chilled': 'Dairy' },
       search: 'Search for a product',
-      have: ({ crate, have }) => `${unitCount(crate)}, you have ${count(have)}`,
-      units: ({ units }) => unitCount(units),
+      found: 'Products found',
+      have: ({ crate, have, product }) => `${unitCount(crate, product)}, you have ${count(have)}`,
+      units: ({ units, product }) => unitCount(units, product),
       first: ({ product }) => `Add ${nameOf(product).en}`,
       less: ({ product }) => `One crate less: ${nameOf(product).en}`,
       more: ({ product }) => `One crate more: ${nameOf(product).en}`,
       crates: ({ crates }) => crateCount(crates),
       cart: 'Cart',
       emptyCart: 'Your cart is empty.',
-      inCart: ({ products, crates }) => `${plural(products, '1 product', `${count(products)} products`)}, ${crateCount(crates)}`,
       withTransport: 'delivery included',
       receipt: 'Order receipt',
       line: ({ product, crates }) => `${count(crates)} × ${nameOf(product).en}`,
@@ -164,6 +187,7 @@ export const tablet: typeof italian = {
       lessMaximum: 'Lower the maximum',
       moreMaximum: 'Raise the maximum',
       noModule: 'No module',
+      noPlaceFor: ({ product }) => `There’s no free module for the ${inside(product)}.`,
       whereToPut: ({ product }) => `Where do we put the ${inside(product)}?`,
       fitHere: ({ units }) => plural(units, '1 fits', `${count(units)} fit`),
     },

@@ -9,13 +9,11 @@ const REACHED = 0.3
 
 const scrollerIn = (box: HTMLElement | null): HTMLElement | null => box?.querySelector<HTMLElement>('.scrolls') ?? null
 
-/** Dove comincia ogni reparto: la sua prima tessera porta `data-group`, e il titolo le sta subito prima. Il primo reparto non ne ha uno. */
+/** Dove comincia ogni reparto: la sua prima tessera porta `data-group`, e il titolo le sta subito prima. Il titolo resta in cima mentre si scorre, e non dice dov'è: si misura dalla tessera. */
 function startsIn(scroller: HTMLElement): readonly { readonly group: string; readonly top: number }[] {
-  const from = scroller.getBoundingClientRect().top + parseFloat(getComputedStyle(scroller).paddingTop) - scroller.scrollTop
-  return [...scroller.querySelectorAll<HTMLElement>('[data-group]')].map((tile, at) => {
-    const first = at > 0 && tile.previousElementSibling ? tile.previousElementSibling : tile
-    return { group: tile.dataset.group ?? '', top: first.getBoundingClientRect().top - from }
-  })
+  const from = scroller.getBoundingClientRect().top - scroller.scrollTop
+  return [...scroller.querySelectorAll<HTMLElement>('[data-group]')].map((tile) =>
+    ({ group: tile.dataset.group ?? '', top: tile.getBoundingClientRect().top - from - (tile.previousElementSibling?.getBoundingClientRect().height ?? 0) }))
 }
 const lastTop = ({ scrollHeight, clientHeight }: HTMLElement): number => scrollHeight - clientHeight
 

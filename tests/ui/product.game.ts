@@ -23,15 +23,14 @@ const openProduct = async (page: Page, name: string): Promise<void> => {
   await isProduct(page, name)
 }
 
-test('SC-84, ME-09: la pagina di un prodotto: dov’è la merce, con l’ora di ciò che arriva, quanti se ne sono venduti oggi e negli ultimi sette giorni, e i suoi ripiani con i pezzi e il posto', async () => {
+test('SC-84, ME-09: la pagina di un prodotto: dov’è la merce, con l’ora di ciò che arriva, quanti se ne sono venduti oggi e negli ultimi sette giorni, e gli arredi dov’è in sala, con i pezzi e il posto', async () => {
   await inOrder(async (page) => {
     await openProduct(page, 'Latte fresco')
     assert.deepEqual(await part(page, 'Dov’è la merce'), [
       '10:40', '24', ', 24 arrivano alle 10:40', 'in viaggio', '0', 'allo scarico', '8', 'in magazzino', '10', 'in sala', '6', 'venduti oggi', '31', 'venduti negli ultimi 7 giorni',
     ])
-    assert.deepEqual(await part(page, 'I suoi ripiani'), [
-      'Frigorifero a due porte 1,', 'primo ripiano a sinistra', '8 su 8', 'Frigorifero a due porte 1,', 'secondo ripiano a sinistra', '2 su 8', 'Frigorifero a due porte 1,', 'terzo ripiano a sinistra', '0 su 8',
-    ])
+    // i suoi tre ripiani, 8 su 8, 2 su 8 e 0 su 8, stanno nello stesso arredo: una tessera sola
+    assert.deepEqual(await part(page, 'I suoi ripiani'), ['Frigorifero a due porte 1', '10 su 24'])
     // il prezzo, quanto costa, quello consigliato e quanto se ne guadagna: 1,60 − 0,60
     const said = await lines(tablet(page))
     assert.deepEqual(said.slice(said.indexOf('Costo 0,60 €'), said.indexOf('10:40')), ['Costo 0,60 €', 'Consigliato 1,60 €', 'guadagni', '+1,00 €', 'Torna a 1,60 €'])

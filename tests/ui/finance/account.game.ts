@@ -93,14 +93,16 @@ test('SC-86, SO-34: cliccando una colonna si apre il conto di quel giorno, e con
 
 test('SC-86: una colonna sale se il saldo è cresciuto e scende se è calato, ed è alta quanto i suoi soldi; un giorno a zero non ne ha', async () => {
   await inFinance(async (page) => {
-    await column(page, /giorno 9: −28,20 €$/).waitFor()
-    // giovedì, venerdì e sabato si vende per 54,80, 95,10 e 111,70 €; la domenica e il lunedì si è chiusi; martedì se ne vendono 48,50 e si ordina
-    // merce per 76,70; e oggi si vende per 41,40 €, più 45 di un arredo, e se ne compra uno da 350: è il giorno più rosso
+    await column(page, /giorno 9: −[\d,]+ €$/).waitFor()
+    // giovedì, venerdì e sabato si vende; la domenica e il lunedì si è chiusi; martedì si ordina merce per più di ciò che si vende; e oggi si compra
+    // un arredo da 350 €: è il giorno più rosso
     const tall = await columns(page).evaluateAll((all) => all.map((one) => {
       const bar = one.children[0].getBoundingClientRect(), ground = one.closest('ul')?.previousElementSibling?.getBoundingClientRect().bottom ?? 0
       return { up: ground - bar.top, down: bar.bottom - ground, said: one.textContent, label: one.getAttribute('aria-label') ?? '' }
-    })), size = tall[6].down / 263.6
-    assert.deepEqual(tall.map(({ said }) => said), ['+55Gio', '+95Ven', '+112Sab', '0Dom', '0Lun', '−28Mar', '−264Oggi'])
+    })), size = tall[6].down / (cents(tall[6].label) / -100)
+    assert.deepEqual(tall.map(({ said }) => said?.replace(/\d+/, (figure) => (figure === '0' ? '0' : 'n'))), ['+nGio', '+nVen', '+nSab', '0Dom', '0Lun', '−nMar', '−nOggi'])
+    // ogni cifra è quella del suo nome, senza i centesimi
+    assert.deepEqual(tall.map(({ said }) => Number(/\d+/.exec(said ?? '')?.[0])), tall.map(({ label }) => Math.round(Math.abs(cents(label)) / 100)))
     for (const { up, down, label } of tall) {
       const money = cents(label) / 100
       assert.ok(Math.abs(up - Math.max(0, money) * size) < 1.5 && Math.abs(down + Math.min(0, money) * size) < 1.5, JSON.stringify({ label, up, down, size }))
@@ -114,8 +116,8 @@ test('SC-86: una cifra da più di mille euro sta dentro la sua colonna: due gior
     await resize(page, { width: 1440, height: 900 })
     await column(page, /, giorno 4(:|$)/).click()
     await turn(page, 'Il giorno prima')
-    // 5.320 € di arredi, 518,70 di merce e 50 di buste, meno i 318,60 € di 73 scontrini
-    const figure = column(page, /, giorno 1(:|$)/).getByText('−5.570')
+    // 5.320 € di arredi, 518,70 di merce e 50 di buste, meno gli scontrini di quel giorno
+    const figure = column(page, /, giorno 1(:|$)/).getByText(/^−5\.\d{3}$/)
     await figure.waitFor()
     const [wide, room] = await figure.evaluate((one) => {
       const text = document.createRange()

@@ -3,7 +3,7 @@
 import { Popover } from '@base-ui/react/popover'
 import { cn } from 'cn'
 import { Info as InfoShape } from 'lucide-react'
-import { useRef, type ReactNode } from 'react'
+import { useRef, type ReactNode, type RefObject } from 'react'
 import { parts } from '@/text'
 import { useTexts } from '../language'
 import { leaveAfterClick } from './button'
@@ -16,10 +16,14 @@ interface InfoProps {
   readonly children: ReactNode
   /** Apre la voce del manuale. */
   readonly onManual?: () => void
+  /** La fila di tasti di cui fa parte: allora è un tasto anche lei, e ciò che spiega, una tabella, si apre sopra tutta la fila. */
+  readonly above?: RefObject<HTMLElement | null>
+  /** Quanto è grande, se è un tasto. */
+  readonly className?: string
 }
 
 /** La piccola ⓘ (SC-08): si legge passandoci sopra, o con un clic. In una pagina ce ne sono al massimo tre. */
-export function Info({ about, children, onManual }: InfoProps) {
+export function Info({ about, children, onManual, above, className }: InfoProps) {
   const { buttons, words } = useTexts(parts), byKeyboard = useRef(false)
   return (
     <Popover.Root onOpenChange={(open, { event }) => { if (open) byKeyboard.current = event instanceof MouseEvent && event.type === 'click' && event.detail === 0 }}>
@@ -30,19 +34,20 @@ export function Info({ about, children, onManual }: InfoProps) {
         aria-label={words.explain({ about })}
         onClick={leaveAfterClick}
         className={cn(
-          'inline-grid size-8 shrink-0 cursor-pointer place-items-center rounded-full align-middle transition-colors',
-          'text-muted-foreground hover:text-foreground data-popup-open:text-foreground',
+          'shrink-0 cursor-pointer place-items-center',
+          above ? 'press grid rounded-[14px]' : 'inline-grid size-8 rounded-full align-middle text-muted-foreground transition-colors hover:text-foreground data-popup-open:text-foreground',
+          className,
         )}
       >
         <Icon of={InfoShape} />
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner sideOffset={8} collisionPadding={8} className="z-50">
+        <Popover.Positioner {...above && { anchor: above, side: 'top', align: 'start', alignOffset: -6 }} sideOffset={above ? 12 : 8} collisionPadding={8} className="z-50">
           <Popover.Popup
             // con il mouse nessun pulsante resta scelto; con la tastiera si entra, e uscendo si torna alla ⓘ
             initialFocus={() => byKeyboard.current}
             finalFocus={() => byKeyboard.current}
-            className="tile flex max-w-85 flex-col items-start gap-2 p-3.5 pb-4 text-base leading-snug shadow-[0_3px_0_var(--edge),0_0_0_4px_var(--color-tray-low),0_16px_28px_rgb(20_40_70/35%)] outline-none"
+            className={cn('tile flex flex-col items-start gap-2 text-base leading-snug outline-none', above ? 'px-5 pt-2.5 pb-3.5' : 'max-w-85 p-3.5 pb-4', 'shadow-[0_3px_0_var(--edge),0_0_0_4px_var(--color-tray-low),0_16px_28px_rgb(20_40_70/35%)]')}
           >
             <div>{children}</div>
             {/* si legge come un collegamento, ma si prende come gli altri pulsanti: alto 32 (SC-171) */}

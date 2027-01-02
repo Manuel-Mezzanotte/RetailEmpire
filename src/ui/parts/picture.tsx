@@ -9,6 +9,8 @@ const TONES = {
   gain: 'bg-picture-gain', loss: 'bg-picture-loss', missed: 'bg-picture-missed',
   /** Dietro il proprietario, e dentro una tessera scelta. */
   you: 'bg-picture-you', white: 'bg-white',
+  /** Dentro un tasto scelto, fatto d'immagine: il giallo chiaro delle tavole. */
+  chosen: 'bg-picture-chosen',
   /** Una parete e il pavimento, dietro chi ci sta in piedi. */
   floor: 'bg-[linear-gradient(180deg,#dfeaf2_0_73%,#c9d8e3_73%)]',
 } as const
@@ -41,6 +43,7 @@ const PHOTOS = {
   floor: { file: 'floor', at: '50% 50%' },
   owner: { file: 'owner', at: '50% 34%' },
   checkout: { file: 'checkout', whole: 'inset-[6%]' }, door: { file: 'door', whole: 'inset-[6%]' }, shelf: { file: 'shelf', whole: 'inset-[6%]' },
+  basket: { file: 'basket', whole: 'inset-0' }, cart: { file: 'cart', whole: 'inset-0' },
 } as const
 export type PhotoName = keyof typeof PHOTOS
 

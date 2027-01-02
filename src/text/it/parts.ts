@@ -15,6 +15,8 @@ export const parts = {
     explain: ({ about }: { about: string }) => `Che cosa vuol dire: ${about}`,
     language: 'Lingua',
     close: 'Chiudi',
+    // la ✕ dentro una ricerca
+    clear: 'Cancella ciò che cerchi',
     showIt: 'Porta la vista qui',
     // quante lettere si sono usate, dentro la casella: «20 su 24»
     used: ({ used, most }: { used: number; most: number }) => `${used} su ${most}`,

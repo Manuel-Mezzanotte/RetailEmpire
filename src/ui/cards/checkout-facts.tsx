@@ -11,9 +11,10 @@ import { FillBar } from '../parts/fill-bar'
 import { Icon } from '../parts/icon'
 import { NoticeMark } from '../parts/notice-mark'
 import { Picture } from '../parts/picture'
-import { Customer, Owner } from '../parts/portrait'
+import { Owner } from '../parts/portrait'
 import { Tile } from '../parts/tile'
 import { Fact } from './fact'
+import { Shopper } from './shopper'
 
 interface CheckoutFactsProps {
   readonly page: CheckoutPage
@@ -55,14 +56,14 @@ const DRAWN = 8
 /** Dove comincia il primo e dove finisce l'ultimo, in punti; e quanto sta uno dall'altro, se c'è posto. */
 const FIRST = 124, ROOM = 194, APART = 74
 /** Chi serve, la cassa, e i clienti uno dietro l'altro, con addosso ciò che hanno nel negozio. Le altezze sono parti del riquadro: in una finestra bassa si stringe tutto insieme. */
-function Line({ page: { model, line, serves } }: Pick<CheckoutFactsProps, 'page'>) {
+function Line({ page: { model, line, people, serves } }: Pick<CheckoutFactsProps, 'page'>) {
   const drawn = line.slice(0, DRAWN), step = Math.min(APART, ROOM / Math.max(1, drawn.length - 1)), isLong = drawn.length > 4
   return (
     <Picture tone="floor" className="h-32 low:h-24">
       {serves === 'here'
         ? <Owner pose="scan" className="top-[11cqh] left-2 h-[153cqh] w-20 low:left-3 low:w-15" />
         : <span className={`absolute bottom-[23cqh] left-3.5 grid h-[56cqh] w-11.5 place-items-center rounded-[15px] border-3 border-dashed ${line.length ? 'border-loss text-loss' : 'border-muted-foreground text-muted-foreground'} low:w-10`}><Icon of={User} size={26} /></span>}
-      {drawn.map((look, index) => <Customer key={index} look={look} className={`bottom-0 aspect-square ${isLong ? 'h-[66cqh]' : 'h-[78cqh]'}`} style={{ left: FIRST + index * step, zIndex: DRAWN - index }} />)}
+      {drawn.map((look, index) => <Shopper key={people?.[index]?.id ?? index} look={look} person={people?.[index]} height={isLong ? '66cqh' : '78cqh'} className="bottom-0" style={{ left: FIRST + index * step, zIndex: DRAWN - index }} />)}
       <Cutout model={model} className="absolute bottom-[3cqh] left-14 z-9 h-[72cqh]" />
     </Picture>
   )

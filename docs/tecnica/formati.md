@@ -1008,7 +1008,7 @@ export interface Studio {
   draw(what: Portrait, how: { language: 'it' | 'en'; main: Tint; second: Tint; large?: true; ahead?: true; signal?: TakenBack }): Promise<string>
   close(): void
 }
-export type Portrait = { model: CatalogId } | { crate: CatalogId } | { front: string; symbol: number; avatar: 0 | 1 }   // un arredo, un prodotto, un pezzo di muro; il collo chiuso di un prodotto, con la sua etichetta; o l'insegna di SC-22 con il suo nome
+export type Portrait = { model: CatalogId } | { crate: CatalogId } | { front: string; symbol: number; avatar: 0 | 1 } | { person: PersonLook; member: number }   // un arredo, un prodotto, un pezzo di muro; il collo chiuso di un prodotto, con la sua etichetta; l'insegna di SC-22 con il suo nome; o una persona dalla vita in su. member: il suo posto nel gruppo, 0 è chi fa la spesa
 
 export type Held =
   | { model: CatalogId; moving?: Id; replacing?: Id }                      // da comprare; con `moving`, da spostare; con `replacing`, al posto di quell'arredo, che intanto si nasconde (SC-49)

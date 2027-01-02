@@ -6,10 +6,10 @@ import type { CatalogId, Id } from '@/shared/basics'
 import type { OrderLine } from '@/shared/commands'
 import type { Point } from './parts/scroller'
 
-/** Una categoria di Costruisci (SC-73), con il nome che ha nel catalogo; `all` è «Tutto», cioè tutti gli arredi, e `structures` i pezzi di muro. */
+/** Una categoria di Costruisci (SC-73), con il nome che ha nel catalogo; `all` è «Tutto», cioè tutti gli arredi, e `structures` i pezzi di muro. In `decor` ci sono anche le luci. */
 export type BuildCategory = 'all' | (typeof BUILD_CATEGORIES)[number]
-/** Quelle con un nome, dall'alto. */
-export const BUILD_CATEGORIES = ['shelving', 'refrigeration', 'checkouts', 'stockroom', 'structures'] as const
+/** Quelle con un nome, da sinistra. */
+export const BUILD_CATEGORIES = ['shelving', 'refrigeration', 'produce', 'checkouts', 'customerServices', 'stockroom', 'decor', 'outdoor', 'structures'] as const
 /** Una pagina di «Prodotti». `cart` e `sent` stanno dentro «Ordina», al posto dei riquadri (SC-78, SC-79); `racks` è «Magazzino», scaffale per scaffale (SC-81); `of`: quella di un prodotto (SC-84). */
 export type ProductsPage = 'order' | 'cart' | 'sent' | 'stockroom' | 'racks' | 'prices' | { readonly of: CatalogId }
 
@@ -36,6 +36,8 @@ export interface Remembered {
     readonly price: CatalogId | null
     /** I moduli scelti fra gli scaffali del retro, e di quale scaffale. `null`: il primo, tutto intero. */
     readonly modules: { readonly rack: Id; readonly shelves: readonly number[] } | null
+    /** Il prodotto a cui si sta assegnando un modulo (SC-224): ogni modulo libero ha «Metti qui». `null`: gli scaffali si guardano e basta. */
+    readonly assign: CatalogId | null
   }
   readonly finance: {
     readonly page: 'account' | 'ledger'
@@ -68,7 +70,7 @@ export interface Memory {
 export function createMemory(): Memory {
   let now: Remembered = {
     build: { category: 'all', search: '', first: 0, of: null },
-    products: { page: 'order', group: null, search: '', first: 0, modules: null, price: null },
+    products: { page: 'order', group: null, search: '', first: 0, modules: null, assign: null, price: null },
     finance: { page: 'account', day: null, show: null },
     settings: { page: 'game' },
     manual: { entry: 'first-steps', search: '', of: null },

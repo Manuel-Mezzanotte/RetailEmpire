@@ -16,13 +16,13 @@ interface QuestionsProps {
 /** Quante domande vicine ci stanno in fondo; una di meno in una finestra stretta. */
 const NEAR = 3
 
-/** In fondo a una voce, le altre domande dello stesso argomento (SC-157). Si comincia da quella che viene dopo: così, una dopo l'altra, si leggono tutte. */
+/** In fondo a una voce, le altre domande dello stesso argomento (SC-157). Si comincia da quella che viene dopo: così, una dopo l'altra, si leggono tutte. Se sono lunghe vanno su due righe. */
 export function NearQuestions({ label, entries, open, onOpen }: QuestionsProps) {
   const at = entries.findIndex(({ id }) => id === open), others = [...entries.slice(at + 1), ...entries.slice(0, at)]
   return (
     <nav aria-label={label} className="flex shrink-0 gap-3">
       {others.slice(0, NEAR).map(({ id, question }) => (
-        <TileButton key={id} onClick={() => onOpen(id)} className="flex h-11.5 items-center gap-2 rounded-[14px] px-4.25 whitespace-nowrap low:h-10 narrow:nth-[n+3]:hidden">
+        <TileButton key={id} onClick={() => onOpen(id)} className="flex min-h-11.5 min-w-0 items-center gap-2 rounded-[14px] px-4.25 py-1.5 text-left leading-tight text-balance low:min-h-10 low:py-1 narrow:nth-[n+3]:hidden">
           <span>{question}</span><Icon of={ChevronRight} size={19} bold />
         </TileButton>
       ))}

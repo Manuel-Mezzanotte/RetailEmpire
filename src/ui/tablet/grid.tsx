@@ -10,10 +10,11 @@ const COLUMNS = {
   order: 'grid-cols-5 narrow:grid-cols-4 min-[1560px]:grid-cols-6 min-[1840px]:grid-cols-7',
   wide: 'grid-cols-3 narrow:grid-cols-2 min-[1840px]:grid-cols-4',
   half: 'grid-cols-2',
+  racks: 'grid-cols-3 min-[1840px]:grid-cols-4',
 } as const
 
 interface CatalogProps {
-  /** `build` per gli arredi, `order` per i prodotti da ordinare, `wide` per prezzi e magazzino, `half` accanto a un pannello. */
+  /** `build` per gli arredi, `order` per i prodotti da ordinare, `wide` per prezzi e magazzino, `half` accanto a un pannello, `racks` per gli scaffali del retro. */
   readonly columns: keyof typeof COLUMNS
   /** Ogni tessera è un `<li className="tile …">`, o un `<li>` con dentro un `TileButton`. */
   readonly children: ReactNode
@@ -24,11 +25,37 @@ interface CatalogProps {
 
 /** Un catalogo in tessere, che scorre dentro la pagina (SC-72): l'ultima fila si vede tagliata, e così si capisce che continua. */
 export function Catalog({ columns, children, point, className }: CatalogProps) {
-  return <Scroller point={point}><ul className={cn('grid gap-x-3.25 gap-y-3.5', COLUMNS[columns], className)}>{children}</ul></Scroller>
+  return <Scroller point={point}><Tiles columns={columns} className={className}>{children}</Tiles></Scroller>
 }
 
+const Tiles = ({ columns, children, className }: Omit<CatalogProps, 'point'>) => <ul className={cn('grid gap-x-3.25 gap-y-3.5', COLUMNS[columns], className)}>{children}</ul>
+
+/**
+ * Lo stesso catalogo, con il nome del reparto che si guarda sempre in cima. Ogni reparto è un elenco suo: il suo titolo ci resta dentro, e quando
+ * arriva il prossimo se ne va verso l'alto insieme alle sue tessere, invece di restargli sotto.
+ */
+export function CatalogGroups({ columns, groups, point }: { readonly groups: readonly { readonly id: string; readonly name: string; readonly tiles: ReactNode }[] } & Pick<CatalogProps, 'columns' | 'point'>) {
+  return (
+    <Scroller point={point}>
+      <div className="grid gap-y-3.5">
+        {groups.map(({ id, name, tiles }) => <Tiles key={id} columns={columns}><CatalogTitle stays>{name}</CatalogTitle>{tiles}</Tiles>)}
+      </div>
+    </Scroller>
+  )
+}
+
+interface CatalogTitleProps {
+  readonly children: string
+  /** Resta in cima finché si scorre il suo elenco: accanto c'è posto per altro, che sta fermo. Lo usa `CatalogGroups`. */
+  readonly stays?: boolean
+}
 /** Il nome di un reparto in mezzo a un catalogo, «Banco frigo»: largo quanto la pagina. */
-export const CatalogTitle = ({ children }: { readonly children: string }) => <li className="strong col-span-full pt-1 pl-1 text-[21px] leading-none">{children}</li>
+export const CatalogTitle = ({ children, stays = false }: CatalogTitleProps) => (
+  // se resta, sta attaccato al bordo di ciò che scorre, che comincia 8 px più su, copre anche ciò che sporge dalle tessere, e arriva fino alla prima fila
+  <li className={cn('strong col-span-full leading-none', stays ? 'catalog-title sticky -top-2 z-10 -mx-2 -mt-2 -mb-3.5 h-17 text-[22px] low:h-15.5 low:text-[21px]' : 'pt-1 pl-1 text-[21px] not-first:pt-3')}>
+    {stays ? <span className="flex size-full items-center px-3 pt-2 pb-3.5">{children}</span> : children}
+  </li>
+)
 
 /**
  * I nomi di prima, per `build-section.tsx` e `product-grid.tsx`: tutto l'elenco sta in una pagina sola e scorre, quindi `GridPager` non mostra

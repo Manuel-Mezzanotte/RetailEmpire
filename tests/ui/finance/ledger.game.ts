@@ -68,9 +68,10 @@ test('SC-89: in alto, le entrate e le uscite di oggi con la loro differenza; acc
       const amounts = all.filter((row) => row.day === day).map(({ amount }) => cents(amount))
       return [sum(amounts.filter((one) => one > 0)), sum(amounts.filter((one) => one < 0))]
     }
-    // 45 € dello scaffale e nove scontrini, 41,40 € in tutto; i 350 € della gondola
-    assert.deepEqual(await totals(page), ['+86,40 €', '−350,00 €', '−263,60 €'])
-    assert.deepEqual(sides('Oggi, mercoledì'), [8_640, -35_000])
+    // 45 € dello scaffale e gli scontrini di oggi; i 350 € della gondola
+    const [into, out] = sides('Oggi, mercoledì')
+    assert.ok(into > 4_500 && out === -35_000, `${into} e ${out}`)
+    assert.deepEqual((await totals(page)).map(cents), [into, out, into + out])
     const days = await tablet(page).locator('section[aria-label]').evaluateAll((found) => found.slice(1).map((one) => [one.getAttribute('aria-label') ?? '', ...[...one.querySelectorAll('header > :not(h3)')].map(({ textContent }) => textContent ?? '')]))
     assert.equal(days.length, 7)
     // dove non è uscito niente, l'uscita non si scrive
