@@ -126,44 +126,58 @@ const smooth = (part: number): number => { const t = Math.min(1, Math.max(0, par
 interface Meeting { readonly one: Passer; readonly other: Passer; readonly x: number; readonly z: number; readonly road: number; readonly wants: number; readonly mine: number; readonly his: number }
 type Room = (one: Passer, x: number, z: number) => number
 
+/** Due che si incrociano, e fra quanti secondi: meno di zero se si sono già passati. */
+interface Crossing { readonly one: Passer; readonly other: Passer; readonly soon: number }
+const sooner = (a: Crossing, b: Crossing): number => a.soon - b.soon
+
 /** Dice a ognuno di quanto scostarsi. `room`: quanto posto ha da quella parte. */
 export function makeRoom(all: readonly Passer[], room: Room): void {
   const together: [Passer, Passer][] = [], paired: Meeting[] = [], between: Meeting[] = [], held: Meeting[] = [], beside: Meeting[] = [], close: (readonly [Passer, Passer])[] = []
-  const crossing: (readonly [one: Passer, other: Passer, soon: number])[] = [], company = new Map<Passer, Passer[]>()
+  // chi si incrocia: due che camminano, e chi passa accanto a uno fermo
+  const crossing: Crossing[] = [], passing: Crossing[] = [], company = new Map<Passer, Passer[]>()
   for (const one of all) one.toX = one.toZ = one.toChest = one.toHead = 0
   for (const pair of pairsOf(all)) {
     const one = all[Math.floor(pair / all.length)], other = all[pair % all.length], x = other.x - one.x, z = other.z - one.z
     if (Math.abs(x) < STARTS + one.ahead + other.ahead && Math.abs(z) < STARTS + one.ahead + other.ahead) close.push([one, other])
     if (!alike(one, other)) {
       const speedX = one.speedX - other.speedX, speedZ = one.speedZ - other.speedZ, speed = Math.hypot(speedX, speedZ)
-      if (speed >= SLOWEST) crossing.push([one, other, (x * speedX + z * speedZ) / speed ** 2])
+      if (speed < SLOWEST) continue
+      const along = (x * speedX + z * speedZ) / speed, reach = one.ahead + other.ahead, both = goes(one) && goes(other)
+      // troppo lontani, o passati da un pezzo: `across` direbbe di no
+      if (along - speed * TAKES < (both ? FARTHEST : STARTS) + reach && along > -STARTS - reach) (both ? crossing : passing).push({ one, other, soon: along / speed })
       continue
     }
     together.push([one, other])
-    if (Math.hypot(x, z) < COMPANY) for (const [who, mate] of [[one, other], [other, one]]) company.set(who, [...company.get(who) ?? [], mate])
+    if (Math.hypot(x, z) < COMPANY) {
+      const mine = company.get(one), his = company.get(other)
+      if (mine) mine.push(other); else company.set(one, [other])
+      if (his) his.push(one); else company.set(other, [one])
+    }
     const met = sideBySide(one, other, room)
     if (met) (met.mine && met.his ? paired : held).push(met)
   }
   // prima chi si incrocia prima: chi gli cammina accanto passerà dalla stessa parte
-  crossing.sort((a, b) => a[2] - b[2])
+  crossing.sort(sooner)
   const leans = new Map<Passer, At>(), sort = (met: Meeting): void => { (met.road >= met.wants ? beside : met.mine && met.his ? between : held).push(met) }
-  for (const [one, other] of crossing) {
-    const met = goes(one) && goes(other) && across(one, other, room, company, leans)
+  for (const { one, other } of crossing) {
+    const met = across(one, other, room, company, leans)
     if (!met) continue
     sort(met)
-    if (missing(met) > 0) for (const [who, way] of [[one, 1], [other, -1]] as const) if (!leans.has(who)) leans.set(who, [met.x * way, met.z * way])
+    if (missing(met) <= 0) continue
+    if (!leans.has(one)) leans.set(one, [met.x, met.z])
+    if (!leans.has(other)) leans.set(other, [-met.x, -met.z])
   }
   // poi chi sta fermo: gli si passa dal lato in cui ci si deve già scostare per chi viene incontro
-  for (const [one, other] of crossing) {
-    const met = !(goes(one) && goes(other)) && across(one, other, room, company, leans)
+  for (const { one, other } of passing.sort(sooner)) {
+    const met = across(one, other, room, company, leans)
     if (met) sort(met)
   }
   // fra più persone ferme l'ultima parola è di quella che si incontra prima
   held.reverse()
   beside.reverse()
   for (const one of all) {
-    for (const other of one.mates.keys()) if (!alike(one, other) || Math.hypot(other.x - one.x, other.z - one.z) > STARTS + one.ahead + other.ahead) one.mates.delete(other)
-    for (const other of one.meets.keys()) if (alike(one, other) || Math.hypot(other.x - one.x, other.z - one.z) > FARTHEST + one.ahead + other.ahead) one.meets.delete(other)
+    if (one.mates.size) for (const other of one.mates.keys()) if (!alike(one, other) || Math.hypot(other.x - one.x, other.z - one.z) > STARTS + one.ahead + other.ahead) one.mates.delete(other)
+    if (one.meets.size) for (const other of one.meets.keys()) if (alike(one, other) || Math.hypot(other.x - one.x, other.z - one.z) > FARTHEST + one.ahead + other.ahead) one.meets.delete(other)
   }
   // chi si scosta da uno può finire addosso a un altro: per questo si ripassa. Chi non può spostarsi viene per ultimo, e conta di più
   for (let again = 0; again < ROUNDS; again++) {
@@ -183,11 +197,12 @@ function spread(meetings: readonly Meeting[], held: readonly Meeting[], room: Ro
   const tight = new Set(meetings.filter((meeting) => missing(meeting) > ROUND / 2).flatMap(({ one, other }) => [one, other]))
   if (!tight.size) return
   const more = (place: number): number => (place < MOST ? place : FARTHER), among = ({ one, other }: Meeting): boolean => tight.has(one) || tight.has(other)
-  const theirs = meetings.filter(among).map((meeting) => ({ ...meeting, mine: more(meeting.mine), his: more(meeting.his) })), still = held.filter(among)
+  const theirs = meetings.filter(among).map((meeting) => ({ ...meeting, mine: more(meeting.mine), his: more(meeting.his) })), still = held.filter(among), them = new Set(theirs.flatMap(({ one, other }) => [one, other]))
   for (let again = 0; again < ROUNDS * 2; again++) {
     for (const meeting of theirs) part(meeting)
     for (const meeting of still) part(meeting)
-    for (const { one, other } of theirs) { hold(one, FARTHER, room); hold(other, FARTHER, room) }
+    for (const one of them) hold(one, FARTHER, room)
+    if (!theirs.some((meeting) => missing(meeting) > FACING / 5)) break
   }
 }
 /** Chi è abbastanza vicino da contare, in coppie: il numero del primo per quanti sono, più quello del secondo. Da ovest a est, così con 400 persone non si guardano tutte con tutte; e sempre nello stesso ordine. */
@@ -203,14 +218,22 @@ function pairsOf(all: readonly Passer[]): number[] {
 }
 /** Due che si vedono già troppo vicini, perché la strada ha girato all'improvviso, si allontanano dritto. */
 function apart(one: Passer, other: Passer, room: Room): void {
-  const [x, z] = nearest(one, other), soonX = x + (other.speedX - one.speedX) * SHORTLY, soonZ = z + (other.speedZ - one.speedZ) * SHORTLY
-  const [farX, farZ] = [shifted(one, other), settling(one, other)].map(([seenX, seenZ]): At => [soonX + seenX, soonZ + seenZ]).reduce((a, b) => (Math.hypot(...b) < Math.hypot(...a) ? b : a)), far = Math.hypot(farX, farZ)
+  if (!walking(one) && !walking(other)) return
+  const [x, z] = nearest(one, other), soonX = x + (other.speedX - one.speedX) * SHORTLY, soonZ = z + (other.speedZ - one.speedZ) * SHORTLY, both = goes(one) && goes(other)
+  let [farX, farZ] = shifted(one, other)
+  farX += soonX
+  farZ += soonZ
+  if (!both) {
+    const [atX, atZ] = settling(one, other)
+    if (Math.hypot(soonX + atX, soonZ + atZ) < Math.hypot(farX, farZ)) { farX = soonX + atX; farZ = soonZ + atZ }
+  }
+  const far = Math.hypot(farX, farZ)
   // chi non si sposta, perché aspetta o ha le mani su qualcosa, lo si sfiora: mezzo metro di scarto porterebbe via dalla strada
   const least = one.gives && other.gives && !one.busy && !other.busy ? CLEAR : MOST, need = (least - far) * PUSHES
-  if (need <= 0 || far < 1e-3 || !(walking(one) || walking(other))) return
+  if (need <= 0 || far < 1e-3) return
   const mine = free(one, -farX / far, -farZ / far, room) > 0 ? one.gives : 0, his = free(other, farX / far, farZ / far, room) > 0 ? other.gives : 0
   if (!mine && !his) return
-  const most = goes(one) && goes(other) ? FARTHER : SUDDEN
+  const most = both ? FARTHER : SUDDEN
   if (mine) moveAway(one, -farX / far, -farZ / far, (need * mine) / (mine + his), most, room)
   if (his) moveAway(other, farX / far, farZ / far, (need * his) / (mine + his), most, room)
 }
@@ -266,6 +289,23 @@ function nearest(one: Passer, other: Passer): At {
   return [x + x2 * his - x1 * mine, z + z2 * his - z1 * mine]
 }
 
+/** Una delle due parti in cui passarsi: quanto posto ha ognuno, e quanto saranno lontani, in tutto e se ci si arriva in tempo. */
+interface Way { readonly to: 1 | -1; readonly mine: number; readonly his: number; readonly most: number; readonly far: number }
+/** La parte già scelta, finché ci si passa; altrimenti quella di chi cammina accanto a uno dei due. */
+function agreed(one: Passer, other: Passer, company: ReadonlyMap<Passer, readonly Passer[]>, pick: (to: number | undefined) => Way | undefined): Way | undefined {
+  const kept = pick(one.meets.get(other))
+  if (kept && kept.most > APART) return kept
+  for (const mate of company.get(one) ?? []) { const way = pick(mate.meets.get(other)); if (way && way.far > APART) return way }
+  for (const mate of company.get(other) ?? []) { const way = pick(one.meets.get(mate)); if (way && way.far > APART) return way }
+  return undefined
+}
+/** Accanto a uno fermo, la parte verso cui chi cammina si deve già scostare per qualcun altro. `right`: quella alla destra di `rightX` e `rightZ`, per lui. */
+function towards(right: Way, left: Way, lean: At | undefined, rightX: number, rightZ: number): Way | undefined {
+  if (!lean) return undefined
+  const leans = lean[0] * rightX + lean[1] * rightZ, way = leans > ALIKE ? right : leans < -ALIKE ? left : undefined
+  return way && way.far > MOST - FACING ? way : undefined
+}
+
 /** Due che si vengono incontro, o uno che passa accanto a chi sta fermo: di lato rispetto alla strada che fa uno visto dall'altro. */
 function across(one: Passer, other: Passer, room: Room, company: ReadonlyMap<Passer, readonly Passer[]>, leans: ReadonlyMap<Passer, At>): Meeting | null {
   const speedX = one.speedX - other.speedX, speedZ = one.speedZ - other.speedZ, speed = Math.hypot(speedX, speedZ)
@@ -275,17 +315,15 @@ function across(one: Passer, other: Passer, room: Room, company: ReadonlyMap<Pas
   // ci si scosta in anticipo; ma fra due che camminano si torna in mezzo solo quando l'altro è passato davvero
   const both = goes(one) && goes(other), now = (farX * speedX + farZ * speedZ) / speed, along = now - speed * TAKES, apart = along > 0 || !both ? Math.abs(along) : Math.max(0, -now), starts = along > 0 ? Math.min(FARTHEST, Math.max(STARTS, speed * EARLY)) : STARTS
   const near = smooth((starts - apart) / (starts - FULL)) * smooth((speed - SLOWEST) / (TOGETHER - SLOWEST)), side = x * rightX + z * rightZ
-  if (near <= 0) return null
-  const wide = one.half + other.half + AIR, [seenX, seenZ] = shifted(one, other), seen = side + seenX * rightX + seenZ * rightZ
+  const wide = one.half + other.half + AIR
+  if (near <= 0 || (both && Math.abs(side) >= wide + FARTHER)) return null
+  const [seenX, seenZ] = shifted(one, other), seen = side + seenX * rightX + seenZ * rightZ
   // quanto saranno lontani da una parte e dall'altra, se ci si arriva in tempo: a parità la sua destra, ma chi è già da una parte ci resta
   const soon = (FASTEST * 2 * Math.max(0, Math.abs(along) - FULL)) / speed
   const waysOf = (to: 1 | -1) => { const mine = free(one, rightX * to, rightZ * to, room), his = free(other, -rightX * to, -rightZ * to, room), most = mine + his - side * to; return { to, mine, his, most, far: Math.min(wide, most, -seen * to + soon) } }
-  const ways = [waysOf(1), waysOf(-1)], best = Math.abs(ways[0].far - ways[1].far) > FACING ? (ways[0].far > ways[1].far ? ways[0] : ways[1]) : Math.abs(seen) > FACING ? (seen > 0 ? ways[1] : ways[0]) : ways[0]
-  // chi aspetta non si sposta: gli si gira intorno, e ogni volta si guarda dov'è più comodo
-  const known = both ? one.meets.get(other) : 0, mates = !both ? [] : (company.get(one) ?? []).map((mate) => mate.meets.get(other)).concat((company.get(other) ?? []).map((mate) => one.meets.get(mate)))
-  const kept = ways.find(({ to, most }) => to === known && most > APART), theirs = ways.find(({ to, far }) => far > APART && mates.includes(to))
-  const mover = goes(one) ? one : other, lean = both ? null : leans.get(mover), leant = lean && ways.find(({ to, far }) => far > MOST - FACING && (lean[0] * rightX + lean[1] * rightZ) * to * (mover === one ? 1 : -1) > ALIKE)
-  const { to: way, mine, his } = kept ?? theirs ?? leant ?? best
+  const right = waysOf(1), left = waysOf(-1), best = Math.abs(right.far - left.far) > FACING ? (right.far > left.far ? right : left) : seen > FACING ? left : right
+  const pick = (to: number | undefined) => (to === 1 ? right : to === -1 ? left : undefined)
+  const { to: way, mine, his } = (both ? agreed(one, other, company, pick) : towards(goes(one) ? right : left, goes(one) ? left : right, leans.get(goes(one) ? one : other), rightX, rightZ)) ?? best
   if (both) { one.meets.set(other, way); other.meets.set(one, way) }
   const x1 = rightX * way, z1 = rightZ * way, road = -side * way
   face(one, other, near, Math.abs(side), -x1, -z1)
