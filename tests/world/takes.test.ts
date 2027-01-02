@@ -30,7 +30,8 @@ test('modelli, 3 (M3): i clienti stanno dove dicono le regole', async () => {
     const code = file.slice(0, 3), entry = FURNITURE.find((one) => one.code === code), model = await source.load(`furniture/${code}`)
     assert.ok(entry && model, file)
     for (const facing of FACINGS) {
-      const place = { ...lot(11, 9), facing }, at = standing(place, entry)
+      // un punto libero del lotto: qui anche il più lungo, di sei caselle, ha libere tutte quelle davanti, in ogni verso
+      const place = { ...lot(3, 3), facing }, at = standing(place, entry)
       const rules = cellsToUse(plan, { model: entry.id, place }, 'customers').map(cellFrom).map(({ col, row }) => `${col},${row}`).sort()
       const seen: readonly string[] = model.takes.map(({ x, z }) => { const point = toGround(at, x, z), { col, row } = cellAt(point.x, point.z, 0); return `${col},${row}` })
       assert.deepEqual([...new Set(seen)].sort(), rules, `${entry.id}, verso ${facing}`)
