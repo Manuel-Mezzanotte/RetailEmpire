@@ -9,6 +9,7 @@ import { tall } from '@/shared/dress'
 import type { CustomerPage, Doing, ListItem, Thinking, Visit, Went } from '@/shared/pages/customer'
 import type { Thought as Said } from '@/shared/visitors'
 import { format, sayArticle, sayDoing, sayThought, sayVisitor, visit as texts } from '@/text'
+import { CarrierPhoto } from '../game/carrier-photo'
 import { Cutout } from '../game/miniature'
 import { useShop } from '../game/shop'
 import { useLanguage, useTexts } from '../language'
@@ -132,7 +133,7 @@ function LastThought({ thoughts, onOpen }: { readonly thoughts: readonly Thinkin
 /** Ciò di cui parla un pensiero che non ha un prodotto. */
 const ABOUT: Readonly<Record<Exclude<Said['is'], 'goodPrices' | 'tooDear' | 'notFound'>, ReactNode>> = {
   nothingSold: <Photo of="shelf" />, longQueue: <Photo of="line" />, noBags: <Cutout model={PAPER_BAGS} />, foundAll: <Cutout model={CHECKOUT} />,
-  wantsBasket: <Photo of="basket" />, wantsCart: <Photo of="cart" />, noPlants: <Photo of="floor" />, noParking: <Photo of="door" />,
+  wantsBasket: <CarrierPhoto of="basket" />, wantsCart: <CarrierPhoto of="cart" />, noPlants: <Photo of="floor" />, noParking: <Photo of="door" />,
 }
 /** Un pensiero con la sua immagine e la sua ora; se parla di qualcosa del negozio, premuto ci porta. */
 function Thought({ one: { at, thought, goTo } }: { readonly one: Thinking }) {
@@ -159,7 +160,7 @@ function Numbers({ visit: { carrier, found, wanted, budget }, total }: { readonl
         <Fragment key={name}>
           {index > 0 && <i aria-hidden className="h-10 w-0.5 rounded-full bg-rim" />}
           <span className="flex items-center gap-2.25">
-            {index === 0 && (carrier === 'hand' ? <Icon of={Hand} size={30} /> : <span className="relative -my-1 h-13 w-11.5"><Photo of={carrier} /></span>)}
+            {index === 0 && (carrier === 'hand' ? <Icon of={Hand} size={30} /> : <span className="relative -my-1 h-13 w-11.5"><CarrierPhoto of={carrier} /></span>)}
             <span><span className="block text-muted-foreground">{name}</span><b className="strong block text-[22px] leading-[1.15] tracking-[-0.02em]">{value}</b></span>
           </span>
         </Fragment>
