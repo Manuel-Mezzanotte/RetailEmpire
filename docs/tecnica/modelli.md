@@ -595,6 +595,14 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 
 I file stanno accanto alle forme: `crate-small`, `crate-medium` e `crate-large`, ognuno anche con `--open`, `crate-bulky` e `parcel`.
 
+**I cestini e i carrelli da prendere** (da 175 a 179 e 182, `art/furniture/basket_cart.py`) sono quelli che i clienti hanno in mano (decisione 105): stesse misure, da `style.people`, vuoti e infilati uno nell'altro. 💡
+
+- **I cestini** stanno a pile, uno ogni 9 cm. In quello in cima il manico è alzato, negli altri è piegato sul davanti. Il 175 ha due pile da cinque; il 182 quattro pile su due gradini; il 176 una pila da otto su un carrellino con le ruote, fra due guide a terra.
+- **I carrelli** stanno in fila lungo il lato più largo, con il manico verso destra per chi guarda: si prende l'ultimo. Il primo è intero davanti; agli altri manca la parete dietro, perché lo sportello si alza quando uno entra nell'altro. Dietro gira un tubo con il cartello, a terra un cordolo largo quanto le caselle: così due file accanto sembrano una sola. Il 177 ne ha 8, il 179 dodici per corsia, il 178 sei, otto decimi degli altri.
+- **Nella fila grande i carrelli sono più distanti**, 43 cm invece di 28, e hanno meno lati. *Perché:* sono 24, e a 28 cm l'uno il modello passava i 4.500 triangoli e i 28 kB. ✅ Guardata nelle anteprime da 15 metri, accanto alla 177, la differenza non si nota.
+- **I colori si cambiano in due punti**, la struttura e i manici. Nelle file, con i manici cambiano anche il bordo, i dischi e il cartello, come nel carrello di chi compra. Se uno li vernicia, ciò che il cliente ha in mano resta con i colori del negozio. ❓
+- **La fila è piena o vuota sempre uguale:** cestini e carrelli non finiscono, e il modello non li toglie.
+
 ---
 
 ## 8. Le persone
