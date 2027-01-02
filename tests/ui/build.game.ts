@@ -226,14 +226,16 @@ test('SC-75, SC-222: cliccando una tessera si apre la pagina dell’arredo, con 
     assert.deepEqual(await shown(page), EACH.Casse)
 
     // quanto contiene, con un prodotto che ci va; una cassa invece ha le sue buste (ME-111)
-    for (const [category, name, inside, goes] of [
-      ['Frigoriferi', 'Frigorifero a due porte', ['8 pezzi', 'di latte fresco per ripiano'], 'In sala'], ['Magazzino', 'Scaffale industriale piccolo', ['100 pezzi', 'di penne per modulo'], 'Nel retro'], ['Scaffali', 'Scaffale a parete piccolo', ['30 pezzi', 'di penne'], 'In sala'],
+    // e di quanto abbellisce il negozio (CL-34): chi non lo abbellisce non lo dice
+    for (const [category, name, inside, goes, appeal] of [
+      ['Frigoriferi', 'Frigorifero a due porte', ['8 pezzi', 'di latte fresco per ripiano'], 'In sala', ['Ambiente +2']], ['Magazzino', 'Scaffale industriale piccolo', ['100 pezzi', 'di penne per modulo'], 'Nel retro', []], ['Scaffali', 'Scaffale a parete piccolo', ['30 pezzi', 'di penne'], 'In sala', ['Ambiente +1']],
     ] as const) {
       await choose(page, category)
       await openItem(page, name)
       await tablet(page).getByText(inside[0], { exact: true }).waitFor()
       assert.ok((await lines(tablet(page))).includes(inside[1]), `${name}: ${(await lines(tablet(page))).join(' | ')}`)
       await tablet(page).getByText(goes, { exact: true }).waitFor()
+      assert.deepEqual(await tablet(page).getByText(/^Ambiente/).locator('b').or(tablet(page).locator('b').filter({ hasText: /^Ambiente/ })).allInnerTexts(), appeal)
       await button(page, `Indietro: ${category}`).click()
     }
     // e Invio preme «Compra», il pulsante principale

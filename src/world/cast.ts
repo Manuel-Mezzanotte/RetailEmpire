@@ -12,7 +12,7 @@ import type { SoundName } from '../shared/sounds'
 import type { Reach, Shift, Timing } from './acting'
 import { Acting, EACH_PIECE, STILL, doorAt, freeAt, gesturePoint, graspAt, motionOf, movementFor, reachFor, shiftAt, takenAt, timesIn, touchAt, touchesBy } from './acting'
 import { broughtBy, drawSymbol } from './bag'
-import type { Hands, Spot } from './carried'
+import type { Brings, Hands, Spot } from './carried'
 import { Carried } from './carried'
 import { BASIN, Cart, LONG, ROAD_AHEAD, WIDE } from './cart'
 import type { Items } from './clothes'
@@ -28,6 +28,7 @@ import { Layers } from './layers'
 import type { Recipe } from './materials'
 import { Wardrobe } from './materials'
 import type { Board, PeopleModel } from './model'
+import { smooth, turnBetween } from './motion'
 import type { Source } from './noises'
 import { Palette } from './palette'
 import type { Look, Outfit } from './people'
@@ -106,6 +107,8 @@ interface Gesture {
   readonly floor: readonly Spot[]
   /** E dove posa il cestino chi prende da un ripiano (7.5): la mano che non prende va indietro, e lo porterebbe nelle gambe. */
   readonly basket: Spot | null
+  /** Prende o riporta un cestino o un carrello: dove sta nel portacestini o nella fila, e dov'era quando ha cominciato. */
+  readonly lends: { readonly what: 'basket' | 'cart'; readonly at: Spot; readonly from: Spot | null } | null
   /** L'anta che apre: 0, nessuna. */
   readonly door: number
   /** Quante prese hanno già toccato, o per chi compra quanti pezzi sono partiti; e per quante ciò che si posa è già partito. */
@@ -146,11 +149,11 @@ const STRIKES: Readonly<Record<number, { readonly name: SoundName; readonly at: 
 const HEARD = 0.2
 /** Quanti pezzi sono passati di mano dopo certe prese: sono divisi in parti uguali. */
 const share = (units: number, { count }: Timing, grasps: number): number => Math.round((units * grasps) / count)
-/** Quanto è lontano dal centro dell'arredo il filo davanti dell'asse su cui sta un pezzo alto `y`, in metri. */
-function edgeOf(boards: readonly Board[], shelf: number, y: number): number | null {
-  const under = boards.filter((board) => board.shelf === shelf && board.y <= y + 1e-3).reduce<Board | null>((best, board) => (best && best.y >= board.y ? best : board), null)
-  return under && (under.back ? -under.z : under.z) + under.depth / 2
-}
+/**
+ * Quanto è lontano dal centro dell'arredo il filo davanti dell'asse di un pezzo, in metri, dove lo prende la mano. Se l'asse pende, lì davanti la
+ * merce viene un po' più avanti del filo.
+ */
+const edgeOf = ({ z, depth, back, lean = 0 }: Board): number => (back ? -z : z) + (depth / 2) * Math.cos(lean) + GRIP * Math.sin(lean)
 /** Il lato della casella da quella parte: 0 nord, 1 est, 2 sud, 3 ovest. */
 const sideOf = (x: number, z: number): number => (Math.abs(x) > Math.abs(z) ? (x > 0 ? 1 : 3) : z > 0 ? 2 : 0)
 
@@ -256,9 +259,13 @@ export class Cast {
     // mentre le mani muovono un collo si vede già com'è dopo: le regole lo ridicono alla fine del gesto, e se si interrompe ci pensa `giveBack`
     if (gesture?.action === ACTION.crate && this.time < gesture.end - 0.05) return
     carried.hold(this.play.shop.people.get(one.who)?.holds ?? null, this.time)
-    if (carried.brings === before) return
-    const { motion } = this.play, { row } = one
-    if (carried.brings?.what !== 'cart') one.cart = null
+    this.brings(one, before)
+  }
+  /** Se ciò che porta è cambiato, si vede; e il carrello ha un posto suo. */
+  private brings(one: Person, before: Brings | null): void {
+    const { carried: { brings }, row } = one, { motion } = this.play
+    if (brings === before) return
+    if (brings?.what !== 'cart') one.cart = null
     else one.cart ??= new Cart(motion.x[row], motion.z[row], motion.yaw[row], one.tall, motion.cart(row))
     this.dress(one)
   }
@@ -337,13 +344,22 @@ export class Cast {
       if (!to) return STILL
       if (crates || !kept) return this.shiftTo(one, to, yaw, moves[i], its.touch ?? 1, slot === NONE ? STEP_ASIDE : STEP_IN)
       // la mano si ferma sul filo dell'asse, anche se il pezzo sta in seconda fila: davanti ci sono gli altri
-      const { x, z } = kept.at, edge = edgeOf(kept.model.boards, shelf, to.y)
-      if (edge === null) return STILL
-      const inside = (to.x - x) * Math.sin(yaw) + (to.z - z) * Math.cos(yaw) + edge
+      if (!to.board) return STILL
+      const { x, z } = kept.at, inside = (to.x - x) * Math.sin(yaw) + (to.z - z) * Math.cos(yaw) + edgeOf(to.board)
       return this.shiftTo(one, { ...to, x: to.x - Math.sin(yaw) * inside, z: to.z - Math.cos(yaw) * inside }, yaw, moves[i], its.touch ?? 1, STEP_IN, 'palm')
     })
     const hinge = turns ? (leaf && leaf.amount < 0 ? -1 : 1) : 0, basket = one.carried.brings?.what === 'basket' && shelf !== NO_SHELF ? { ...this.floorBy(one, yaw, hinge, true)[0], scale: one.tall } : null
-    return { start, end, action, slot, shelf, units, product, puts, crates, motion: its, times, moves, shifts, yaw, floor: this.floorBy(one, yaw, hinge), basket, door, gone: 0, let: 0 }
+    return { start, end, action, slot, shelf, units, product, puts, crates, motion: its, times, moves, shifts, yaw, floor: this.floorBy(one, yaw, hinge), basket, lends: this.lendsTo(one, slot, shelf), door, gone: 0, let: 0 }
+  }
+  /** Il cestino o il carrello più vicino a chi lo prende o lo riporta, se è ciò che sta facendo. */
+  private lendsTo(one: Person, slot: Slot, shelf: number): Gesture['lends'] {
+    const kept = shelf === NO_SHELF ? this.furniture.get(slot) : undefined, what = kept && getFurniture(kept.look.model).data.lends, [x, z] = this.place(one)
+    if (!kept || !what) return null
+    const { at } = kept, cos = Math.cos(at.turn), sin = Math.sin(at.turn), far = (spot: Spot): number => Math.hypot(spot.x - x, spot.z - z)
+    const spots = (kept.model.lends ?? []).map((lend): Spot => ({ x: at.x + lend.x * cos + lend.z * sin, y: lend.y, z: at.z - lend.x * sin + lend.z * cos, turn: at.turn + lend.turn, scale: 1 }))
+    // di due cestini uno sopra l'altro, quello in alto
+    const nearest = spots.sort((a, b) => far(a) - far(b) || b.y - a.y).at(0)
+    return nearest ? { what, at: nearest, from: besideOf(one) } : null
   }
   /** Quale dei suoi colli gli serve adesso. Chi riporta della merce in magazzino la mette in uno che apre lì accanto. */
   private unpack({ carried }: Person, { action, product, units, puts, crates, floor, start }: Gesture): void {
@@ -355,7 +371,7 @@ export class Cast {
     const { motion } = this.play, { row } = one, name = this.acting.knows(wanted) ? wanted : null, its = (name ? motionOf(name) : null) ?? PLAIN, start = motion.start(row), end = motion.end(row), yaw = motion.restYaw(row)
     return {
       start, end, action: motion.action(row), slot: motion.furniture(row), shelf: 0, units: 0, product: null, puts: false, crates: false, motion: its, times: timesIn(end - start, its),
-      moves: [{ name, other: null, share: 0 }], shifts: [], yaw, floor: this.floorBy(one, yaw, 0), basket: null, door: 0, gone: 0, let: 0,
+      moves: [{ name, other: null, share: 0 }], shifts: [], yaw, floor: this.floorBy(one, yaw, 0), basket: null, lends: null, door: 0, gone: 0, let: 0,
     }
   }
   /**
@@ -390,8 +406,10 @@ export class Cast {
   }
   /** Ciò che aveva mosso torna com'era per le regole: il pezzo che stava prendendo è di nuovo sul ripiano, e solo lì. */
   private giveBack(one: Person): void {
+    const before = one.carried.brings
     one.waits = null
     one.carried.giveBack(this.play.shop.people.get(one.who)?.holds ?? null, this.time)
+    this.brings(one, before)
     one.returns = one.carried.returns
     if (!one.returns) this.stock.settle(one.who)
   }
@@ -399,7 +417,14 @@ export class Cast {
   private comesBack(one: Person): void { one.returns = false; this.stock.settle(one.who) }
   /** Ciò che le mani hanno già toccato, dopo `passed` secondi. */
   private anticipate(one: Person, gesture: Gesture, passed: number): void {
-    const { action, slot, shelf, units, product, puts, crates, motion, times, start } = gesture, { carried, hands } = one
+    const { action, slot, shelf, units, product, puts, crates, motion, times, start, lends } = gesture, { carried, hands } = one
+    if (lends && !gesture.gone && passed >= touchAt(0, motion, times)) {
+      const before = carried.brings
+      gesture.gone = 1
+      if (puts) carried.unload(this.time)
+      else if (!before) carried.borrow(lends.what, lends.at, this.time)
+      this.brings(one, before)
+    }
     if (!units || !shelf || !product) return
     const here = (): number => this.stock.now(slot, shelf)?.units ?? 0
     if (action === ACTION.take) {
@@ -495,10 +520,18 @@ export class Cast {
   /**
    * Il carrello segue chi cammina, davanti o dietro; chi si ferma lo lascia dov'è, anche se si volta.
    */
-  private roll({ cart, row, carried }: Person, seconds: number): void {
-    const { motion } = this.play
+  private roll({ cart, row, carried, gesture }: Person, seconds: number): void {
+    const { motion } = this.play, lends = gesture?.lends
     if (!cart) { carried.into = null; return }
-    const x = motion.x[row], z = motion.z[row], to = motion.carting(row, ROAD_AHEAD), here = cellAt(x, z, motion.floor(row)), free = (atX: number, atZ: number): boolean => this.fits(here, atX, atZ)
+    const x = motion.x[row], z = motion.z[row]
+    if (gesture && lends?.what === 'cart') {
+      // chi lo prende lo trova nella fila; chi lo riporta ce lo rimette mentre allunga la mano
+      const part = gesture.puts ? smooth(this.passed(row, gesture) / touchAt(0, gesture.motion, gesture.times)) : 1, { at, from } = lends
+      const between = (a: number, b: number): number => a + (b - a) * part
+      cart.parks(from ? { x: between(from.x, at.x), z: between(from.z, at.z), turn: from.turn + turnBetween(from.turn, at.turn) * part } : at, x, z)
+      return
+    }
+    const to = motion.carting(row, ROAD_AHEAD), here = cellAt(x, z, motion.floor(row)), free = (atX: number, atZ: number): boolean => this.fits(here, atX, atZ)
     if (to) cart.goes({ x, z, ...to }, seconds, free)
     else {
       // chi sta davanti a un ripiano lo tiene fuori anche dalle persone ferme lì accanto; in fila ognuno ha le sue caselle

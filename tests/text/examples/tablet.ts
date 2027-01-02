@@ -15,6 +15,7 @@ export const tablet: Examples<typeof texts.it> = {
       perModule: [{ product: 'penne' }],
       bags: [{ units: 500 }, { units: 1 }],
       basket: [{ units: 12 }],
+      appeal: [{ points: 3 }, { points: 16 }],
       trip: [{ building: 45_000 }, { building: 0 }],
       after: [{ after: 29_000 }],
       missingAll: [{ missing: 136_000 }, { missing: 100 }],

@@ -40,10 +40,16 @@ function categoryOf(item: Item): (typeof BUILD_CATEGORIES)[number] | undefined {
 const isIn = (id: BuildCategory) => (item: Item): boolean => id === 'all' || categoryOf(item) === id
 const nameIn = (item: Item, language: Language): string => (item === 'paint' ? tablet[language].build.words.surfaces : nameOf('piece' in item ? item.piece : item.model)[language])
 
-/** L'immagine di ogni categoria: un arredo che le sta dentro. */
+/** L'immagine di ogni categoria: un arredo che le sta dentro. Se non c'è ancora, il primo che c'è. */
 const PICTURES = {
   shelving: 'wall-shelf-large', refrigeration: 'fridge-double-door', produce: 'produce-stand-4', checkouts: 'checkout-compact', customerServices: 'cart-row', stockroom: 'storage-rack-small', decor: 'indoor-palm', outdoor: 'bicycle-rack', structures: 'structure-wall-with-window',
 } as const satisfies Record<(typeof BUILD_CATEGORIES)[number], CatalogId>
+
+const modelOf = (item: Item | undefined): CatalogId | undefined => (item === 'paint' || !item ? undefined : 'piece' in item ? item.piece : item.model)
+const faceOf = (id: (typeof BUILD_CATEGORIES)[number], all: readonly Item[]): CatalogId => {
+  const inside = all.filter(isIn(id)).map(modelOf)
+  return inside.includes(PICTURES[id]) ? PICTURES[id] : inside.find((model) => model !== undefined) ?? PICTURES[id]
+}
 
 /** Nella testata del tablet c'è la ricerca (SC-70), anche dalla pagina di un arredo: scrivendo si torna all'elenco. */
 export function BuildSearch() {
@@ -58,18 +64,19 @@ export function BuildSearch() {
 
 /** «Costruisci»: le categorie (SC-73), e sotto gli arredi in tessere, in un catalogo che scorre. Cliccandone uno si apre la sua pagina (SC-75). */
 export function BuildSection() {
-  const shop = useShop(), [{ category, search, of }, keep] = useMemory(shop.memory, 'build'), page = usePage<BuildPage>(shop, { page: 'build' }), language = useLanguage()
+  const shop = useShop(), [{ category: kept, search, of }, keep] = useMemory(shop.memory, 'build'), all = itemsOf(usePage<BuildPage>(shop, { page: 'build' })), language = useLanguage()
+  // una categoria c'è quando contiene qualcosa: chi arriva su una ancora vuota vede tutto
+  const category = all.length > 0 && !all.some(isIn(kept)) ? 'all' : kept
   // come si chiama l'elenco che si sta guardando: chi apre un arredo lo ritrova nel «‹»
   const { words: { nothing }, build: { words } } = useTexts(tablet), searching = isSearch(search), list = searching ? words.search : words[category], leftFromRef = useRef<CatalogId | null>(null)
   if (of) return <ItemPage model={of} leftFromRef={leftFromRef} home={{ name: list, go: () => keep({ of: null }) }} />
   // si cerca fra tutto, qualunque categoria si stesse guardando
-  const all = itemsOf(page), seen = all.filter(searching ? (item) => sounds(search, nameIn(item, language), words[categoryOf(item) ?? 'all']) : isIn(category))
+  const seen = all.filter(searching ? (item) => sounds(search, nameIn(item, language), words[categoryOf(item) ?? 'all']) : isIn(category))
   return (
     <div className="flex h-full flex-col gap-3.5 low:gap-2.5">
-      {/* una categoria c'è quando contiene qualcosa */}
       <Tabs
         size="stack" label={words.categories} chosen={searching ? 'all' : category}
-        all={[{ id: 'all', name: words.all, icon: LayoutGrid }, ...BUILD_CATEGORIES.filter((id) => all.some(isIn(id))).map((id) => ({ id, name: words[id], picture: <Cutout model={PICTURES[id]} /> }))]}
+        all={[{ id: 'all', name: words.all, icon: LayoutGrid }, ...BUILD_CATEGORIES.filter((id) => all.some(isIn(id))).map((id) => ({ id, name: words[id], picture: <Cutout model={faceOf(id, all)} /> }))]}
         onChoose={(id: BuildCategory) => keep({ category: id, search: '' })}
       />
       <PageName value={list}>{all.length > 0 && !seen.length ? <Empty>{nothing}</Empty> : <ItemList items={seen} list={searching ? 'search' : category} leftFromRef={leftFromRef} />}</PageName>

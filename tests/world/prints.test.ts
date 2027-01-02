@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Texture, Vector3, WebGLRenderer } from 'three'
-import { BUILT_PHASE, PRODUCTS, SUPPLIES, getGoods } from '../../src/catalog'
+import { PRODUCTS, SUPPLIES, getGoods, isBuilt } from '../../src/catalog'
 import labels from '../../src/shared/symbols/labels.json'
 import type { PackSheets } from '../../src/shared/symbols/pack-sheets'
 import { pictogramOf } from '../../src/shared/symbols/pictograms'
@@ -18,7 +18,7 @@ import type { Mark } from './pen'
 import { pen } from './pen'
 
 /** I prodotti e le buste delle casse, che viaggiano in colli e stanno su un ripiano come loro (ME-111). */
-const GOODS = [...PRODUCTS, ...SUPPLIES].filter(({ phase }) => phase <= BUILT_PHASE)
+const GOODS = [...PRODUCTS, ...SUPPLIES].filter(isBuilt)
 /** Solo la farina ha il suo foglio, e il suo secondo colore non è quello che le darebbe il gioco. */
 const SHEETS: PackSheets = { parts: {}, packs: { flour: { size: [100, 200], second: '#123456', steps: [['fill', 'main', 'M0 0H100V200Z'], ['name', 'second', 0, 0, 100, 10, 'left', 'normal']] } } }
 const library = new Library(diskModels(), () => {})
@@ -114,12 +114,12 @@ test('SC-185: su ogni confezione e su ogni collo c’è il nome del prodotto nel
     assert.equal(new Set(GOODS.map(({ id }) => prints.look(id).layer)).size, GOODS.length)
     for (const language of ['it', 'en'] as const) {
       prints.draw(language)
-      for (const { id, label, department } of GOODS) {
+      for (const { id, label, name, department } of GOODS) {
         const pack = words('pack', id)
         // sul mazzetto di buste non c'è scritto niente: che cosa sono si legge sul loro collo (AS-149)
         if (department === null) assert.deepEqual(pack, [], `${id}: sul mazzetto c’è ${pack.join(', ')}`)
-        // sull'etichetta semplice un nome lungo va a capo; sul foglio ci sono anche altre scritte
-        else assert.ok(id in sheets.packs ? pack.includes(label[language]) : pack.join(' ') === label[language], `${id}: sulla confezione c’è ${pack.join(', ')}`)
+        // sull'etichetta semplice un nome lungo va a capo; sul foglio ci sono anche altre scritte, e al posto di un'abbreviazione il nome intero
+        else assert.ok(id in sheets.packs ? pack.includes(label[language]) || pack.join(' ').includes(name[language].toUpperCase()) : pack.join(' ') === label[language], `${id}: sulla confezione c’è ${pack.join(', ')}`)
         assert.equal(words('crate', id).join(' '), label[language])
       }
     }

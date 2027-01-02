@@ -1,7 +1,7 @@
 // Ciò che è stampato su tutta la merce (docs/tecnica/negozio-3d.md, 4.3): uno strato per prodotto, in due texture, le confezioni e i colli.
 // Si disegna quando parte la partita, quando cambia la lingua e quando la scheda grafica riparte.
 import type { WebGLRenderer } from 'three'
-import { BUILT_PHASE, PRODUCTS, SUPPLIES, getGoods } from '../catalog'
+import { PRODUCTS, SUPPLIES, getGoods, isBuilt } from '../catalog'
 import type { CatalogId } from '../shared/basics'
 import type { PackSheets } from '../shared/symbols/pack-sheets'
 import { pictogramOf } from '../shared/symbols/pictograms'
@@ -18,7 +18,7 @@ import type { Level } from './quality'
 import type { Settings } from './stage'
 
 /** Ciò che si può vedere su un ripiano o in un collo, delle fasi già costruite: i prodotti, e le buste delle casse (ME-111). Ognuno ha il suo strato. */
-const GOODS = [...PRODUCTS, ...SUPPLIES].filter(({ phase }) => phase <= BUILT_PHASE)
+const GOODS = [...PRODUCTS, ...SUPPLIES].filter(isBuilt)
 const LAYER = new Map(GOODS.map(({ id }, layer) => [id, layer]))
 /** Lato delle etichette dei colli, in punti: sempre uguale. */
 const ON_CRATES = 128
@@ -42,7 +42,8 @@ export class Press {
   }
   pack(pen: CanvasRenderingContext2D, product: CatalogId, language: Settings['language'], size: number): void {
     const { sheets } = this
-    if (Object.hasOwn(sheets.packs, product)) drawSheet(pen, sheets, product, this.colors(product).main, getGoods(product).label[language], size)
+    const { label, name } = getGoods(product)
+    if (Object.hasOwn(sheets.packs, product)) drawSheet(pen, sheets, product, this.colors(product).main, { label: label[language], full: name[language].toLocaleUpperCase(language) }, size)
     // chi non ha ancora il suo foglio porta la stessa etichetta del collo
     else this.simple(pen, product, shapeKey(product), language, size)
   }

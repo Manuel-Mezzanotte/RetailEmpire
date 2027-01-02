@@ -891,6 +891,7 @@ export interface Motion {
 // src/shared/models.ts
 export interface ModelIndex {
   readonly blender: string
+  readonly packs: { readonly hash: string; readonly bytes: number }         // packs.json, i fogli stampati sulle confezioni: sta accanto ai .glb
   readonly files: Readonly<Record<string, ModelFile>>                      // 'furniture/017', 'shapes/shape-bottle', 'shapes/crate-small'
   readonly products: Readonly<Record<CatalogId, string>>                   // solo i prodotti con un file su misura
 }

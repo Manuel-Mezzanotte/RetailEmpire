@@ -77,6 +77,9 @@ export const tablet = {
       trip: ({ building }: { building: Time }) => (building > 0 ? `di viaggio, poi ${duration(building)}` : 'di viaggio, poi si usa subito'),
       atOnce: 'Subito',
       noTrip: 'appena l’hai pagato',
+      // quanto è bello il negozio con lui (CL-34)
+      appeal: ({ points }: { points: number }) => `Ambiente +${count(points)}`,
+      nicer: 'il negozio è più bello',
       // dove va (CO-45)
       goes: { sales: 'In sala', back: 'Nel retro', backGround: 'Nel retro', outside: 'Fuori', inside: 'Dentro', dockWall: 'Allo scarico' },
       there: { sales: 'dove girano i clienti', back: 'dove i clienti non entrano', backGround: 'al piano terra', outside: 'va nel piazzale', inside: 'in sala o nel retro', dockWall: 'contro il muro del retro' },

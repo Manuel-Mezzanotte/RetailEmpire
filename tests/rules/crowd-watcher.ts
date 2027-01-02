@@ -10,7 +10,7 @@ import type { Command } from '../../src/shared/commands'
 import type { Reply } from '../../src/shared/reasons'
 import { BAGS, CHECKOUT, MODELS, PRODUCTS, beside, indoors, letter, passes, type Cell, type Spot } from './by-hand'
 import { Roads } from './by-hand-roads'
-import { DAY, MIN, SOLD, alike, hopesOf, leavesAll, levelWith, looksLike, manyOf, newTally, pays, purseOf, putOff, stepOf, takesSimilar, wantsOf, type Hope, type Tally } from './by-hand-visitors'
+import { DAY, MIN, SOLD, alike, familyOf, hopesOf, leavesAll, levelWith, looksLike, manyOf, newTally, pays, purseOf, putOff, stepOf, takesSimilar, wantsOf, type Hope, type Tally } from './by-hand-visitors'
 import { clock, inLot } from './shop'
 
 /** L'ultima riga del lotto, quella lungo la strada (CO-51). */
@@ -591,12 +591,12 @@ export class CrowdWatcher {
     return spot.units - when.people.reduce((sum, { id, gesture }) => sum + (id !== person.id && gesture?.kind === 'pick' && gesture.place.furniture === furniture && gesture.place.shelf === shelf ? gesture.units : 0), 0)
   }
   private picture(): NonNullable<CrowdWatcher['photo']> {
-    const asked = new Set(Object.keys(SOLD).filter((product) => this.families.has(SOLD[product][1])))
+    const asked = new Set(Object.keys(SOLD).filter((product) => this.families.has(familyOf(product))))
     return { asked, shown: new Set([...asked].filter((product) => this.state.furniture.some(({ model, state: stage, shelves }) => stage === 'ready' && MODELS[model]?.room === 'S' && shelves.some(({ label }) => label === product)))) }
   }
   /** CL-38: una famiglia è aperta da quando ha avuto un ripiano in sala. */
   private openFamilies(): void {
-    for (const { model, state: stage, shelves } of this.state.furniture) if (stage === 'ready' && MODELS[model]?.room === 'S') for (const { label } of shelves) if (label !== null && label in SOLD) this.families.add(SOLD[label][1])
+    for (const { model, state: stage, shelves } of this.state.furniture) if (stage === 'ready' && MODELS[model]?.room === 'S') for (const { label } of shelves) if (label !== null && label in SOLD) this.families.add(familyOf(label))
   }
   private copy(): Copy {
     const { now, people, furniture, lines, tasks, shop, money } = this.state

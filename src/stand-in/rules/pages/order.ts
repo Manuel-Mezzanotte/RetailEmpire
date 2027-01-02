@@ -1,5 +1,5 @@
 // «Ordina» (SC-77).
-import { BUILT_PHASE, NOT_SOLD_YET, PAPER_BAGS, PRODUCTS, SUPPLIES, asWritten, getGoods, hours, minutes } from '../../../catalog'
+import { NOT_SOLD_YET, PAPER_BAGS, PRODUCTS, SUPPLIES, asWritten, getGoods, hours, isBuilt, minutes } from '../../../catalog'
 import type { CatalogId } from '../../../shared/basics'
 import type { OrderItem, OrderPage } from '../../../shared/pages/order'
 import type { Stock } from '../../../shared/pages/stock'
@@ -9,8 +9,8 @@ import { everywhere } from '../stores'
 import type { FakePage } from './index'
 
 /** Tutta la merce già costruita, com'è scritta nel catalogo; i materiali, in fondo (ME-111). */
-export const ALL_BUILT: readonly CatalogId[] = [...asWritten(PRODUCTS).filter(({ phase }) => phase <= BUILT_PHASE).map(({ id }) => id), PAPER_BAGS]
-/** Quella che si ordina adesso: lo schizzo di SC-77. L'olio, che questo negozio ha ancora, no (decisione 83). */
+export const ALL_BUILT: readonly CatalogId[] = [...asWritten(PRODUCTS).filter(isBuilt).map(({ id }) => id), PAPER_BAGS]
+/** Quella che si ordina adesso: lo schizzo di SC-77. */
 export const FOR_ORDER = ALL_BUILT.filter((id) => !NOT_SOLD_YET.includes(id))
 const page = 'order'
 const SPAGHETTI: Stock = { have: 12, min: 15, max: 30, space: 30, module: false, crates: 1 }

@@ -155,21 +155,54 @@ test('AS-89: chi compra porta il cestino o il carrello, e quanto è pieno; è un
   const { carried, at } = person()
   carried.hold({ what: 'basket', products: [], fill: 0 }, 0)
   const empty = carried.brings
-  assert.deepEqual(empty, { what: 'basket', fill: 0 })
+  assert.deepEqual(empty, { what: 'basket', fill: 0, bags: 0 })
   carried.hold({ what: 'basket', products: [RICE], fill: 0 }, 1)
   assert.equal(carried.brings, empty, 'con un pezzo in più ma la stessa altezza non si rifà il vestito')
   carried.hold({ what: 'basket', products: [RICE, FLOUR], fill: 1 }, 2)
-  assert.deepEqual(carried.brings, { what: 'basket', fill: 1 })
+  assert.deepEqual(carried.brings, { what: 'basket', fill: 1, bags: 0 })
   assert.equal(at(2).length, 0, 'la spesa è un mucchio dentro il cestino, non merce in mano')
   assert.equal(carried.loaded, false, 'chi ha il cestino cammina come gli altri')
   carried.hold({ what: 'cart', products: [RICE, FLOUR], fill: 3 }, 3)
-  assert.deepEqual(carried.brings, { what: 'cart', fill: 3 })
+  assert.deepEqual(carried.brings, { what: 'cart', fill: 3, bags: 0 })
   carried.hold({ what: 'bag', products: [RICE, FLOUR], fill: 1 }, 4)
-  assert.deepEqual([carried.brings, carried.bag], [{ what: 'bag', fill: 0 }, true])
+  assert.deepEqual([carried.brings, carried.bag], [{ what: 'bag', fill: 0, bags: 1 }, true])
   carried.hold(null, 5)
   assert.equal(carried.brings, null)
   // chi ha il carrello lo spinge; finché il file non ha quei movimenti, cammina
   assert.deepEqual([movementFor(ACTION.walk, 'cart'), movementFor(ACTION.idle, 'cart')], [['push', 'walk'], ['push_idle', 'idle']])
+})
+
+test('AS-90, CL-159: una busta ogni dieci pezzi, due al massimo in mano; nel carrello pagato ci sono le buste e non il mucchio', () => {
+  const { carried } = person(), goods = (units: number): string[] => Array.from({ length: units }, () => RICE)
+  const bags = (holds: Parameters<typeof carried.hold>[0]): unknown => { carried.hold(holds, 0); return carried.brings }
+  assert.deepEqual([1, 10, 11, 12].map((units) => bags({ what: 'bag', products: goods(units), fill: 1 })), [1, 1, 2, 2].map((many) => ({ what: 'bag', fill: 0, bags: many })))
+  assert.deepEqual(([1, 2, 3] as const).map((fill) => bags({ what: 'cart', products: goods(9), fill, paid: true })), [1, 2, 3].map((many) => ({ what: 'cart', fill: 0, bags: many })))
+  // lo riporta: due le prende in mano, e il carrello resta vuoto finché le regole non lo dicono
+  carried.unload(1)
+  assert.deepEqual(carried.brings, { what: 'cart', fill: 0, bags: 2, out: true })
+  assert.deepEqual(bags({ what: 'bag', products: goods(12), fill: 3 }), { what: 'bag', fill: 0, bags: 2 })
+})
+
+test('AS-89: il cestino parte dal portacestini e arriva nella mano senza saltare; se il gesto si interrompe non ce l’ha più', () => {
+  const { carried } = person(), stand = { x: 0.3, y: 0.44, z: 0.8, turn: 0, scale: 1 }
+  const hands: Hands = { ...HANDS, basket: () => ({ x: 0.35, y: 0.3, z: 0, turn: 0, scale: 1 }), stands: () => [0, 0], body: () => [0, 0] }
+  carried.borrow('basket', stand, 1)
+  assert.deepEqual(carried.brings, { what: 'basket', fill: 0, bags: 0 })
+  let before = { ...stand }
+  for (let time = 1; time < 2.5; time += 1 / 60) {
+    carried.update(time, hands)
+    const at = carried.basket
+    assert.ok(at)
+    assert.ok(Math.hypot(at.x - before.x, at.y - before.y, at.z - before.z) < 0.12, `salta a ${time.toFixed(2)}`)
+    before = { ...at }
+  }
+  const held = hands.basket()
+  assert.ok(Math.hypot(before.x - held.x, before.y - held.y, before.z - held.z) < 0.01, 'è nella sua mano')
+  const has = carried.brings
+  carried.hold({ what: 'basket', products: [], fill: 0 }, 3)
+  assert.equal(carried.brings, has, 'quando lo dicono anche le regole non cambia niente')
+  carried.giveBack(null, 4)
+  assert.deepEqual([carried.brings, carried.basket], [null, null])
 })
 
 test('negozio-3d, 4.2: le buste hanno le misure del loro mazzetto, e il loro collo è la scatola piccola', () => {

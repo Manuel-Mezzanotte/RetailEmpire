@@ -39,6 +39,14 @@ export const manual: readonly ManualEntry[] = [
     ],
   },
   {
+    id: 'choose', section: 'Costruzione', question: 'Quale arredo scelgo?', lines: [
+      { text: 'Clicca un arredo: nella sua pagina leggi quanti pezzi tiene, quando arriva e dove va.', goTo: { page: 'build' } },
+      { text: 'Ogni ripiano tiene un prodotto solo. Più ripiani hai, più cose diverse vendi.', goTo: { page: 'build', show: 'shelving' } },
+      { text: 'Latte, yogurt e gli altri freschi vogliono un frigorifero: su uno scaffale non si possono mettere.', goTo: { page: 'build', show: 'refrigeration' } },
+      { text: '«Ambiente» dice quanto un arredo rende più bello il negozio.', goTo: { page: 'build' } },
+    ],
+  },
+  {
     id: 'windows', section: 'Costruzione', question: 'Come metto una vetrata?', lines: [
       { text: 'In «Strutture» scegli un pezzo e premi «Metti».', goTo: { page: 'build', show: 'structures' } },
       { text: 'Clicca un muro esterno: il pezzo nuovo prende il posto del vecchio. Ne metti uno per clic, e con Esc smetti.', goTo: { page: 'build', show: 'structures' } },
@@ -75,6 +83,20 @@ export const manual: readonly ManualEntry[] = [
       { text: 'Il posto lo fa uno scaffale da retro. Per latte, yogurt e gli altri freschi serve quello refrigerato.', goTo: { page: 'build', show: 'stockroom' } },
       { text: 'Quando è montato clicca lo scarico, poi «Porta in magazzino». Porti dentro due colli per volta.', goTo: { page: 'dock' } },
       { text: 'Vuoi tenere un posto solo per il riso? Clicca lo scaffale da retro, scegli un modulo e premi «Metti un prodotto».', goTo: { page: 'shop' } },
+    ],
+  },
+  {
+    id: 'modules', section: 'Merci', question: 'Quanti moduli lascio liberi?', lines: [
+      { text: 'Circa la metà. Un modulo libero serve a tutti, a turno: appena si svuota torna libero.', goTo: { page: 'stockroom' } },
+      { text: 'Gli altri dalli ai prodotti che vendi più in fretta. Un modulo assegnato aspetta il suo prodotto anche da vuoto.', goTo: { page: 'stockroom' } },
+      { text: 'Se li assegni tutti, la merce degli altri prodotti resta allo scarico.', goTo: { page: 'dock' } },
+    ],
+  },
+  {
+    id: 'reorder', section: 'Merci', question: 'Come so che cosa riordinare?', lines: [
+      { text: 'Lo leggi in «Magazzino»: in cima ci sono i prodotti da riordinare, con quanti colli servono.', goTo: { page: 'stockroom' } },
+      { text: 'Premi «Ordina»: quei colli vanno nel carrello. Poi li paghi tu, quando vuoi.', goTo: { page: 'stockroom' } },
+      { text: 'Nella pagina di un prodotto scegli il minimo e il massimo. Arrivato al minimo, è da riordinare.', goTo: { page: 'stockroom' } },
     ],
   },
   {
@@ -126,6 +148,22 @@ export const manual: readonly ManualEntry[] = [
       { text: 'Ordinane un collo: sono fra i «Materiali».', goTo: { page: 'order', show: 'supplies' } },
       { text: 'Quando sono arrivate, clicca la cassa e premi «Rifornisci».', goTo: { page: 'checkout' } },
       { text: 'Non ne hai più nemmeno una, e nemmeno i soldi? Un collo lo puoi ordinare lo stesso: il saldo va sotto zero.', goTo: { page: 'order', show: 'supplies' } },
+    ],
+  },
+  {
+    id: 'customers', section: 'Clienti', question: 'Perché un cliente esce a mani vuote?', lines: [
+      { text: 'Cliccalo: leggi chi è, quanto può spendere, che cosa cerca e che cosa ha trovato.', goTo: { page: 'shop' } },
+      { text: 'Se un prodotto manca o costa troppo, c’è chi ne prende uno simile e chi ne fa a meno.', goTo: { page: 'prices' } },
+      { text: 'Se manca proprio quello che gli serve, qualcuno lascia lì tutta la spesa.', goTo: { page: 'account' } },
+      { text: 'Un avviso ti dice quanti non hanno trovato niente, e il prodotto più cercato. Ordinalo, e dagli un ripiano.', goTo: { page: 'order' } },
+    ],
+  },
+  {
+    id: 'baskets', section: 'Clienti', question: 'A che cosa servono cestini e carrelli?', lines: [
+      { text: 'A vendere di più. In mano un cliente porta 4 pezzi, in un cestino 12, in un carrello tutta la spesa.', goTo: { page: 'build', show: 'customerServices' } },
+      { text: 'Il portacestini va in sala. Mettilo vicino all’ingresso: i clienti prendono il cestino appena entrati.', goTo: { page: 'build', show: 'customerServices' } },
+      { text: 'La fila di carrelli va fuori, nel piazzale: li prendono prima di entrare.', goTo: { page: 'build', show: 'customerServices' } },
+      { text: 'Non finiscono mai: ne basta uno per tipo. Senza, i clienti entrano lo stesso e comprano meno.', goTo: { page: 'shop' } },
     ],
   },
   {

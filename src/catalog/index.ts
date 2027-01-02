@@ -5,6 +5,7 @@ import type { Reason } from '../shared/reasons'
 import { measuresOf as measuresWith, misfitOf } from './fits'
 import { DEPARTMENTS, FURNITURE, PRODUCTS, ROLES, SHAPES, STRUCTURE, SUPPLIES, TREE_NODES } from './generated/catalog'
 
+export { isBuilt } from './built'
 export { holds } from './fits'
 /** Gli elenchi, sempre in ordine di `id`: chi li scorre trova lo stesso ordine in ogni browser e dopo ogni ritocco dei CSV. */
 export { CATALOG_FINGERPRINT, DEPARTMENTS, FURNITURE, PRODUCTS, ROLES, SHAPES, STRUCTURE, SUPPLIES, TREE_NODES } from './generated/catalog'

@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef } from 'react'
-import { BUILT_PHASE, fits, FURNITURE, getGoods } from '@/catalog'
+import { fits, FURNITURE, getGoods, isBuilt } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
 import type { Stock } from '@/shared/pages/stock'
 import type { Reasons } from '@/shared/reasons'
@@ -26,7 +26,7 @@ const below = (value: number, step: number): number => (Math.ceil(value / step) 
 const above = (value: number, step: number): number => (Math.floor(value / step) + 1) * step
 
 /** Lo scaffale del retro in cui può stare: dice di che posto si parla. */
-const rackFor = (product: CatalogId): CatalogId | undefined => FURNITURE.find((model) => model.phase <= BUILT_PHASE && model.category === 'stockroom' && fits(model, getGoods(product)))?.id
+const rackFor = (product: CatalogId): CatalogId | undefined => FURNITURE.find((model) => isBuilt(model) && model.category === 'stockroom' && fits(model, getGoods(product)))?.id
 
 /**
  * «Scorta», nella pagina di un prodotto (SC-84): quanti ne restano, fra il minimo e il massimo che si scelgono qui (ME-68). Fra i due resta

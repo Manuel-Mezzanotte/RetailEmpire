@@ -1,6 +1,7 @@
 // Un modello come lo usa il disegno (docs/tecnica/modelli.md, 3): solo numeri, niente three.js e niente pagina. Così si prova in Node,
 // e le scatole di `src/stand-in/world` ne danno uno uguale senza passare da Blender.
 import type { FreshLay, Zone } from '../shared/models'
+import type { PackSheets } from '../shared/symbols/pack-sheets'
 
 /** Una forma. Ogni vertice porta posto, normale e i quattro numeri di modelli.md, 3.4. */
 export interface Shape {
@@ -22,6 +23,10 @@ export interface Board {
   readonly x: number; readonly y: number; readonly z: number
   readonly width: number; readonly depth: number; readonly clear: number
   readonly back: boolean
+  /** Di quanti radianti pende verso chi compra, con il davanti più in basso: profondità e aria si misurano lungo la pendenza (modelli.md, 3.2). */
+  readonly lean?: number
+  /** È una fila di ganci: la merce ci pende, e l'aria sta sotto. */
+  readonly hang?: boolean
 }
 /** Una parte che si muove: gira intorno a un perno verticale, scorre o sale. `amount`: gradi o metri, tutta aperta. */
 export interface Door {
@@ -40,6 +45,8 @@ export interface Panel {
 }
 /** Un posto a terra davanti all'arredo, e i ripiani che si raggiungono da lì. */
 export interface Stand { readonly x: number; readonly z: number; readonly boards: readonly number[] }
+/** Da dove parte un cestino o un carrello da prendere: il mezzo della sua base, e di quanti radianti è girato rispetto al fronte. */
+export interface Lend { readonly x: number; readonly y: number; readonly z: number; readonly turn: number }
 
 export interface Model {
   readonly zones: readonly Zone[]
@@ -52,6 +59,8 @@ export interface Model {
   readonly panels: readonly Panel[]
   readonly doors: readonly Door[]
   readonly takes: readonly Stand[]
+  /** Solo un portacestini o una fila di carrelli: dove sta ognuno di quelli che si possono prendere. */
+  readonly lends?: readonly Lend[]
   /** Solo le confezioni: un pezzo può stare sopra un altro. */
   readonly stacks: boolean
   /** Solo i freschi: come stanno sul ripiano, a mucchio, a tegole o a strati. */
@@ -100,4 +109,6 @@ export interface ModelSource {
   load(key: string): Promise<Model | null>
   pack(key: string): Promise<Pack | null>
   people(): Promise<PeopleModel | null>
+  /** Ciò che è stampato sulle confezioni. */
+  sheets(): Promise<PackSheets | null>
 }

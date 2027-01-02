@@ -2,7 +2,7 @@
 
 import { ArrowLeftRight, ArrowRight, Hammer, LayoutGrid, Move, Plus, ShoppingBasket, ShoppingCart, Tag, Truck, Undo2, Wallet } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { BUILT_PHASE, FURNITURE, nameOf, PRODUCTS } from '@/catalog'
+import { FURNITURE, isBuilt, nameOf, PRODUCTS } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
 import type { BarPage } from '@/shared/pages/bar'
 import {
@@ -14,7 +14,7 @@ export type WindowName = 'card' | 'sale' | 'pick' | 'order' | 'build'
 const nothing = (): void => {}
 const BAR: BarPage = { page: 'bar', at: 67_200_000, minute: 67_200_000, day: 1, year: 1, paused: false, state: 'open', balance: 8_720, level: 3, xp: 40, xpNeeded: 100, points: 0, avatar: 0, bell: { unread: 0, worst: null, fresh: [] } }
 const it = (id: CatalogId): string => nameOf(id).it
-const GOODS = PRODUCTS.filter(({ phase }) => phase <= BUILT_PHASE).map(({ id }) => id), SHELF = 'wall-shelf-small'
+const GOODS = PRODUCTS.filter(isBuilt).map(({ id }) => id), SHELF = 'wall-shelf-small'
 
 /** Una finestra intera, con i dati scritti a mano: serve a guardare i mattoni accanto alla tavola, non a giocare. */
 export function WindowPage({ which }: { readonly which: WindowName }) {
@@ -113,7 +113,7 @@ function Order() {
 }
 
 function Build() {
-  const models = FURNITURE.filter(({ phase, stands }) => phase <= BUILT_PHASE && stands !== 'yard')
+  const models = FURNITURE.filter((model) => isBuilt(model) && model.stands !== 'yard')
   return (
     <div className="flex h-full flex-col">
       <Catalog columns="build">

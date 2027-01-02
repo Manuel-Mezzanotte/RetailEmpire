@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { BUILT_PHASE, FURNITURE, PRODUCTS, STEP } from '../../../catalog'
+import { FURNITURE, PRODUCTS, STEP, isBuilt } from '../../../catalog'
 import { COMPANY_TINTS } from '../../../shared/tints'
 import { stillShop } from '../../../stand-in/world'
 import { drawAhead } from '../../../ui'
@@ -12,7 +12,7 @@ interface Picture { readonly address: string; readonly weight: number; readonly 
 
 const MB = 1024 * 1024
 /** Le miniature di ciò che si può comprare, preparate una volta dopo l'altra: a ogni giro cambiano i colori, se no sarebbero già pronte. */
-const DRAWN = [...PRODUCTS, ...FURNITURE.filter(({ stands }) => stands !== 'yard')].filter(({ phase }) => phase <= BUILT_PHASE).map(({ id }) => ({ model: id })), ROUND = 5000
+const DRAWN = [...PRODUCTS, ...FURNITURE.filter(({ stands }) => stands !== 'yard')].filter(isBuilt).map(({ id }) => ({ model: id })), ROUND = 5000
 function keepDrawing(): () => void {
   const studio = createStudio()
   let round = 0, stop = (): void => {}

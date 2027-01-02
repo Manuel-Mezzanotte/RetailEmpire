@@ -6,15 +6,16 @@ import type { CatalogId, Cents } from '../../src/shared/basics'
 /** Un minuto di gioco, e un giorno. */
 export const MIN = 1_000, DAY = 1_440 * MIN
 /**
- * Il prezzo consigliato in centesimi, il reparto (P dispensa, F banco frigo) e la richiesta, da docs/catalogo/prodotti.csv. L'olio non c'è:
- * si compra dalla fase 2, e i clienti lo chiedono solo a chi ne ha ancora (decisione 83; leftovers.test.ts).
+ * Il prezzo consigliato in centesimi, il reparto (P dispensa, F banco frigo) e la richiesta, da docs/catalogo/prodotti.csv.
  */
 export const SOLD: Readonly<Record<CatalogId, readonly [price: Cents, aisle: 'P' | 'F', demand: 3 | 2 | 1]>> = {
-  spaghetti: [140, 'P', 3], penne: [110, 'P', 3], rice: [300, 'P', 3], flour: [130, 'P', 2], sugar: [150, 'P', 2], salt: [90, 'P', 2],
+  spaghetti: [140, 'P', 3], penne: [110, 'P', 3], rice: [300, 'P', 3], flour: [130, 'P', 2], sugar: [150, 'P', 2], salt: [90, 'P', 2], 'olive-oil': [490, 'P', 2],
   vinegar: [190, 'P', 1], polenta: [230, 'P', 1], couscous: [260, 'P', 1],
   'fresh-milk': [160, 'F', 3], 'lactose-free-milk': [210, 'F', 1], yogurt: [110, 'F', 3], butter: [310, 'F', 2], cream: [190, 'F', 1], mozzarella: [350, 'F', 2],
   ricotta: [240, 'F', 2], eggs: [330, 'F', 3], pudding: [140, 'F', 1], 'fresh-pasta': [390, 'F', 2],
 }
+/** CL-38: la famiglia di un prodotto, cioè il nodo che la apre: la dispensa della partenza, il banco frigo, e l'olio con «Colazione». */
+export const familyOf = (product: CatalogId): string => (product === 'olive-oil' ? 'breakfast' : SOLD[product][1])
 /** I flussi della tabella dei tiri, con i numeri di regole.md, 4. */
 const LOOK = 2, COMES = 10, MINUTE = 11, PEOPLE = 13, THRESHOLD = 14, FIRST_HALF_HOUR = 15, HOW_MANY = 20, BIG_SHOP = 21, BUDGET = 22, ANYWAY = 23, NEEDED = 24, ORDER = 25, FROM = 26, PIECES = 27, MATTERS = 28, MOST = 29
 const draw = (n: number, seed: number, stream: number, ...about: readonly number[]): number => pick(n, seed, stream as unknown as Stream, ...about as [number])

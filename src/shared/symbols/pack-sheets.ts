@@ -21,6 +21,8 @@ export type Step =
   | readonly [kind: 'use', part: string, x: number, y: number, scale: number, degrees: number, paints: Readonly<Record<string, Paint>>]
   /** Il nome corto del prodotto, nella lingua di chi gioca. Riempie il riquadro e non ne esce; `high` è l'altezza delle maiuscole. */
   | readonly [kind: 'name', paint: Paint, x: number, y: number, wide: number, high: number, where: Where, letters: Letters]
+  /** Il nome intero, in maiuscolo, per i prodotti che sul cartellino hanno un'abbreviazione («ACQUA FRIZZ.»). Va su due righe, se così viene più grande. */
+  | readonly [kind: 'full', paint: Paint, x: number, y: number, wide: number, high: number, where: Where, letters: Letters]
   /** Una scritta uguale in tutte le lingue, come «1 kg». */
   | readonly [kind: 'text', text: string, paint: Paint, x: number, y: number, wide: number, high: number, where: Where, letters: Letters]
 

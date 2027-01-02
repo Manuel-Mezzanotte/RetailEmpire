@@ -61,6 +61,8 @@ export const tablet: typeof italian = {
       atOnce: 'Right away',
       noTrip: 'as soon as you pay',
       goes: { sales: 'Sales floor', back: 'Back room', backGround: 'Back room', outside: 'Outside', inside: 'Indoors', dockWall: 'Loading dock' },
+      appeal: ({ points }) => `Ambience +${count(points)}`,
+      nicer: 'the store looks better',
       there: { sales: 'where customers walk', back: 'customers can’t go in', backGround: 'on the ground floor', outside: 'goes in the lot', inside: 'sales floor or back room', dockWall: 'against the back room wall' },
       after: ({ after }) => `${money(after)} left after this`,
       missingAll: ({ missing }) => `${plural(missing / 100, 'you’re short', 'you’re short by')} ${money(missing)}`,

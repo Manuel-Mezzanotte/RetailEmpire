@@ -36,9 +36,9 @@ test('formati.md, 6: «Ordina» è la griglia disegnata in SC-77', () => {
     ['Spaghetti', '20 pz, ne hai 12', '20,00 €'], ['Penne', '24 pz, ne hai 0', '12,00 €'], ['Riso', '10 pz, ne hai 4 +10', '20,00 €'], ['Farina', '12 pz, ne hai 0', '6,60 €'],
   ])
   assert.deepEqual([order.full.at, order.full.sent, order.empty.sent], [8 * HOUR + 40 * MINUTE, 1, 0])
-  // i diciannove prodotti che si comprano nella fase 1, prima la dispensa, e in fondo le buste; quando il negozio non ha niente l'elenco è lo stesso
+  // i venti prodotti che si comprano nella fase 1, prima la dispensa, e in fondo le buste; quando il negozio non ha niente l'elenco è lo stesso
   assert.deepEqual([...new Set(order.full.items.map(({ group }) => group))], ['dept-pantry', 'dept-chilled', 'supplies'])
-  assert.equal(new Set(order.full.items.map((item) => item.product)).size, 20)
+  assert.equal(new Set(order.full.items.map((item) => item.product)).size, 21)
   assert.deepEqual(order.full.items.at(-1), { product: 'paper-bags', group: 'supplies', crate: 100, cost: 500, have: 0, coming: 0 })
   assert.deepEqual(order.empty.items, order.full.items.map(({ product: id, group, crate, cost }) => ({ product: id, group, crate, cost, have: 0, coming: 0 })))
 })
@@ -102,14 +102,14 @@ test('formati.md, 6: in «Assegna prodotto» ogni prodotto sta in un elenco solo
   const all = order.full.items.map(({ product }) => product)
   for (const { model, shelves, choices, unfit } of [assign.full, assign.empty]) {
     const both = [...choices, ...unfit].map((one) => one.product)
-    assert.deepEqual([both.length, new Set(both).size], [19, 19])
+    assert.deepEqual([both.length, new Set(both).size], [20, 20])
     for (const some of [choices, unfit]) assert.deepEqual(some.map(({ product }) => product), all.filter((product) => some.some((one) => one.product === product)))
     for (const one of choices) assert.equal(one.holds, shelves.length * holds(getFurniture(model).space, one.product))
   }
   assert.deepEqual(assign.full.choices.filter(({ waiting, arriving }) => waiting + arriving > 0), [{ product: 'ricotta', waiting: 0, arriving: 12, holds: 16 }, { product: 'fresh-pasta', waiting: 12, arriving: 12, holds: 12 }])
   // nel frigo la pasta secca no, sullo scaffale il latte no: ognuno con il suo motivo (ME-102)
   assert.deepEqual(assign.full.unfit.find((one) => one.product === 'spaghetti')?.why, { code: 'shelf.wrongShape', product: 'spaghetti' })
-  assert.equal(assign.empty.choices.length, 9)
+  assert.equal(assign.empty.choices.length, 10)
   assert.deepEqual([assign.full.label, assign.full.can.free, assign.empty.label, assign.empty.can.free], ['butter', null, null, hidden])
 })
 

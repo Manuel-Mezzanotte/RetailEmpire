@@ -246,8 +246,22 @@ def pack(file, name, colors, k=(1, 1, 1), lod='near'):
     return bpy.data.meshes[key]
 
 
+def boards_of(root, shelf):
+    """Le assi di un ripiano, o i suoi ganci, con i dati di `board_k_b`."""
+    return [stock.Board(*o.location, *o['size'], bool(o.get('back')), o.get('lean', 0), bool(o.get('hang'))) for o in root.children if o.name.split('.')[0].startswith(f'board_{shelf}_')]
+
+
+def put(root, name, me, spot, scale):
+    """Un pezzo al suo posto: un po' storto sulla sua asse, inclinato con lei, e girato se lei guarda dietro."""
+    x, y, z, turn, lean, back = spot
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.parent = root
+    ob.matrix_local = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.pi * back, 4, 'Z') @ Matrix.Rotation(math.radians(lean), 4, 'X') @ Matrix.Rotation(math.radians(turn), 4, 'Z') @ Matrix.Diagonal((*scale, 1))
+
+
 def fill(root, shelf, item, units):
-    boards = [(*o.location, *o['size']) for o in root.children if o.name.split('.')[0].startswith(f'board_{shelf}_')]
+    boards = boards_of(root, shelf)
     code = root.name.split('.')[0]
     capacity = int(float(stock.FURNITURE[code]['spazio']) / item.space + 1e-6)
     k = [a / b for a, b in zip(item.size, item.own)]
@@ -257,11 +271,8 @@ def fill(root, shelf, item, units):
     spots, scale = stock.heap(boards, item.size, capacity, entry['lay']) if 'lay' in entry else stock.shelve(boards, item.size, entry.get('stacks', False), capacity)
     shown = len(spots) if units is None else 0 if units <= 0 else min(len(spots), max(1, math.ceil(units * len(spots) / capacity)) if capacity > len(spots) else units)
     print(f'· {code}, ripiano {shelf}: {shown} {item.name} su {capacity}, ingranditi {scale:.2f}')
-    for x, y, z, turn in spots[:shown]:
-        ob = bpy.data.objects.new(item.name, me)
-        bpy.context.scene.collection.objects.link(ob)
-        ob.parent, ob.location, ob.scale = root, (x, y, z), [v * scale for v in k]
-        ob.rotation_euler = (0, 0, math.radians(turn))
+    for spot in spots[:shown]:
+        put(root, item.name, me, spot, [v * scale for v in k])
 
 
 # ---------------------------------------------------------------- i muri, tagliati come nel gioco

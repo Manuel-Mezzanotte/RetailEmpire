@@ -3,7 +3,7 @@
 import { cn } from 'cn'
 import { ChevronRight, Plus } from 'lucide-react'
 import { Fragment, type ReactNode } from 'react'
-import { BUILT_PHASE, fits, FURNITURE, getGoods, nameOf } from '@/catalog'
+import { fits, FURNITURE, getGoods, isBuilt, nameOf } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
 import type { ProductPage as Page, ProductShelf } from '@/shared/pages/product'
 import { format, furnitureName, tablet } from '@/text'
@@ -99,7 +99,7 @@ const isSupply = (product: CatalogId): boolean => getGoods(product).department =
 
 /** L'arredo che fa vedere «in sala»: quello dov'è già, o il primo del catalogo in cui può stare. */
 const standOf = ({ product, shelves: [first] }: Page): CatalogId | undefined =>
-  first?.furniture.model ?? FURNITURE.find((model) => model.phase <= BUILT_PHASE && model.category !== 'stockroom' && fits(model, getGoods(product)))?.id
+  first?.furniture.model ?? FURNITURE.find((model) => isBuilt(model) && model.category !== 'stockroom' && fits(model, getGoods(product)))?.id
 
 /** Dov'è la merce, nell'ordine di ME-09, e quanta se ne è venduta. In mano e con i clienti si legge solo se ce n'è (ME-10): chi somma ritrova tutto ciò che ha pagato. */
 function Goods({ page }: { readonly page: Page }) {

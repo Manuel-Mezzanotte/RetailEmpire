@@ -1,9 +1,9 @@
 'use client'
 
 // La pagina di un arredo, prima di comprarlo (SC-75).
-import { Hammer } from 'lucide-react'
+import { Flower2, Hammer } from 'lucide-react'
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
-import { BUILT_PHASE, CARRIES, fits, getFurniture, getGoods, holds, nameOf, PAPER_BAGS, PRODUCTS } from '@/catalog'
+import { CARRIES, fits, getFurniture, getGoods, holds, isBuilt, nameOf, PAPER_BAGS, PRODUCTS } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
 import type { FurnitureModel, ProductModel } from '@/shared/catalog'
 import type { BuildPage, Quote } from '@/shared/pages/build'
@@ -15,7 +15,8 @@ import { useLanguage, useTexts } from '../language'
 import { Back, type WayBack } from '../parts/back'
 import { Button } from '../parts/button'
 import { enterPresses } from '../parts/choice'
-import { Photo, Picture, type PhotoName } from '../parts/picture'
+import { Icon } from '../parts/icon'
+import { Photo, Picture, type PhotoName, type PictureTone } from '../parts/picture'
 import { Tile } from '../parts/tile'
 
 /** L'arredo da cui torna chi usa la tastiera: nell'elenco riparte da lì, e non dalla prima tessera. Dopo un clic è `null`: non resta scelto niente (SC-167). */
@@ -28,7 +29,7 @@ interface ItemPageProps {
   readonly leftFromRef: LeftFrom
 }
 
-/** A che cosa serve (SC-222), quanto contiene, quando arriva, dove va (CO-45): una tessera per cosa, con la sua figura. In fondo «Compra». */
+/** A che cosa serve (SC-222), quanto contiene, quando arriva, quanto abbellisce il negozio (CL-34), dove va (CO-45): una tessera per cosa, con la sua figura. In fondo «Compra». */
 export function ItemPage({ model, home, leftFromRef }: ItemPageProps) {
   const shop = useShop(), language = useLanguage(), page = usePage<BuildPage>(shop, { page: 'build', of: model }), entry = getFurniture(model), quote = page?.quote, box = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -58,24 +59,28 @@ export function ItemPage({ model, home, leftFromRef }: ItemPageProps) {
 
 interface FactProps {
   readonly picture: ReactNode
+  readonly tone?: PictureTone
   readonly title: string
   readonly children: string
 }
-const Fact = ({ picture, title, children }: FactProps) => (
+const Fact = ({ picture, tone, title, children }: FactProps) => (
   <Tile className="grid grid-rows-[minmax(0,1fr)_auto] gap-2.5 p-2.25 pb-3.5 text-lg leading-[1.15] low:grid-cols-[96px_minmax(0,1fr)] low:grid-rows-[minmax(0,1fr)] low:items-center low:p-1.75 low:pb-2.5 low:text-base low:leading-[1.15]">
-    <Picture className="h-full min-h-0">{picture}</Picture>
+    <Picture tone={tone} className="h-full min-h-0">{picture}</Picture>
     <p className="px-2 low:px-0"><b className="strong block text-[30px] leading-[1.05] tracking-[-0.02em] low:text-[23px]">{title}</b>{children}</p>
   </Tile>
 )
 
+/** Ciò che rende bello il negozio è una pianta. */
+const PLANT = getFurniture('potted-ficus')
 const PLACES = { sales: 'line', back: 'stockroom', backGround: 'stockroom', outside: 'sign', inside: 'floor', dockWall: 'crates' } as const satisfies Record<Quote['goes'], PhotoName>
 
 function factsOf(model: FurnitureModel, { delivery, building, goes }: Quote, language: Language): ReactNode {
-  const { words } = tablet[language].build, inside = contentsOf(model, language)
+  const { words } = tablet[language].build, inside = contentsOf(model, language), { appeal } = model
   return (
     <>
       {inside && <Fact key="inside" {...inside} />}
       <Fact key="trip" picture={<Photo of="truck" />} title={delivery > 0 ? format[language].duration(delivery) : words.atOnce}>{delivery > 0 ? words.trip({ building }) : words.noTrip}</Fact>
+      {appeal > 0 && <Fact key="appeal" tone="gain" picture={isBuilt(PLANT) ? <Cutout model={PLANT.id} /> : <span className="text-gain"><Icon of={Flower2} size={56} /></span>} title={words.appeal({ points: appeal })}>{words.nicer}</Fact>}
       <Fact key="goes" picture={<Photo of={PLACES[goes]} at={goes === 'outside' ? '30% 100%' : undefined} />} title={words.goes[goes]}>{words.there[goes]}</Fact>
     </>
   )
@@ -87,7 +92,7 @@ const KNOWN: readonly CatalogId[] = ['penne', 'fresh-milk', 'apples', 'frozen-pi
 const fame = ({ id }: ProductModel): number => (KNOWN.includes(id) ? KNOWN.indexOf(id) : KNOWN.length)
 const DEMAND = ['high', 'medium', 'low'] as const
 const exampleFor = (model: FurnitureModel): ProductModel | undefined => PRODUCTS
-  .filter((product) => product.phase <= BUILT_PHASE && fits(model, product))
+  .filter((product) => isBuilt(product) && fits(model, product))
   .toSorted((a, b) => fame(a) - fame(b) || DEMAND.indexOf(a.demand) - DEMAND.indexOf(b.demand))[0]
 
 /** Quanto contiene: «8 pezzi di latte fresco per ripiano». Una cassa ha solo le buste; cestini e carrelli dicono quanto porta chi li prende (CL-65). `null`: non tiene niente. */

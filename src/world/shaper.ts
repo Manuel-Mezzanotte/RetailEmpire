@@ -26,20 +26,23 @@ export interface Box {
   readonly label?: readonly Side[]
   /** Il quarto numero del vertice (modelli.md, 3.4). */
   readonly spare?: number
+  /** Di quanti radianti pende in avanti, attorno al centro della sua base. */
+  readonly lean?: number
 }
 
 export function shapeOf(boxes: readonly Box[]): Shape {
   const at: number[] = [], normals: number[] = [], data: number[] = [], label: number[] = [], index: number[] = []
   let labels = false
-  for (const { at: [x, y, z], size: [width, height, depth], zone, part = 0, shade = 1, foot = shade, skip = [], label: written = [], spare = 0 } of boxes) {
-    const half = [width / 2, height / 2, depth / 2]
+  for (const { at: [x, y, z], size: [width, height, depth], zone, part = 0, shade = 1, foot = shade, skip = [], label: written = [], spare = 0, lean = 0 } of boxes) {
+    const half = [width / 2, height / 2, depth / 2], cos = Math.cos(lean), sin = Math.sin(lean)
     for (const { name, out, a, b } of FACES) {
       if (skip.includes(name)) continue
       const first = at.length / 3
       for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
         const corner = [0, 1, 2].map((k) => (out[k] + a[k] * u + b[k] * v) * half[k])
-        at.push(x + corner[0], y + half[1] + corner[1], z + corner[2])
-        normals.push(out[0] * 127, out[1] * 127, out[2] * 127, 0)
+        const high = half[1] + corner[1]
+        at.push(x + corner[0], y + high * cos - corner[2] * sin, z + corner[2] * cos + high * sin)
+        normals.push(out[0] * 127, (out[1] * cos - out[2] * sin) * 127, (out[2] * cos + out[1] * sin) * 127, 0)
         data.push(zone, part, Math.round((corner[1] < 0 ? foot : shade) * 255), spare)
         // come nei .glb, l'origine dell'etichetta è in alto a sinistra
         label.push((u + 1) / 2, (1 - v) / 2)

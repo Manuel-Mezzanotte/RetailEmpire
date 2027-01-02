@@ -30,8 +30,8 @@ const SHADED = /^(glasses|shoes|basket_|cart_)/
 /** Dove sta, fra i numeri di una persona, di quanto è girato il petto; subito dopo c'è la testa. */
 const CHEST_AT = 17
 /**
- * I colori di una persona: la pelle, poi tre per ogni parte. `more` è ciò che ha in mano: busta, cestino, carrello. `gear` è l'oggetto del suo
- * profilo (AS-84), che porta insieme a tutto il resto. `load` è la spesa nel cestino o nel carrello: ha sei colori, e quindi sta in fondo.
+ * I colori di una persona: la pelle, poi tre per ogni parte. `more` è ciò che ha in mano: cestino, carrello, chiave. `gear` è l'oggetto del suo
+ * profilo (AS-84), che porta insieme a tutto il resto. `load` è la spesa nel cestino o nel carrello, o le buste: ha sei colori, e quindi sta in fondo.
  */
 export const PARTS = ['hair', 'top', 'pants', 'shoes', 'more', 'hat', 'glasses', 'gear', 'load'] as const
 export type Part = (typeof PARTS)[number]
@@ -140,7 +140,7 @@ const FACE = /* glsl */ `
 vec4 drawn = texture(uLabels, vLabel); float brows = texture(uLabels, vec3(vLabel.xy, vLabel.z + 1.0)).a;
 if (vFinish.a > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - drawn.a) + drawn.rgb, vHair, brows);`
 
-/** La zona 0 è la pelle, la 1 il viso; le altre sono i colori del pezzo: di ciò che si porta, la 3 è il disco con il simbolo del negozio. */
+/** La zona 0 è la pelle, la 1 il viso; le altre sono i colori del pezzo: della busta la 3 è il disco con il simbolo del negozio. */
 function recipeFor(poses: DataTexture, who: DataTexture, symbol: number): Recipe {
   return {
     name: 'people', uniforms: { uPoses: { value: poses }, uWho: { value: who } }, head: POSE,
@@ -169,8 +169,8 @@ function recipeFor(poses: DataTexture, who: DataTexture, symbol: number): Recipe
       transformed += spot.xyz;`,
     column: `zone < 2 ? 0 : int(aPart + 0.5) + zone - 2`,
     passes: 'varying vec3 vHair;',
-    // solo sul viso e sul disco c'è un disegno
-    after: `bool disc = zone == 3 && int(aPart + 0.5) == ${columnOf('more')}; vFinish.a = zone == 1 || disc ? 1.0 : 0.0; vHair = zone == 1 ? texelFetch(uColors, ivec2(${columnOf('hair')}, int(row + 0.5)), 0).rgb : vec3(0.0);`,
+    // solo sul viso e sul disco c'è un disegno: il resto della spesa punta a un angolo vuoto
+    after: `bool disc = zone == 3 && int(aPart + 0.5) == ${columnOf('load')}; vFinish.a = zone == 1 || disc ? 1.0 : 0.0; vHair = zone == 1 ? texelFetch(uColors, ivec2(${columnOf('hair')}, int(row + 0.5)), 0).rgb : vec3(0.0);`,
     label: `vec3(aFace, disc ? ${symbol}.0 : look.z)`, drawn: FACE,
   }
 }

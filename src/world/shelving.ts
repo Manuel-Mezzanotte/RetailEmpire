@@ -13,7 +13,22 @@ export interface Shelving {
   /** Quattro numeri a pezzo. Il primo è l'ultimo a sparire: con cinque pezzi si disegnano i primi cinque. */
   readonly spots: Float32Array
   readonly count: number
+  /** L'asse di ogni pezzo: dice di quanto pende, e fin dove arriva la mano. Chi sta per terra non ne ha. */
+  readonly on?: readonly Board[]
 }
+
+/** Un posto detto su un'asse, di lato, in alto e in avanti, com'è nell'arredo: prima si inclina l'asse, poi la si gira se guarda dietro. */
+export function onBoard({ x, y, z, back, lean = 0 }: Board, across: number, up: number, ahead: number): readonly [x: number, y: number, z: number] {
+  const front = back ? -1 : 1, cos = Math.cos(lean), sin = Math.sin(lean)
+  return [x + front * across, y + up * cos - ahead * sin, z + front * (ahead * cos + up * sin)]
+}
+/** Il contrario: dove sta, su quell'asse, un punto dell'arredo. */
+export function offBoard({ x, y, z, back, lean = 0 }: Board, atX: number, atY: number, atZ: number): readonly [across: number, up: number, ahead: number] {
+  const front = back ? -1 : 1, cos = Math.cos(lean), sin = Math.sin(lean), high = atY - y, out = front * (atZ - z)
+  return [front * (atX - x), high * cos + out * sin, out * cos - high * sin]
+}
+/** Di quanto pende un'asse, nelle misure dell'arredo: con il segno meno se guarda dietro. */
+export const leanOf = ({ lean = 0, back }: Board): number => (back ? -lean : lean)
 
 /** Quanti pezzi si disegnano al massimo su un ripiano, l'aria fra l'uno e l'altro, fin dove si impilano, e quanto si ingrandiscono. */
 const MOST = 40, GAP = 0.02, PILE = 0.6, BIGGEST = 2
@@ -28,7 +43,7 @@ interface Fit { readonly columns: number; readonly layers: number; readonly line
 function fitsOn(board: Board, piece: Piece, scale: number, pile = PILE): Fit {
   const along = (space: number, size: number): number => Math.floor((space + GAP) / (size * scale + GAP) + 1e-6)
   const high = piece.height * scale
-  const layers = high > board.clear + 1e-6 ? 0 : piece.stacks ? Math.max(1, Math.floor(Math.min(board.clear, pile) / high + 1e-6)) : 1
+  const layers = high > board.clear + 1e-6 ? 0 : piece.stacks && !board.hang ? Math.max(1, Math.floor(Math.min(board.clear, pile) / high + 1e-6)) : 1
   return { columns: along(board.width, piece.width), layers, lines: along(board.depth, piece.depth) }
 }
 
@@ -39,17 +54,17 @@ interface At { readonly board: number; readonly line: number; readonly layer: nu
  * dopo l'altro, per decidere quale posto si riempie prima; quello che viene per ultimo si vuota per primo.
  */
 function spotsOn(boards: readonly Board[], fits: readonly Fit[], columns: readonly number[], piece: Piece, scale: number, first: (at: At) => readonly number[], most: number): Shelving {
-  const spots: { readonly x: number; readonly y: number; readonly z: number; readonly turn: number; readonly order: readonly number[] }[] = []
+  const spots: { readonly at: readonly number[]; readonly board: Board; readonly order: readonly number[] }[] = []
   const wide = piece.width * scale, deep = piece.depth * scale, high = piece.height * scale
   const crooked = Math.min(CROOKED, ROOM / (Math.max(wide, deep) / 2))
   boards.forEach((board, i) => {
-    const front = board.back ? -1 : 1, { layers, lines } = fits[i]
+    const { layers, lines } = fits[i]
     for (let column = 0; column < columns[i]; column++) {
-      const x = board.x + front * ((column + 0.5) / columns[i] - 0.5) * board.width
       for (let place = 0; place < layers * lines; place++) {
         const layer = place % layers, line = Math.floor(place / layers)
-        const z = board.z + front * (board.depth / 2 - deep / 2 - line * (deep + GAP))
-        spots.push({ x, y: board.y + layer * high, z, turn: (board.back ? Math.PI : 0) + shake(spots.length) * crooked, order: first({ board: i, line, layer, x }) })
+        // appeso, la sua cima sta all'altezza dei ganci
+        const [x, y, z] = onBoard(board, ((column + 0.5) / columns[i] - 0.5) * board.width, board.hang ? -high : layer * high, board.depth / 2 - deep / 2 - line * (deep + GAP))
+        spots.push({ at: [x, y, z, (board.back ? Math.PI : 0) + shake(spots.length) * crooked], board, order: first({ board: i, line, layer, x }) })
       }
     }
   })
@@ -58,8 +73,8 @@ function spotsOn(boards: readonly Board[], fits: readonly Fit[], columns: readon
     return differs < 0 ? 0 : a.order[differs] - b.order[differs]
   })
   const count = Math.min(spots.length, most), flat = new Float32Array(count * 4)
-  for (let i = 0; i < count; i++) flat.set([spots[i].x, spots[i].y, spots[i].z, spots[i].turn], i * 4)
-  return { scale, spots: flat, count }
+  for (let i = 0; i < count; i++) flat.set(spots[i].at, i * 4)
+  return { scale, spots: flat, count, on: spots.slice(0, count).map(({ board }) => board) }
 }
 const NOTHING: Shelving = { scale: 1, spots: new Float32Array(0), count: 0 }
 
@@ -127,6 +142,8 @@ const inBed = ({ columns, lines, even }: Bed): number => columns * lines - (even
 export function heapUp(boards: readonly Board[], piece: Fresh, capacity: number, handX = 0, lay: FreshLay = 'heap'): Shelving {
   const wanted = Math.min(capacity, MOST)
   if (!boards.length || wanted <= 0) return NOTHING
+  // a un gancio si appende un pezzo alla volta: lì niente mucchi
+  if (boards.some(({ hang }) => hang)) return shelve(boards, { ...piece, stacks: false }, capacity, handX)
   const handy = boards.toSorted((a, b) => Math.abs(a.y - HANDY) - Math.abs(b.y - HANDY))
   let chosen: { readonly scale: number; readonly beds: readonly Bed[] } | undefined, best = 0
   for (let step = 0; step <= Math.round((PLUMP - 1) / STEP); step++) {
@@ -147,24 +164,24 @@ export function heapUp(boards: readonly Board[], piece: Fresh, capacity: number,
   const count = Math.min(spots.length, wanted), flat = new Float32Array(count * 4)
   const around = piece.width === piece.depth ? Math.PI : lay === 'layers' ? Math.min(CROOKED, AIR / (Math.max(piece.width, piece.depth) * scale)) : CROOKED
   for (let i = 0; i < count; i++) flat.set([spots[i].x, spots[i].y, spots[i].z, (spots[i].back ? Math.PI : 0) + shake(i) * around], i * 4)
-  return { scale, spots: flat, count }
+  return { scale, spots: flat, count, on: spots.slice(0, count).map(({ board }) => board) }
 }
 
-interface InHeap { readonly x: number; readonly y: number; readonly z: number; readonly back: boolean; readonly layer: number; readonly line: number; readonly far: number }
+interface InHeap { readonly x: number; readonly y: number; readonly z: number; readonly back: boolean; readonly board: Board; readonly layer: number; readonly line: number; readonly far: number }
 /**
  * I posti di un'asse. A strati, uno sopra l'altro quanti ce ne stanno. Se no tre strati al massimo: il secondo sta nei vuoti del primo, alto
  * quanto basta per posarci; il terzo sopra i pezzi del primo.
  */
 function freshOn({ board, columns, lines, shifted, even, across, along }: Bed, piece: Fresh, scale: number, lay: FreshLay): InHeap[] {
-  const front = board.back ? -1 : 1, wide = piece.width * scale, deep = piece.depth * scale, high = piece.height * scale, out: InHeap[] = []
+  const wide = piece.width * scale, deep = piece.depth * scale, high = piece.height * scale, out: InHeap[] = []
   const a = across / wide, b = along / deep || 1
   // in unità di un pezzo: quanto più in là della sua fila sta un vuoto, e quanto è lontano dai pezzi che ha intorno
   const into = shifted ? (b * b - (a * a) / 4) / (2 * b) : b / 2, apart = shifted ? Math.hypot(into, a / 2) : into
   const rise = high * (lay === 'layers' ? 1 : lay === 'tiles' ? RISE : Math.max(0.3, Math.sqrt(Math.max(0, 1 - apart * apart))))
   const put = (layer: number, line: number, column: number, half: number): void => {
     const x = (shifted && even ? wide / 2 - board.width / 2 : (-(columns - 1) / 2) * across) + (column + half) * across
-    const z = board.depth / 2 - deep / 2 - (line * along + (layer === 1 && lay !== 'layers' ? into * deep : 0))
-    out.push({ x: board.x + front * x, y: board.y + layer * rise, z: board.z + front * z, back: Boolean(board.back), layer, line, far: Math.hypot(x, z) })
+    const z = board.depth / 2 - deep / 2 - (line * along + (layer === 1 && lay !== 'layers' ? into * deep : 0)), [atX, atY, atZ] = onBoard(board, x, layer * rise, z)
+    out.push({ x: atX, y: atY, z: atZ, back: Boolean(board.back), board, layer, line, far: Math.hypot(x, z) })
   }
   for (let line = 0; line < lines; line++) {
     const odd = shifted && line % 2 === 1 ? 0.5 : 0, here = columns - (odd && !even ? 1 : 0)
@@ -184,13 +201,13 @@ export const BUNDLES = 10
 /** La pila delle buste: una sola, in mezzo alla sua asse, grande quanto ci sta. Cala dall'alto. */
 export function pileUp(boards: readonly Board[], piece: Omit<Piece, 'stacks'>): Shelving {
   if (!boards.length) return NOTHING
-  const [{ x, y, z, width, depth, clear, back }] = boards
+  const [board] = boards, { x, y, z, width, depth, clear, back } = board
   // anche storto, un mazzetto non esce dalla sua asse
   const across = (one: number, other: number): number => one * Math.cos(CROOKED) + other * Math.sin(CROOKED)
   const scale = Math.min(BIGGEST, width / across(piece.width, piece.depth), depth / across(piece.depth, piece.width), clear / (piece.height * BUNDLES))
   const spots = new Float32Array(BUNDLES * 4)
   for (let i = 0; i < BUNDLES; i++) spots.set([x, y + i * piece.height * scale, z, (back ? Math.PI : 0) + shake(i) * CROOKED], i * 4)
-  return { scale, spots, count: BUNDLES }
+  return { scale, spots, count: BUNDLES, on: Array.from({ length: BUNDLES }, () => board) }
 }
 
 /**

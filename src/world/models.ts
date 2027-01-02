@@ -7,10 +7,11 @@ import { getFurniture } from '../catalog'
 import type { CatalogId } from '../shared/basics'
 import type { ModelIndex, Zone } from '../shared/models'
 import type { PackSheets } from '../shared/symbols/pack-sheets'
+import { withBags } from './bag'
 import type { Board, Clip, Door, Form, Model, ModelSource, Pack, PeopleModel, Point, Shape, Stand, Wear } from './model'
 import { EMPTY, OPEN } from './model'
 import { bytesOf, fromNetwork } from './network'
-import { loadSheets } from './pack-sheet'
+import { readSheets } from './pack-sheet'
 import { plainBuilding, plainFurniture, plainShape } from './plain'
 
 type Numbers = BufferAttribute | InterleavedBufferAttribute
@@ -19,15 +20,14 @@ type Numbers = BufferAttribute | InterleavedBufferAttribute
 const TRIES = 3, WAIT = 400
 
 /**
- * I modelli del sito. L'indirizzo porta l'impronta: se il sito non ha più quella, il modello è di una versione nuova, e qui non lo si
- * prende (docs/TECNICA.md, 14).
+ * I modelli del sito, e i fogli delle confezioni, che stanno accanto a loro. L'indirizzo porta l'impronta: se il sito non ha più quella,
+ * il file è di una versione nuova, e qui non lo si prende (docs/TECNICA.md, 14).
  */
-export function siteModels(list: ModelIndex = index as unknown as ModelIndex, addressOf = (key: string, hash: string): string => `/models/${hash}/${key}.glb`): ModelSource {
+export function siteModels(list: ModelIndex = index as unknown as ModelIndex): ModelSource {
   const asked = new Map<string, Promise<unknown>>()
   /** `null`: il sito non ce l'ha, e si fa senza. Se risponde con un errore, o la rete non va, chi aspetta lo viene a sapere e può riprovare. */
-  const download = async (key: string): Promise<ArrayBuffer | null> => {
-    if (!Object.hasOwn(list.files, key)) return null
-    const address = addressOf(key, list.files[key].hash)
+  const download = async (name: string, hash: string): Promise<ArrayBuffer | null> => {
+    const address = `/models/${hash}/${name}`
     return fromNetwork(async (signal) => {
       for (let tried = 1; ; tried++) {
         try {
@@ -43,18 +43,22 @@ export function siteModels(list: ModelIndex = index as unknown as ModelIndex, ad
     })
   }
   /** Ogni file si scarica e si legge una volta sola. */
-  const once = <Kind>(key: string, read: (file: ArrayBuffer) => Promise<Kind>): Promise<Kind | null> => {
-    const before = asked.get(key) as Promise<Kind | null> | undefined
+  const once = <Kind>(name: string, hash: string, read: (file: ArrayBuffer) => Kind | Promise<Kind>): Promise<Kind | null> => {
+    const before = asked.get(name) as Promise<Kind | null> | undefined
     if (before) return before
-    const model = download(key).then((file) => file && read(file)).catch((error: unknown) => {
+    const got = download(name, hash).then((file) => file && read(file)).catch((error: unknown) => {
       // quando la rete o il sito tornano si deve poter riprovare
-      asked.delete(key)
+      asked.delete(name)
       throw error
     })
-    asked.set(key, model)
-    return model
+    asked.set(name, got)
+    return got
   }
-  return { load: (key) => once(key, async (file) => ({ ...(await readModel(file)), stacks: list.files[key].stacks === true, lay: list.files[key].lay })), pack: (key) => once(key, readPack), people: () => once('people', readPeople) }
+  const model = async <Kind>(key: string, read: (file: ArrayBuffer) => Promise<Kind>): Promise<Kind | null> => (Object.hasOwn(list.files, key) ? once(`${key}.glb`, list.files[key].hash, read) : null)
+  return {
+    load: (key) => model(key, async (file) => ({ ...(await readModel(file)), stacks: list.files[key].stacks === true, lay: list.files[key].lay })),
+    pack: (key) => model(key, readPack), people: () => model('people', readPeople), sheets: () => once('packs.json', list.packs.hash, readSheets),
+  }
 }
 
 /** Che cosa scaricare: arredi, forme delle confezioni e dei colli, i fogli stampati sulle confezioni, i muri, l'insegna, ciò che sta intorno, il camion, le persone. */
@@ -106,7 +110,7 @@ export class Library {
       if (!this.ready.has(key)) waiting.push(async () => { this.ready.set(key, (await this.source.load(key)) ?? this.instead(id, plainFurniture(id))) })
     }
     for (const key of new Set(shapes)) if (!this.ready.has(key)) waiting.push(async () => { this.ready.set(key, (await this.source.load(key)) ?? this.instead(key, plainShape(key.replace(OPEN, '')))) })
-    if (sheets && !this.printed) waiting.push(async () => { this.printed = await fromNetwork(loadSheets) })
+    if (sheets && !this.printed) waiting.push(async () => { this.printed = (await this.source.sheets()) ?? this.instead('packs', NO_SHEETS) })
     if (building && !this.walls) waiting.push(async () => { this.walls = (await this.source.pack('building')) ?? this.instead('building', plainBuilding()) })
     if (sign && !this.letters) waiting.push(async () => { this.letters = (await this.source.pack('sign')) ?? this.instead('sign', null) })
     if (outdoor && !this.garden) waiting.push(async () => { this.garden = (await this.source.pack('outdoor')) ?? this.instead('outdoor', null) })
@@ -136,8 +140,8 @@ export async function readModel(file: ArrayBuffer): Promise<Model> {
     [...points].filter(([name]) => name.startsWith(`${kind}_`)).map(([name, node]) => ({ number: Number(name.split('_')[1]), node })).sort((a, b) => a.number - b.number)
 
   const boards: Board[] = numbered('board').map(({ number, node }) => {
-    const [width, depth, clear] = (node.userData as { size: readonly number[] }).size
-    return { shelf: number, ...placeOf(node), width, depth, clear, back: !!(node.userData as { back?: unknown }).back }
+    const { size: [width, depth, clear], back, lean, hang } = node.userData as { size: readonly number[]; back?: unknown; lean?: number; hang?: unknown }
+    return { shelf: number, ...placeOf(node), width, depth, clear, back: !!back, ...(lean ? { lean: (lean * Math.PI) / 180 } : {}), ...(hang ? { hang: true } : {}) }
   }).sort((a, b) => a.shelf - b.shelf || b.y - a.y)
   const stands = (kind: string): Stand[] => numbered(kind).map(({ node }) => ({ x: node.position.x, z: node.position.z, boards: listOf(node) }))
   return {
@@ -153,7 +157,7 @@ export async function readModel(file: ArrayBuffer): Promise<Model> {
       const { kind, amount } = node.userData as Pick<Door, 'kind' | 'amount'>
       return { kind, amount, ...placeOf(node), boards: listOf(node) }
     }),
-    takes: stands('take'), stacks: false,
+    takes: stands('take'), lends: numbered('lend').map(({ node }) => ({ ...placeOf(node), turn: ((node.userData as { turn: number }).turn * Math.PI) / 180 })), stacks: false,
   }
 }
 
@@ -233,7 +237,7 @@ export async function readPeople(file: ArrayBuffer): Promise<PeopleModel> {
     const wear = wearOf(skin, names, hip)
     pieces.set(name, { near: wear, far: wear, ...pieces.get(name), [detail]: wear })
   }
-  return { zones, pieces, bones: names, poses, clips, palms: [[palms[0], palms[1], palms[2]], [palms[3], palms[4], palms[5]]], prop: rest, soles: solesOf(pieces) }
+  return { zones, pieces: withBags(pieces, names), bones: names, poses, clips, palms: [[palms[0], palms[1], palms[2]], [palms[3], palms[4], palms[5]]], prop: rest, soles: solesOf(pieces) }
 }
 
 /** Il centro di ciò che segue il piede fino in fondo, cioè delle scarpe: a sinistra e a destra. */

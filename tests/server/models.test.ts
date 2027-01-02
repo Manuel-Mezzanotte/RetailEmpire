@@ -10,7 +10,10 @@ import list from '../../public/models/index.json'
 
 // un file qualsiasi, che comincia come un .glb: il sito non lo apre, guarda solo l'elenco
 const SHELF = Buffer.from(`glTF${'scaffale '.repeat(500)}`)
-const HASH = createHash('sha256').update(SHELF).digest('hex').slice(0, 8)
+const print = (file: Buffer) => createHash('sha256').update(file).digest('hex').slice(0, 8)
+const HASH = print(SHELF)
+// i fogli delle confezioni, che stanno accanto ai modelli
+const SHEETS = Buffer.from(JSON.stringify({ parts: {}, packs: { flour: 'spiga '.repeat(500) } })), SHEETS_HASH = print(SHEETS)
 
 function site(keep = true) {
   const folder = mkdtempSync(path.join(tmpdir(), 'models-'))
@@ -21,9 +24,10 @@ function site(keep = true) {
   // sul disco ma non nell'elenco: il sito non lo deve mandare
   writeFileSync(path.join(folders.models, 'furniture/002.glb'), SHELF)
   writeFileSync(path.join(folders.models, 'secret.txt'), 'segreto')
-  const index = (hash: string) => writeFileSync(path.join(folders.models, 'index.json'), JSON.stringify({ blender: '5.3.1', products: {}, files: { 'furniture/001': { hash } } }))
+  const index = (hash: string) => writeFileSync(path.join(folders.models, 'index.json'), JSON.stringify({ blender: '5.3.1', products: {}, packs: { hash: SHEETS_HASH }, files: { 'furniture/001': { hash } } }))
   index(HASH)
-  writeFileSync(path.join(folders.compressed, `${HASH}.br`), brotliCompressSync(SHELF))
+  writeFileSync(path.join(folders.models, 'packs.json'), SHEETS)
+  for (const file of [SHELF, SHEETS]) writeFileSync(path.join(folders.compressed, `${print(file)}.br`), brotliCompressSync(file))
   return { model: createModels(folders), folders, index }
 }
 
@@ -72,6 +76,16 @@ test('TECNICA 14: con un’impronta vecchia si risponde «non trovato», mai con
   index('abcdef12')
   assert.equal((await model(HASH, 'furniture/001.glb', 'br')).status, 404)
   assert.equal((await model('abcdef12', 'furniture/001.glb', 'gzip')).status, 200)
+})
+
+test('TECNICA 14: i fogli delle confezioni viaggiano come un modello: compressi, per sempre, e mai con l’impronta di un altro', async () => {
+  const { model } = site(), small = await model(SHEETS_HASH, 'packs.json', 'gzip, br')
+  assert.deepEqual([small.status, small.headers['content-type'], small.headers['content-encoding'], small.headers['cache-control']], [200, 'application/json', 'br', 'public, max-age=31536000, immutable'])
+  assert.deepEqual(brotliDecompressSync(bytes(small)), SHEETS)
+  assert.deepEqual(bytes(await model(SHEETS_HASH, 'packs.json', undefined)), SHEETS)
+  for (const [hash, name] of [[HASH, 'packs.json'], ['00000000', 'packs.json'], ['', 'packs.json'], [SHEETS_HASH, 'packs.glb'], [SHEETS_HASH, 'furniture/001.glb'], [SHEETS_HASH, 'furniture/packs.json']]) assert.equal((await model(hash, name, 'br')).status, 404, `${hash}/${name}`)
+  // anche quelli veri
+  assert.equal((await findModel(list.packs.hash, 'packs.json', 'br')).status, 200)
 })
 
 test('TECNICA 14: il sito manda solo i nomi scritti nell’elenco', async () => {

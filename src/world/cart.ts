@@ -68,6 +68,15 @@ export class Cart {
     if (pulled) this.state = 'pulled'
   }
 
+  /** Sta fermo nel suo posto della fila, mentre chi è lì lo prende o lo lascia. Chi riparte se lo tira fuori per il manico. */
+  parks(at: { readonly x: number; readonly z: number; readonly turn: number }, x: number, z: number): void {
+    this.x = at.x
+    this.z = at.z
+    this.turn = at.turn
+    this.wasX = x
+    this.wasZ = z
+    this.hitch(x, z, -1)
+  }
   /** Da che parte sta il suo mezzo, visto da chi è lì; e quanto è lontano. */
   from(x: number, z: number): readonly [angle: number, far: number] { return [Math.atan2(this.x - x, this.z - z), Math.hypot(this.x - x, this.z - z)] }
   /** Chi sta lì, girato così, ha le mani sul manico. */
@@ -134,10 +143,10 @@ export class Cart {
     const half = (LONG * this.size * which) / 2, endX = this.x + Math.sin(this.turn) * half, endZ = this.z + Math.cos(this.turn) * half
     return [endX, endZ, Math.hypot(endX - x, endZ - z)]
   }
-  /** Da adesso lo si tira, dal capo più vicino. */
-  private hitch(x: number, z: number): void {
+  /** Da adesso lo si tira: se non si dice altro, dal capo più vicino. */
+  private hitch(x: number, z: number, hook: 1 | -1 = this.end(1, x, z)[2] < this.end(-1, x, z)[2] ? 1 : -1): void {
     this.state = 'pulled'
-    this.hook = this.end(1, x, z)[2] < this.end(-1, x, z)[2] ? 1 : -1
+    this.hook = hook
     this.reach = this.end(this.hook, x, z)[2]
   }
   /** Lo si tira: il capo più vicino segue chi cammina, e l'altro gli va dietro come un rimorchio. Finché è più vicino del braccio, resta fermo. */

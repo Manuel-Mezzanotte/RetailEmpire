@@ -1,5 +1,5 @@
 """Costruisce i modelli: legge il catalogo, chiama la famiglia giusta, scrive i .glb e index.json. Insieme alle confezioni scrive anche
-ciò che c'è stampato sopra, in src/shared/symbols/packs.json; `-- packs` rifà solo quello. Insieme alle persone scrive i loro visi, in
+ciò che c'è stampato sopra, in public/models/packs.json; `-- packs` rifà solo quello. Insieme alle persone scrive i loro visi, in
 src/shared/symbols/faces.json; `-- faces` rifà solo quelli.
 
 Blender --background --factory-startup --python art/build.py -- [che cosa] [quale] [--blend]
@@ -34,7 +34,7 @@ import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 import kit  # noqa: E402
 
-OUT, SHEETS, FACES = (os.path.join(ROOT, path) for path in ('public/models', 'src/shared/symbols/packs.json', 'src/shared/symbols/faces.json'))
+OUT, SHEETS, FACES = (os.path.join(ROOT, path) for path in ('public/models', 'public/models/packs.json', 'src/shared/symbols/faces.json'))
 
 
 # ---------------------------------------------------------------- il catalogo
@@ -244,7 +244,7 @@ def shorten(path):
 
 
 def write_index(done, whole):
-    """L'elenco dei file. `products`: chi ha un file suo invece di quello della sua forma."""
+    """L'elenco dei file. `packs`: i fogli delle confezioni, con la loro impronta. `products`: chi ha un file suo invece di quello della sua forma."""
     path = os.path.join(OUT, 'index.json')
     old = {'files': {}, 'products': {}}
     if os.path.exists(path) and not whole:
@@ -253,9 +253,10 @@ def write_index(done, whole):
     files = dict(sorted((old['files'] | done).items()))
     own = {key.split('--')[1]: key for key in files if '--' in key and not key.endswith('--open')}
     line = lambda k, v: f'    {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}'
+    packs = json.dumps({'hash': kit.fingerprint(SHEETS)[:8], 'bytes': os.path.getsize(SHEETS)})
     body = lambda d: '{\n' + ',\n'.join(line(k, v) for k, v in d.items()) + '\n  }' if d else '{}'
     with open(path, 'w', encoding='utf-8') as f:
-        f.write(f'{{\n  "blender": "{BLENDER}",\n  "files": {body(files)},\n  "products": {body(dict(sorted(own.items())))}\n}}\n')
+        f.write(f'{{\n  "blender": "{BLENDER}",\n  "packs": {packs},\n  "files": {body(files)},\n  "products": {body(dict(sorted(own.items())))}\n}}\n')
 
 
 def write_sheets():
@@ -312,7 +313,7 @@ def main():
         print(f'· {key}: {near} triangoli da vicino e {far} da lontano, {entry["bytes"] / 1024:.0f} kB', flush=True)
         if job.folder != 'style-test':
             done[key] = entry
-    if done:
+    if done or sheets:
         write_index(done, WHAT is None)
 
 

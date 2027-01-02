@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { BufferAttribute, BufferGeometry, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
-import { BUILT_PHASE, PRODUCTS } from '../../src/catalog'
+import { PRODUCTS, isBuilt } from '../../src/catalog'
 import type { CatalogId } from '../../src/shared/basics'
 import type { DockCrate } from '../../src/shared/frame'
 import { Camera } from '../../src/world/camera'
@@ -23,7 +23,7 @@ await library.want({ vehicles: true, shapes: ['shapes/crate-small', 'shapes/crat
 /** Il piano del cassone, nelle misure del camion: 1,88 per 4,28, alto 1,80, a 86 centimetri da terra. Le porte stanno dietro. */
 const FLOOR = 0.86, HIGH = 1.8, SIDE = 0.94, BACK = -2.98, FRONT = 1.3
 const SIZES: Readonly<Record<string, readonly [width: number, depth: number, height: number]>> = { 'crate-small': [0.384, 0.284, 0.242], 'crate-medium': [0.444, 0.334, 0.302], 'crate-large': [0.524, 0.382, 0.382] }
-const SOLD = PRODUCTS.filter(({ phase }) => phase <= BUILT_PHASE).map(({ id }) => id)
+const SOLD = PRODUCTS.filter(isBuilt).map(({ id }) => id)
 /** Tanti colli presi un po' a caso, sempre gli stessi per lo stesso `seed`. */
 const some = (many: number, seed: number): CatalogId[] => Array.from({ length: many }, (_, i) => SOLD[(i * 7 + seed * 13 + ((i * seed) % 5)) % SOLD.length])
 const crates = (products: readonly CatalogId[]): DockCrate[] => products.map((product) => ({ product, units: 5 }))

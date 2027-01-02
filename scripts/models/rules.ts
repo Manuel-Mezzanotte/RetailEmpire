@@ -10,7 +10,7 @@ export interface Limit { near: number; far: number; packed: number }
 
 const MM = 0.001
 const names = {
-  furniture: /^(near|far|board_\d+_\d+|price_\d+|take_\d+|staff_\d+|stand_\d+|seat_\d+|goods_\d+|pay_\d+|pivot_\d+|top_\d+|lamp_\d+|text_\d+|mark_(gaps|arrow|side))$/,
+  furniture: /^(near|far|board_\d+_\d+|price_\d+|take_\d+|staff_\d+|stand_\d+|seat_\d+|goods_\d+|lend_\d+|pay_\d+|pivot_\d+|top_\d+|lamp_\d+|text_\d+|mark_(gaps|arrow|side))$/,
   shape: /^(near|far)$/,
   open: /^(near|far|board_1_1)$/,             // un collo aperto dice dov'è il suo fondo
 }
@@ -447,6 +447,12 @@ function checkParts(model: Model, row: Row): Problem[] {
 const isBoard = (p: Point) => p.name.startsWith('board_')
 /** Quanto occupa la pila intera delle buste di una cassa (AS-149): larga, profonda, alta. */
 const BAGS: Vec3 = [0.32, 0.2, 0.3]
+/** Di quanto può pendere un ripiano, in gradi: di meno non si vede, di più la merce cadrebbe. */
+const LEAN = [8, 30] as const
+/** Dove può stare un gancio da cui prendono i clienti, in metri da terra: il pezzo pende più in basso, e la mano lo prende lì. */
+const HOOK = [0.4, 1.7] as const
+/** Fra un gancio e l'altro: di più, e un pezzo stretto penderebbe dal niente. */
+const BETWEEN_HOOKS = 0.12
 /** Negli scaffali del magazzino ci sono colli (modelli.md, 7): il più alto, e due medi affiancati con l'aria in mezzo. */
 const TALLEST_CRATE = 0.38, TWO_CRATES = 0.9
 function checkBoards(model: Model, row: Row): Problem[] {
@@ -468,21 +474,64 @@ function checkBoards(model: Model, row: Row): Problem[] {
     want(w > 0 && d > 0 && h > 0, 'M12', `${p.name} non ha le misure`)
     if (bags) want(w >= BAGS[0] && d >= BAGS[1], 'M12', `${p.name} è ${centimetres(w)} × ${centimetres(d)}: un mazzetto di buste è ${centimetres(BAGS[0])} × ${centimetres(BAGS[1])}`)
     if (rack) want(w >= TWO_CRATES - MM, 'M12', `${p.name} è largo ${centimetres(w)}: due colli medi affiancati ne vogliono ${centimetres(TWO_CRATES)}`)
-    want(Math.abs(p.at[0]) + w / 2 <= width / 2 + MM && Math.abs(p.at[2]) + d / 2 <= depth / 2 + MM, 'M12', `${p.name} esce dall'ingombro`)
-    want(h >= Math.max(free, free ? 0 : 0.12) - MM, 'M12', `${p.name} ha ${centimetres(h)} liberi sopra, ne servono ${centimetres(free || 0.12)}`)
+    const lean = Number(p.data.lean ?? 0), a = (lean * Math.PI) / 180, side = p.data.back ? -1 : 1, hang = p.data.hang === true
+    want(lean === 0 || (lean >= LEAN[0] && lean <= LEAN[1]), 'M12', `${p.name} pende di ${lean} gradi: si può da ${LEAN[0]} a ${LEAN[1]}, verso chi compra`)
+    want(!(lean && hang), 'M12', `${p.name} non può essere un ripiano inclinato e un gancio insieme`)
+    const long = d * Math.cos(a)
+    want(Math.abs(p.at[0]) + w / 2 <= width / 2 + MM && Math.abs(p.at[2]) + long / 2 <= depth / 2 + MM, 'M12', `${p.name} esce dall'ingombro`)
+    // una fila di ganci più bassa ha sotto meno aria: i pezzi alti pendono da quella sopra, e le passano davanti
+    const lower = hang && boards.some((other) => other.name.split('_')[1] === p.name.split('_')[1] && other.at[1] > p.at[1] + MM)
+    want(h >= (lower ? 0.12 : Math.max(free, free ? 0 : 0.12)) - MM, 'M12', `${p.name} ha ${centimetres(h)} liberi sopra, ne servono ${centimetres(free || 0.12)}`)
     if (row.accesso_clienti !== 'nessuno') {
-      want(p.at[1] >= 0.1 - MM && p.at[1] <= 1.5 + MM, 'M12', `${p.name} sta a ${centimetres(p.at[1])} da terra, i clienti arrivano da 10 a 150`)
-      const inside = depth / 2 - ((p.data.back ? -p.at[2] : p.at[2]) + d / 2)
+      const [low, high] = hang ? HOOK : [0.1, 1.5]
+      want(p.at[1] >= low - MM && p.at[1] <= high + MM, 'M12', `${p.name} sta a ${centimetres(p.at[1])} da terra, i clienti arrivano da ${low * 100} a ${high * 100}`)
+      const inside = depth / 2 - (side * p.at[2] + long / 2)
       want(inside >= 0.05 - MM && inside <= 0.22 + MM, 'M12', `il bordo davanti di ${p.name} è ${centimetres(inside)} dentro il filo, dev'essere fra 5 e 22`)
     }
     if (!near) continue
-    // l'asse è davvero lì, e sopra è davvero libera: due raggi in nove punti
+    if (hang) { found.push(...checkHooks(near, p, boards)); continue }
+    // l'asse è davvero lì, e sopra è davvero libera: due raggi in nove punti, di traverso all'asse se pende
+    const up: Vec3 = [0, Math.cos(a), side * Math.sin(a)], ahead: Vec3 = [0, -Math.sin(a), side * Math.cos(a)]
+    const at = (x: number, along: number, over: number) => [0, 1, 2].map((k) => p.at[k] + (k === 0 ? x : 0) + ahead[k] * along + up[k] * over) as unknown as Vec3
+    if (lean) {
+      const stop = [-0.4, 0, 0.4].map((x) => firstHit(near, at(w * x, d / 2 - 0.02, 0.02), ahead)?.distance ?? Infinity)
+      want(Math.max(...stop) <= 0.06, 'M12', `${p.name} pende, e davanti non ha una sponda che ferma la merce`)
+    }
     for (const [fx, fz] of [[0, 0], [-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4], [0.4, 0.4], [0, -0.45], [0, 0.45], [-0.45, 0], [0.45, 0]]) {
-      const from: Vec3 = [p.at[0] + w * fx, p.at[1] + h / 2, p.at[2] + d * fz]
-      const below = firstHit(near, from, [0, -1, 0])
-      const above = firstHit(near, from, [0, 1, 0])
+      const from = at(w * fx, d * fz, h / 2)
+      const below = firstHit(near, from, [0, -up[1], -up[2]])
+      const above = firstHit(near, from, up)
       if (!below || Math.abs(below.distance - h / 2) > 0.004) { want(false, 'M12', `sotto ${p.name} non c'è un'asse a quella quota`); break }
       if (above && above.distance < h / 2 - 0.004) { want(false, 'M12', `sopra ${p.name} ci sono ${centimetres(h / 2 + above.distance)} liberi, non ${centimetres(h)}`); break }
+    }
+  }
+  return found
+}
+
+/**
+ * Una fila di ganci: il punto è il filo di sotto delle aste, e sotto pende la merce. Le aste ci sono davvero, abbastanza fitte e lunghe quanto lo
+ * spazio; sotto non c'è niente, tranne la fila più bassa dello stesso ripiano.
+ */
+function checkHooks(near: Shape, p: Point, boards: readonly Point[]): Problem[] {
+  const [w, d, h] = p.data.size as number[], step = 0.004, found: Problem[] = []
+  for (const along of [-0.45, 0, 0.45]) {
+    const rods: number[] = []
+    for (let x = -w / 2; x <= w / 2; x += step) {
+      const hit = firstHit(near, [p.at[0] + x, p.at[1] - 0.02, p.at[2] + d * along], [0, 1, 0])
+      if (hit && Math.abs(hit.distance - 0.02) <= 0.004) rods.push(x)
+    }
+    const gaps = [-w / 2, ...rods, w / 2].map((x, i, all) => (i ? x - all[i - 1] : 0))
+    if (!rods.length || Math.max(...gaps) > BETWEEN_HOOKS) { found.push({ rule: 'M12', text: `sopra ${p.name} non ci sono ganci a quella quota, o sono più larghi di ${centimetres(BETWEEN_HOOKS)}` }); break }
+  }
+  const rows = boards.filter((other) => other.name.split('_')[1] === p.name.split('_')[1]).map((other) => other.at[1])
+  for (const [fx, fz] of [[0, 0], [-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4], [0.4, 0.4]]) {
+    let from = p.at[1] - 0.002
+    const end = p.at[1] - h + 0.004
+    for (let hit; from > end && (hit = firstHit(near, [p.at[0] + w * fx, from, p.at[2] + d * fz], [0, -1, 0])); ) {
+      const y = from - hit.distance
+      if (y <= end) break
+      if (!rows.some((row) => y > row - 0.01 && y < row + 0.06)) { found.push({ rule: 'M12', text: `sotto ${p.name} ci sono ${centimetres(p.at[1] - y)} liberi, non ${centimetres(h)}` }); return found }
+      from = y - 0.0005
     }
   }
   return found

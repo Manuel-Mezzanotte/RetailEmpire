@@ -3,7 +3,7 @@
 Il foglio di un pacco è il davanti e, accanto, il fianco: girando intorno si ripete due volte, quindi il dietro è uguale al davanti.
 Se si vede anche il sopra, sta in cima al foglio. Quanto è grande lo decide la forma (art/shapes/packages.py).
 """
-from . import drinks, meals
+from . import breakfast, canned, drinks, meals, snacks
 from . import marks as M
 from . import pictures as P
 from .page import Page, steps
@@ -261,15 +261,15 @@ def fresh_milk():
 
 
 def lactose_free_milk():
-    """Latte senza lattosio: la stessa bottiglia, viola, con il bicchiere e il cuore al posto della mucca."""
-    p = Page(119, 142, '#7a49ad')
-    p.use('malgabella', (59.5, 40), .84, ink=WHITE, rock='#b99ad9')
-    p.fill(WHITE, [rect(23.5, 50, 72, 22, 11)])
-    p.name('main', 29, 54.5, 61, 13, 'center', 'narrow')
-    meadow(p, 121, '#d9c6f0', '#b99ad9', '#a582cf', '#8f66c0')
-    p.put(P.heart('#ff8fb0'), (81, 101), 1.15, 10)
-    p.put(P.glass('#a582cf'), (54, 134), 1.2)
-    p.text('1 L', '#4b2a75', 84, 128, 14, 7.5)
+    """Latte senza lattosio: la stessa bottiglia, verde chiaro, con il bicchiere e il cuore al posto della mucca."""
+    p = Page(119, 142, '#1b5533')
+    p.use('malgabella', (59.5, 40), .84, ink='second', rock='#6fae3c')
+    p.fill(WHITE, [rect(23.5, 47.5, 72, 26, 11)])
+    p.full('second', 29, 51, 61, 19, 'center', 'narrow')
+    meadow(p, 121, '#5da53c', '#3f8f38', '#7fbf45', '#62a63a')
+    p.put(P.heart('#e8456b'), (81, 101), 1.15, 10)
+    p.put(P.glass('#3f8f38'), (54, 134), 1.2)
+    p.text('1 L', WHITE, 84, 128, 14, 7.5)
     return p
 
 
@@ -433,7 +433,7 @@ PACKS = {
 
 
 # Qui sopra ci sono le confezioni della fase 1; dalla 2 in poi c'è un programma per famiglia, così in tanti ci disegnano insieme.
-for more in (drinks, meals):
+for more in (breakfast, canned, drinks, meals, snacks):
     PARTS |= more.PARTS
     PACKS |= more.PACKS
 

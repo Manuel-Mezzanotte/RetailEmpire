@@ -23,6 +23,8 @@ const ROUND = Math.PI * 2
 const LINES_UP: Readonly<Record<number, true | undefined>> = { [ACTION.wait]: true, [ACTION.pay]: true }
 const moves = (action: number): boolean => action === ACTION.walk || action === ACTION.run || action === ACTION.drive
 
+/** Da 0 a 1, piano all'inizio e alla fine. */
+export const smooth = (part: number): number => { const t = Math.min(1, Math.max(0, part)); return t * t * (3 - 2 * t) }
 /** L'angolo più corto da `from` a `to`, fra −π e π. */
 export function turnBetween(from: number, to: number): number {
   const turn = (to - from) % ROUND
