@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
 import { furnishedShop } from '../rules/crowds'
 import { advance } from '../../src/rules'
+import { foundNothing } from '../../src/rules/notices/events'
 import { openedBefore } from '../rules/stock'
 import { hardToRead, resize, where, whereStill } from './looking'
 import { addButton, orderIt } from './products-page'
@@ -340,6 +341,20 @@ test('SC-124, SC-131: «Non c’è niente in vendita» ha accanto uno scaffale v
     const shelf = tablet(page).getByRole('listitem').filter({ hasText: 'Scaffale a parete piccolo' }).first()
     await shelf.locator('[data-picture] > span[style*=url]').first().waitFor()
     assert.equal(seen, await picture(shelf))
+  })
+})
+
+test('CL-145, SC-131: di chi non ha trovato niente si legge quanti sono e il prodotto più cercato, con la sua immagine; un clic porta a quel prodotto', async () => {
+  const { state } = furnishedShop(3, ['checkout-compact', 9, 9, 0, ['paper-bags', 300]], ['wall-shelf-small', 2, 2, 2, ['rice', 10]])
+  openedBefore(state)
+  foundNothing(state, { customers: 5, product: 'olive-oil' })
+  await playing(state, async (page) => {
+    await bell(page).click()
+    const told = drop(page).getByRole('listitem').filter({ hasText: '5 clienti non hanno trovato niente' })
+    await told.getByText('Il più cercato: Olio d’oliva').waitFor()
+    await told.locator('[data-picture] > span[style*="blob:"]').first().waitFor()
+    await told.getByRole('button').first().click()
+    await tablet(page, 'Prodotti').getByRole('heading', { level: 2, name: 'Olio d’oliva', exact: true }).waitFor()
   })
 })
 

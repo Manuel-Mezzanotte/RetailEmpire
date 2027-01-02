@@ -20,12 +20,14 @@ async function trucks(page: Page): Promise<string[][]> {
   await all.first().waitFor()
   return Promise.all((await all.all()).map(lines))
 }
-/** Le tessere del magazzino, una per prodotto: il nome, e i pezzi in magazzino, allo scarico e in viaggio. */
+/** Le tessere del magazzino, una per prodotto: il nome, i pezzi in magazzino, allo scarico e in viaggio, e quanti moduli ha. */
 async function goods(page: Page): Promise<string[][]> {
   await tiles(page).first().waitFor()
   return Promise.all((await tiles(page).all()).map(lines))
 }
-const some = (name: string, stockroom: string, dock: string, coming: string): string[] => [name, stockroom, 'magazzino', dock, 'scarico', coming, 'in viaggio']
+const some = (name: string, stockroom: string, dock: string, coming: string): string[] => [name, stockroom, 'magazzino', dock, 'scarico', coming, 'in viaggio', 'Nessun modulo', 'Assegna']
+/** Un prodotto da riordinare: quanti pezzi ci sono in tutto, e quanti ne servono (SC-80, ME-70). */
+const short = (name: string, units: string, needed: string): string[] => [name, units, 'Nessun modulo', `Ordina ${needed}`]
 
 test('SC-70: in alto ci sono le pagine della sezione aperta, e si vede quale si guarda; il carrello e gli ordini inviati sono dentro «Ordina»', async () => {
   await inOrder(async (page) => {
@@ -91,7 +93,8 @@ test('SC-80: in alto quanto posto resta, contando ciò che è in viaggio; sotto,
     await goTo(page, 'Magazzino')
     await tablet(page).getByText('Libero il 66%', { exact: true }).waitFor()
     const before = [['Spaghetti', '60'], ['Penne', '72'], ['Riso', '40'], ['Farina', '36'], ['Zucchero', '48'], ['Sale', '60'], ['Olio d’oliva', '24']]
-    assert.deepEqual(await goods(page), before.map(([name, units]) => some(name, units, '0', '0')))
+    const missing = [short('Burro', '0', '20'), short('Mozzarella', '6', '12')]
+    assert.deepEqual(await goods(page), [...missing, ...before.map(([name, units]) => some(name, units, '0', '0'))])
     await button(page, 'Che cosa vuol dire: Posto libero').click()
     await page.getByText('La merce in viaggio conta come già arrivata.').waitFor()
     await page.keyboard.press('Escape')
@@ -99,7 +102,7 @@ test('SC-80: in alto quanto posto resta, contando ciò che è in viaggio; sotto,
     await order(page, ['Spaghetti', 'Spaghetti', 'Penne', 'Riso', 'Sale', 'Buste di carta', 'Latte fresco'])
     await goTo(page, 'Magazzino')
     const coming: Readonly<Record<string, string>> = { Spaghetti: '40', Penne: '24', Riso: '10', Sale: '20' }
-    assert.deepEqual(await goods(page), [...before.map(([name, units]) => some(name, units, '0', coming[name] ?? '0')), some('Latte fresco', '0', '0', '24'), some('Buste di carta', '0', '0', '100')])
+    assert.deepEqual(await goods(page), [...missing, ...before.map(([name, units]) => some(name, units, '0', coming[name] ?? '0')), some('Latte fresco', '0', '0', '24'), some('Buste di carta', '0', '0', '100')])
     // 194 pezzi in viaggio occupano altri dieci punti su cento, circa
     const left = Number(/^Libero il (\d+)%$/.exec((await tablet(page).getByText(/^Libero /).innerText()).replaceAll('\u00a0', ' '))?.[1])
     assert.ok(left < 58 && left > 50, `${left}%`)

@@ -208,7 +208,7 @@ test('SC-165, SC-167: tutto si sceglie anche con la tastiera, e Invio crea la pa
       assert.equal(await focused(page), then)
     }
     // ciò che si è scelto con Tab ha un bordo ben visibile
-    assert.match(await option(page, 'Avatar', 'Femminile').locator('span').first().evaluate((node) => getComputedStyle(node).outline), /solid 3px/)
+    assert.match(await option(page, 'Difficoltà', 'Facile').locator('span').first().evaluate((node) => getComputedStyle(node).outline), /solid 3px/)
     await page.keyboard.press('Tab')
     assert.equal(await focused(page), 'Che cosa vuol dire: Difficoltà')
     await page.keyboard.press('Tab')

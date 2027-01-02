@@ -6,7 +6,7 @@ import { chosen, redrawn, resize, tabTo, where, whereStill } from './looking'
 import { add, choose, departments, inCart, inOrder, names, pages, pay, receipt, review, sent, tablet, tile, tiles } from './products-page'
 import { balance, button, lines } from './shop-page'
 
-const DISPENSA = ['Spaghetti', 'Penne', 'Riso', 'Farina', 'Zucchero', 'Sale', 'Aceto', 'Polenta', 'Couscous']
+const DISPENSA = ['Spaghetti', 'Penne', 'Riso', 'Farina', 'Zucchero', 'Sale', 'Olio d’oliva', 'Aceto', 'Polenta', 'Couscous']
 const BANCO = ['Latte fresco', 'Latte senza lattosio', 'Yogurt', 'Burro', 'Panna', 'Mozzarella', 'Ricotta', 'Uova', 'Budino', 'Pasta fresca']
 const WINDOWS = [{ width: 1152, height: 620 }, { width: 1280, height: 720 }, { width: 1440, height: 900 }]
 
@@ -98,7 +98,7 @@ test('SC-77, SC-09: la ricerca guarda in tutti i reparti, e scelto un reparto si
     await search.press('Enter')
     await choose(page, 'Banco frigo')
     await lit(page).getByText('Banco frigo').waitFor()
-    assert.deepEqual([await search.inputValue(), (await names(page)).length], ['', 20])
+    assert.deepEqual([await search.inputValue(), (await names(page)).length], ['', DISPENSA.length + BANCO.length + 1])
   })
 })
 

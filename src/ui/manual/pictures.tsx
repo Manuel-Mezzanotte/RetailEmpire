@@ -29,7 +29,7 @@ const PICTURES: Readonly<Record<string, readonly Shown[]>> = {
   serve: [photo('line'), photo('owner'), model(PAPER_BAGS)],
   bags: [model(PAPER_BAGS), crate(PAPER_BAGS), photo('owner'), icon(Wallet)],
   customers: [photo('line'), model('penne'), icon(ShoppingBasket), icon(Bell)],
-  baskets: [photo('basket'), photo('floor'), photo('cart'), photo('line', '60% 60%')],
+  baskets: [photo('basket'), model('basket-stand-small'), photo('cart'), photo('line', '60% 60%')],
   tasks: [icon(ListOrdered), icon(MousePointerClick), model('checkout-compact'), icon(Hand)],
   keys: [icon(CirclePlay), icon(Keyboard), photo('floor'), model('gondola-small')],
   outside: [icon(Store), photo('sign'), model('gondola-small')],
