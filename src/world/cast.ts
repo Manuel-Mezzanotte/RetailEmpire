@@ -33,8 +33,8 @@ import type { Look, Outfit } from './people'
 import { PERSON_COLORS, People } from './people'
 import type { Playback } from './playback'
 import { APPEARS } from './playback'
-import type { At, Passer } from './passing'
-import { BESIDE, HALF, MOST as ASIDE_MOST, SOON, makeRoom, placeAmong, stepAside } from './passing'
+import type { At, Edge, Passer } from './passing'
+import { BESIDE, HALF, MOST as ASIDE_MOST, SOON, makeRoom, placeAmong, stayOut, stepAside } from './passing'
 import type { Level } from './quality'
 import type { Stock } from './stock'
 
@@ -499,8 +499,26 @@ export class Cast {
       const cell = cellAt(x + speedX * after, z + speedZ * after, 0)
       return onGrid(cell) && exits.squad[cellNumber(cell)] & (1 << sideOf(toX, toZ))
     }) ? ASIDE_MOST : BESIDE)
-    for (const passer of all) stepAside(passer, seconds)
+    for (const passer of all) {
+      const road = [passer.x - passer.stoodX, passer.z - passer.stoodZ] as const
+      stepAside(passer, seconds)
+      stayOut(passer, road, (x, z) => this.edgesBy(x, z))
+    }
     for (const { row, passer } of this.all.values()) this.people.twist(row, passer.chest, passer.head)
+  }
+  /** I lati da cui non si passa, della casella in cui è quel punto e delle otto intorno: una testa sullo spigolo ne tocca un'altra. */
+  private edgesBy(x: number, z: number): Edge[] {
+    const { exits: { squad } } = this.play.plan, edges: Edge[] = [], west = Math.floor(x), north = Math.floor(z)
+    for (let atX = west - 1; atX <= west + 1; atX++) for (let atZ = north - 1; atZ <= north + 1; atZ++) {
+      const cell = cellAt(atX + 0.5, atZ + 0.5, 0)
+      if (!onGrid(cell)) continue
+      const open = squad[cellNumber(cell)]
+      if (!(open & 1)) edges.push([atX, atZ, atX + 1, atZ])
+      if (!(open & 2)) edges.push([atX + 1, atZ, atX + 1, atZ + 1])
+      if (!(open & 4)) edges.push([atX, atZ + 1, atX + 1, atZ + 1])
+      if (!(open & 8)) edges.push([atX, atZ, atX, atZ + 1])
+    }
+    return edges
   }
   /** Dove si vede il corpo: spostato verso ciò che sta prendendo, e un attimo dopo di nuovo al suo posto. */
   private shift(one: Person, seconds: number): void {

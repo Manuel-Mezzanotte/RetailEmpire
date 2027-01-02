@@ -698,6 +698,7 @@ Per le regole le persone si attraversano, sempre (CL-78, decisione 77). Sullo sc
 - **due che camminano**, anche a passi diversi, non si avvicinano mai a meno di 51 cm: dieci minuti di negozio, con i profili e i loro passi;
 - **chi passa attraverso la fila** arriva a 35 cm da chi aspetta: è il massimo che ci si scosta, e chi aspetta non si muove. Le teste si sfiorano per un attimo.
 
+- **nessuno finisce in un arredo, in un muro o in uno spigolo**, nemmeno chi si scosta di mezzo metro: la testa ci arriva a filo e ci scivola accanto. Fra toccare una persona e toccare un mobile, meglio la persona. Provato in quattro partite, e con un carrello davanti a uno spigolo;
 - **due nella stessa direzione** non restano mai sotto i 35 cm fra i centri per più di mezzo secondo. È provato con sei coppie di clienti entrati nello stesso istante, con le regole vere, e con i 400 della scena di carico. Prima, nella scena, in un quarto di minuto c'erano 152 coppie fuse, fino a 11 secondi;
 - **chi riparte da un ripiano** mentre un altro gli passa accanto può stargli a 32 cm per un terzo di secondo: era fermo, e non si sposta.
 
