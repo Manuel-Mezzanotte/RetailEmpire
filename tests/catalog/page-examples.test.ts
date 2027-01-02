@@ -7,9 +7,8 @@ import type { CatalogId } from '@/shared/basics'
 import type { Can } from '@/shared/pages'
 import type { CustomerPage } from '@/shared/pages/customer'
 import type { ShelfCard } from '@/shared/pages/furniture'
-import { FakeShop, PAGES, readPage, type Examples } from '@/stand-in/rules'
+import { FakeShop, MOMENTS, PAGES, readPage, type Examples } from '@/stand-in/rules'
 import { format, sayCard, sayDoing, sayNotice, sayVisitor } from '@/text'
-import { MOMENTS } from '../../src/stand-in/rules/pages/customer'
 import { GAME } from './fake-wire'
 
 const MINUTE = 1000, HOUR = 60 * MINUTE, DAY = 24 * HOUR
