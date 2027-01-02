@@ -176,14 +176,15 @@ function List({ visit: { list, doing } }: { readonly visit: Visit }) {
   )
 }
 
-/** Un articolo della lista: quanti pezzi ne vuole, e sotto quanto gli costa o che cosa è successo. Ciò che manca, o costa troppo, si preme: porta dove si sistema (CL-131). */
+/** Un articolo della lista: quanti pezzi ne vuole, o «1 su 8» se ne ha presi di meno, e sotto quanto gli costa o che cosa è successo. Ciò che manca, o costa troppo, si preme: porta dove si sistema (CL-131). */
 function Article({ item }: { readonly item: ListItem }) {
-  const { controls } = useShop(), from = usePageName(), language = useLanguage(), { product, units, went } = item
+  const { controls } = useShop(), from = usePageName(), language = useLanguage(), { words } = useTexts(texts), { product, units, took, went } = item
   const isLost = went === 'missing' || went === 'price', isOpen = went === 'toTake' || went === 'noRoom', name = nameOf(product)[language], said = sayArticle(item, language)
+  // «1 su 8» è largo: la figura si sposta un po', e non ci finisce sotto
   const look = 'p-1.75 pb-2.5 text-center leading-[1.2] low:pb-2', long = name.length > LONG && 'text-base leading-[1.275] tracking-[-0.03em]', top = (
     <>
-      <Picture tone={isLost ? 'loss' : 'plain'} className={cn('mb-1.75 h-18.5 low:h-15', isOpen && 'bg-transparent *:opacity-50')}><Cutout model={product} /></Picture>
-      <b className={cn('strong absolute top-1.25 right-1.25 grid h-6.75 min-w-6.75 place-items-center rounded-[9px] px-1.5', isLost ? 'bg-loss text-white' : isOpen ? 'bg-[#8fa6b7] text-foreground' : 'bg-foreground text-white')}>{format[language].count(units)}</b>
+      <Picture tone={isLost ? 'loss' : 'plain'} className={cn('mb-1.75 h-18.5 low:h-15', isOpen && 'bg-transparent *:opacity-50', took !== undefined && '*:-translate-x-3.5')}><Cutout model={product} /></Picture>
+      <b className={cn('strong absolute top-1.25 right-1.25 grid h-6.75 min-w-6.75 place-items-center rounded-[9px] px-1.5 whitespace-nowrap', isLost ? 'bg-loss text-white' : isOpen ? 'bg-[#8fa6b7] text-foreground' : 'bg-foreground text-white')}>{took === undefined ? format[language].count(units) : words.foundOf({ found: took, wanted: units })}</b>
     </>
   )
   if (isLost) {

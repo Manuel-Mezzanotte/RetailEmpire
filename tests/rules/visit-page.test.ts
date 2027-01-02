@@ -19,7 +19,7 @@ const party = (state: State, more: Partial<PartyState> = {}): PartyState => ({ p
 const pageOf = (state: State, { id }: PersonState): CustomerPage | null => readPage(state, { page: 'customer', of: id }) as CustomerPage | null
 const visitOf = (state: State, person: PersonState): Visit => { const page = pageOf(state, person); assert.ok(page?.visit); return page.visit }
 
-test('SC-65: dall’arrivo all’uscita la scheda dice che cosa fa, la lista con ciò che ha trovato, e quanto gli costa', () => {
+test('SC-65: dall’arrivo all’uscita la scheda dice che cosa fa, la lista con ciò che ha trovato, quanti pezzi se erano meno di quelli che voleva, e quanto gli costano', () => {
   const { state, ids: [rice] } = sala([4, 'rice', 1], [7, 'penne', 30], [9, 'salt', 0]), till = state.furniture.find(({ model }) => model === 'checkout-compact')!
   toShelf(state, till.id, 1, PAPER_BAGS, 50)
   // un gruppo che prende volentieri tutti e tre; di riso ne vuole due pezzi, e ce n'è uno
@@ -40,7 +40,7 @@ test('SC-65: dall’arrivo all’uscita la scheda dice che cosa fa, la lista con
     { is: 'seeking', product: 'rice' }, { is: 'seeking', product: 'penne' }, { is: 'seeking', product: 'salt' }, { is: 'toCheckout', full: false },
   ].map((one) => JSON.stringify(one)))
   const inLine = visitOf(state, person)
-  assert.deepEqual([inLine.found, inLine.wanted, inLine.list.map(({ went, cost }) => [went, cost])], [2, 3, [['taken', 300], ['taken', 110], ['missing', null]]])
+  assert.deepEqual([inLine.found, inLine.wanted, inLine.list.map(({ units, took, went, cost }) => [units, took, went, cost])], [2, 3, [[2, 1, 'taken', 300], [1, undefined, 'taken', 110], [1, undefined, 'missing', null]]])
   assert.equal(pageOf(state, person)!.total, 410)
   pass(state, 3.5)
   assert.deepEqual(visitOf(state, person).doing, { is: 'inLine', minutes: 3 }, 'minuti interi')

@@ -39,6 +39,7 @@ export interface Visit {
 /** Un articolo della lista. `units` è quanti pezzi ne vuole; di uno simile `product` è quello che ha preso al suo posto (CL-52). */
 export interface ListItem extends Goods {
   readonly went: Went
+  readonly took?: number                                       // quanti ne ha presi, solo se sono meno di `units`: «1 su 8»
   readonly cost: Cents | null                                  // quanto gli costano i pezzi che ha preso, al prezzo che ha visto; null se non ne ha
   readonly extra?: true                                        // un acquisto d'impulso, «in più» (CL-56)
 }

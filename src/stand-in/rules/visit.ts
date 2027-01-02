@@ -47,7 +47,7 @@ export function visitOf(seed: number, visit: number): { readonly look: Omit<Pers
 /** Com'è andata con un articolo. I pezzi li paga al prezzo consigliato, l'unico che c'è qui. */
 export function settle(visit: FakeVisit, product: CatalogId, went: Went, units = 0): void {
   visit.taken.push(...Array.from({ length: units }, () => product))
-  visit.list = visit.list.map((item) => (item.product === product ? { ...item, went, cost: units ? units * getProduct(product).price : null } : item))
+  visit.list = visit.list.map((item) => (item.product === product ? { ...item, went, ...(units > 0 && units < item.units && { took: units }), cost: units ? units * getProduct(product).price : null } : item))
 }
 /** Un pensiero nuovo sta in cima; lo stesso, in una visita, viene una volta sola. */
 export function think(shop: FakeShop, visit: FakeVisit, thought: Thought, goTo: GoTo = {}): void {

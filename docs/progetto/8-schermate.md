@@ -414,6 +414,7 @@ L'aspetto è in [e-negozio](../finestre/e-negozio.webp): lo scaffale con un prod
 - Nella fase 1 il nome in cima è «Cliente». Di ogni prodotto ci sono i pezzi e quanto costano insieme, nell'ordine in cui li ha presi; in cima, accanto alla sua figura, «Spesa finora». A mani vuote si legge «Non ha preso niente.», anche di chi ruba (decisione 64). Uscito il cliente, la scheda si chiude.
 - Dalla fase 2 ci sono le voci di CL-129: soddisfazione e pazienza in due barre, che cosa sta facendo, l'ultimo pensiero, che apre gli altri (CL-130), quanto ha preso, quanti articoli ha trovato, quanto ha con sé, e la lista.
 - Nella lista ogni articolo è una tessera con quanti pezzi ne vuole (CL-48), e sotto il prezzo o che cosa è successo: «da prendere», «manca», «troppo caro», «un simile». Quali sono essenziali non si legge 💡. *Perché: nella tavola approvata non c'è, e se manca un essenziale lo dice la causa (CL-98).*
+- 💡 Se sul ripiano ce n'erano meno di quanti ne voleva (CL-63), il numero della tessera dice «1 su 8»; i soldi sono quelli dei pezzi presi. *Perché: «8» accanto a «1,30 €» sembrava un errore.*
 - Chi non ha un cestino, o vorrebbe un carrello, ha in fondo gli articoli che «non ci stanno» (CL-68). «Trovati 3 su 6» li conta: dice com'è andata la lista, mentre il voto guarda solo ciò che ha cercato.
 - L'acquisto d'impulso sta in fondo, con «in più» (CL-56).
 - Dopo l'ultimo prodotto si legge «Ha finito la spesa.»; chi ha deciso di andarsene senza comprare dice subito perché (CL-97).

@@ -8,8 +8,8 @@ import { PAGES } from '@/stand-in/rules'
 import { known, filled, NOT_FILLED, NOT_IN_VISIT } from './not-filled'
 
 const counted = (visit: Visit): string[] => Object.keys(visit).filter((field) => !NOT_IN_VISIT.includes(field)).sort()
-/** Una voce della lista: «in più» ce l'ha solo un acquisto d'impulso. */
-const inList = ({ list: [first] }: Visit): string[] => Object.keys(first).filter((field) => field !== 'extra').sort()
+/** Una voce della lista: «in più» ce l'ha solo un acquisto d'impulso, e quanti ne ha presi solo chi ne voleva di più. */
+const inList = ({ list: [first] }: Visit): string[] => Object.keys(first).filter((field) => field !== 'extra' && field !== 'took').sort()
 
 test('la visita vera ha i campi di quella finta; ciò che non si conta ancora è vuoto, e si toglie dall’elenco quando si riempie', () => {
   const state = openReady('neighbourhood')
