@@ -1,14 +1,7 @@
 // I numeri del capitolo 1, «La partita».
 import { lot, type Cents, type Place } from '../../shared/basics'
-import type { Phase } from '../../shared/catalog'
 import type { Opening } from '../../shared/commands'
 import { hours, minutes } from './time'
-
-/**
- * La fase costruita fin qui: il catalogo ha le voci di tutte, e nelle fasi 1 e 2 si compra ciò che è già costruito.
- * Lo cambia il direttore, all'inizio di ogni fase.
- */
-export const BUILT_PHASE: Phase = 1                                     // SV-21
 
 /** Fra quanti simboli si sceglie il logo, e fra quanti avatar: si contano da 0 (formati.md, 1). */
 export const SYMBOLS = 12                                               // PA-20

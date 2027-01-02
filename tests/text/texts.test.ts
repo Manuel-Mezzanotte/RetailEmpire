@@ -2,7 +2,7 @@
 // esempio in examples/, e il resto lo guarda questa.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { BUILT_PHASE, CARRIED_BY_HAND, FURNITURE, nameOf, NOT_SOLD_YET } from '@/catalog'
+import { CARRIED_BY_HAND, FURNITURE, isBuilt, nameOf, NOT_SOLD_YET } from '@/catalog'
 import type { Named } from '@/shared/basics'
 import { bars, bell, cards, entry, finance, furniture, furnitureName, manual, manualPage, parts, saves, tablet, visit, type Language, type ManualEntry } from '@/text'
 import { notices as noticesEn } from '@/text/en/notices'
@@ -59,7 +59,7 @@ test('SC-181, SC-187: barre, avvisi, tablet, schede, pezzi comuni, ciò che vien
 })
 
 test('SC-222: ogni arredo che si può comprare dice a che cosa serve, nelle due lingue, in una frase sola di 100 caratteri al massimo', () => {
-  const sold = FURNITURE.filter(({ id, phase }) => phase <= BUILT_PHASE && !NOT_SOLD_YET.includes(id))
+  const sold = FURNITURE.filter((model) => isBuilt(model) && !NOT_SOLD_YET.includes(model.id))
   assert.ok(sold.length >= 8, `gli arredi in vendita sono ${sold.length}`)
   // né una di meno, né una rimasta di un arredo che non si vende
   for (const language of ['it', 'en'] as const) assert.deepEqual(Object.keys(furniture[language]).sort(), sold.map(({ id }) => id).sort(), language)

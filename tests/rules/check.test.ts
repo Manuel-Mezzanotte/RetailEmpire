@@ -117,6 +117,8 @@ test('un controllo sullo sviluppo si accorge di XP e livelli che non esistono, d
   breaks('un prezzo più di dieci volte il consigliato', ['SO-04'], ({ state }) => { state.money.prices.push({ product: 'rice', price: 3_001 }) })
   breaks('il consigliato, scritto come se fosse una scelta', ['SO-03'], ({ state }) => { state.money.prices.push({ product: 'rice', price: 300 }) })
   breaks('due prezzi per un prodotto', ['SO-05'], ({ state }) => { state.money.prices.push({ product: 'rice', price: 290 }, { product: 'rice', price: 280 }) })
+  breaks('due minimi e massimi per un prodotto', ['ME-68'], ({ state }) => { state.limits.push({ product: 'rice', min: 0, max: 20 }, { product: 'rice', min: 5, max: 30 }) })
+  breaks('fra il minimo e il massimo non ci sta un collo', ['ME-69'], ({ state }) => { state.limits.push({ product: 'rice', min: 15, max: 20 }) })
   breaks('le buste con un prezzo', ['SO-05'], ({ state }) => { state.money.prices.push({ product: 'paper-bags', price: 5 }) })
   breaks('gli XP', ['SV-01'], ({ state }) => { state.growth.xp = -1 })
   breaks('il livello', ['SV-01'], ({ state }) => { state.growth.level = 0 })
@@ -211,11 +213,11 @@ test('un controllo sui gruppi si accorge di chi non abita nel quartiere, di uno 
 })
 
 test('un controllo sui ricordi si accorge di una visita senza il suo gruppo, di un gruppo senza visite e di una storia che non può essere (CL-132)', () => {
-  const visit = { id: 1, look: 0, wardrobe: 1, group: 5, day: 1, people: 1, travel: 'foot', budget: 3_000, carrier: 'hand', came: 420_000, entered: 420_010, paid: 420_060, left: 420_090, moment: null } as const
+  const visit = { id: 1, look: 0, wardrobe: 1, group: 5, day: 1, people: 1, travel: 'foot', budget: 3_000, carrier: 'hand', came: 420_000, entered: 420_010, paid: 420_060, left: 420_090, impulse: null, moment: null } as const
   const group = { id: 5, wardrobe: 1, visits: 1, first: 1, last: 1, days: 1, spent: 300, departments: [{ department: 'dept-pantry', units: 1 }], recent: ['rice'] }
   const past = (what: string, rules: readonly string[], visitChange: object | null = {}, groupChange: object | null = {}): void => breaks(what, rules, ({ state }) => {
     const id = newId(state)
-    if (visitChange) state.history.visits.push({ ...visit, list: [], taken: [{ product: 'rice', units: 1, price: 300 }], id, ...visitChange })
+    if (visitChange) state.history.visits.push({ ...visit, list: [], swaps: [], lacked: [], browse: null, taken: [{ product: 'rice', units: 1, price: 300 }], id, ...visitChange })
     if (groupChange) state.groups.push({ ...structuredClone(group), ...groupChange })
   })
   past('una visita, e il suo gruppo', [])
@@ -223,7 +225,7 @@ test('un controllo sui ricordi si accorge di una visita senza il suo gruppo, di 
   past('una visita di nessuno', ['CL-132'], {}, null)
   past('di un gruppo che non c’è', ['CL-132'], { group: 99_999 }, { id: 99_999 })
   breaks('di chi è ancora nel lotto', ['CL-132'], ({ state, owner }) => {
-    state.history.visits.push({ ...visit, list: [], taken: [{ product: 'rice', units: 1, price: 300 }], id: owner.id })
+    state.history.visits.push({ ...visit, list: [], swaps: [], lacked: [], browse: null, taken: [{ product: 'rice', units: 1, price: 300 }], id: owner.id })
     state.groups.push(structuredClone(group))
   })
   past('di chi deve ancora nascere', ['CL-132'], { id: 99_999 })

@@ -1,7 +1,7 @@
 // Come si chiamano le cose. La tabella è quella di CO-123: il codice non sta nei nomi delle prove, perché chi dà i numeri agli arredi sono le regole, e `rules:missing` la crederebbe costruita.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { BUILT_PHASE, FURNITURE, nameOf, PRODUCTS } from '@/catalog'
+import { FURNITURE, isBuilt, nameOf, PRODUCTS } from '@/catalog'
 import { endingOf, finance, furnitureName, sayCard, sayNotice } from '@/text'
 
 /** Il nome di un arredo dal suo codice in arredi.csv, con un numero. */
@@ -31,7 +31,7 @@ test('i nomi degli arredi: anche colonne, scale e ascensori hanno un numero', ()
 })
 
 test('SC-182: di ogni prodotto della fase la parola che ne parla si accorda con il suo nome', () => {
-  const said = PRODUCTS.filter(({ phase }) => phase <= BUILT_PHASE).map(({ id }) => {
+  const said = PRODUCTS.filter(isBuilt).map(({ id }) => {
     const { first } = sayNotice({ code: 'product.missing', about: id, data: { then: 'order' } }, 'it')
     assert.equal(sayCard({ code: 'product.missing', product: id }, 'it'), `${first}.`, 'la scheda e l’avviso dicono la stessa cosa')
     return `${first} | ${nameOf(id).it} · ${finance.it.account.words.price[endingOf(id)]}`

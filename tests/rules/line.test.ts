@@ -220,8 +220,8 @@ test('CL-90: finito di montare un arredo le caselle di una fila possono cambiare
       moved++
       advance(state, state.now + 100)
       sound(state)
-      // un cliente anziano va al 70%: gli serve più tempo (CL-05)
-      advance(state, state.now + 9_000)
+      // la fila è di quasi venti persone, e un cliente anziano va al 70%: gli serve più tempo (CL-05)
+      advance(state, state.now + 12_000)
       // si salva e si riapre, e ognuno è al suo posto
       const again = unpack(JSON.parse(JSON.stringify(pack(state))) as ReturnType<typeof pack>)
       assert.ok(line(again, checkout).slice(0, people).every((who) => isInPlace(again, getById(again.people, who, 'il cliente'))), name)

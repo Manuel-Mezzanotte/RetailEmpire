@@ -1,5 +1,5 @@
 // Che cosa è aperto: due domande diverse (docs/tecnica/regole.md, 10). Finché non c'è l'albero rispondono così; dalla fase 3 lo dice lui.
-import { BUILT_PHASE, FURNITURE, NOT_SOLD_YET, PRODUCTS, STRUCTURE, SUPPLIES } from '../../catalog'
+import { FURNITURE, NOT_SOLD_YET, PRODUCTS, STRUCTURE, SUPPLIES, isBuilt } from '../../catalog'
 import type { CatalogId } from '../../shared/basics'
 import type { Entry } from '../../shared/catalog'
 import { everyStack, whereIs } from '../goods/count'
@@ -12,9 +12,10 @@ const FOR_SALE = new Map<CatalogId, Entry>([...FURNITURE, ...PRODUCTS, ...SUPPLI
  * Se una voce si può comprare: tutto ciò che è già costruito (SV-21), tranne ciò che si compra dalla fase dopo.
  * Di una voce che non esiste dice di no. Vuole lo stato anche se per ora non lo guarda: dalla fase 3 l'albero sta lì.
  */
-export const canBuy = (state: State, id: CatalogId): boolean => isBuilt(id) && !NOT_SOLD_YET.includes(id)
-/** Se una voce è già costruita, anche se si compra più avanti. */
-export const isBuilt = (id: CatalogId): boolean => (FOR_SALE.get(id)?.phase ?? Infinity) <= BUILT_PHASE
+export function canBuy(state: State, id: CatalogId): boolean {
+  const entry = FOR_SALE.get(id)
+  return entry !== undefined && isBuilt(entry) && !NOT_SOLD_YET.includes(id)
+}
 
 /**
  * La merce rimasta di quando si comprava: una partita già cominciata può averne in magazzino, sul ripiano o in viaggio. Fino all'ultimo pezzo

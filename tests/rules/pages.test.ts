@@ -100,6 +100,7 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
   toDock(state, 0, 'flour', 12)
   // alla merce del carrello non manca niente, come in quello d'esempio; e il primo degli avvisi è quello del latte
   owned(state, ['wall-shelf-small', 11, 2, S])
+  state.furniture.at(-1)!.shelves[0].label = 'spaghetti'
   toDock(state, 1, 'fresh-milk', 24)
   advance(state, onTheWay(state, 60, [['penne', 24], ['fresh-milk', 24]]).arrives - 1_000)
   const cart = [{ product: 'penne', crates: 1 }]
@@ -143,7 +144,9 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
 test('la barra: il primo minuto di una partita, e quella disegnata in SC-28 (SC-29)', () => {
   const state = newShop()
   assert.deepEqual(read(state, 'bar'), FAKE.bar.empty)
-  const later = shopWithBalance(3_648_000)
+  const later = shopWithBalance(3_648_000), shelf = owned(later, ['fridge-single-door', 11, 2, S])
+  // tre prodotti hanno un ripiano, e non ce n'è nemmeno un pezzo: sono da riordinare (SC-33)
+  for (const [index, product] of ['fresh-milk', 'butter', 'yogurt'].entries()) must(later, assign(shelf, [index + 1], product))
   advance(later, ((33 * 24 + 11) * 60 + 24) * 1_000)
   Object.assign(later.growth, { level: 12, xp: 1_450, points: 4 })
   openNow(later)

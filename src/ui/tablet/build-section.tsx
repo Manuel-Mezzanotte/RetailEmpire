@@ -3,7 +3,7 @@
 import { cn } from 'cn'
 import { LayoutGrid, PaintRoller } from 'lucide-react'
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
-import { BUILT_PHASE, fits, getFurniture, getGoods, getStructure, holds, nameOf, PAPER_BAGS, PRODUCTS } from '@/catalog'
+import { fits, getFurniture, getGoods, getStructure, holds, isBuilt, nameOf, PAPER_BAGS, PRODUCTS } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
 import type { FurnitureModel, ProductModel } from '@/shared/catalog'
 import type { BuildItem, BuildPage, Quote, WallItem } from '@/shared/pages/build'
@@ -152,7 +152,7 @@ function mostIn(model: FurnitureModel): number {
   return model.shelves * Math.max(0, ...goodsFor(model).map((product) => holds(model, product)))
 }
 /** I prodotti che ci vanno, fra quelli che ci sono già. */
-const goodsFor = (model: FurnitureModel): readonly ProductModel[] => PRODUCTS.filter((product) => product.phase <= BUILT_PHASE && fits(model, product))
+const goodsFor = (model: FurnitureModel): readonly ProductModel[] => PRODUCTS.filter((product) => isBuilt(product) && fits(model, product))
 
 /** «ti mancano 360 €». Se il motivo è un altro, si legge quello. */
 function Missing({ why }: { readonly why: NonNullable<BuildItem['can']['buy']> }) {

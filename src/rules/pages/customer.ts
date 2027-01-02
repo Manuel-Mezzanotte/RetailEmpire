@@ -1,37 +1,47 @@
 // La scheda di un cliente (SC-65, CL-129), con `of` = il suo id: il suo inventario, e la visita com'è adesso. `null` quando è uscito dal lotto.
 import { MINUTE } from '../../catalog'
+import type { CatalogId } from '../../shared/basics'
 import { whoIs } from '../../shared/names'
 import type { PageRequest } from '../../shared/pages'
 import type { CustomerPage, Doing, ListItem, Visit, Why } from '../../shared/pages/customer'
+import { wentForNothing } from '../customers/browse'
 import { worstOf } from '../customers/cause'
 import { homeOf } from '../customers/neighbourhood'
+import { walksOutOver } from '../customers/similar'
+import { isBought } from '../customers/wants'
 import { cashierOf } from '../checkout/serve'
-import { toCause } from '../notices/shown'
-import { findById, type ArticleState, type PersonState, type State, type VisitState } from '../state'
+import { toCause, toGoods } from '../notices/shown'
+import { findById, type PersonState, type State, type VisitState } from '../state'
+import { personLook } from '../view/looks'
 
 export function customer(state: State, { of }: PageRequest): CustomerPage | null {
   const person = typeof of === 'number' ? findById(state.people, of) : undefined
   if (!person?.visit) return null
   const goods = person.visit.taken.map(({ product, units, price }) => ({ product, units, cost: units * price })), visit = visitNow(state, person, person.visit)
-  return { page: 'customer', at: state.now, id: person.id, look: person.look, goods, total: goods.reduce((sum, { cost }) => sum + cost, 0), ...(visit && { visit }) }
+  return { page: 'customer', at: state.now, id: person.id, look: person.look, person: personLook(state, person), goods, total: goods.reduce((sum, { cost }) => sum + cost, 0), ...(visit && { visit }) }
 }
 
 /** La sua visita. Un passante entrato prima della fase 2 non è di nessun gruppo (CL-12): di lui si legge solo l'inventario. */
 function visitNow(state: State, person: PersonState, visit: VisitState): Visit | null {
-  const { group, party, list, taken } = visit
+  const { group, party, list, taken, impulse } = visit
   if (!party) return null
-  const items = list.map((article): ListItem => ({ product: article.product, units: article.units, went: article.went ?? 'toTake', cost: costOf(article, taken) }))
+  const items = list.map(({ product: sought, units, went }): ListItem => {
+    // di un simile si legge quello che ha preso (CL-52)
+    const product = visit.swaps.find((swap) => swap.product === sought)?.instead ?? sought
+    return { product, units, went: went ?? 'toTake', cost: costOf(product, taken) }
+  })
+  const extra = impulse && { product: impulse, units: 1, went: isBought(visit, impulse) ? 'taken' : 'toTake', cost: costOf(impulse, taken), extra: true } as const
   return {
     ...whoIs(state.seed, group), profile: homeOf(group).profile, regular: false, companions: party.people - 1, travel: party.travel,
     visits: (findById(state.groups, group)?.visits ?? 0) + 1,
     // finché nessuno le conta la barra non c'è, e di pensieri non ne nascono (CL-130)
     satisfaction: null, patience: null, thoughts: [],
     budget: party.budget, carrier: party.carrier, doing: doingNow(state, person, visit),
-    found: items.filter(({ went }) => went === 'taken').length, wanted: items.length, list: items,
+    found: items.filter(({ went }) => went === 'taken' || went === 'similar').length, wanted: items.length, list: extra ? [...items, extra] : items,
   }
 }
 /** Quanto gli costano i pezzi che ne ha preso, al prezzo che ha visto (CL-64). */
-function costOf({ product }: ArticleState, taken: VisitState['taken']): number | null {
+function costOf(product: CatalogId, taken: VisitState['taken']): number | null {
   const mine = taken.filter((one) => one.product === product)
   return mine.length > 0 ? mine.reduce((sum, { units, price }) => sum + units * price, 0) : null
 }
@@ -45,13 +55,17 @@ function doingNow(state: State, person: PersonState, visit: VisitState): Doing {
   const toCheckout = { is: 'toCheckout', full: visit.list.some(({ went }) => went === 'noRoom') } as const
   if (line) return toCheckout
   if (visit.party?.entered === null) return { is: 'coming' }
+  if (visit.browse && !visit.aim) return { is: 'browsing' }
   const product = visit.aim?.product ?? visit.list.find(({ went }) => went === null)?.product
   return product ? { is: 'seeking', product } : toCheckout
 }
 /** Perché esce senza comprare (CL-97). `null` se ha pagato, e per chi non aveva finito la lista: lo ha mandato via la chiusura (PA-70), e non è una rinuncia. */
 function whyOf(state: State, visit: VisitState): Why | null {
-  const worst = visit.taken.length > 0 || visit.list.some(({ went }) => went === null) ? undefined : worstOf(visit)
+  const isCutShort = visit.list.some(({ went }) => went === null) && !walksOutOver(state, visit)
+  const worst = visit.taken.length > 0 || isCutShort ? undefined : worstOf(state, visit)
   if (!worst) return null
+  // non vendi niente di ciò che cercava: il più in alto è da ordinare (CL-98)
+  if (wentForNothing(visit)) return { cause: 'nothingSold', product: worst.product, goTo: toGoods(worst.product) }
   const cause = worst.went === 'missing' ? 'missing' : 'price', { product } = worst
   return { cause, product, goTo: toCause(state, { cause, product }) }
 }

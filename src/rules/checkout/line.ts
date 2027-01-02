@@ -114,6 +114,12 @@ function chosenBy(state: State, person: PersonState): FurnitureState {
 const mayChange = (state: State, line: LineState, person: PersonState, best: FurnitureState): boolean =>
   !isWaiting(line, person) || rankOf(state, best) < rankOf(state, getById(state.furniture, line.checkout, 'la cassa'))
 
+/** Le caselle in cui aspetterà, se va adesso alla cassa che sceglierebbe: dall'ultima della fila alla prima. */
+export const lineAhead = (state: State, person: PersonState): readonly number[] => inUse(state, chosenBy(state, person).id)
+/** Le caselle delle file come sono adesso, comprese quelle in cui si metterebbe chi arriva. */
+export const queues = (state: State): readonly number[] => [...lineSpots(planOf(state)).keys()].flatMap((checkout) => inUse(state, checkout))
+const inUse = (state: State, checkout: Id): readonly number[] => lineSpots(planOf(state)).get(checkout)!.slice(0, peopleAt(state, checkout) + 1)
+
 const lineOf = (state: State, { id }: PersonState): LineState | undefined => state.lines.find(({ people, coming }) => coming.includes(id) || people.some(({ who }) => who === id))
 const isWaiting = ({ people }: LineState, { id }: PersonState): boolean => people.some(({ who }) => who === id)
 const spotsOf = (state: State, { checkout }: LineState): readonly number[] => lineSpots(planOf(state)).get(checkout)!

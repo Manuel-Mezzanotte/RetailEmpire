@@ -1,7 +1,9 @@
 // Per le prove: un cliente già in negozio, con la visita scritta a mano.
-import { getProduct } from '../../src/catalog'
+import { REACTIONS, WHOLE, getProduct } from '../../src/catalog'
 import type { State } from '../../src/rules'
 import { chooseCarrier } from '../../src/rules/customers/lend'
+import { characterOf, homeOf, type Character } from '../../src/rules/customers/neighbourhood'
+import { verdictOf } from '../../src/rules/customers/wants'
 import { accepts } from '../../src/rules/money/accept'
 import { gaveUp } from '../../src/rules/money/days'
 import { enter } from '../../src/rules/people/people'
@@ -10,6 +12,7 @@ import { wayInTo } from '../../src/rules/plan/street'
 import type { ArticleState, PersonState, VisitState } from '../../src/rules/state'
 import { setWake } from '../../src/rules/time/wakes'
 import { cellNumber, type CatalogId, type Cents, type Id } from '../../src/shared/basics'
+import { STREAM, pick } from '../../src/shared/dice'
 import { assign } from './errands'
 import { E, S, put, shopWith } from './placing'
 import { at, must } from './shop'
@@ -28,7 +31,7 @@ export function sala(...shelves: readonly (readonly [col: number, product: Catal
 }
 
 export function come(state: State, visit: Partial<VisitState> = {}): PersonState {
-  const whole: VisitState = { group: 0, day: 1, party: null, list: [], taken: [], aim: null, moment: null, leaving: false, ...visit }
+  const whole: VisitState = { group: 0, day: 1, party: null, list: [], taken: [], aim: null, swap: null, swaps: [], impulse: null, lacked: [], browse: null, moment: null, leaving: false, ...visit }
   return enter(state, { kind: 'customer', look: 0, wardrobe: 1, cell: cellNumber(at(8, 8)), facing: 0, visit: whole })
 }
 /** Uno che comincia adesso la spesa da quella casella: un pezzo per prodotto. È il primo che ai prezzi di adesso li prenderebbe tutti; con `gladly` falso, nessuno. */
@@ -42,13 +45,22 @@ export function shopper(state: State, products: readonly CatalogId[], [col, row]
   return person
 }
 export type Wanted = readonly [product: CatalogId, units: number, matters?: ArticleState['matters']]
-/** Un gruppo del quartiere che arriva adesso dalla strada con quella lista, e sceglie con che cosa portarla. È il primo che ai prezzi consigliati la prenderebbe tutta. */
-export function comesFor(state: State, wanted: readonly Wanted[], budget: Cents = 100_000): PersonState {
+/** Com'è fatto (CL-06, CL-09). Chi non compra d'impulso qui non lo fa nemmeno dove vale il doppio (CL-57); `byTheLine` lo fa solo lì. */
+export type Is = Partial<Pick<Character, 'leavesAll' | 'takesSimilar'>> & { readonly buysOnImpulse?: boolean | 'byTheLine' }
+function isSo(state: State, group: number, is: Is): boolean {
+  const his = characterOf(state.seed, group)
+  if (is.leavesAll !== undefined && is.leavesAll !== his.leavesAll || is.takesSimilar !== undefined && is.takesSimilar !== his.takesSimilar) return false
+  const isTwice = pick(WHOLE, state.seed, STREAM.buysOnImpulse, group) < REACTIONS[homeOf(group).profile].buysOnImpulse * 20
+  return is.buysOnImpulse === 'byTheLine' ? isTwice && !his.buysOnImpulse : is.buysOnImpulse ? his.buysOnImpulse : !isTwice
+}
+/** Un gruppo del quartiere che arriva adesso dalla strada con quella lista, e sceglie con che cosa portarla. È il primo fatto così che ai prezzi consigliati la prenderebbe tutta. */
+export function comesFor(state: State, wanted: readonly Wanted[], budget: Cents = 100_000, is: Is = {}): PersonState {
   const list = wanted.map(([product, units, matters = 'normal']): ArticleState => ({ product, units, matters, went: null })), isHere = (group: number): boolean => state.people.some(({ visit }) => visit?.group === group)
-  let group = 0
-  while (isHere(group) || !list.every(({ product }) => accepts(state, { group, day: 1 }, product, getProduct(product).price))) group++
   const party = { people: 1, travel: 'foot', budget, carrier: 'hand', errand: null, came: state.now, entered: null, paid: null } as const
-  const person = enter(state, { kind: 'customer', look: 0, wardrobe: 1, cell: wayInTo(planOf(state)), facing: 0, visit: { group, day: 1, party, list, taken: [], aim: null, moment: null, leaving: false } })
+  const visit = (group: number): VisitState => ({ group, day: 1, party: { ...party }, list, taken: [], aim: null, swap: null, swaps: [], impulse: null, lacked: [], browse: null, moment: null, leaving: false })
+  let group = 0
+  while (isHere(group) || !isSo(state, group, is) || !list.every(({ product, matters }) => verdictOf(state, { ...visit(group), party: { ...party, budget: 1_000_000 } }, { product, units: 1, matters, like: product }, getProduct(product).price) === 'takes')) group++
+  const person = enter(state, { kind: 'customer', look: 0, wardrobe: 1, cell: wayInTo(planOf(state)), facing: 0, visit: visit(group) })
   chooseCarrier(state, person)
   setWake(state, 'person', person, state.now)
   return person

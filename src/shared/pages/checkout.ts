@@ -1,5 +1,6 @@
 // La scheda di una cassa pronta (SC-59). Si chiede come `furniture`, con lo stesso id; finché è una sagoma o un pacco arriva `parcel`.
 import type { CatalogId, Cents, Id, Time } from '../basics'
+import type { PersonLook } from '../frame'
 import type { Can, PageBase } from '../pages'
 import type { ShelfCard } from './furniture'
 import type { Saying } from './saying'
@@ -13,6 +14,7 @@ export interface CheckoutPage extends PageBase {
   readonly serves: 'here' | 'going' | null                     // il proprietario: serve qui, ci sta andando; null se non serve nessuno
   readonly waiting: number                                     // quanti in fila, compreso chi paga: lo stesso numero di «Cassa 1 · 3 in fila» (SC-35)
   readonly line: readonly number[]                             // chi sono, dal primo: il `look` di ognuno, per disegnare la fila
+  readonly people?: readonly PersonLook[]                      // gli stessi, nello stesso ordine, come li ha il negozio 3D: per disegnare le persone vere
   readonly waited: Time | null                                 // da quanto aspetta il primo che non sta ancora pagando, a minuti interi, almeno uno; null se non aspetta nessuno
   readonly receipts: number                                    // gli scontrini di oggi di questa cassa
   readonly paid: Cents; readonly resale: Cents

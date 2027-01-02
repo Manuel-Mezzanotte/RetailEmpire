@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { BUILT_PHASE, FURNITURE, PRODUCTS, STRUCTURE, SUPPLIES, asWritten } from '@/catalog'
+import { FURNITURE, PRODUCTS, STRUCTURE, SUPPLIES, asWritten, isBuilt } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
 import symbols from '@/shared/symbols/shop.json'
 import { TINTS } from '@/shared/tints'
@@ -11,11 +11,11 @@ import { createStudio } from '@/world'
 /** I sei colori aziendali (PA-21). */
 const COMPANY = [24, 25, 26, 27, 28, 29]
 /** Gli arredi di «Costruisci», nell'ordine del catalogo: quelli di una famiglia stanno vicini, e si confrontano le misure. */
-const BUILT = asWritten(FURNITURE.filter(({ phase, stands }) => phase <= BUILT_PHASE && stands !== 'yard'))
+const BUILT = asWritten(FURNITURE.filter((model) => isBuilt(model) && model.stands !== 'yard'))
 /** I pezzi di muro, per «Strutture». */
-const WALLS = asWritten(STRUCTURE.filter(({ paidBy, phase }) => paidBy.includes('edge') && phase <= BUILT_PHASE))
+const WALLS = asWritten(STRUCTURE.filter((piece) => piece.paidBy.includes('edge') && isBuilt(piece)))
 /** Ciò che si compra in «Ordina»: i prodotti, reparto per reparto, e i materiali. */
-const SOLD = [...asWritten(PRODUCTS.filter(({ phase }) => phase <= BUILT_PHASE)), ...SUPPLIES.filter(({ phase }) => phase <= BUILT_PHASE)]
+const SOLD = [...asWritten(PRODUCTS.filter(isBuilt)), ...SUPPLIES.filter(isBuilt)]
 const TILES = [...BUILT, ...WALLS, ...SOLD], ALL = [...asWritten(FURNITURE), ...asWritten(PRODUCTS), ...SUPPLIES]
 type Language = Parameters<Studio['draw']>[1]['language']
 

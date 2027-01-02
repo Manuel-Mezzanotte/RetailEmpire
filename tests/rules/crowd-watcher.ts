@@ -10,7 +10,7 @@ import type { Command } from '../../src/shared/commands'
 import type { Reply } from '../../src/shared/reasons'
 import { BAGS, CHECKOUT, MODELS, PRODUCTS, beside, indoors, letter, passes, type Cell, type Spot } from './by-hand'
 import { Roads } from './by-hand-roads'
-import { DAY, MIN, SOLD, agrees, hopesOf, levelWith, looksLike, manyOf, newTally, purseOf, putOff, stepOf, wantsOf, type Hope, type Tally } from './by-hand-visitors'
+import { DAY, MIN, SOLD, alike, familyOf, hopesOf, leavesAll, levelWith, looksLike, manyOf, newTally, pays, purseOf, putOff, stepOf, takesSimilar, wantsOf, type Hope, type Tally } from './by-hand-visitors'
 import { clock, inLot } from './shop'
 
 /** L'ultima riga del lotto, quella lungo la strada (CO-51). */
@@ -21,6 +21,7 @@ const seenAs = (value: unknown): string => JSON.stringify(value)
 
 type Copy = Pick<State, 'now' | 'people' | 'furniture' | 'lines' | 'tasks'> & { readonly shop: State['shop']['state']; readonly balance: number; readonly rows: number }
 type Went = NonNullable<PersonState['visit']>['list'][number]['went']
+interface Shelf { readonly furniture: Id; readonly shelf: number }
 
 export class CrowdWatcher {
   /** Che cosa si è visto, e quante volte: una prova che non ha visto niente non vale niente. */
@@ -47,6 +48,8 @@ export class CrowdWatcher {
   /** Di ogni gruppo già uscito, in che giorno era venuto l'ultima volta e quante visite ha fatto; e chi, di quelli che ci sono, è già entrato (CL-132, CL-134). */
   private readonly known = new Map<number, { last: number; visits: number }>()
   private readonly entered = new Set<Id>()
+  /** CL-145: le liste di chi oggi è uscito senza trovare niente di ciò che cercava. */
+  private nothing: { day: number; readonly lists: (readonly CatalogId[])[] } = { day: 0, lists: [] }
   /** L'orario del quaderno (PA-60…66): se vale già, se è aperto, se lo ha deciso il giocatore, se una fascia aspetta una cassa pronta. */
   private readonly hours: { week: State['shop']['week']; started: boolean; open: boolean; byHand: boolean; waiting: boolean }
 
@@ -172,7 +175,7 @@ export class CrowdWatcher {
       const before = this.old.people.find(({ id }) => id === person.id), visit = person.visit!
       if (!before || before.visit!.leaving || this.lineOf(before, this.old)) continue
       // chi in quello stesso istante aveva appena finito l'elenco se ne stava già andando per conto suo
-      if (visit.list.every(({ went }) => went !== null) && before.visit!.list.some(({ went }) => went === null)) continue
+      if ((this.givesUp(visit) || visit.list.every(({ went }) => went !== null)) && seenAs(before.visit!.list) !== seenAs(visit.list)) continue
       const was = person.from !== null && this.isNow(person.since) ? person.from : person.cell
       if (person.goods.length > 0) { this.right(this.lineOf(person) !== undefined, 'si chiude, ha già qualcosa e non va a pagare', person); this.count('va a pagare: si chiude') }
       else {
@@ -198,9 +201,9 @@ export class CrowdWatcher {
       if (old.people.some(({ id, visit }) => visit?.group === hope.group && state.people.some((one) => one.id === id))) { this.count('resta a casa: è già nel lotto'); continue }
       const last = this.known.get(hope.group)?.last ?? -Infinity, when = { isNew: this.openDays < 7, knows: last >= today(this.from) - 28 }
       const list = wantsOf(state.seed, hope, this.photo.asked, this.photo.shown, when), person = born.find(({ visit }) => visit!.group === hope.group && visit!.day === hope.day)
-      if (!list.some(({ product }) => agrees(state.seed, hope, product))) {
-        this.right(!person, list.length === 0 ? 'non gli serviva niente, e viene lo stesso' : 'non prenderebbe niente, e viene lo stesso', hope, list)
-        this.count(list.length === 0 ? 'resta a casa: niente gli serve' : 'resta a casa: troppo caro')
+      if (list.length === 0) {
+        this.right(!person, 'non gli serviva niente, e viene lo stesso', hope, list)
+        this.count('resta a casa: niente gli serve')
         continue
       }
       // nello stesso istante in cui si apre o si chiude vale quello che è successo prima
@@ -232,11 +235,14 @@ export class CrowdWatcher {
       this.right(visit.aim?.product !== product && this.fitting(before?.visit ?? visit, product) === 0, 'in mano ci stava, e non lo cerca', product, visit.list)
       this.count('non ci sta')
     }
-    if (visit.aim) this.right(this.fitting(visit, visit.aim.product) > 0, 'cerca ciò che non gli sta in mano', visit.aim, visit.list)
+    if (visit.aim) this.right((visit.swap === null ? this.fitting(visit, visit.aim.product) : this.spare(visit)) > 0, 'cerca ciò che non gli sta in mano', visit.aim, visit.list)
     // CL-58 e CL-59: il ripiano a cui va
     if (visit.aim && seenAs(visit.aim) !== seenAs(before?.visit?.aim ?? null)) this.chose(person)
     if (visit.leaving) this.right(visit.aim === null && !line, 'se ne va, e cerca ancora qualcosa', visit)
-    else if (visit.list.every(({ went }) => went !== null)) this.right(line !== undefined || visit.taken.length === 0 && person.wake !== null, 'ha finito l’elenco e non va da nessuna parte', visit)
+    else if (visit.swap === null && visit.list.every(({ went }) => went !== null)) this.right(line !== undefined || visit.taken.length === 0 && person.wake !== null, 'ha finito l’elenco e non va da nessuna parte', visit)
+    // CL-53: chi non transige, senza un essenziale e senza un simile, lascia tutto. CL-56: qui non c'è niente da comprare d'impulso
+    if (this.givesUp(visit)) this.right(visit.aim === null && (visit.leaving || line !== undefined), 'gli manca un essenziale, non transige, e continua la spesa', visit)
+    this.right(visit.impulse === null, 'ha preso d’impulso qualcosa che qui non c’è', visit)
     // nessuno resta fermo per sempre: solo chi è in fila al suo posto, o chi sta pagando, può non avere una sveglia
     if (person.wake === null) this.right(line !== undefined && line.people.some(({ who }) => who === person.id), 'è fermo, e niente lo farà ripartire', person)
     const carried = person.goods.reduce((sum, { units }) => sum + units, 0), paid = visit.leaving
@@ -248,6 +254,28 @@ export class CrowdWatcher {
     const left = list.filter((one) => one.went === null || one.product === product), turn = [...left.filter(({ matters }) => matters === 'essential'), ...left.filter(({ matters }) => matters !== 'essential')]
     const place = turn.findIndex((one) => one.product === product), before = [...turn.slice(0, place), ...taken].reduce((sum, { units }) => sum + units, 0)
     return Math.max(0, Math.min(turn[place].units, 4 - before))
+  }
+  /** CL-69: i posti che avanzano, tolto ciò che ha ancora in lista. */
+  private spare(visit: NonNullable<PersonState['visit']>): number {
+    const units = (some: readonly { readonly units: number }[]): number => some.reduce((sum, one) => sum + one.units, 0)
+    return Math.max(0, 4 - units(visit.taken) - units(visit.list.filter(({ went }) => went === null)))
+  }
+  private givesUp({ group, list, swap }: NonNullable<PersonState['visit']>): boolean {
+    return swap === null && leavesAll(this.state.seed, group) && list.some(({ matters, went }) => matters === 'essential' && (went === 'missing' || went === 'price'))
+  }
+  /** CL-147: se di ciò che ha in lista in sala non c'è un ripiano per niente, e non ha ancora trovato né preso niente. */
+  private isLost({ list, taken }: NonNullable<PersonState['visit']>, when: State | Copy = this.state): boolean {
+    return taken.length === 0 && list.every(({ product, went }) => went === 'noRoom' || (went === null && this.shelvesOf(product, when).length === 0))
+  }
+  /** CL-147: i ripiani che può guardare adesso: i più vicini, prima di un altro arredo. */
+  private nextToSee(visit: NonNullable<PersonState['visit']>, from: Cell, when: State | Copy): readonly Shelf[] {
+    const seen = visit.browse?.seen ?? [], all = Object.keys(SOLD).sort().flatMap((product) => this.shelvesOf(product, when)).filter(({ furniture, shelf }) => !seen.some((one) => one.furniture === furniture && one.shelf === shelf))
+    const fresh = all.filter(({ furniture }) => !seen.some((one) => one.furniture === furniture)), best = (fresh.length > 0 ? fresh : all).map((one) => ({ ...one, steps: this.roads.steps(from, this.placesOf(one), 'customer') }))
+    return best.filter(({ steps }) => steps === Math.min(...best.map((one) => one.steps)))
+  }
+  /** CL-52: i prodotti che prenderebbe al posto di quello che cercava: non uno che è già nella sua lista, o che ha già preso. */
+  private instead({ list, swaps }: NonNullable<PersonState['visit']>, product: CatalogId): readonly CatalogId[] {
+    return alike(product).filter((one) => !list.some((article) => article.product === one) && !swaps.some((swap) => swap.instead === one))
   }
   /** CO-50, CO-124: chi ha un arredo addosso, o da lì non può più uscire, va nella casella libera più vicina, in righe più colonne; a parità la più a nord, poi la più a ovest. */
   private isShut(at: Cell): boolean { return this.isFull(at) || !Number.isFinite(this.roads.steps(at, DOORS, 'customer')) }
@@ -281,6 +309,9 @@ export class CrowdWatcher {
       const places = this.placesOf(visit.aim)
       this.right(places.some((one) => same(one, goal)), 'non va davanti al suo ripiano', { from, goal, places })
       this.right(this.roads.steps(from, [goal], 'customer') === this.roads.steps(from, places, 'customer'), 'non va al posto più vicino', { from, goal, places })
+    } else if (visit.browse) {
+      const next = [this.state, this.old].flatMap((when) => this.nextToSee(visit, from, when))
+      this.right(next.some((one) => this.placesOf(one).some((place) => same(place, goal))), 'non va a guardare il ripiano più vicino', { from, goal, next })
     } else this.right(goal[1] === 11 && !indoors(from), 'non sa dove andare, e cammina', person)
     this.count('passo')
   }
@@ -289,6 +320,11 @@ export class CrowdWatcher {
   private chose(person: PersonState): void {
     const visit = person.visit!, aim = visit.aim!, from = inLot(person.from !== null && this.isNow(person.since) ? person.from : person.cell)
     const tries = [this.state, this.old].map((when) => {
+      // CL-52: se cerca un simile, il più vicino fra quelli che ce l'hanno
+      if (visit.swap !== null) {
+        const offers = this.instead(visit, visit.swap).flatMap((product) => this.shelvesOf(product, when).filter((one) => this.leftFor(one, product, person, when) > 0).map((one) => ({ ...one, product, steps: this.roads.steps(from, this.placesOf(one), 'customer') })))
+        return offers.filter(({ steps }) => steps === Math.min(...offers.map((one) => one.steps)))
+      }
       const best = visit.list.filter(({ went, product }) => went === null || product === aim.product).flatMap(({ product }) => {
         const shelves = this.shelvesOf(product, when), full = shelves.filter((one) => this.leftFor(one, product, person, when) > 0)
         const each = (full.length > 0 ? full : shelves).map((one) => ({ ...one, product, steps: this.roads.steps(from, this.placesOf(one), 'customer') })).sort((a, b) => a.steps - b.steps)
@@ -306,22 +342,34 @@ export class CrowdWatcher {
     const gesture = person.gesture!, visit = person.visit!, at = inLot(person.cell), lasts = person.wake! - person.since, whose = { group: visit.group, day: visit.day }
     if (gesture.kind === 'pick' || (gesture.kind === 'miss' && gesture.place)) {
       const { furniture, shelf } = gesture.place!, piece = this.pieceOf(furniture), lefts = [this.state, this.old].map((when) => this.leftFor({ furniture, shelf }, gesture.product, person, when))
-      const wants = this.fitting(visit, gesture.product)
+      const sought = visit.list.find(({ product }) => product === (visit.swap ?? gesture.product))!, wants = visit.swap === null ? this.fitting(visit, gesture.product) : Math.min(sought.units, this.spare(visit))
+      const price = SOLD[gesture.product][0], isHappy = pays(this.state.seed, whose, sought, gesture.product)
+      // CL-50: gli altri essenziali che gli mancano se li tiene da parte
+      const kept = visit.list.filter(({ product, matters, went }) => matters === 'essential' && went === null && product !== sought.product).reduce((sum, { product }) => sum + this.fitting(visit, product) * SOLD[product][0], 0)
+      const money = visit.party!.budget - kept - visit.taken.reduce((sum, { units, price: paid }) => sum + units * paid, 0)
       this.right(this.placesOf({ furniture, shelf }).some((one) => same(one, at)), 'non è davanti al ripiano', at, gesture)
-      this.right(visit.list.some(({ product, went }) => product === gesture.product && went === null), 'non lo stava cercando', gesture, visit.list)
+      this.right(visit.swap === null ? sought.went === null : this.instead(visit, visit.swap).includes(gesture.product), 'non lo stava cercando', gesture, visit.list)
       if (gesture.kind === 'pick') {
         this.right(gesture.units >= 1 && lefts.some((left) => gesture.units === Math.min(wants, left)), 'non ne prende quanti ne vuole, o quanti ce ne sono', gesture, wants, lefts)
-        this.right(agrees(this.state.seed, whose, gesture.product) && gesture.price === SOLD[gesture.product][0], 'lo prende, ma per lui è troppo caro o il prezzo è un altro', gesture)
+        this.right(isHappy && gesture.price === price && gesture.units * price <= money, 'lo prende, ma per lui è troppo caro o il prezzo è un altro', gesture, money)
+        if (visit.swap !== null) this.count('prende un simile')
         this.right(lasts === ((MODELS[piece.model].doors ? 3 : 1.5) + 0.25 * (gesture.units - 1)) * MIN, 'prende in un altro tempo', lasts, piece.model, gesture.units)
         if (gesture.units > 1) this.count('ne prende più d’uno')
         if (wants > gesture.units) this.count('ne voleva di più, e non bastano')
       } else {
-        const wanted: Went = agrees(this.state.seed, whose, gesture.product) ? 'missing' : 'without', empty = Math.min(...lefts) < 1
+        // ai prezzi consigliati i soldi bastano sempre per la lista, ma non per un simile più caro
+        const wanted: Went = !isHappy ? 'without' : Math.min(wants, Math.max(...lefts)) * price > money ? 'price' : 'missing', empty = Math.min(...lefts) < 1
         this.right(gesture.went === 'missing' ? empty : gesture.went === wanted, 'si accorge di un’altra cosa', gesture, wanted, lefts)
         this.right(lasts === MIN, 'accorgersene dura un minuto', lasts)
       }
       this.count(gesture.kind === 'pick' ? 'prende' : gesture.went === 'missing' ? 'manca, davanti' : 'ne fa a meno')
+    } else if (gesture.kind === 'browse') {
+      const { furniture, shelf } = gesture, next = [this.state, this.old].flatMap((when) => this.nextToSee(visit, at, when))
+      this.right(indoors(at) && lasts === MIN && (this.isLost(visit) || this.isLost(visit, this.old)) && visit.browse!.seen.length < 3, 'guarda un ripiano, e non dovrebbe', gesture, visit)
+      this.right(next.some((one) => one.furniture === furniture && one.shelf === shelf && this.placesOf(one).some((place) => same(place, at))), 'guarda un altro ripiano', gesture, next)
+      this.count('guarda in giro')
     } else if (gesture.kind === 'miss') {
+      this.right(!this.isLost(visit) || !this.isLost(visit, this.old), 'non c’è niente di ciò che cercava, e non fa il giro', visit)
       const others = visit.list.filter(({ product, went }) => product !== gesture.product && went === null && this.shelvesOf(product).length > 0)
       this.right(gesture.went === 'missing' && this.shelvesOf(gesture.product).length === 0 && others.length === 0 && indoors(at) && lasts === MIN, 'senza un ripiano: lo cerca per ultimo, dentro, e in un minuto', gesture, visit.list, at)
       this.count('manca, senza ripiano')
@@ -334,14 +382,41 @@ export class CrowdWatcher {
     if (gesture && gesture.kind !== 'pay' && person.gesture !== null && seenAs(gesture) === seenAs(person.gesture)) return
     if (gesture?.kind === 'pick' && isOver) {
       this.right(visit.taken.length === was.taken.length + 1 && seenAs(visit.taken.at(-1)) === seenAs({ product: gesture.product, units: gesture.units, price: SOLD[gesture.product][0] }), 'finito di prendere, non ce l’ha', visit)
-      this.right(visit.list.find(({ product }) => product === gesture.product)!.went === 'taken', 'l’ha preso, e lo cerca ancora', visit.list)
+      const sought = was.swap ?? gesture.product
+      this.right(visit.list.find(({ product }) => product === sought)!.went === (was.swap === null ? 'taken' : 'similar') && visit.swap === null, 'l’ha preso, e lo cerca ancora', visit.list)
+      if (was.swap !== null) this.right(seenAs(visit.swaps.at(-1)) === seenAs({ product: sought, instead: gesture.product }), 'non si sa al posto di che cosa l’ha preso', visit.swaps)
     } else this.right(visit.taken.length === was.taken.length, 'ha preso qualcosa da solo', visit.taken, was.taken)
-    if (gesture?.kind === 'miss' && isOver) this.right(visit.list.find(({ product }) => product === gesture.product)!.went === gesture.went, 'non se ne ricorda', visit.list)
+    if (gesture?.kind === 'miss' && isOver) {
+      // CL-52: un simile si prova una volta sola; se manca o costa troppo un articolo, chi è disposto lo cerca, se ce n'è uno esposto e ci sta
+      if (was.swap !== null) this.right(visit.swap === null, 'ci riprova', visit)
+      else {
+        this.right(visit.list.find(({ product }) => product === gesture.product)!.went === gesture.went, 'non se ne ricorda', visit.list)
+        const isShown = (when: State | Copy): boolean => this.instead(visit, gesture.product).some((product) => this.shelvesOf(product, when).some((one) => this.leftFor(one, product, person, when) > 0))
+        const should = gesture.went !== 'without' && takesSimilar(this.state.seed, visit.group) && this.spare(visit) > 0
+        if (visit.swap !== null) this.right(visit.swap === gesture.product && should && (isShown(this.state) || isShown(this.old)), 'cerca un simile, e non dovrebbe', visit)
+        else this.right(!should || !isShown(this.state) || !isShown(this.old) || this.state.shop.state !== 'open', 'non cerca un simile, e dovrebbe', visit)
+        if (visit.swap !== null) this.count('cerca un simile')
+      }
+    }
+    if (gesture?.kind === 'browse' && isOver) this.right(visit.browse === null || seenAs(visit.browse.seen.at(-1)) === seenAs({ furniture: gesture.furniture, shelf: gesture.shelf }), 'ha guardato un ripiano, e non lo ricorda', visit.browse)
     if (gesture && !isOver && person.gesture === null && gesture.kind !== 'pay') this.right(this.shaken || this.state.shop.state !== this.old.shop, 'smette a metà, e non è cambiato niente', before, person)
     if (gesture && !isOver && person.gesture === null) this.count('smette a metà')
     // se ne va senza niente: una causa sola, quella dell'articolo più in alto che mancava; se ne ha fatto a meno di tutti, è il prezzo
-    if (visit.leaving && !was.leaving && visit.taken.length === 0 && visit.list.every(({ went }) => went !== null)) {
-      const first = visit.list.find(({ went }) => went === 'missing'), cause = first ? `missing ${first.product}` : `price ${visit.list[0].product}`
+    // chi si chiude fuori mentre cercava un simile non aveva ancora finito: è uno di quelli mandati via
+    const isSentAway = this.state.shop.state !== this.old.shop && was.swap !== null && !(gesture?.kind === 'miss' && isOver)
+    if (visit.leaving && !was.leaving && !isSentAway && visit.taken.length === 0 && (this.givesUp(visit) || visit.list.every(({ went }) => went !== null))) {
+      // chi non transige esce per quell'essenziale (CL-53); se no conta il più in alto che mancava, o per cui non bastavano i soldi
+      const isLost = ({ went }: { readonly went: Went }): boolean => went === 'missing' || went === 'price', first = (this.givesUp(visit) ? visit.list.filter(({ matters }) => matters === 'essential') : visit.list).find(isLost)
+      const cause = first?.went === 'missing' ? `missing ${first.product}` : `price ${(first ?? visit.list.find(({ went }) => went === 'without')!).product}`
+      if (this.givesUp(visit)) this.count('lascia tutto')
+      if (visit.browse) {
+        // CL-145, CL-147: prima di arrendersi ne ha guardati tre, o tutti quelli che ci sono; e si dice quanti sono
+        const day = Math.floor(this.state.now / DAY) + 1
+        this.right(visit.browse.seen.length === 3 || this.nextToSee(visit, inLot(person.cell), this.state).length === 0, 'si arrende prima di aver guardato tre ripiani', visit.browse)
+        if (this.nothing.day !== day) this.nothing = { day, lists: [] }
+        this.nothing.lists.push(visit.list.map(({ product }) => product))
+        this.count('non trova niente')
+      }
       this.tally.causes.set(cause, (this.tally.causes.get(cause) ?? 0) + 1)
       this.count(first ? 'esce: mancava' : 'esce: prezzo')
     }
@@ -467,6 +542,10 @@ export class CrowdWatcher {
     const theirs = { receipts: day.receipts, income: profit.income, goods: 0 - profit.goods, bags: 0 - profit.bags, closing: day.closing, causes: day.causes.map(({ cause, product, customers }) => `${cause} ${product}: ${customers}`).sort((a, b) => (a < b ? -1 : 1)) }
     const ours = { receipts: tally.receipts, income: tally.income, goods: tally.goods, bags: tally.bags, closing: tally.closing, causes: [...tally.causes].map(([cause, customers]) => `${cause}: ${customers}`).sort((a, b) => (a < b ? -1 : 1)) }
     this.right(seenAs(theirs) === seenAs(ours), 'il conto del giorno non torna', { gioco: theirs, quaderno: ours })
+    // CL-145: un avviso al giorno, con quanti non hanno trovato niente, e uno dei prodotti che cercavano di più
+    const { lists } = this.nothing.day === Math.floor(this.state.now / DAY) + 1 ? this.nothing : { lists: [] }, said = this.state.notices.filter(({ code, since }) => code === 'customers.foundNothing' && Math.floor(since / DAY) === Math.floor(this.state.now / DAY)).map(({ data }) => data as { customers: number; product: CatalogId })
+    const many = (product: CatalogId): number => lists.filter((list) => list.includes(product)).length
+    this.right(said.length === Math.min(1, lists.length) && said.every(({ customers, product }) => customers === lists.length && lists.flat().every((one) => many(one) <= many(product))), 'l’avviso di chi non ha trovato niente è sbagliato', said, lists)
     this.right(growth.xp === whole.xp && growth.level === whole.level && growth.points === whole.points, 'gli XP non tornano', growth.xp, whole)
   }
 
@@ -488,7 +567,7 @@ export class CrowdWatcher {
     return new Roads(there.map((one) => this.placed(one)), there.filter(({ model, state: stage }) => model === CHECKOUT && stage === 'ready').map((one) => this.placed(one)))
   }
   /** PA-124: le caselle della sala da cui si arriva a quel ripiano. */
-  private placesOf({ furniture, shelf }: { readonly furniture: Id; readonly shelf: number }): readonly Cell[] {
+  private placesOf({ furniture, shelf }: Shelf): readonly Cell[] {
     const piece = this.state.furniture.find(({ id }) => id === furniture)
     return piece ? this.roads.before(this.placed(piece), shelf).filter((one) => letter(one) === 'S') : []
   }
@@ -501,23 +580,23 @@ export class CrowdWatcher {
   }
   private behind({ place: { col, row, facing } }: FurnitureState): readonly Cell[] { return [beside([col - 48, row - 66], (facing + 2) % 4)] }
   /** I ripiani in sala con quel cartellino, e quelli che ne hanno ancora (CL-139), a cui un cliente arriva. */
-  private shelvesOf(product: CatalogId, when: Copy | State = this.state): readonly { readonly furniture: Id; readonly shelf: number }[] {
+  private shelvesOf(product: CatalogId, when: Copy | State = this.state): readonly Shelf[] {
     return when.furniture.filter(({ model, state: stage, id }) => stage === 'ready' && MODELS[model]?.room === 'S' && model !== CHECKOUT && this.state.furniture.some((one) => one.id === id))
       .flatMap(({ id, shelves }) => shelves.flatMap((one, i) => (one.label === product || one.product === product ? [{ furniture: id, shelf: i + 1 }] : [])))
   }
   /** Quanti ne può prendere lui: quelli che un altro sta già prendendo non contano (ME-05). */
-  private leftFor({ furniture, shelf }: { readonly furniture: Id; readonly shelf: number }, product: CatalogId, person: PersonState, when: Copy | State): number {
+  private leftFor({ furniture, shelf }: Shelf, product: CatalogId, person: PersonState, when: Copy | State): number {
     const spot = when.furniture.find(({ id }) => id === furniture)?.shelves[shelf - 1]
     if (spot?.product !== product) return 0
     return spot.units - when.people.reduce((sum, { id, gesture }) => sum + (id !== person.id && gesture?.kind === 'pick' && gesture.place.furniture === furniture && gesture.place.shelf === shelf ? gesture.units : 0), 0)
   }
   private picture(): NonNullable<CrowdWatcher['photo']> {
-    const asked = new Set(Object.keys(SOLD).filter((product) => this.families.has(SOLD[product][1])))
+    const asked = new Set(Object.keys(SOLD).filter((product) => this.families.has(familyOf(product))))
     return { asked, shown: new Set([...asked].filter((product) => this.state.furniture.some(({ model, state: stage, shelves }) => stage === 'ready' && MODELS[model]?.room === 'S' && shelves.some(({ label }) => label === product)))) }
   }
   /** CL-38: una famiglia è aperta da quando ha avuto un ripiano in sala. */
   private openFamilies(): void {
-    for (const { model, state: stage, shelves } of this.state.furniture) if (stage === 'ready' && MODELS[model]?.room === 'S') for (const { label } of shelves) if (label !== null && label in SOLD) this.families.add(SOLD[label][1])
+    for (const { model, state: stage, shelves } of this.state.furniture) if (stage === 'ready' && MODELS[model]?.room === 'S') for (const { label } of shelves) if (label !== null && label in SOLD) this.families.add(familyOf(label))
   }
   private copy(): Copy {
     const { now, people, furniture, lines, tasks, shop, money } = this.state

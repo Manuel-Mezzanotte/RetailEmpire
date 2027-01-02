@@ -3,8 +3,9 @@
 // una confezione da dove riempie il riquadro, perché di lei conta quale è.
 import type { Material, Texture } from 'three'
 import { Box3, CanvasTexture, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, Vector3 } from 'three'
-import { BUILT_PHASE, FURNITURE, STRUCTURE, getFurniture } from '../catalog'
+import { FURNITURE, STRUCTURE, getFurniture, isBuilt } from '../catalog'
 import type { CatalogId } from '../shared/basics'
+import type { FurnitureModel } from '../shared/catalog'
 import type { Zone } from '../shared/models'
 import { buildingIn, wallPiece, zoneColor } from './building'
 import type { Company } from './furniture'
@@ -53,12 +54,12 @@ export function distanceFor({ width, height, depth }: Size): number {
 }
 /** La stessa per tutti gli arredi dello stesso kit, fra quelli che nel gioco ci sono già: basta a vedere il più grande. */
 export function distanceOf(id: CatalogId): number {
-  const { kit, phase } = getFurniture(id), built = Math.max(phase, BUILT_PHASE)
-  return Math.max(...FURNITURE.filter((one) => one.kit === kit && one.phase <= built).map(({ width, height, depth }) => distanceFor({ width, height: height / 1000, depth })))
+  const model = getFurniture(id), isThere = (one: FurnitureModel): boolean => isBuilt(one) || (!isBuilt(model) && one.phase <= model.phase)
+  return Math.max(...FURNITURE.filter((one) => one.kit === model.kit && isThere(one)).map(({ width, height, depth }) => distanceFor({ width, height: height / 1000, depth })))
 }
 
 /** La stessa per tutti i pezzi di muro: uno da due caselle si vede largo il doppio. */
-const WALLS_FROM = Math.max(...STRUCTURE.filter(({ paidBy, phase }) => paidBy.includes('edge') && phase <= BUILT_PHASE).map(({ width }) => distanceFor({ width: width ?? 1, height: WALL.high, depth: WALL.thick })))
+const WALLS_FROM = Math.max(...STRUCTURE.filter((piece) => piece.paidBy.includes('edge') && isBuilt(piece)).map(({ width }) => distanceFor({ width: width ?? 1, height: WALL.high, depth: WALL.thick })))
 
 /** Una cosa ferma: ogni vertice sta dov'è. */
 const STILL: Recipe = { name: 'still', uniforms: {}, head: 'attribute vec2 aRows;', start: 'float row = aRows.x;', normal: '', place: '' }

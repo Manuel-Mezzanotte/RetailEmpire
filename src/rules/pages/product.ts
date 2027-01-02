@@ -1,12 +1,13 @@
 // La scheda di un prodotto, o delle buste di carta (SC-84): dov'è la sua merce (ME-09, ME-10), e i suoi ripiani in sala.
-import { getFurniture, holds } from '../../catalog'
+import { getFurniture, holds, isBuilt } from '../../catalog'
 import type { GoodsModel } from '../../shared/catalog'
 import type { PageRequest } from '../../shared/pages'
 import type { Coming, ProductPage, ProductShelf } from '../../shared/pages/product'
 import { inOrder } from '../goods/arrivals'
 import { whereIs } from '../goods/count'
+import { stockIn } from '../goods/reorder'
 import { isStorage } from '../goods/storage'
-import { canBuy, isBuilt } from '../growth/open'
+import { canBuy } from '../growth/open'
 import { soldBefore } from '../money/days'
 import { tagOf } from '../money/prices'
 import { ownerOf } from '../people/owner'
@@ -19,14 +20,14 @@ import { asSeen } from './seen'
 
 export function product(state: State, { of }: PageRequest): ProductPage | null {
   const goods = ALL_GOODS.find(({ id }) => id === of)
-  if (!goods || !isBuilt(goods.id)) return null
+  if (!goods || !isBuilt(goods)) return null
   const seen = asSeen(state), { id, department } = goods, { atDock, inStockroom, onShelf, carried, withCustomer } = whereIs(seen)(id)
-  const soldToday = state.history.goods.find((count) => count.product === id)?.today ?? 0
+  const soldToday = state.history.goods.find((count) => count.product === id)?.today ?? 0, stock = stockIn(state)(id)
   return {
     page: 'product', at: state.now, product: id,
     coming: comingOf(state, goods), dock: atDock, stockroom: inStockroom, displayed: onShelf,
     soldToday: department === null ? null : soldToday, soldInWeek: department === null ? null : soldBefore(state, id),
-    carried, withCustomers: withCustomer, shelves: shelvesOf(seen, goods), price: department === null ? null : tagOf(state, id),
+    carried, withCustomers: withCustomer, ...(stock && { stock }), shelves: shelvesOf(seen, goods), price: department === null ? null : tagOf(state, id),
     can: { order: canBuy(state, id) ? null : HIDDEN, restock: whyNotGive(state, ownerOf(state), { kind: 'restockProduct', product: id }) },
   }
 }

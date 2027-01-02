@@ -5,6 +5,7 @@ import { cellCenter, cellFrom } from '../../shared/basics'
 import { ACTION, NONE, NO_SHELF, TRUCK, type Segment } from '../../shared/frame'
 import { beside } from '../beside'
 import { waitsAt } from '../checkout/line'
+import { isBrowsing } from '../customers/browse'
 import { hasCart } from '../customers/carries'
 import { isLending } from '../customers/lend'
 import { isShopping, type Shopping } from '../customers/shopping'
@@ -56,6 +57,8 @@ function deedOf(state: State, gesture: Gesture): Pick<Segment, 'action'> & Parti
   if (gesture.kind === 'scan') return { action: ACTION.scan, furniture: slotOf(gesture.checkout), units: sumOf(basketOf(getById(state.people, gesture.customer, 'il cliente'))) }
   if (gesture.kind === 'pay') return { action: ACTION.pay, furniture: slotOf(gesture.checkout) }
   if (isShopping(gesture)) return shoppingDeed(gesture, slotOf)
+  // guarda e basta, come chi ne fa a meno
+  if (isBrowsing(gesture)) return { action: ACTION.idle, furniture: slotOf(gesture.furniture), shelf: gesture.shelf }
   // un cestino, o un carrello: quando ce l'ha lo dicono le mani, alla fine (formati.md, 4)
   if (isLending(gesture)) return { action: ACTION.take, furniture: slotOf(gesture.furniture), puts: gesture.kind === 'giveBack' }
   const [{ place, units }] = gesture.parts, puts = gesture.kind === 'put'

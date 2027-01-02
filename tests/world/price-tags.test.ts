@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { WebGLRenderer } from 'three'
-import { BUILT_PHASE, FURNITURE, STEP, SUPPLIES } from '../../src/catalog'
+import { FURNITURE, STEP, SUPPLIES, isBuilt } from '../../src/catalog'
 import type { CatalogId, Cents, Facing } from '../../src/shared/basics'
 import type { FurnitureLook } from '../../src/shared/frame'
 import { RealShop, type Order } from '../../src/stand-in/world'
@@ -28,7 +28,7 @@ import { furniture } from './shop'
 
 const DARK = '#103536', BLUE = '#1f58b5', PINK = '#f08bb0', LIME = '#a4d35e'
 /** Gli arredi della fase che hanno un ripiano, senza le casse: lì ci sono le buste, che non si vendono. */
-const SHELVED = FURNITURE.filter(({ phase, shelves, category }) => phase <= BUILT_PHASE && shelves > 0 && category !== 'checkouts').map(({ id }) => id)
+const SHELVED = FURNITURE.filter((model) => isBuilt(model) && model.shelves > 0 && model.category !== 'checkouts').map(({ id }) => id)
 const library = new Library(diskModels(), () => {})
 await library.want({ furniture: [...SHELVED, 'checkout-compact'], shapes: SHAPES_SOLD, sheets: true })
 Object.assign(globalThis, { document: { createElement: () => ({ getContext: () => pen().fake }) } })

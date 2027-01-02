@@ -1,7 +1,7 @@
 // I prezzi: quanto accettano i clienti (cap. 5, «I prezzi»).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { PRODUCTS, getProduct } from '../../src/catalog'
+import { MATTERS_SHIFT, PRODUCTS, PROFILE_SHIFT, getProduct } from '../../src/catalog'
 import { advance, pack, readPage, snapshot, takeFrame, unpack, type State } from '../../src/rules'
 import { REACH, accepts, mostFor } from '../../src/rules/money/accept'
 import { priceOf } from '../../src/rules/money/prices'
@@ -22,7 +22,7 @@ const asked = (state: State, product: string): readonly (number | undefined)[] =
 test('SO-02 e SO-03: di ogni prodotto si leggono costo, consigliato e prezzo, che all’inizio è il consigliato', () => {
   const state = newShop(), { items } = prices(state)
   assert.deepEqual(prices(state), { ...EXAMPLES.prices.empty, at: state.now }, 'gli stessi prodotti dell’esempio, nello stesso ordine')
-  assert.equal(items.length, 19, 'i prodotti che si comprano nella fase 1, senza le buste')
+  assert.equal(items.length, 20, 'i prodotti che si comprano nella fase 1, senza le buste')
   for (const { product, cost, advised, price } of items) {
     const { cost: spent, price: written } = getProduct(product)
     assert.deepEqual([cost, advised, price, margin(price, cost)], [spent, written, written, written - spent])
@@ -70,6 +70,43 @@ test('SO-07: su cento clienti, quanti prendono un articolo normale a ogni prezzo
   assert.equal(REACH.length, 1_000)
   // −20%, −10%, uguale, +10%, +20%, +30%, +50%, il doppio
   assert.deepEqual([800, 900, 1_000, 1_100, 1_200, 1_300, 1_500, 2_000].map((part) => Math.round(howMany(part) / 10)), [93, 87, 77, 62, 45, 29, 9, 0])
+})
+
+/** Quanti di mille clienti diversi lo prendono a quel prezzo, ognuno con il suo gusto. */
+const takers = (state: State, product: string, cents: number, shift: number): number =>
+  Array.from({ length: 1_000 }, (_, group) => ({ group, day: 1 })).filter((visit) => accepts(state, visit, product, cents, { shift, like: product })).length
+
+test('SO-07, SO-08: un essenziale lo prendono molti di più, un facoltativo un po’ meno: le tre righe della tabella', () => {
+  const state = newShop(), rows = { essential: [100, 99, 98, 96, 93, 87, 62, 5], normal: [93, 87, 77, 62, 45, 29, 9, 0], optional: [87, 77, 62, 45, 29, 17, 5, 0] }
+  // un prezzo tondo, per chiedere giusto il 10% in più: il burro costa 3,10 €
+  const { price } = getProduct('butter')
+  for (const matters of ['essential', 'normal', 'optional'] as const) for (const [i, more] of [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.5, 2].entries()) {
+    const out = takers(state, 'butter', Math.round(price * more), MATTERS_SHIFT[matters]) / 10
+    assert.ok(Math.abs(out - rows[matters][i]) <= 4, `${matters}, a ${more} volte: ${out} su cento, e dovevano essere ${rows[matters][i]}`)
+  }
+})
+
+test('SO-09: di ogni profilo, metà accetta fino a tanto', () => {
+  const state = newShop(), { price } = getProduct('butter')
+  for (const [profile, more] of [['student', 1.09], ['senior', 1.14], ['worker', 1.17], ['family', 1.17], ['techFan', 1.2], ['visitor', 1.22], ['wealthy', 1.32]] as const) {
+    const out = takers(state, 'butter', Math.round(price * more), PROFILE_SHIFT[profile]) / 10
+    assert.ok(Math.abs(out - 50) <= 4.5, `${profile}, a ${more} volte: ${out} su cento`)
+  }
+})
+
+test('SO-10 e PA-25: la difficoltà moltiplica tutto ciò che un cliente accetta; i passanti della fase 1 non la sentono', () => {
+  const [easy, medium, hard] = (['easy', 'normal', 'hard'] as const).map((difficulty) => { const state = newShop(); Object.assign(state.shop, { difficulty }); return state })
+  const taste = { shift: 0, like: 'fresh-milk' }, groups = Array.from({ length: 4_000 }, (_, group) => ({ group, day: 1 }))
+  const most = (state: State, visit: (typeof groups)[number]): number => mostFor(state, visit, 'fresh-milk', taste)
+  // il latte da 1,60 €: chi nel Medio arriva a 1,92 € nel Facile arriva a 2,11 € e nel Difficile a 1,73 €
+  const one = groups.find((visit) => most(medium, visit) === 192)!
+  assert.deepEqual([easy, medium, hard].map((state) => most(state, one)), [211, 192, 173])
+  // al prezzo consigliato
+  for (const [state, share] of [[easy, 86], [medium, 77], [hard, 60]] as const) {
+    const out = groups.filter((visit) => most(state, visit) >= 160).length / 40
+    assert.ok(Math.abs(out - share) <= 2, `${state.shop.difficulty}: ${out} su cento`)
+  }
+  assert.deepEqual([easy, hard].map((state) => mostFor(state, one, 'fresh-milk')), [192, 192])
 })
 
 test('SO-08: a ogni prezzo, da un millesimo a dieci volte il consigliato, i clienti sono quelli della formula', () => {

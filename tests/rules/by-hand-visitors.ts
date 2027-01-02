@@ -6,15 +6,16 @@ import type { CatalogId, Cents } from '../../src/shared/basics'
 /** Un minuto di gioco, e un giorno. */
 export const MIN = 1_000, DAY = 1_440 * MIN
 /**
- * Il prezzo consigliato in centesimi, il reparto (P dispensa, F banco frigo) e la richiesta, da docs/catalogo/prodotti.csv. L'olio non c'è:
- * si compra dalla fase 2, e i clienti lo chiedono solo a chi ne ha ancora (decisione 83; leftovers.test.ts).
+ * Il prezzo consigliato in centesimi, il reparto (P dispensa, F banco frigo) e la richiesta, da docs/catalogo/prodotti.csv.
  */
 export const SOLD: Readonly<Record<CatalogId, readonly [price: Cents, aisle: 'P' | 'F', demand: 3 | 2 | 1]>> = {
-  spaghetti: [140, 'P', 3], penne: [110, 'P', 3], rice: [300, 'P', 3], flour: [130, 'P', 2], sugar: [150, 'P', 2], salt: [90, 'P', 2],
+  spaghetti: [140, 'P', 3], penne: [110, 'P', 3], rice: [300, 'P', 3], flour: [130, 'P', 2], sugar: [150, 'P', 2], salt: [90, 'P', 2], 'olive-oil': [490, 'P', 2],
   vinegar: [190, 'P', 1], polenta: [230, 'P', 1], couscous: [260, 'P', 1],
   'fresh-milk': [160, 'F', 3], 'lactose-free-milk': [210, 'F', 1], yogurt: [110, 'F', 3], butter: [310, 'F', 2], cream: [190, 'F', 1], mozzarella: [350, 'F', 2],
   ricotta: [240, 'F', 2], eggs: [330, 'F', 3], pudding: [140, 'F', 1], 'fresh-pasta': [390, 'F', 2],
 }
+/** CL-38: la famiglia di un prodotto, cioè il nodo che la apre: la dispensa della partenza, il banco frigo, e l'olio con «Colazione». */
+export const familyOf = (product: CatalogId): string => (product === 'olive-oil' ? 'breakfast' : SOLD[product][1])
 /** I flussi della tabella dei tiri, con i numeri di regole.md, 4. */
 const LOOK = 2, COMES = 10, MINUTE = 11, PEOPLE = 13, THRESHOLD = 14, FIRST_HALF_HOUR = 15, HOW_MANY = 20, BIG_SHOP = 21, BUDGET = 22, ANYWAY = 23, NEEDED = 24, ORDER = 25, FROM = 26, PIECES = 27, MATTERS = 28, MOST = 29
 const draw = (n: number, seed: number, stream: number, ...about: readonly number[]): number => pick(n, seed, stream as unknown as Stream, ...about as [number])
@@ -72,12 +73,24 @@ export function hopesOf(seed: number, day: number, isNew: boolean): readonly Hop
 /** CL-17: chi voleva venire nella mezz'ora prima dell'apertura arriva in un istante a sorte della prima mezz'ora. */
 export const putOff = (seed: number, { group, day }: Hope, opening: number): Hope => ({ group, day, at: opening + draw(30 * MIN, seed, FIRST_HALF_HOUR, group, day) })
 
+/** SO-08 e SO-09: di quanto si sposta la metà che accetta, secondo quanto gli importa e chi è. */
+const SHIFTS = { essential: 0.4, normal: 0, optional: -0.1 }, LEANS: Readonly<Record<Who, number>> = { student: -0.08, senior: -0.03, worker: 0, family: 0, techFan: 0.03, visitor: 0.05, wealthy: 0.15 }
 /**
- * SO-08 con il prezzo uguale al consigliato: 1 ÷ (1 + e^(7 × (1 − 1,17))) fa 0,767. Su mille clienti in fila dal meno generoso, i primi 233
- * non lo prendono.
+ * SO-08, nel Medio: a tanti centesimi, fra i mille clienti in fila dal meno generoso, lo prende chi sta dopo quelli che rinunciano. `like`: il
+ * prodotto che cercava, perché di uno simile accetta la stessa parte del consigliato (CL-52).
  */
-const REFUSE = 1_000 - Math.round(1_000 / (1 + Math.exp(7 * (1 - 1.17))))
-export const agrees = (seed: number, { group, day }: Pick<Hope, 'group' | 'day'>, product: CatalogId): boolean => draw(1_000, seed, MOST, group, day, textId(product)) >= REFUSE
+export function pays(seed: number, { group, day }: Pick<Hope, 'group' | 'day'>, { product: like, matters }: Pick<Want, 'product' | 'matters'>, product = like, price = SOLD[product][0]): boolean {
+  const quota = 1 / (1 + Math.exp(7 * (price / SOLD[product][0] - 1.17 - SHIFTS[matters] - LEANS[HOMES[group].who])))
+  return draw(1_000, seed, MOST, group, day, textId(like)) >= 1_000 - Math.round(1_000 * quota)
+}
+/** CL-06: su cento gruppi di ogni profilo, quanti lasciano tutto se manca un essenziale, e quanti accettano un prodotto simile. */
+const LEAVE_ALL: Readonly<Record<Who, number>> = { student: 25, worker: 45, family: 35, senior: 50, wealthy: 40, visitor: 15, techFan: 70 }
+const TAKE_SIMILAR: Readonly<Record<Who, number>> = { student: 80, worker: 60, family: 60, senior: 35, wealthy: 40, visitor: 75, techFan: 30 }
+const isSuch = (table: Readonly<Record<Who, number>>, stream: number) => (seed: number, group: number): boolean => draw(1_000, seed, stream, group) < table[HOMES[group].who] * 10
+export const leavesAll = isSuch(LEAVE_ALL, 4), takesSimilar = isSuch(TAKE_SIMILAR, 5)
+/** I prodotti che si somigliano (`simili` in prodotti.csv), fra quelli che si vendono qui. Gli altri sono soli. */
+const ALIKE: readonly (readonly CatalogId[])[] = [['spaghetti', 'penne', 'fresh-pasta'], ['rice', 'polenta', 'couscous'], ['fresh-milk', 'lactose-free-milk'], ['yogurt', 'pudding'], ['mozzarella', 'ricotta']]
+export const alike = (product: CatalogId): readonly CatalogId[] => (ALIKE.find((group) => group.includes(product)) ?? []).filter((one) => one !== product)
 
 /** Un articolo della lista: quanti pezzi ne vuole, e quanto gli importa. */
 export interface Want { readonly product: CatalogId; readonly units: number; readonly matters: 'essential' | 'normal' | 'optional' }

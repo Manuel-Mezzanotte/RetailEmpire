@@ -8,12 +8,15 @@ import { WARDROBE } from '../../src/catalog'
 import { advance, apply, check, fingerprint, pack, unpack, type SavedGame, type State } from '../../src/rules'
 import { closeNow, openNow } from '../../src/rules/hours/opening'
 import { rows } from '../../src/rules/saves/columns'
+import { withGroups } from '../../src/rules/saves/from-5-to-6-groups'
+import type { Plain } from '../../src/rules/saves/plain'
 import type { PersonState } from '../../src/rules/state'
+import { dayOf } from '../../src/rules/time/clock'
 import { newShop, pass, sound } from './shop'
 
 const FOLDER = path.resolve(import.meta.dirname, '../saves'), HOUR = 60_000, DAY = 24 * HOUR
 /** Lo stato com'è scritto nel file, prima di ogni conversione. */
-type Before = Pick<State, 'now' | 'money' | 'history' | 'shop' | 'furniture' | 'tasks' | 'lines' | 'growth' | 'nextId' | 'nextOrder'> & { readonly people: readonly PersonState[]; readonly visits: State['visits'] }
+type Before = Pick<State, 'now' | 'money' | 'history' | 'shop' | 'furniture' | 'tasks' | 'lines' | 'growth' | 'notices' | 'nextId' | 'nextOrder'> & { readonly people: readonly PersonState[]; readonly visits: State['visits'] }
 const games = readdirSync(FOLDER).filter((file) => file.endsWith('.format-5.json') && !file.startsWith('catalog')).map((file) => {
   const saved = JSON.parse(readFileSync(path.join(FOLDER, file), 'utf8')) as SavedGame
   return { file, saved, before: rows(saved) as Before }
@@ -28,15 +31,37 @@ test('salvataggi, 3 e CL-12: chi era nel lotto resta chi era, con lo stesso nume
   for (const { file, saved, before } of games) {
     const state = unpack(saved)
     assert.deepEqual(state.people.map(({ visit, ...person }) => [person, visit && { ...visit, list: visit.list.map((article) => without(article, 'matters')) }]),
-      before.people.map(({ visit, ...person }) => [person, visit && { ...visit, party: null }]), file)
+      before.people.map(({ visit, ...person }) => [person, visit && { ...visit, party: null, swap: null, swaps: [], impulse: null, lacked: [], browse: null }]), file)
     for (const { visit } of visitors(state)) assert.ok(visit!.list.every(({ matters }) => matters === 'normal'), file)
     many += visitors(state).length
-    // i conti, il registro, le vendite, gli arredi e le file sono quelli di prima
-    for (const [now, then] of [[state.money, before.money], [without(state.history, 'visits'), before.history], [state.furniture, before.furniture], [state.lines, before.lines], [state.tasks, before.tasks], [state.growth, before.growth]]) assert.deepEqual(now, then, file)
+    // i conti, il registro, le vendite, gli arredi, le file e il livello sono quelli di prima
+    for (const [now, then] of [[state.money, before.money], [without(state.history, 'visits'), before.history], [state.furniture, before.furniture], [state.lines, before.lines], [state.tasks, before.tasks], [without(state.growth, 'families'), without(before.growth, 'families')]]) assert.deepEqual(now, then, file)
     assert.deepEqual([state.groups, state.history.visits, state.visits.late, state.visits.inside, state.visits.photo], [[], [], [], [], before.visits.photo], file)
     assert.deepEqual(check(state), [], file)
   }
   assert.ok(many > 30, `${many} clienti nelle partite messe da parte`)
+})
+
+test('SV-21: chi ha già l’olio su un ripiano in sala trova aperta la sua famiglia, da oggi e senza un avviso; chi lo ha solo nel retro no', () => {
+  const tenthDay = games.find(({ file }) => file.startsWith('tenth-day'))!.before, OIL = 'olive-oil'
+  const oilOn = (model: string, label: string | null, product: string | null, families: readonly { node: string; since: number }[] = []): readonly unknown[] => {
+    const state = structuredClone(tenthDay)
+    Object.assign(state.growth, { families })
+    for (const { shelves } of state.furniture) for (const shelf of shelves) if (shelf.label === OIL || shelf.product === OIL) Object.assign(shelf, { label: null, product: null, units: 0 })
+    Object.assign(state.furniture.find((one) => one.model === model)!.shelves[0], { label, product, units: product ? 3 : 0 })
+    const after = withGroups(state as unknown as Plain) as unknown as State
+    assert.deepEqual(after.notices, tenthDay.notices)
+    return after.growth.families
+  }
+  const { now } = tenthDay, opened = { node: 'node-breakfast', since: dayOf(now) }
+  // con il cartellino anche se è finito, con le bottiglie anche se il cartellino è già un altro
+  assert.deepEqual([oilOn('wall-shelf-large', OIL, null), oilOn('wall-shelf-large', 'rice', OIL), oilOn('storage-rack-small', OIL, OIL)], [[opened], [opened], []])
+  assert.deepEqual(oilOn('wall-shelf-large', OIL, OIL, [{ node: 'node-breakfast', since: 2 }]), [{ node: 'node-breakfast', since: 2 }], 'se è già aperta resta com’è')
+  // nelle partite messe da parte: tutte quelle che lo avevano in sala, e le altre no
+  for (const { file, saved, before } of games) {
+    const isOnSale = before.furniture.some(({ model, shelves }) => !model.includes('rack') && shelves.some(({ label, product }) => label === OIL || product === OIL))
+    assert.deepEqual(unpack(saved).growth.families.slice(before.growth.families.length).map(({ node }) => node), isOnSale ? ['node-breakfast'] : [], file)
+  }
 })
 
 test('salvataggi, 3 e CL-02: se il negozio è aperto il prossimo che arriva è un gruppo; chi c’era finisce la visita, e di lui non resta un ricordo', () => {

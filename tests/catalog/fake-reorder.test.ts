@@ -20,9 +20,9 @@ test('TECNICA 11: di partenza il minimo è un quinto dei moduli e il massimo qua
   // il burro ha un ripiano del frigo e nessun modulo, ed è finito; la mozzarella sta sotto la metà
   assert.deepEqual(stock('butter'), { have: 0, min: 12, max: 25, space: 25, module: false, crates: 1 })
   assert.deepEqual([stock('mozzarella')!.crates, stock('cream')!.crates], [1, 0])
-  // le buste, l'olio che si compra più avanti, e un prodotto che non ha un posto
+  // le buste, e un prodotto che non ha un posto
   shop.setShelf({ slot: 6, shelf: 1 }, { product: null, units: 0, label: null })
-  assert.deepEqual(['paper-bags', 'olive-oil', 'polenta'].map(stockIn(shop)), [undefined, undefined, undefined])
+  assert.deepEqual(['paper-bags', 'polenta'].map(stockIn(shop)), [undefined, undefined])
 })
 
 test('TECNICA 11: arrivati al minimo servono i colli interi che stanno fino al massimo; ciò che è in viaggio conta già', () => {

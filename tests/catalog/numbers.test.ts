@@ -97,11 +97,11 @@ test('i numeri di negozio-3d.md, 4.5: il camion entra in 13 minuti, sta fermo 10
   assert.ok(Math.min(...catalog.ARRIVAL_TIMES.map(({ time }) => time)) > 8_000)
 })
 
-test('i numeri di SV-21: nella fase 1 sei voci ci sono già ma non si comprano', () => {
-  // posto auto 260, marciapiede 272, casella di edificio, divisorio, porta interna (CO-23, CO-38, CO-81); l'olio (decisione 83)
+test('i numeri di SV-21: cinque voci ci sono già nel lotto ma non si comprano ancora', () => {
+  // posto auto 260, marciapiede 272, casella di edificio, divisorio, porta interna (CO-23, CO-38, CO-81)
   assert.deepEqual(
     catalog.NOT_SOLD_YET.map((id) => catalog.nameOf(id).it),
-    ['Posto auto standard', 'Marciapiede', 'Pavimento', 'Divisorio a tutta altezza', 'Porta interna', 'Olio d’oliva'],
+    ['Posto auto standard', 'Marciapiede', 'Pavimento', 'Divisorio a tutta altezza', 'Porta interna'],
   )
 })
 
@@ -187,9 +187,8 @@ test('i numeri di CO-14: i terreni in vendita sono grandi come dice struttura.cs
 
 test('i numeri di SO-01 e SV-21: un intero sono mille parti, e nella fase 1 si compra ciò che è della fase 1', () => {
   assert.equal(catalog.WHOLE, 1000)
-  assert.equal(catalog.BUILT_PHASE, 1)
-  const phases = new Set([...catalog.FURNITURE, ...catalog.PRODUCTS, ...catalog.STRUCTURE].map(({ phase }) => phase))
-  assert.ok(phases.has(1) && phases.size > 1, 'se il catalogo avesse una fase sola, BUILT_PHASE non servirebbe')
+  const all = [...catalog.FURNITURE, ...catalog.PRODUCTS, ...catalog.SUPPLIES, ...catalog.STRUCTURE]
+  assert.ok(all.filter(({ phase }) => phase === 1).every(catalog.isBuilt) && all.some((entry) => !catalog.isBuilt(entry)), 'se fosse già tutto costruito, `isBuilt` non servirebbe')
 })
 
 test('i numeri di SV-01, SV-05 e SV-06: gli XP di uno scontrino e di ogni livello, e i punti dei premi', () => {

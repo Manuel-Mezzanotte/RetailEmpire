@@ -30,6 +30,8 @@ function share(articles: readonly ArticleState[], room: number): ReadonlyMap<Cat
 }
 /** Quanti pezzi può prendere di ogni articolo che gli resta da cercare. */
 export const sharesOf = (visit: VisitState): ReadonlyMap<CatalogId, number> => share(visit.list.filter(({ went }) => went === null), roomIn(visit))
+/** Il posto che avanza, tolto ciò che ha ancora in lista: lì può stare un simile, o un acquisto d'impulso (CL-69). */
+export const spareRoom = (visit: VisitState): number => roomIn(visit) - [...sharesOf(visit).values()].reduce((sum, units) => sum + units, 0)
 /** Quanti pezzi avrebbe portato via, se avesse trovato tutto: ciò che non ci sta non è mai stato una vendita (CL-68). */
 export const hopedFor = (visit: VisitState): ReadonlyMap<CatalogId, number> => share(visit.list.filter(({ went }) => went !== 'noRoom'), mostFor(visit))
 

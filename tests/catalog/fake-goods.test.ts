@@ -128,7 +128,7 @@ test('TECNICA 11: «Ordina» si può vedere com’è alla fine, con tutto il cat
   const shop = newShop(), { items } = readPage(shop, { page: 'order' }, 'later') as OrderPage
   assert.equal(items.length, PRODUCTS.length + SUPPLIES.length)
   assert.deepEqual([items[0].product, items.at(-1)?.group], ['spaghetti', 'supplies'])
-  assert.equal(ask<OrderPage>(shop, 'order').items.length, 20)
+  assert.equal(ask<OrderPage>(shop, 'order').items.length, 21)
 })
 
 test('TECNICA 11: il camion arriva con l’ordine, puntuale; la merce scende da sola, prima nei moduli e poi allo scarico', () => {
@@ -244,7 +244,7 @@ test('TECNICA 11: la scheda di un prodotto dice dov’è ogni pezzo, e quanti se
 test('SC-61: in «Assegna prodotto» si legge quanta merce aspetta un ripiano, e l’ordine non cambia mai; il resto dice perché non ci sta', () => {
   const shop = newShop(), page = (slot: Slot, ...shelves: number[]): AssignPage => ask<AssignPage>(shop, 'assign', { of: idAt(shop, slot), shelves })
   const shelf = page(SPAGHETTI, 1)
-  assert.deepEqual([shelf.label, shelf.can.free, shelf.choices.length, shelf.unfit.length, shelf.choices[0]], ['spaghetti', null, 9, 10, { product: 'spaghetti', waiting: 0, arriving: 0, holds: 30 }])
+  assert.deepEqual([shelf.label, shelf.can.free, shelf.choices.length, shelf.unfit.length, shelf.choices[0]], ['spaghetti', null, 10, 10, { product: 'spaghetti', waiting: 0, arriving: 0, holds: 30 }])
   assert.deepEqual(shelf.unfit[0], { product: 'fresh-milk', why: { code: 'shelf.needs', keeps: 'cold' } })
   // due porte del frigo insieme tengono il doppio, e se hanno cartellini diversi non se ne mostra nessuno
   assert.deepEqual([page(FRIDGE, 5, 6).label, page(FRIDGE, 1, 2).label, page(FRIDGE, 1, 2).choices.find(({ product }) => product === 'fresh-milk')?.holds], [null, 'fresh-milk', 16])

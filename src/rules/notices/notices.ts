@@ -1,4 +1,4 @@
-// Gli avvisi (docs/tecnica/regole.md, 10). Quelli aperti si confrontano con ciò che non va adesso: nuovo, cambiato, finito. Tre raccontano
+// Gli avvisi (docs/tecnica/regole.md, 10). Quelli aperti si confrontano con ciò che non va adesso: nuovo, cambiato, finito. Quattro raccontano
 // invece una cosa successa: li apre chi la fa succedere (events.ts), e il confronto non li tocca.
 import { NOTICE_DAYS, SAME_NOTICE, getFurniture } from '../../catalog'
 import type { CatalogId, Id } from '../../shared/basics'
@@ -10,12 +10,12 @@ import { newId, type NoticeCode, type NoticeState, type State } from '../state'
 import { dayOf } from '../time/clock'
 import type { Fact } from './troubles'
 
-const EVENTS: readonly NoticeCode[] = ['day.closed', 'delivery.arrived', 'furniture.ready']
+const EVENTS: readonly NoticeCode[] = ['day.closed', 'delivery.arrived', 'furniture.ready', 'customers.foundNothing']
 export const isEvent = ({ code }: NoticeState): boolean => EVENTS.includes(code)
 export const isOpen = ({ until }: NoticeState): boolean => until === null
 const LEVEL: { readonly [Code in NoticeCode]: NoticeLevel } = {
   'checkout.unserved': 'warning', 'checkout.bags': 'warning', 'shop.nothingToSell': 'warning', 'product.missing': 'warning', 'stockroom.full': 'warning', 'truck.holding': 'warning',
-  'parcel.arrived': 'info', 'furniture.ready': 'info', 'delivery.arrived': 'info', 'day.closed': 'info',
+  'parcel.arrived': 'info', 'furniture.ready': 'info', 'delivery.arrived': 'info', 'day.closed': 'info', 'customers.foundNothing': 'info',
 }
 /** Quanto è grave (SC-131). Una cassa senza buste è urgente se per questo qualcosa è fermo. */
 export const levelOf = ({ code, data }: Pick<NoticeState, 'code' | 'data'>): NoticeLevel => ('stops' in data ? 'urgent' : LEVEL[code])
