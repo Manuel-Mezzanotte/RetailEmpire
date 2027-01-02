@@ -146,11 +146,11 @@ const STRIKES: Readonly<Record<number, { readonly name: SoundName; readonly at: 
 const HEARD = 0.2
 /** Quanti pezzi sono passati di mano dopo certe prese: sono divisi in parti uguali. */
 const share = (units: number, { count }: Timing, grasps: number): number => Math.round((units * grasps) / count)
-/** Quanto è lontano dal centro dell'arredo il filo davanti dell'asse su cui sta un pezzo alto `y`, in metri. */
-function edgeOf(boards: readonly Board[], shelf: number, y: number): number | null {
-  const under = boards.filter((board) => board.shelf === shelf && board.y <= y + 1e-3).reduce<Board | null>((best, board) => (best && best.y >= board.y ? best : board), null)
-  return under && (under.back ? -under.z : under.z) + under.depth / 2
-}
+/**
+ * Quanto è lontano dal centro dell'arredo il filo davanti dell'asse di un pezzo, in metri, dove lo prende la mano. Se l'asse pende, lì davanti la
+ * merce viene un po' più avanti del filo.
+ */
+const edgeOf = ({ z, depth, back, lean = 0 }: Board): number => (back ? -z : z) + (depth / 2) * Math.cos(lean) + GRIP * Math.sin(lean)
 /** Il lato della casella da quella parte: 0 nord, 1 est, 2 sud, 3 ovest. */
 const sideOf = (x: number, z: number): number => (Math.abs(x) > Math.abs(z) ? (x > 0 ? 1 : 3) : z > 0 ? 2 : 0)
 
@@ -337,9 +337,8 @@ export class Cast {
       if (!to) return STILL
       if (crates || !kept) return this.shiftTo(one, to, yaw, moves[i], its.touch ?? 1, slot === NONE ? STEP_ASIDE : STEP_IN)
       // la mano si ferma sul filo dell'asse, anche se il pezzo sta in seconda fila: davanti ci sono gli altri
-      const { x, z } = kept.at, edge = edgeOf(kept.model.boards, shelf, to.y)
-      if (edge === null) return STILL
-      const inside = (to.x - x) * Math.sin(yaw) + (to.z - z) * Math.cos(yaw) + edge
+      if (!to.board) return STILL
+      const { x, z } = kept.at, inside = (to.x - x) * Math.sin(yaw) + (to.z - z) * Math.cos(yaw) + edgeOf(to.board)
       return this.shiftTo(one, { ...to, x: to.x - Math.sin(yaw) * inside, z: to.z - Math.cos(yaw) * inside }, yaw, moves[i], its.touch ?? 1, STEP_IN, 'palm')
     })
     const hinge = turns ? (leaf && leaf.amount < 0 ? -1 : 1) : 0, basket = one.carried.brings?.what === 'basket' && shelf !== NO_SHELF ? { ...this.floorBy(one, yaw, hinge, true)[0], scale: one.tall } : null

@@ -8,7 +8,7 @@ import type { Tight } from './walls'
 
 /** Il filo davanti delle assi: di lì in avanti non si muove niente, e la mano arriva dove arrivava. */
 function frontOf({ boards }: Model, depth: number): number {
-  const edges = boards.filter(({ back }) => !back).map(({ z, depth: deep }) => z + deep / 2)
+  const edges = boards.filter(({ back }) => !back).map(({ z, depth: deep, lean = 0 }) => z + (deep / 2) * Math.cos(lean))
   return edges.length ? Math.max(...edges) : depth / 2
 }
 /** Quanto è largo e fin dove arriva dietro un arredo, senza le ante. */
@@ -34,8 +34,9 @@ export function tightened(model: Model, { width, depth }: Extent, { left, right,
   const alongX = (x: number): number => to.left + (x - sides.left) * wide, alongZ = (z: number): number => (z < front ? front + (z - front) * deep : z)
   const moved = <Kind extends { readonly x: number; readonly z: number }>(point: Kind): Kind => ({ ...point, x: alongX(point.x), z: alongZ(point.z) })
   const board = (one: Board): Board => {
-    const near = alongZ(one.z + one.depth / 2), far = alongZ(one.z - one.depth / 2)
-    return { ...one, x: alongX(one.x), z: (near + far) / 2, width: one.width * wide, depth: near - far }
+    // un'asse che pende si accorcia solo in pianta: quanto scende resta uguale, e quindi pende un filo di più
+    const flat = one.depth * Math.cos(one.lean ?? 0), fall = one.depth * Math.sin(one.lean ?? 0), near = alongZ(one.z + flat / 2), far = alongZ(one.z - flat / 2)
+    return { ...one, x: alongX(one.x), z: (near + far) / 2, width: one.width * wide, depth: Math.hypot(near - far, fall), ...(one.lean ? { lean: Math.atan2(fall, near - far) } : {}) }
   }
   const form = (one: Form): Form => both(one, alongX, alongZ)
   return {

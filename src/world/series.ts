@@ -7,10 +7,19 @@ import type { Recipe } from './materials'
 
 export const SERIES: Recipe = {
   name: 'series', uniforms: {},
-  head: 'attribute vec4 aSpot; attribute vec4 aSize; attribute float aRow; attribute vec2 aLabel;',
+  // chi pende prima si gira come sta sulla sua asse, poi si inclina con lei, poi si gira con l'arredo
+  head: `attribute vec4 aSpot; attribute vec4 aSize; attribute vec2 aLean; attribute float aRow; attribute vec2 aLabel;
+vec3 stood(vec3 p) {
+  if (aLean.x == 0.0) return vec3(turned(p.xz, aSpot.w), p.y).xzy;
+  p.xz = turned(p.xz, aSpot.w - aLean.y);
+  float c = cos(aLean.x), s = sin(aLean.x);
+  p.yz = vec2(c * p.y - s * p.z, s * p.y + c * p.z);
+  p.xz = turned(p.xz, aLean.y);
+  return p;
+}`,
   start: 'float row = aRow;',
-  normal: 'objectNormal = normalize(objectNormal / aSize.xyz); objectNormal.xz = turned(objectNormal.xz, aSpot.w);',
-  place: 'transformed *= aSize.xyz; transformed.xz = turned(transformed.xz, aSpot.w); transformed += aSpot.xyz;',
+  normal: 'objectNormal = stood(normalize(objectNormal / aSize.xyz));',
+  place: 'transformed = stood(transformed * aSize.xyz) + aSpot.xyz;',
   label: 'vec3(aLabel, aSize.w)',
 }
 
@@ -19,6 +28,8 @@ export interface Copy {
   readonly x: number; readonly y: number; readonly z: number; readonly turn: number
   readonly width: number; readonly height: number; readonly depth: number
   readonly colors: number; readonly label: number
+  /** Di quanto pende in avanti, e verso dove, in radianti: la merce su un'asse inclinata. */
+  readonly lean?: number; readonly toward?: number
 }
 
 const START = 64
@@ -29,6 +40,7 @@ export class Series {
   private readonly far: Mesh
   private spots = new InstancedBufferAttribute(new Float32Array(START * 4), 4)
   private sizes = new InstancedBufferAttribute(new Float32Array(START * 4), 4)
+  private leans = new InstancedBufferAttribute(new Float32Array(START * 2), 2)
   private rows = new InstancedBufferAttribute(new Uint16Array(START), 1)
   private count = 0
 
@@ -52,15 +64,16 @@ export class Series {
 
   /** Si ricomincia da capo: dopo `clear` si aggiungono le copie una a una, e `done` le manda alla scheda. */
   clear(): void { this.count = 0 }
-  add({ x, y, z, turn, width, height, depth, colors, label }: Copy): void {
+  add({ x, y, z, turn, width, height, depth, colors, label, lean = 0, toward = 0 }: Copy): void {
     if (this.count === this.rows.count) this.grow()
     const i = this.count++
     this.spots.setXYZW(i, x, y, z, turn)
     this.sizes.setXYZW(i, width, height, depth, label)
+    this.leans.setXY(i, lean, toward)
     this.rows.setX(i, colors)
   }
   done(): void {
-    for (const attribute of [this.spots, this.sizes, this.rows]) {
+    for (const attribute of [this.spots, this.sizes, this.leans, this.rows]) {
       attribute.clearUpdateRanges()
       attribute.addUpdateRange(0, this.count * attribute.itemSize)
       attribute.needsUpdate = true
@@ -69,10 +82,11 @@ export class Series {
   }
   /** Quante copie ha adesso. */
   get size(): number { return this.count }
-  /** Scrive in due elenchi, dal posto `from`, la scatola di ogni copia: lo stesso posto, e le tre misure se la forma è grande `box`. */
-  boxes(spots: Float32Array, sizes: Float32Array, from: number, [width, depth, height]: readonly [number, number, number]): void {
+  /** Scrive in tre elenchi, dal posto `from`, la scatola di ogni copia: lo stesso posto, la stessa pendenza, e le tre misure se la forma è grande `box`. */
+  boxes({ spots, sizes, leans }: Readonly<Record<'spots' | 'sizes' | 'leans', Float32Array>>, from: number, [width, depth, height]: readonly [number, number, number]): void {
     const { array } = this.sizes
     spots.set((this.spots.array as Float32Array).subarray(0, this.count * 4), from * 4)
+    leans.set((this.leans.array as Float32Array).subarray(0, this.count * 2), from * 2)
     for (let i = 0, at = from * 4; i < this.count * 4; i += 4, at += 4) {
       sizes[at] = array[i] * width
       sizes[at + 1] = array[i + 1] * height
@@ -89,16 +103,18 @@ export class Series {
     const size = this.rows.count * 2
     this.spots = bigger(this.spots, new Float32Array(size * 4))
     this.sizes = bigger(this.sizes, new Float32Array(size * 4))
+    this.leans = bigger(this.leans, new Float32Array(size * 2))
     this.rows = bigger(this.rows, new Uint16Array(size))
     this.share()
   }
   private share(): void {
-    for (const attribute of [this.spots, this.sizes, this.rows]) attribute.setUsage(DynamicDrawUsage)
+    for (const attribute of [this.spots, this.sizes, this.leans, this.rows]) attribute.setUsage(DynamicDrawUsage)
     for (const { geometry } of [this.near, this.far]) {
       // un attributo più grande è un attributo nuovo: quello vecchio va liberato con la forma
       geometry.dispose()
       geometry.setAttribute('aSpot', this.spots)
       geometry.setAttribute('aSize', this.sizes)
+      geometry.setAttribute('aLean', this.leans)
       geometry.setAttribute('aRow', this.rows)
     }
   }

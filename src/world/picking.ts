@@ -2,8 +2,9 @@
 import type { Edge } from '../shared/basics'
 import type { Standing as Spot } from './grid'
 import { fromGround } from './grid'
-import type { Model, Shape } from './model'
+import type { Board, Model, Shape } from './model'
 import { WALL } from './plain'
+import { offBoard, onBoard } from './shelving'
 
 /** Uno sguardo: dall'occhio al punto del pavimento che ha sotto. Dove incontra una cosa si dice con un numero: 0 è l'occhio, 1 il pavimento. */
 export interface Gaze { readonly eye: { readonly x: number; readonly y: number; readonly z: number }; readonly ground: { readonly x: number; readonly z: number } }
@@ -58,8 +59,10 @@ export function gazeAt(at: Pick<Spot, 'x' | 'z' | 'turn'>, { eye, ground }: Gaze
 }
 
 /** Dove lo sguardo entra in una scatola: 0 se l'occhio ci sta già dentro, `null` se non la tocca. */
-export function intoBox({ eye, ground }: Gaze, { minX, maxX, minY, maxY, minZ, maxZ }: Box): number | null {
-  const [left, right] = spanOf(eye.x, ground.x - eye.x, minX, maxX), [top, bottom] = spanOf(eye.y, -eye.y, minY, maxY), [near, far] = spanOf(eye.z, ground.z - eye.z, minZ, maxZ)
+export const intoBox = ({ eye, ground }: Gaze, box: Box): number | null => alongBox([eye.x, eye.y, eye.z], [ground.x, 0, ground.z], box)
+/** Lo stesso, per uno sguardo che va da un punto a un altro. */
+function alongBox(eye: readonly [number, number, number], ground: readonly [number, number, number], { minX, maxX, minY, maxY, minZ, maxZ }: Box): number | null {
+  const [left, right] = spanOf(eye[0], ground[0] - eye[0], minX, maxX), [top, bottom] = spanOf(eye[1], ground[1] - eye[1], minY, maxY), [near, far] = spanOf(eye[2], ground[2] - eye[2], minZ, maxZ)
   const part = Math.max(0, left, top, near)
   return part <= Math.min(right, bottom, far) ? part : null
 }
@@ -86,25 +89,31 @@ export function intoShape({ eye, ground }: Gaze, { at, index }: Pick<Shape, 'at'
 
 /** Quanto è alto, e quanto può sporgere, il bordo di un'asse con il suo cartellino: conta con la merce che ha sopra. In metri. */
 const RAIL = { high: 0.1, out: 0.06 }
-/** Un modello, pronto per chi lo punta: la scatola che contiene tutto, e il posto della merce ripiano per ripiano. */
-interface Solid { readonly box: Box; readonly shelves: readonly { readonly shelf: number; readonly back: boolean; readonly box: Box }[] }
+/**
+ * Un modello, pronto per chi lo punta: la scatola che contiene tutto, e il posto della merce asse per asse. Quello si dice nelle misure dell'asse, che
+ * può pendere. `rail`: fra quali altezze c'è il bordo con il cartellino; sopra una fila di ganci, sotto un'asse.
+ */
+interface Solid { readonly box: Box; readonly shelves: readonly { readonly board: Board; readonly box: Box; readonly rail: readonly [low: number, high: number] }[] }
 const solids = new WeakMap<object, Solid>()
 
 function solidOf(model: Pick<Model, 'near' | 'boards'>): Solid {
   const before = solids.get(model)
   if (before) return before
   const { near: { opaque, glass }, boards } = model
-  const shelves = boards.map(({ shelf, x, y, z, width, depth, clear, back }) => {
+  const shelves = boards.map((board) => {
+    const { x, y, width, depth, clear, back, hang } = board, wide = { minX: -width / 2, maxX: width / 2, minZ: -depth / 2, maxZ: depth / 2 }
+    if (hang) return { board, box: { ...wide, minY: -clear, maxY: 0 }, rail: [-RAIL.high / 4, RAIL.high] as const }
     // il bordo dell'asse arriva fin dove finisce l'aria del ripiano sotto
-    const under = boards.filter((other) => other.back === back && other.y < y && Math.abs(other.x - x) < width / 2).map((other) => other.y + other.clear)
-    return { shelf, back, box: { minX: x - width / 2, maxX: x + width / 2, minY: Math.max(y - RAIL.high, ...under.filter((top) => top <= y)), maxY: y + clear, minZ: z - depth / 2, maxZ: z + depth / 2 } }
+    const under = boards.filter((other) => other.back === back && other.y < y && Math.abs(other.x - x) < width / 2).map((other) => other.y + other.clear / Math.cos(other.lean ?? 0))
+    const low = Math.max(-RAIL.high, ...under.filter((top) => top <= y).map((top) => top - y))
+    return { board, box: { ...wide, minY: low, maxY: clear }, rail: [low, clear] as const }
   })
   const box = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity, minZ: Infinity, maxZ: -Infinity }
   const add = (x: number, y: number, z: number): void => {
     box.minX = Math.min(box.minX, x); box.maxX = Math.max(box.maxX, x); box.minY = Math.min(box.minY, y); box.maxY = Math.max(box.maxY, y); box.minZ = Math.min(box.minZ, z); box.maxZ = Math.max(box.maxZ, z)
   }
   for (const shape of [opaque, glass]) if (shape) for (let i = 0; i < shape.at.length; i += 3) add(shape.at[i], shape.at[i + 1], shape.at[i + 2])
-  for (const { box: { minX, maxX, minY, maxY, minZ, maxZ } } of shelves) { add(minX, minY, minZ); add(maxX, maxY, maxZ) }
+  for (const { board, box: { minX, maxX, minY, maxY, minZ, maxZ } } of shelves) for (const across of [minX, maxX]) for (const up of [minY, maxY]) for (const ahead of [minZ, maxZ]) add(...onBoard(board, across, up, ahead))
   const made = { box, shelves }
   solids.set(model, made)
   return made
@@ -119,17 +128,18 @@ export function intoModel(gaze: Gaze, model: Pick<Model, 'near' | 'boards'>): { 
   if (intoBox(gaze, box) === null) return null
   const solid = opaque ? intoShape(gaze, opaque) : Infinity
   let part = solid, shelf: number | null = null
-  for (const one of shelves) {
-    const into = intoBox(gaze, one.box)
-    if (into !== null && into < part) { part = into; shelf = one.shelf }
+  const { eye, ground } = gaze
+  for (const { board, box: air } of shelves) {
+    const into = alongBox(offBoard(board, eye.x, eye.y, eye.z), offBoard(board, ground.x, 0, ground.z), air)
+    if (into !== null && into < part) { part = into; shelf = board.shelf }
   }
   // prima dell'aria di un ripiano c'è il bordo di un'asse: è di chi sta a quell'altezza
   if (shelf === null && solid <= 1) {
-    const { eye, ground } = gaze, x = eye.x + (ground.x - eye.x) * solid, y = eye.y * (1 - solid), z = eye.z + (ground.z - eye.z) * solid
-    shelf = shelves.find(({ back, box: { minX, maxX, minY, maxY, minZ, maxZ } }) => {
-      const out = back ? minZ - z : z - maxZ
-      return x >= minX && x <= maxX && y >= minY && y < maxY && out >= -0.001 && out <= RAIL.out
-    })?.shelf ?? null
+    const x = eye.x + (ground.x - eye.x) * solid, y = eye.y * (1 - solid), z = eye.z + (ground.z - eye.z) * solid
+    shelf = shelves.find(({ board, box: { minX, maxX, maxZ }, rail: [low, high] }) => {
+      const [across, up, ahead] = offBoard(board, x, y, z), out = ahead - maxZ
+      return across >= minX && across <= maxX && up >= low && up < high && out >= -0.001 && out <= RAIL.out
+    })?.board.shelf ?? null
   }
   part = Math.min(part, glass ? intoShape(gaze, glass) : Infinity)
   return part <= 1 ? { part, shelf } : null

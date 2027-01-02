@@ -139,8 +139,8 @@ export async function readModel(file: ArrayBuffer): Promise<Model> {
     [...points].filter(([name]) => name.startsWith(`${kind}_`)).map(([name, node]) => ({ number: Number(name.split('_')[1]), node })).sort((a, b) => a.number - b.number)
 
   const boards: Board[] = numbered('board').map(({ number, node }) => {
-    const [width, depth, clear] = (node.userData as { size: readonly number[] }).size
-    return { shelf: number, ...placeOf(node), width, depth, clear, back: !!(node.userData as { back?: unknown }).back }
+    const { size: [width, depth, clear], back, lean, hang } = node.userData as { size: readonly number[]; back?: unknown; lean?: number; hang?: unknown }
+    return { shelf: number, ...placeOf(node), width, depth, clear, back: !!back, ...(lean ? { lean: (lean * Math.PI) / 180 } : {}), ...(hang ? { hang: true } : {}) }
   }).sort((a, b) => a.shelf - b.shelf || b.y - a.y)
   const stands = (kind: string): Stand[] => numbered(kind).map(({ node }) => ({ x: node.position.x, z: node.position.z, boards: listOf(node) }))
   return {

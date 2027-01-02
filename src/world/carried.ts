@@ -33,7 +33,7 @@ const CHANGES = 0.25
 /** Due colli a terra più vicini di così, in metri, si toccano: il più grande è profondo e alto 38 centimetri. */
 const TOUCHING = 0.37
 
-export interface Spot { readonly x: number; readonly y: number; readonly z: number; readonly turn: number; readonly scale: number }
+export interface Spot { readonly x: number; readonly y: number; readonly z: number; readonly turn: number; readonly scale: number; readonly lean?: number; readonly toward?: number }
 /** Ciò che si porta con sé e non è un collo. `fill`: quanta spesa c'è dentro, da 0 a 3. */
 export interface Brings { readonly what: 'bag' | 'basket' | 'cart'; readonly fill: Holding['fill'] }
 /** Un collo sta fra le due braccia, che si muovono, o fermo in un posto. */
@@ -251,6 +251,9 @@ export class Carried {
     // fra il collo e la mano fa un arco, e gira intorno a chi lavora
     if (other === 'crate' && part < 1) bend(loose, out ? hand : there, out ? there : hand, part, hands.body())
     loose.turn = turn
+    // da un ripiano che pende si raddrizza arrivando nella mano, e dalla mano si inclina arrivando sul ripiano
+    loose.lean = (there.lean ?? 0) * (out ? part : 1 - part)
+    loose.toward = there.toward
   }
   /** La persona non c'è più. */
   drop(): void {

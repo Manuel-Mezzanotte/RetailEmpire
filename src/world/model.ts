@@ -23,6 +23,10 @@ export interface Board {
   readonly x: number; readonly y: number; readonly z: number
   readonly width: number; readonly depth: number; readonly clear: number
   readonly back: boolean
+  /** Di quanti radianti pende verso chi compra, con il davanti più in basso: profondità e aria si misurano lungo la pendenza (modelli.md, 3.2). */
+  readonly lean?: number
+  /** È una fila di ganci: la merce ci pende, e l'aria sta sotto. */
+  readonly hang?: boolean
 }
 /** Una parte che si muove: gira intorno a un perno verticale, scorre o sale. `amount`: gradi o metri, tutta aperta. */
 export interface Door {

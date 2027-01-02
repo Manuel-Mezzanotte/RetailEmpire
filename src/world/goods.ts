@@ -23,7 +23,7 @@ import { SERIES, Series } from './series'
 import { Shade } from './shade'
 import type { Box } from './shaper'
 import type { Shelving } from './shelving'
-import { drawn, heapUp, pileUp, shelve, shelveCrates } from './shelving'
+import { drawn, heapUp, leanOf, offBoard, onBoard, pileUp, shelve, shelveCrates } from './shelving'
 
 /** I colori di un prodotto, e i suoi strati nelle due serie di etichette. */
 export interface ProductLook { readonly main: string; readonly second: string; readonly layer: number }
@@ -79,7 +79,9 @@ const LAID = [0.05, -0.04, 0.02, -0.05, 0.03, -0.02]
  * Un pezzo fuori dai ripiani, che si muove: chi lo porta riscrive il suo posto a ogni fotogramma. `open`: è un collo aperto, con le falde alzate, e
  * dentro si vedono tanti pezzi.
  */
-export interface Loose { readonly product: CatalogId; readonly crate: boolean; x: number; y: number; z: number; turn: number; scale: number; open?: number }
+export interface Loose { readonly product: CatalogId; readonly crate: boolean; x: number; y: number; z: number; turn: number; scale: number; open?: number; lean?: number; toward?: number }
+/** Il posto di un pezzo, in metri nel negozio, con quanto è ingrandito. `lean` e `toward`: di quanto pende con la sua asse, e da che parte. */
+export interface GoodsSpot { readonly x: number; readonly y: number; readonly z: number; readonly turn: number; readonly scale: number; readonly lean?: number; readonly toward?: number; readonly board?: Board }
 
 /** Dove prende le forme: di ognuna il modello, che c'è sempre, magari come scatola. */
 export type ShapeOf = (key: string) => Model
@@ -161,12 +163,12 @@ export class Goods {
    * Il pezzo, o il collo, che sparisce o compare quando ci sono `units` pezzi: lì va la mano. In metri nel negozio, con quanto è ingrandito.
    * Allo scarico l'arredo è `NONE`, e il ripiano il posto.
    */
-  spotOf(slot: Slot, shelf: number, units: number): { readonly x: number; readonly y: number; readonly z: number; readonly turn: number; readonly scale: number } | null {
+  spotOf(slot: Slot, shelf: number, units: number): GoodsSpot | null {
     const kept = this.shelves.get(`${slot}:${shelf}`)
     if (!kept?.layout.count) return null
     const { layout, at } = kept, i = Math.max(0, shownIn(kept, units) - 1)
-    const [x, y, z, turn] = layout.spots.subarray(i * 4, i * 4 + 4), cos = Math.cos(at.turn), sin = Math.sin(at.turn)
-    return { x: at.x + x * cos + z * sin, y, z: at.z - x * sin + z * cos, turn: at.turn + turn, scale: layout.scale }
+    const [x, y, z, turn] = layout.spots.subarray(i * 4, i * 4 + 4), cos = Math.cos(at.turn), sin = Math.sin(at.turn), board = layout.on?.[i]
+    return { x: at.x + x * cos + z * sin, y, z: at.z - x * sin + z * cos, turn: at.turn + turn, scale: layout.scale, ...(board && { board, ...leaning(board, at.turn) }) }
   }
 
   /** Quante cose si vedono su ogni ripiano di un arredo: finché è uguale, la sua merce occupa lo stesso spazio. */
@@ -178,16 +180,16 @@ export class Goods {
     return boards.flatMap((board) => {
       const kept = this.shelves.get(`${slot}:${board.shelf}`)
       if (!kept) return []
-      const { layout: { spots, scale }, product, crate } = kept, [width, depth, height] = (crate ? boxSize(this.shapeOf(keyOf(kept))) : sizeOf(product)).map((size) => size * scale)
-      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, top = 0
+      const { layout: { spots, scale, on }, product, crate } = kept, [width, depth, height] = (crate ? boxSize(this.shapeOf(keyOf(kept))) : sizeOf(product)).map((size) => size * scale)
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, low = Infinity, top = -Infinity
       for (let i = 0; i < shownIn(kept, kept.units); i++) {
-        const [x, y, z] = spots.subarray(i * 4, i * 4 + 3)
         // su quest'asse, e non su quella sopra o sull'altro lato della gondola
-        if (Math.abs(x - board.x) > board.width / 2 || Math.abs(z - board.z) > board.depth / 2 || y < board.y - 0.001 || y > board.y + board.clear) continue
+        if (on?.[i] !== board) continue
+        const [x, y, z] = offBoard(board, spots[i * 4], spots[i * 4 + 1], spots[i * 4 + 2])
         minX = Math.min(minX, x - width / 2); maxX = Math.max(maxX, x + width / 2); minZ = Math.min(minZ, z - depth / 2); maxZ = Math.max(maxZ, z + depth / 2)
-        top = Math.max(top, y - board.y + height)
+        low = Math.min(low, y); top = Math.max(top, y + height)
       }
-      return top ? [{ at: [(minX + maxX) / 2, board.y, (minZ + maxZ) / 2], size: [maxX - minX, top, maxZ - minZ], zone: 0, skip: ['bottom'] } as const] : []
+      return top > low ? [{ at: onBoard(board, (minX + maxX) / 2, low, (minZ + maxZ) / 2), size: [maxX - minX, top - low, maxZ - minZ], zone: 0, skip: ['bottom'], lean: leanOf(board) } as const] : []
     })
   }
 
@@ -234,20 +236,20 @@ export class Goods {
     series?.clear()
     for (const [place, shelf] of this.shelves) {
       if (keyOf(shelf) !== key) continue
-      const { product, crate, layout: { spots, scale }, at } = shelf, count = shownIn(shelf, shelf.units), cos = Math.cos(at.turn), sin = Math.sin(at.turn)
+      const { product, crate, layout: { spots, scale, on }, at } = shelf, count = shownIn(shelf, shelf.units), cos = Math.cos(at.turn), sin = Math.sin(at.turn)
       series ??= this.seriesFor(this.still, shelf)
       for (let i = 0; i < count; i++) {
         const x = spots[i * 4], z = spots[i * 4 + 2], grown = scale * this.landing.sizeOf(place, i)
-        if (grown > 0) series.add(this.copy({ product, x: at.x + x * cos + z * sin, y: spots[i * 4 + 1], z: at.z - x * sin + z * cos, turn: at.turn + spots[i * 4 + 3], scale: grown }, crate))
+        if (grown > 0) series.add(this.copy({ product, x: at.x + x * cos + z * sin, y: spots[i * 4 + 1], z: at.z - x * sin + z * cos, turn: at.turn + spots[i * 4 + 3], scale: grown, ...leaning(on?.[i], at.turn) }, crate))
       }
     }
     if (!series) return
     series.done()
     this.shade?.follow(series)
   }
-  private copy({ product, x, y, z, turn, scale }: Omit<Loose, 'crate'>, crate: boolean): Copy {
+  private copy({ product, x, y, z, turn, scale, lean, toward }: Omit<Loose, 'crate'>, crate: boolean): Copy {
     const { layer } = this.look(product, crate), fits = crate ? [1, 1, 1] : stretch(product)
-    return { x, y, z, turn, width: fits[0] * scale, depth: fits[1] * scale, height: fits[2] * scale, colors: this.rowOf(product, crate), label: layer }
+    return { x, y, z, turn, width: fits[0] * scale, depth: fits[1] * scale, height: fits[2] * scale, colors: this.rowOf(product, crate), label: layer, lean, toward }
   }
   private seriesFor(all: Map<string, Series>, thing: Thing): Series {
     const key = keyOf(thing), before = all.get(key)
@@ -286,6 +288,8 @@ export const shapeKey = (product: CatalogId): string => (Object.hasOwn(OWN, prod
 interface Thing { readonly product: CatalogId; readonly crate: boolean; readonly open?: number }
 /** La forma di un pezzo, o del suo collo, chiuso o aperto. */
 const keyOf = ({ product, crate, open }: Thing): string => (crate ? `shapes/${crateFor(product)}${open === undefined ? '' : OPEN}` : shapeKey(product))
+/** Di quanto pende un pezzo con la sua asse, e da che parte guarda il suo arredo; niente se l'asse è dritta. */
+const leaning = (board: Board | undefined, toward: number): { readonly lean?: number; readonly toward?: number } => (board?.lean ? { lean: leanOf(board), toward } : {})
 const sameSpot = (a: Spot, b: Spot): boolean => a.x === b.x && a.z === b.z && a.turn === b.turn
 /** Quanto è grande la forma di un prodotto com'è nel suo file, in metri. Un file su misura porta il nome del suo prodotto, ed è grande come lui. */
 function shapeSize(product: CatalogId): readonly [width: number, depth: number, height: number] {
