@@ -524,7 +524,7 @@ Aprono il gioco in un momento preciso: `npm run dev`, poi `/dev/ready/first-frid
 | `tenth-day` | Mercoledì della seconda settimana, giorno 10, ore 10:30: nove giorni di conti, con la domenica e il lunedì chiusi, un ordine, un arredo venduto e uno comprato. È la partita dei soldi | 1 |
 | `full-plan` | I 26 arredi di CO-E7, pieni; nelle casse le buste. Nella fase 1 al posto dei due 037, che arrivano nella 2, ci sono due scaffali 002, rivolti anche loro a nord. Alla fine della fase anche una vetrata, una finestra e due pareti dipinte | 1 |
 | `neighbourhood` | Mercoledì della seconda settimana, giorno 10, ore 10:00: un negozietto che ha venduto tutti i giorni, con cestini e carrelli, e un gruppo di ogni profilo in sala, tranne i tecnologici, che non trovano niente (CL-21), e gli abituali | 2 |
-| `new-shelves` | Giovedì, giorno 4, ore 08:05: gli scaffali nuovi della fase 2 con i prodotti nuovi. Gli angolari, la gondola doppia con le due testate, i ripiani inclinati, i ganci, i cestelli. Entro un minuto vero qualcuno prende un carrello, fa la spesa, paga e lo riporta | 2 |
+| `new-shelves` | Giovedì, giorno 4, ore 08:05: gli scaffali nuovi della fase 2 con i prodotti nuovi. Gli angolari, la gondola doppia con le due testate, i ripiani inclinati, i ganci, i cestelli, e i banchi di carne, pesce, frutta e verdura. Entro un minuto vero qualcuno prende un carrello, fa la spesa, paga e lo riporta | 2 |
 | `two-checkouts` | Lunedì, ore 10:32: due casse servite insieme da due cassieri, con dieci persone in fila a ognuna, e dei carrelli. Il proprietario è libero | 2 |
 | `saturday` | Un supermercato nel sabato pieno: recensioni, rinunce di ogni tipo, spese a terra | 2 |
 | `full-car-park` | Il parcheggio pieno, tre auto che aspettano, una in ingresso | 2 |
