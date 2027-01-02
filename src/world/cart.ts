@@ -78,12 +78,13 @@ export class Cart {
 
   /**
    * Un fotogramma di chi si ferma: il carrello resta dov'è. Solo se intanto gli si vede fare l'ultimo passo (`glides`), o se gli stava girando
-   * intorno, finisce quello che faceva. E se tocca un arredo, o chi lo porta ci è finito dentro, si sposta di quanto basta.
+   * intorno, finisce quello che faceva. E se tocca qualcosa, o chi lo porta ci è finito dentro con un passo, si sposta di quanto basta: il
+   * secondo posto è quello del suo corpo durante il gesto.
    */
-  rests(x: number, z: number, glides: boolean, seconds: number, free: Free): void {
-    if (this.state === 'round' || (this.state === 'pushed' && glides)) return this.goes({ x, z, ...this.going }, seconds, free)
-    this.wasX = x
-    this.wasZ = z
+  rests([wasX, wasZ]: readonly [x: number, z: number], [x, z]: readonly [x: number, z: number], glides: boolean, seconds: number, free: Free): void {
+    if (this.state === 'round' || (this.state === 'pushed' && glides)) return this.goes({ x: wasX, z: wasZ, ...this.going }, seconds, free)
+    this.wasX = wasX
+    this.wasZ = wasZ
     const [angle, far] = this.from(x, z), off = turnBetween(angle, this.open(x, z, angle, angle, free))
     if (off || this.near(x, z) < NEAR - 0.05) this.lead(x, z, angle, far, off, seconds)
     if (this.state === 'pulled') this.hitch(x, z)

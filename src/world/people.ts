@@ -14,7 +14,7 @@ import type { Motion } from './motion'
 import type { Palette } from './palette'
 
 /** Quante persone al massimo: 400 clienti, i dipendenti e il proprietario (PA-39). */
-const MOST = 512
+export const MOST = 512
 /**
  * Cinque punti a persona: posto e verso; le due pose; altezza, corporatura, faccia; di quanto spostare le suole; se ha il cappello. In fondo
  * al secondo e al terzo, di quanto alzare le suole.

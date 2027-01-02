@@ -39,7 +39,7 @@ test('AS-89, 7.5: il carrello sta davanti con le mani sul manico, in curva gira 
   assert.ok(fastest < 6 && spins < 7, `va a ${fastest.toFixed(1)} metri al secondo e gira a ${spins.toFixed(1)} radianti`)
   assert.ok(held / all > 0.9 && Math.abs(turnBetween(cart.turn, HALF_TURN / 2)) < 0.1, `le mani ci stanno ${((held / all) * 100).toFixed(0)} volte su cento`)
   const before = { ...cart }
-  for (let i = 0; i < 60; i++) cart.rests(4, 4, false, FRAME, anywhere)
+  for (let i = 0; i < 60; i++) cart.rests([4, 4], [4, 4], false, FRAME, anywhere)
   assert.deepEqual([cart.x, cart.z, cart.turn], [before.x, before.z, before.turn], 'chi si volta verso lo scaffale non lo gira con sé')
 })
 
@@ -64,7 +64,7 @@ test('CL-91, regole.md 9: in fila e alla cassa il carrello sta dietro, mai davan
   for (const free of [anywhere, (x: number) => Math.abs(x) < 0.3]) {
     const cart = new Cart(0, 0, 0)
     along(cart, [[0, 0], [0, 3], [0, 5]], free, (corner) => (corner === 2 ? 'behind' : 'ahead'))
-    for (let i = 0; i < 60; i++) cart.rests(0, 5, false, FRAME, free)
+    for (let i = 0; i < 60; i++) cart.rests([0, 5], [0, 5], false, FRAME, free)
     assert.ok(cart.z + LONG / 2 < 5 - 0.2, `arriva a ${(cart.z + LONG / 2 - 5).toFixed(2)} metri da chi è in fila`)
   }
 })

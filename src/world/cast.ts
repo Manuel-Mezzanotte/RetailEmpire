@@ -469,6 +469,8 @@ export class Cast {
     if (!one.gesture) {
       // se ricomincia subito, il collo è già tornato al suo posto
       if (one.returns && TOUCHES.has(action)) { one.carried.land(); this.comesBack(one) }
+      // chi spingeva il carrello guardava dove andava lui: il gesto si fa girati come dicono le regole
+      if (one.cart) motion.look(row, null)
       one.gesture = this.begin(one)
       if (one.gesture?.action === ACTION.build) this.dress(one)
       // se ne comincia subito un altro il numero di quello di prima è già arrivato, insieme a questo
@@ -498,7 +500,11 @@ export class Cast {
     if (!cart) { carried.into = null; return }
     const x = motion.x[row], z = motion.z[row], to = motion.carting(row, ROAD_AHEAD), here = cellAt(x, z, motion.floor(row)), free = (atX: number, atZ: number): boolean => this.fits(here, atX, atZ)
     if (to) cart.goes({ x, z, ...to }, seconds, free)
-    else cart.rests(x, z, !motion.still(row), seconds, free)
+    else {
+      // chi sta davanti a un ripiano lo tiene fuori anche dalle persone ferme lì accanto; in fila ognuno ha le sue caselle
+      const lines = motion.cart(row) === 'behind', others = lines ? [] : [...this.all.values()].filter((other) => other.row !== row && other.settled && motion.still(other.row) && motion.floor(other.row) === here.floor).map((other) => this.groundOf(other.row))
+      cart.rests([x, z], this.groundOf(row), !motion.still(row), seconds, (atX, atZ) => free(atX, atZ) && others.every(([itsX, itsZ]) => Math.hypot(itsX - atX, itsZ - atZ) > WIDE + HALF - 0.1))
+    }
     carried.into = { x: cart.x, y: BASIN * cart.size, z: cart.z, turn: cart.turn, scale: 1 }
   }
   /** Chi si ferma dove c'è già qualcuno gli sta intorno (AS-145, CL-60); quando riparte torna in mezzo alla sua strada. */

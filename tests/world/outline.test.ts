@@ -12,6 +12,7 @@ import { ACTION, TRUCK } from '../../src/shared/frame'
 import { Wardrobe } from '../../src/world/materials'
 import { Library } from '../../src/world/models'
 import { Palette } from '../../src/world/palette'
+import { MOST } from '../../src/world/people'
 import { Playback } from '../../src/world/playback'
 import { shapeOf } from '../../src/world/shaper'
 import type { SignSpot } from '../../src/world/shop-sign'
@@ -104,11 +105,12 @@ test('AS-101: una persona ha il contorno di tutto ciò che indossa, e la forma l
     const pieces = cast.group.children.filter((mesh) => ((mesh as Mesh).geometry as InstancedBufferGeometry).instanceCount > 0 && mesh.name) as Mesh[]
     // di ogni pezzo contano solo i posti occupati: in quelli vuoti resta scritto 0, che è anche il numero di una persona
     const worn = ({ geometry }: Mesh): number[] => Array.from({ length: (geometry as InstancedBufferGeometry).instanceCount }, (_, i) => geometry.attributes.aWho.array[i])
-    const its = new Set(pieces.filter((mesh) => worn(mesh).includes(row ?? -1)).map(({ name }) => name))
+    // il cestino e il carrello hanno una riga loro, perché non seguono il corpo (7.5)
+    const mine = [row ?? -1, (row ?? -1) + MOST], its = new Set(pieces.filter((mesh) => worn(mesh).some((one) => mine.includes(one))).map(({ name }) => name))
     assert.ok(its.size >= 5, `solo ${its.size} pezzi`)
     const count = [...its].reduce((sum, name) => sum + (pieces.filter((mesh) => mesh.name === name)[near ? 0 : 1].geometry.attributes.position.count), 0)
     assert.equal(geometry.attributes.position.count, count)
-    assert.ok([...geometry.attributes.aWho.array].every((value) => value === row))
+    assert.ok([...geometry.attributes.aWho.array].every((value) => mine.includes(value)))
     assert.ok(Math.max(...(geometry.index?.array ?? [])) === count - 1)
   }
 })
