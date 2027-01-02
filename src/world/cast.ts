@@ -95,6 +95,7 @@ const LEADS = 0.15
 /** La chiave di chi monta: acciaio, e il manico arancione. Ce l'ha in mano solo mentre lavora. */
 const WRENCH: Outfit['wears'][number] = { part: 'more', shape: 'wrench', colors: ['#c6ced3', '#ff9433'] }
 
+export interface Standing { readonly row: number; readonly size: number; readonly x: number; readonly z: number }
 /** Un movimento, e lo stesso a un'altra altezza da mescolare. Senza nome la persona resta com'è. */
 interface Move { readonly name: string | null; readonly other: string | null; readonly share: number }
 interface Gesture {
@@ -206,10 +207,11 @@ export class Cast {
   figure(row: number, near: boolean): ReturnType<People['figure']> { return this.people.figure(this.together(row), near) }
   /** Le righe di chi fa la spesa insieme: chi guida per primo. */
   together(row: number): readonly number[] { return [row, ...(this.all.get(row)?.mates ?? []).map((mate) => mate.row)] }
-  /** Chi si vede adesso: la sua riga, quanto è cresciuto, e il punto del pavimento sotto il suo corpo. */
-  get standing(): readonly { readonly row: number; readonly size: number; readonly x: number; readonly z: number }[] {
-    return [...this.all.values()].flatMap((one) => [one, ...one.mates]).map(({ row, look }) => { const [x, z] = this.groundOf(row); return { row, size: look.height, x, z } })
-  }
+  /** Chi muovono le regole: la sua riga, quanto è cresciuto, e il punto del pavimento sotto il suo corpo. */
+  get standing(): readonly Standing[] { return this.standingOf([...this.all.values()]) }
+  /** Chi si vede adesso: anche chi fa la spesa con un altro. */
+  get shown(): readonly Standing[] { return this.standingOf([...this.all.values()].flatMap((one) => [one, ...one.mates])) }
+  private standingOf(all: readonly Pick<Person, 'row' | 'look'>[]): readonly Standing[] { return all.map(({ row, look }) => { const [x, z] = this.groundOf(row); return { row, size: look.height, x, z } }) }
   /** Dove stanno adesso i cestini e i carrelli, e di chi sono. */
   get brought(): readonly { readonly row: number; readonly what: 'basket' | 'cart'; readonly at: Spot }[] {
     return [...this.all.values()].flatMap((one) => { const at = besideOf(one); return at ? [{ row: one.row, what: one.cart ? 'cart' : 'basket', at }] : [] })

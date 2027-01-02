@@ -11,6 +11,8 @@ const PUSHES = 12, BRAKES = 4
 const HURRY = 1.3, LEAST = 1.6, LOST = 4
 /** Chi guida sta per fermarsi: da così lontano, in metri, ognuno va già verso il suo posto. */
 const SOON = 1.3
+/** Chi è sulla strada di chi guida, che riparte verso di lui, si fa da parte: fin dove si guarda, e a quanto dalla sua strada si va, in metri. */
+const AHEAD = 1.5, ASIDE = 0.55
 /** Così vicino al suo posto, e così piano, è arrivato. */
 const THERE = 0.015, STILL = 0.3
 /** Un passo della sua strada che si ricorda, in metri, e quanti. */
@@ -111,6 +113,7 @@ export class Party {
     if (seconds <= 0) return
     const { rests } = lead, moved = far(lead, this.before)
     if (moved / seconds > 1) this.pace = moved / seconds
+    const going: Point | null = moved / seconds > STILL ? { x: (lead.x - this.before.x) / moved, z: (lead.z - this.before.z) / moved } : null
     this.before = { x: lead.x, z: lead.z }
     if (!rests && this.rested) {
       // riparte: la sua strada comincia da qui, e chi lo segue non torna sui passi di prima
@@ -121,7 +124,7 @@ export class Party {
     if (rests && far(lead, rests) < SOON && !(this.rested && far(this.rested, rests) < EACH)) this.settle(rests, others())
     if (seconds > SKIPS || moved > LOST) { if (!this.rested) this.settle({ x: lead.x, z: lead.z, yaw: lead.yaw, line: false }, others()); this.arrive(); return }
     this.mates.forEach((mate, i) => {
-      if (!this.rested) this.follow(lead, i)
+      if (!this.rested && !(going && this.dodge(lead, going, mate, i))) this.follow(lead, i)
       for (let left = seconds; left > 1e-9; left -= FRAME) this.step(mate, i, Math.min(FRAME, left))
       const { x, z } = rests ?? lead, yaw = rests?.yaw ?? lead.yaw
       mate.yaw = rests?.line ? yaw : Math.atan2(x + Math.sin(yaw) * LOOKS - mate.x, z + Math.cos(yaw) * LOOKS - mate.z)
@@ -137,6 +140,18 @@ export class Party {
     if (!at) return
     const side = i % 2 ? -BESIDE : BESIDE, to = { x: at.x + at.alongZ * side, z: at.z - at.alongX * side }
     this.goals[i] = this.free(at, to) ? to : at
+  }
+  /** Chi guida sta andando addosso a lui: gli lascia la strada, dalla parte dove sta già o dall'altra se lì non c'è posto. */
+  private dodge(lead: Lead, going: Point, mate: Mate, i: number): boolean {
+    const dx = mate.x - lead.x, dz = mate.z - lead.z, ahead = dx * going.x + dz * going.z, side = dx * going.z - dz * going.x
+    if (ahead < 0 || ahead > AHEAD || Math.abs(side) > ASIDE - 0.05) return false
+    for (const way of side < 0 ? [-ASIDE, ASIDE] : [ASIDE, -ASIDE]) {
+      const to = { x: lead.x + going.x * ahead + going.z * way, z: lead.z + going.z * ahead - going.x * way }
+      if (!this.free(mate, to)) continue
+      this.goals[i] = to
+      return true
+    }
+    return false
   }
   /** Ognuno si sceglie un posto intorno a lui, uno alla volta. */
   private settle(rests: NonNullable<Lead['rests']>, others: readonly Point[]): void {

@@ -76,3 +76,14 @@ test('negozio-3d, 4.4: chi compare è già al suo posto, e chi riparte non torna
   party.update(lead, 0.5, NOBODY)
   assert.deepEqual(party.mates.map(({ x, z }) => ({ x, z })), before)
 })
+
+test('negozio-3d, 4.4: chi guida torna indietro verso di loro, e loro gli lasciano la strada', () => {
+  const rests = { x: 0, z: 0, yaw: Math.PI, line: false }, party = new Party(3, { ...rests, rests, drags: false }, among([]), NOBODY)
+  let nearest = Infinity
+  for (let k = 1; k < 90; k++) {
+    const lead: Lead = { x: 0, z: Math.max(0, k * FRAME * 2.25 - 0.05), yaw: 0, rests: null, drags: false }
+    party.update(lead, FRAME, NOBODY)
+    nearest = Math.min(nearest, ...party.mates.map((mate) => apart(mate, lead)))
+  }
+  assert.ok(nearest > 0.3, `gli passa a ${nearest.toFixed(2)} metri`)
+})

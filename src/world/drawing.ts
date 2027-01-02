@@ -288,7 +288,7 @@ export class Drawing implements Painter {
     truck.mark(marks, level.shadow ? TRUCK_DARK.withShadow : TRUCK_DARK.alone)
     inHand.mark(marks)
     this.room.mark(marks, hand, play.plan)
-    for (const { size, x, z } of cast?.standing ?? []) marks.add({ shape: 'blob', x, z, width: BLOB * size, length: BLOB * size, alpha: level.always ? BLOB_DARK.withShadow : BLOB_DARK.alone })
+    for (const { size, x, z } of cast?.shown ?? []) marks.add({ shape: 'blob', x, z, width: BLOB * size, length: BLOB * size, alpha: level.always ? BLOB_DARK.withShadow : BLOB_DARK.alone })
     const owner = play.rows.get(shop.owner()?.who ?? -1)
     if (owner !== undefined) {
       const [x, z] = cast?.groundOf(owner) ?? [motion.x[owner], motion.z[owner]]
@@ -312,7 +312,7 @@ export class Drawing implements Painter {
   private above({ play, settings: { language, calm } }: Scene, { signs, icons, furniture, parcels, cast, roof }: Things, seconds: number): boolean {
     const { camera: { scale, view: { distance } }, floor } = this, { motion } = play
     const toScreen = (x: number, y: number, z: number): { x: number; y: number } => this.camera.toScreen(x, y, z), standing = (slot: Slot): StandingFurniture | null => furniture.get(slot)
-    const heads: Head[] = (cast?.standing ?? []).filter(({ row }) => motion.still(row) && motion.floor(row) === floor).map((one) => headOf(one, toScreen, scale))
+    const heads: Head[] = (cast?.shown ?? []).filter(({ row }) => motion.still(row) && motion.floor(row) === floor).map((one) => headOf(one, toScreen, scale))
     // sopra ciò che qualcuno sta montando c'è già il tempo che manca
     const busy = new Set(parcels.underWay.map(({ look: { id } }) => play.shop.furnitureById(id)?.slot ?? NONE))
     const changing = this.icons.update(play.shop.furniture, standing, seconds, { floor, calm, toScreen, scale, heads, busy, high: (slot) => parcels.highOf(slot) })
