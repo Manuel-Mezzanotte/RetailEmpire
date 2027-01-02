@@ -23,22 +23,26 @@ export function customer(state: State, { of }: PageRequest): CustomerPage | null
   return { page: 'customer', at: state.now, id: person.id, look: person.look, person: personLook(state, person), goods, total: goods.reduce((sum, { cost }) => sum + cost, 0), ...(visit && { visit }) }
 }
 
+/** Quando ha smesso di cercare. */
+const ENDED: readonly Doing['is'][] = ['toCheckout', 'inLine', 'paying', 'leaving', 'left']
 /** La sua visita. Un passante entrato prima della fase 2 non è di nessun gruppo (CL-12): di lui si legge solo l'inventario. */
 function visitNow(state: State, person: PersonState, visit: VisitState): Visit | null {
   const { group, party, list, taken, impulse } = visit
   if (!party) return null
+  // chi va alla cassa o se ne va non cerca più niente: ciò che gli resta non è «da prendere»
+  const doing = doingNow(state, person, visit), open = ENDED.includes(doing.is) ? 'notTaken' : 'toTake'
   const items = list.map(({ product: sought, units, went }): ListItem => {
     // di un simile si legge quello che ha preso (CL-52)
     const product = visit.swaps.find((swap) => swap.product === sought)?.instead ?? sought
-    return { product, units, went: went ?? 'toTake', ...gotOf(product, units, taken) }
+    return { product, units, went: went ?? open, ...gotOf(product, units, taken) }
   })
-  const extra = impulse && { product: impulse, units: 1, went: isBought(visit, impulse) ? 'taken' : 'toTake', ...gotOf(impulse, 1, taken), extra: true } as const
+  const extra = impulse && { product: impulse, units: 1, went: isBought(visit, impulse) ? 'taken' : open, ...gotOf(impulse, 1, taken), extra: true } as const
   return {
     ...whoIs(state.seed, group), profile: homeOf(group).profile, regular: false, companions: party.people - 1, travel: party.travel,
     visits: (findById(state.groups, group)?.visits ?? 0) + 1,
     // finché nessuno le conta la barra non c'è
     satisfaction: null, patience: null, thoughts: visit.thoughts.slice(0 - THOUGHTS.shown).reverse().map(({ at, thought }) => ({ at, thought, goTo: wayFrom(state, visit, thought) })),
-    budget: party.budget, carrier: party.carrier, doing: doingNow(state, person, visit),
+    budget: party.budget, carrier: party.carrier, doing,
     found: items.filter(({ went }) => went === 'taken' || went === 'similar').length, wanted: items.length, list: extra ? [...items, extra] : items,
   }
 }

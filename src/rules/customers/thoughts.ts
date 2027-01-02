@@ -5,6 +5,7 @@ import type { CatalogId } from '../../shared/basics'
 import type { Thought } from '../../shared/visitors'
 import type { ArticleState, Line, State, VisitState } from '../state'
 import { carriesAll } from './carries'
+import { tookFor } from './wants'
 
 /** Lo stesso pensiero, in una visita, viene una volta sola: per questo si tengono tutti finché è qui. Un passante della fase 1 non ne ha (CL-12). */
 export function think(state: State, { party, thoughts }: VisitState, thought: Thought): void {
@@ -28,7 +29,7 @@ export function thinkOfRoom(state: State, visit: VisitState): void {
   if (!visit.party || visit.party.entered === null || carriesAll(visit)) return
   think(state, visit, { is: visit.list.reduce((sum, { units }) => sum + units, 0) <= CARRIES.basket ? 'wantsBasket' : 'wantsCart' })
 }
-/** Ha finito la lista: se l'ha trovata tutta lo pensa. Un simile vale come trovato (CL-52). */
+/** Ha finito la lista: se di ogni riga ha preso tutti i pezzi lo pensa. Un simile vale come trovato (CL-52); «1 su 8» no, anche se fra i trovati si conta (CL-63). */
 export function thinkOfList(state: State, visit: VisitState): void {
-  if (visit.taken.length > 0 && visit.list.every(({ went }) => went === 'taken' || went === 'similar')) think(state, visit, { is: 'foundAll' })
+  if (visit.taken.length > 0 && visit.list.every(({ product, units }) => tookFor(visit, product) >= units)) think(state, visit, { is: 'foundAll' })
 }

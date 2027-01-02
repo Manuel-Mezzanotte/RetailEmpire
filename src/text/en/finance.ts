@@ -40,11 +40,11 @@ export const finance: typeof italian = {
       lostSales: 'Missed sales',
       noLost: 'No missed sales.',
       missing: 'Out of stock',
-      price: { o: 'Too expensive', a: 'Too expensive', i: 'Too expensive', e: 'Too expensive' },
+      price: 'Price too high',
       customerCount: ({ customers }) => customerCount(customers),
       closing: ({ customers }) => `The store was closing: ${customerCount(customers)}`,
       lastMissing: ({ product }) => `The last time it was out of stock: ${nameOf(product).en}`,
-      lastPrice: ({ product }) => `The last time it cost too much: ${nameOf(product).en}`,
+      lastPrice: 'The last time a price was too high',
     },
   },
   moment: {

@@ -6,7 +6,7 @@ export type Language = keyof Names
 
 // Le unità di `Time` (../shared/basics.ts). Non arrivano da @/catalog: chi scrive solo un importo, come le pagine prima di giocare, si
 // porterebbe dietro tutto il catalogo, circa 200 kB.
-const MINUTE: Time = 1_000
+export const MINUTE: Time = 1_000
 const DAY: Time = 1_440_000
 
 /** Lo spazio fra una cifra e ciò che la segue: non va mai a capo, così «€» non resta da solo su una riga. Non è lo spazio della tastiera. */

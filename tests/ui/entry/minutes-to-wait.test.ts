@@ -13,7 +13,7 @@ test('PA-08: i minuti da aspettare si arrotondano sempre in su: chi torna quando
     const answer = await signIn({ who: 'marta', password: 'sbagliata' })(new AbortController().signal)
     assert.ok('refused' in answer && answer.refused !== 'wrong')
     const { refused } = answer
-    return (['it', 'en'] as const).map((language) => entry[language].account.refusals.tooManyAttempts(refused))
+    return (['it', 'en'] as const).map((language) => entry[language].account.refusals.tooManyAttempts(refused).replace('\u00a0', ' '))
   }
   assert.deepEqual(await read(900), ['Troppi tentativi. Riprova tra 15 minuti.', 'Too many attempts. Try again in 15 minutes.'])
   assert.deepEqual(await read(841), ['Troppi tentativi. Riprova tra 15 minuti.', 'Too many attempts. Try again in 15 minutes.'])

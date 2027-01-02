@@ -1,9 +1,9 @@
 // Gli stessi testi di ../it/visit.ts, in inglese. Se qui ne manca uno il gioco non si costruisce.
-import { format, plural } from '../format'
+import { format, MINUTE, plural } from '../format'
 import type { visit as italian } from '../it/visit'
 import { inside } from '../names'
 
-const { count } = format.en
+const { count, duration } = format.en
 const PROFILES = {
   student: 'Student', worker: 'Worker', family: 'Family', senior: 'Senior customer', wealthy: 'Big spender', visitor: 'Comes now and then',
   regular: 'Regular customer', techFan: 'Tech fan',
@@ -23,7 +23,7 @@ export const visit: typeof italian = {
     full: { hand: 'Hands are full.', basket: 'The basket is full.', cart: 'The cart is full.' },
     done: 'Finished shopping.',
     toCheckout: 'Going to the checkout',
-    inLine: ({ minutes }) => (minutes < 1 ? 'In line' : `In line for ${plural(minutes, '1 minute', `${count(minutes)} minutes`)}`),
+    inLine: ({ minutes }) => (minutes < 1 ? 'In line' : `In line for ${duration(minutes * MINUTE)}`),
     paying: 'Paying',
     goesOut: 'Leaving with the groceries',
     goesOutEmpty: 'On the way out',
@@ -41,6 +41,7 @@ export const visit: typeof italian = {
     missing: { o: 'missing', a: 'missing', i: 'missing', e: 'missing' },
     price: { o: 'too expensive', a: 'too expensive', i: 'too expensive', e: 'too expensive' },
     noRoom: { o: 'doesn’t fit', a: 'doesn’t fit', i: 'don’t fit', e: 'don’t fit' },
+    notTaken: { o: 'not taken', a: 'not taken', i: 'not taken', e: 'not taken' },
     similar: 'something similar',
     without: 'does without',
     extra: 'extra',

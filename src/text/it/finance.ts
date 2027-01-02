@@ -48,17 +48,17 @@ export const finance = {
       // chi è entrato: quanti hanno pagato, quanti no e perché (CL-98)
       receipts: ({ receipts }: { receipts: number }) => plural(receipts, 'scontrino', 'scontrini'),
       without: ({ customers }: { customers: number }) => plural(customers, 'uscito senza comprare', 'usciti senza comprare'),
-      // quanto valevano le liste di chi è uscito senza niente (CL-55), e sotto ogni prodotto il motivo
+      // quanto valevano le liste di chi è uscito senza niente (CL-55), e accanto i motivi
       lostSales: 'Vendite perse',
       noLost: 'Nessuna vendita persa.',
       missing: 'Mancava',
-      // si accorda con il prodotto, che si legge subito sopra (SC-182): `words.price[endingOf(product)]`
-      price: { o: 'Troppo caro', a: 'Troppo cara', i: 'Troppo cari', e: 'Troppo care' },
+      // una riga sola per tutto il negozio, senza dire di quali prodotti (CL-98)
+      price: 'Prezzo troppo alto',
       customerCount: ({ customers }: { customers: number }) => customerCount(customers),
       closing: ({ customers }: { customers: number }) => `Il negozio chiudeva: ${customerCount(customers)}`,
       // che cosa apre la tessera di un motivo, per chi legge ad alta voce
       lastMissing: ({ product }: { product: CatalogId }) => `L’ultima volta che mancava: ${nameOf(product).it}`,
-      lastPrice: ({ product }: { product: CatalogId }) => `L’ultima volta che costava troppo: ${nameOf(product).it}`,
+      lastPrice: 'L’ultima volta che un prezzo era troppo alto',
     },
   },
   /** La fotografia dell'ultimo che se n'è andato per un motivo (CL-99): com'era il negozio quando se n'è accorto. */

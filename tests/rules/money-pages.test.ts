@@ -1,8 +1,10 @@
 // Le pagine dei soldi e quella del livello (docs/tecnica/formati.md, 6): qui che cosa dicono; che abbiano i campi giusti lo guarda pages.test.ts.
 import assert from 'node:assert/strict'
+import { readdirSync } from 'node:fs'
 import { test } from 'node:test'
+import { DEPARTMENTS, PRODUCTS, SUPPLIES } from '../../src/catalog'
 import { advance, readPage, type State } from '../../src/rules'
-import { sentAway } from '../../src/rules/money/days'
+import { gaveUp, sentAway } from '../../src/rules/money/days'
 import { pay } from '../../src/rules/money/pay'
 import { addFurniture } from '../../src/rules/plan/furniture'
 import type { AccountPage } from '../../src/shared/pages/account'
@@ -70,13 +72,36 @@ test('CL-98: nel conto ogni causa è una riga, dalla più frequente, e «Portami
   const { causes, closing, without, receipts } = account(state)!, to = (page: string, of: string) => ({ page: { page, of } })
   assert.deepEqual(causes, [
     { cause: 'missing', product: 'rice', customers: 3, lost: 300, moment: null, goTo: { furniture: shelf } },
+    // a parità, chi è successo prima. I prezzi troppo alti sono una causa sola, anche se i prodotti sono due; senza più la fotografia si aprono i prezzi e basta
+    { cause: 'price', customers: 2, lost: 200, moment: null, goTo: { page: { page: 'prices' } } },
     // la pasta fresca non ha un ripiano in sala
     { cause: 'missing', product: 'fresh-pasta', customers: 2, lost: 200, moment: null, goTo: to('product', 'fresh-pasta') },
-    // a parità, chi è successo prima
-    { cause: 'price', product: 'rice', customers: 1, lost: 100, moment: null, goTo: to('prices', 'rice') },
-    { cause: 'price', product: 'fresh-milk', customers: 1, lost: 100, moment: null, goTo: to('prices', 'fresh-milk') },
   ])
   assert.deepEqual([closing, without, receipts], [1, 8, 0], 'chi è uscito perché si chiudeva sta a parte, ma non ha comprato (CL-134)')
+})
+
+test('CL-98, CL-99, SO-07: nessuna pagina dice quanti trovano caro un prodotto: a parti scambiate fra due prodotti si legge lo stesso, e si apre solo l’ultimo caso', () => {
+  // tre clienti trovano caro il riso e uno il latte, oppure il contrario; l'ultimo è lo stesso
+  const shop = (...products: readonly string[]): State => {
+    const state = newShop(), shelf = addFurniture(state, { model: 'wall-shelf-small', place: { ...at(4, 2), facing: 2 }, paid: 15_000, state: 'ready' }).id
+    must(state, { do: 'shelf.assign', furniture: shelf, shelves: [1], product: 'rice' })
+    for (const [index, product] of products.entries()) gaveUp(state, { cause: 'price', product, lost: 250, moment: { at: index + 1, price: 400, most: 350 } })
+    return state
+  }
+  const one = shop('fresh-milk', 'rice', 'rice', 'rice'), other = shop('rice', 'fresh-milk', 'fresh-milk', 'rice')
+  assert.notDeepEqual(one.money.days, other.money.days, 'le regole lo sanno')
+  const all = [...PRODUCTS, ...SUPPLIES, ...DEPARTMENTS].map(({ id }) => id), things = [undefined, 1, ...one.furniture.map(({ id }) => id), ...one.people.map(({ id }) => id), ...all]
+  let read = 0
+  // ogni file è una pagina, anche quelle che verranno; di ciò che non ha quella pagina non si legge niente
+  for (const file of readdirSync(new URL('../../src/rules/pages/', import.meta.url))) for (const of of things) {
+    const page = file.replace('.ts', ''), [mine, its] = [one, other].map((state) => { try { return readPage(state, { page, ...(of !== undefined && { of }) }) } catch { return null } })
+    if (mine) read++
+    assert.deepEqual(mine, its, `${page}, ${of}`)
+  }
+  assert.ok(read > all.length, `pagine lette: ${read}`)
+  const [cause] = account(one)!.causes
+  assert.deepEqual(cause, { cause: 'price', customers: 4, lost: 1_000, moment: { product: 'rice', at: 4, price: 400, most: 350 }, goTo: { page: { page: 'prices', of: 'rice' } } })
+  sound(one)
 })
 
 test('SO-29: di un ordine si dice quanti prodotti e quanti colli, con un reparto scelto solo i suoi; di uno salvato senza i suoi prodotti non si sa', () => {

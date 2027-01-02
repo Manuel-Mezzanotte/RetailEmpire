@@ -22,6 +22,11 @@ export function wantOf(visit: VisitState, product: CatalogId): Want | null {
   const instead = list.find((one) => one.product === swap)
   return instead && isSimilar(product, instead.product) ? { product, units: Math.min(instead.units, spareRoom(visit)), matters: instead.matters, like: instead.product } : null
 }
+/** Quanti pezzi ha preso per un articolo della lista: i suoi, o quelli del simile che ha preso al suo posto (CL-52). */
+export const tookFor = ({ taken, swaps }: VisitState, article: CatalogId): number => {
+  const product = swaps.find((swap) => swap.product === article)?.instead ?? article
+  return taken.reduce((sum, line) => sum + (line.product === product ? line.units : 0), 0)
+}
 export const isBought = ({ taken }: VisitState, product: CatalogId): boolean => taken.some((line) => line.product === product)
 /** Il catalogo dice quali prodotti si sostituiscono a vicenda (CA-28). */
 export function isSimilar(product: CatalogId, other: CatalogId): boolean {

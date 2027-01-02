@@ -43,6 +43,20 @@ test('SC-65, CL-63: di un articolo preso solo in parte si legge «1 su 8», con 
   assert.deepEqual(read(card(PAGES.customer.full, { list, doing: { is: 'toCheckout', full: false } })).slice(-9), ['2 su 3', 'Latte fresco', 'un simile', '1 su 8', 'Gassosa', '1,30 €', '2', 'Riso', '4,40 €'])
 })
 
+test('SC-65: accanto al nome si vedono tutti quelli che sono venuti insieme, fino a quattro; di più, i primi quattro, e nessuno sta dove sta un altro', () => {
+  const { full } = PAGES.customer, drawn = (companions: number): string[] => {
+    const group = html(card({ ...full, person: undefined }, { companions })).split('data-picture')[1]
+    return [...group.matchAll(/class="([^"]*)"[^>]*customer-/g)].map(([, classes]) => /left-\S+/.exec(classes)?.[0] ?? assert.fail(classes))
+  }
+  assert.deepEqual([0, 1, 2, 3, 4, 7].map((companions) => drawn(companions).length), [1, 2, 3, 4, 4, 4])
+  for (const companions of [0, 1, 2, 3, 7]) assert.equal(new Set(drawn(companions)).size, drawn(companions).length)
+})
+
+test('SC-65, CL-68: chi ha finito legge «non preso» sotto ciò che non ha cercato, dopo ciò che ha preso, e mai «da prendere»', () => {
+  const list = [{ product: 'salt', units: 1, went: 'noRoom', cost: null }, { product: 'eggs', units: 1, went: 'notTaken', cost: null }, { product: 'rice', units: 1, went: 'taken', cost: 220 }] as const
+  assert.deepEqual(read(card(PAGES.customer.full, { list, doing: { is: 'leaving', why: null } })).slice(-9), ['1', 'Riso', '2,20 €', '1', 'Uova', 'non prese', '1', 'Sale', 'non ci sta'])
+})
+
 test('formati.md, 6: soddisfazione, pazienza e pensieri che le regole non contano ancora non si vedono, nemmeno vuoti', () => {
   const { full } = PAGES.customer, bars = (page: ReactNode): number => html(page).split('role="meter"').length - 1
   assert.equal(bars(card(full)), 2)

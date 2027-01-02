@@ -117,7 +117,11 @@ test('formati.md, 6: il conto è quello del venerdì di cui parla l’avviso, e 
     assert.equal(without, sum(causes.map(({ customers }) => customers)) + closing)
     assert.ok(causes.every(({ customers }, turn) => customers > 0 && (turn === 0 || customers <= causes[turn - 1].customers)))
     // ognuno cercava almeno quello (CL-55), e la fotografia è di quel giorno (CL-99)
-    for (const { product, customers, lost, moment } of causes) assert.ok(lost! >= customers * getProduct(product).price && dayOf(moment!.at) === day, product)
+    for (const one of causes) {
+      const { customers, lost, moment } = one, product = one.cause === 'missing' ? one.product : one.moment!.product
+      // di chi ha trovato un prezzo troppo alto si sa che cosa cercava solo l'ultimo (CL-98)
+      assert.ok(lost! >= (one.cause === 'missing' ? customers : 1) * getProduct(product).price && dayOf(moment!.at) === day, product)
+    }
   }
 })
 

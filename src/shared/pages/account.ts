@@ -19,12 +19,16 @@ export interface AccountPage extends PageBase {
  * togliendo è tornato di più. `total`, i soldi di quel giorno, è la somma delle altre: di quanto è cambiato il saldo.
  */
 export interface AccountRow { readonly row: 'income' | 'goods' | 'building' | 'transport' | 'total'; readonly amount: Cents }
-/** Un motivo (CL-98): `missing` è «Prodotto mancante», `price` «Prezzo troppo alto». */
-export type Cause = CauseCount & CauseMoment & {
-  readonly goTo: GoTo                                          // «Portami lì»: il ripiano vuoto o la scheda del prodotto; per un prezzo la sua riga in «Prezzi» (SC-161)
-}
+/**
+ * Un motivo (CL-98). `missing` è «Prodotto mancante», e ce n'è uno per prodotto. `price` è «Prezzo troppo alto»: uno solo per tutto il negozio,
+ * senza dire di quali prodotti (decisione 100). Il prodotto lo dice solo l'ultimo caso, che parla di un cliente già uscito (decisione 73).
+ */
+export type Cause = CauseCount & (
+  | { readonly cause: 'missing'; readonly product: CatalogId; readonly moment: ShelfMoment | null }
+  | { readonly cause: 'price'; readonly moment: PriceCase | null }
+)
 interface CauseCount {
-  readonly product: CatalogId
+  readonly goTo: GoTo                                          // «Portami lì»: il ripiano vuoto o la scheda del prodotto; per i prezzi la riga dell'ultimo caso in «Prezzi» (SC-161)
   readonly customers: number
   readonly lost: Cents | null                                  // quanto valevano le loro liste, tutte insieme (CL-55); null se qualcuno è uscito prima che si contasse
 }
@@ -41,3 +45,5 @@ export interface ShelfMoment {
 }
 /** A quanto l'ha visto, e fino a quanto avrebbe pagato. */
 export interface PriceMoment { readonly at: Time; readonly price: Cents; readonly most: Cents }
+/** L'ultimo che ha trovato un prezzo troppo alto, e di che prodotto. */
+export interface PriceCase extends PriceMoment { readonly product: CatalogId }

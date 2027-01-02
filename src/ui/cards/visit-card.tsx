@@ -9,6 +9,7 @@ import { tall } from '@/shared/dress'
 import type { CustomerPage, Doing, ListItem, Thinking, Visit, Went } from '@/shared/pages/customer'
 import type { Thought as Said } from '@/shared/visitors'
 import { format, sayArticle, sayDoing, sayThought, sayVisitor, visit as texts } from '@/text'
+import { CarrierPhoto } from '../game/carrier-photo'
 import { Cutout } from '../game/miniature'
 import { useShop } from '../game/shop'
 import { useLanguage, useTexts } from '../language'
@@ -56,16 +57,25 @@ export function VisitCard({ page: { id, look, person, total }, visit }: VisitCar
   )
 }
 
-/** Chi si è cliccato al centro, e dietro di lui, da una parte e dall'altra, chi è venuto con lui. Un bambino sta davanti: dietro non si vedrebbe. */
+/** Dove stanno chi si è cliccato e chi è venuto con lui, secondo quanti sono questi: il centro di ognuno, da sinistra. In quattro si stringono. */
+const PLACES = [
+  ['left-1/2'],
+  ['left-[62%]', 'left-[28%]'],
+  ['left-1/2', 'left-[17%]', 'left-[84%]'],
+  ['left-[41%]', 'left-[14%]', 'left-[67%]', 'left-[88%]'],
+] as const
+/** Chi si è cliccato, e dietro di lui, da una parte e dall'altra, chi è venuto con lui: tutti, fino a quattro persone. Un bambino sta davanti: dietro non si vedrebbe. */
 function Group({ look, person, companions }: Pick<CustomerPage, 'look' | 'person'> & { readonly companions: number }) {
-  const others = Math.min(companions, 2)
+  const others = Math.min(companions, PLACES.length - 1), places = PLACES[others]
+  // in quattro sono un po' più piccoli, così ci stanno anche nel riquadro più alto: nella finestra piccola è già della misura giusta
+  const height = others === 0 ? '108%' : others < 3 ? '98%' : 'min(98%, 108px)'
   return (
     <Picture className="h-33 low:h-27">
       {Array.from({ length: others }, (_, one) => {
         const member = one + 1, isSmall = person && tall(person, member) < SMALL
-        return <Shopper key={member} look={look} person={person} member={member} height="98%" className={cn('bottom-0 -translate-x-1/2', others === 1 ? 'left-[28%]' : one ? 'left-[84%]' : 'left-[17%]', isSmall && 'z-1')} />
+        return <Shopper key={member} look={look} person={person} member={member} height={height} className={cn('bottom-0 -translate-x-1/2', places[member], isSmall && 'z-1')} />
       })}
-      <Shopper look={look} person={person} height={others ? '98%' : '108%'} className={cn('bottom-0', others === 1 && 'left-[62%] -translate-x-1/2')} />
+      <Shopper look={look} person={person} height={height} className={cn('bottom-0 -translate-x-1/2', places[0])} />
     </Picture>
   )
 }
@@ -125,7 +135,7 @@ function LastThought({ thoughts, onOpen }: { readonly thoughts: readonly Thinkin
 /** Ciò di cui parla un pensiero che non ha un prodotto. */
 const ABOUT: Readonly<Record<Exclude<Said['is'], 'goodPrices' | 'tooDear' | 'notFound'>, ReactNode>> = {
   nothingSold: <Photo of="shelf" />, longQueue: <Photo of="line" />, noBags: <Cutout model={PAPER_BAGS} />, foundAll: <Cutout model={CHECKOUT} />,
-  wantsBasket: <Photo of="basket" />, wantsCart: <Photo of="cart" />, noPlants: <Photo of="floor" />, noParking: <Photo of="door" />,
+  wantsBasket: <CarrierPhoto of="basket" />, wantsCart: <CarrierPhoto of="cart" />, noPlants: <Photo of="floor" />, noParking: <Photo of="door" />,
 }
 /** Un pensiero con la sua immagine e la sua ora; se parla di qualcosa del negozio, premuto ci porta. */
 function Thought({ one: { at, thought, goTo } }: { readonly one: Thinking }) {
@@ -152,7 +162,7 @@ function Numbers({ visit: { carrier, found, wanted, budget }, total }: { readonl
         <Fragment key={name}>
           {index > 0 && <i aria-hidden className="h-10 w-0.5 rounded-full bg-rim" />}
           <span className="flex items-center gap-2.25">
-            {index === 0 && (carrier === 'hand' ? <Icon of={Hand} size={30} /> : <span className="relative -my-1 h-13 w-11.5"><Photo of={carrier} /></span>)}
+            {index === 0 && (carrier === 'hand' ? <Icon of={Hand} size={30} /> : <span className="relative -my-1 h-13 w-11.5"><CarrierPhoto of={carrier} /></span>)}
             <span><span className="block text-muted-foreground">{name}</span><b className="strong block text-[22px] leading-[1.15] tracking-[-0.02em]">{value}</b></span>
           </span>
         </Fragment>
@@ -162,7 +172,7 @@ function Numbers({ visit: { carrier, found, wanted, budget }, total }: { readonl
 }
 
 /** In cima ciò che non è andato bene, poi ciò che deve ancora prendere, ciò che ha preso, e in fondo ciò che non cerca. */
-const ORDER: readonly Went[] = ['missing', 'price', 'similar', 'toTake', 'taken', 'without', 'noRoom']
+const ORDER: readonly Went[] = ['missing', 'price', 'similar', 'toTake', 'taken', 'without', 'notTaken', 'noRoom']
 const placeOf = ({ went, extra }: ListItem): number => (extra ? ORDER.indexOf('without') + 0.5 : ORDER.indexOf(went))
 /** La lista, com'è andata finora. Ciò che sta cercando adesso si legge già più su, e qui non si ripete. */
 function List({ visit: { list, doing } }: { readonly visit: Visit }) {
@@ -179,7 +189,7 @@ function List({ visit: { list, doing } }: { readonly visit: Visit }) {
 /** Un articolo della lista: quanti pezzi ne vuole, o «1 su 8» se ne ha presi di meno, e sotto quanto gli costa o che cosa è successo. Ciò che manca, o costa troppo, si preme: porta dove si sistema (CL-131). */
 function Article({ item }: { readonly item: ListItem }) {
   const { controls } = useShop(), from = usePageName(), language = useLanguage(), { words } = useTexts(texts), { product, units, took, went } = item
-  const isLost = went === 'missing' || went === 'price', isOpen = went === 'toTake' || went === 'noRoom', name = nameOf(product)[language], said = sayArticle(item, language)
+  const isLost = went === 'missing' || went === 'price', isOpen = went === 'toTake' || went === 'noRoom' || went === 'notTaken', name = nameOf(product)[language], said = sayArticle(item, language)
   // «1 su 8» è largo: la figura si sposta un po', e non ci finisce sotto
   const look = 'p-1.75 pb-2.5 text-center leading-[1.2] low:pb-2', long = name.length > LONG && 'text-base leading-[1.275] tracking-[-0.03em]', top = (
     <>

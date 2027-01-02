@@ -13,7 +13,7 @@ import type { CheckoutPage } from '../../src/shared/pages/checkout'
 import type { CustomerPage, Visit } from '../../src/shared/pages/customer'
 import { at, must, newShop, pass } from './shop'
 import { toShelf } from './stock'
-import { come, sala, shopper } from './visits'
+import { come, comesFor, sala, shopper } from './visits'
 
 const party = (state: State, more: Partial<PartyState> = {}): PartyState => ({ people: 3, travel: 'foot', budget: 7_200, carrier: 'hand', errand: null, came: state.now, entered: state.now, paid: null, joined: null, out: null, ...more })
 const pageOf = (state: State, { id }: PersonState): CustomerPage | null => readPage(state, { page: 'customer', of: id }) as CustomerPage | null
@@ -73,6 +73,32 @@ test('SC-65, CL-97, CL-98: chi esce senza comprare dice subito perché, con il s
   closeNow(state)
   advance(state, state.now + 1_000)
   for (const person of searching) if (state.people.includes(person)) assert.deepEqual(visitOf(state, person).doing, { is: 'leaving', why: null })
+})
+
+test('SC-65, CL-68: finché cerca un articolo è «da prendere»; chi lascia tutto, è mandato via o va alla cassa non ne ha più, e ciò che non gli stava in mano resta «non ci sta»', () => {
+  const went = (state: State, person: PersonState): unknown => visitOf(state, person).list.map((one) => `${one.product} ${one.went}`)
+  // senza l'essenziale lascia tutto, e il sale non lo cerca (CL-53)
+  const { state } = sala([13, 'rice', 0], [4, 'salt', 9]), leaver = comesFor(state, [['rice', 1, 'essential'], ['salt', 1]], undefined, { leavesAll: true, takesSimilar: false })
+  while (leaver.visit!.party!.entered === null) pass(state, 0.1)
+  assert.deepEqual(went(state, leaver), ['rice toTake', 'salt toTake'])
+  while (!leaver.visit!.leaving) pass(state, 0.1)
+  assert.deepEqual(went(state, leaver), ['rice missing', 'salt notTaken'])
+  // uno con le mani piene, in fila
+  const full = sala([4, 'rice', 30], [13, 'salt', 9]), laden = comesFor(full.state, [['rice', 4], ['salt', 1]])
+  while (full.state.lines.every(({ people }) => people.length === 0)) pass(full.state, 0.1)
+  assert.deepEqual(went(full.state, laden), ['rice taken', 'salt noRoom'])
+  // in tutto un quartiere, a ogni momento della visita; e quando si chiude, chi cercava ancora
+  const shop = openReady('neighbourhood'), seen = new Set<string>()
+  for (let minute = 0; minute < 240; minute++) {
+    if (minute === 200) closeNow(shop)
+    pass(shop, 1)
+    for (const person of shop.people) if (person.visit?.party) {
+      const { doing, list } = visitOf(shop, person), isOver = !['coming', 'seeking', 'browsing'].includes(doing.is)
+      if (minute >= 200 && list.some(({ went: how }) => how === 'notTaken')) seen.add(person.id.toString())
+      assert.ok(!list.some(({ went: how }) => how === (isOver ? 'toTake' : 'notTaken')), `${doing.is}: ${JSON.stringify(list)}`)
+    }
+  }
+  assert.ok(seen.size > 0, 'la chiusura ha mandato via qualcuno a metà della lista')
 })
 
 test('SC-65, CL-12: chi non è ancora entrato «sta arrivando»; di un passante della fase 1 si legge solo l’inventario, e la vista non sa se è una donna', () => {

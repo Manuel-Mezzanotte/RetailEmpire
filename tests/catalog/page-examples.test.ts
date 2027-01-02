@@ -191,7 +191,7 @@ test('formati.md, 6: c’è un esempio di chi compra, di chi è in fila e di chi
     'Marco Rossi: Famiglia di 3, 17 visite', 'Giulia Serra: Studentessa, 1 visita', 'Anna Ferri: Lavoratrice, 4 visite', 'Sara Conti: Studentessa, sabato 09:15', 'Elena Bianchi: Famiglia di 2, sabato 18:13',
   ])
   assert.deepEqual([euros(inLine.total), euros(left.total), euros(gaveUp.total)], ['14,90 €', '16,80 €', '0,00 €'])
-  assert.deepEqual([sayDoing(inLine.visit!, 'it').strong, sayDoing(gaveUp.visit!, 'it').strong], ['In fila da 16 minuti', 'Prodotto mancante'])
+  assert.deepEqual([sayDoing(inLine.visit!, 'it').strong.replaceAll('\u00a0', ' '), sayDoing(gaveUp.visit!, 'it').strong], ['In fila da 16 minuti', 'Prodotto mancante'])
   for (const { goods, total, visit, at } of [customer.full, customer.empty, inLine, left, gaveUp]) {
     const { list, found, wanted, budget, thoughts, carrier } = visit!, has = list.filter(({ cost }) => cost !== null), pieces = list.reduce((sum, { units }) => sum + units, 0)
     assert.deepEqual([found, wanted], [has.length, list.length])

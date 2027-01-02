@@ -85,7 +85,9 @@ export const isFound = (went: Went): boolean => went === 'taken' || went === 'si
 
 /** La visita com'è adesso, per la sua scheda. */
 export function visitNow(shop: FakeShop, who: Slot, visit: FakeVisit): Visit {
-  const { name, woman, profile, regular, companions, travel, visits, budget, carrier, list, thoughts, doing } = visit, joined = shop.joined.get(who)
+  const { name, woman, profile, regular, companions, travel, visits, budget, carrier, thoughts, doing } = visit, joined = shop.joined.get(who)
+  // finita la spesa, ciò che non ha cercato non è più «da prendere»
+  const list = ['coming', 'seeking', 'browsing'].includes(doing.is) ? visit.list : visit.list.map((item): ListItem => (item.went === 'toTake' ? { ...item, went: 'notTaken' } : item))
   return {
     name, woman, profile, regular, companions, travel, visits, budget, carrier, list, thoughts, satisfaction: null, patience: null,
     doing: doing.is === 'inLine' && joined !== undefined ? { is: 'inLine', minutes: Math.floor((shop.now - joined) / MINUTE) } : doing,

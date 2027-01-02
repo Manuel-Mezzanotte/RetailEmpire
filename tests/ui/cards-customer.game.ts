@@ -76,3 +76,23 @@ test('SC-171, SC-183: nella scheda di un cliente niente è troppo piccolo, si le
     assert.deepEqual([await tooSmall(page), await cutWhenLonger(page), await hardToRead(page)], [[], [], []])
   }, LINE)
 })
+
+test('SC-65, SC-186: il cestino nella scheda ha i colori del negozio, e una fila lunga si legge in ore e minuti', async () => {
+  const shop = openReady('neighbourhood'), first = shop.people.find(({ visit }) => visit?.party?.joined != null && visit.party.carrier === 'basket') ?? assert.fail('nella partita ci vuole qualcuno in fila con il cestino')
+  const { col, row } = cellFrom(first.cell), { name } = whoIs(shop.seed, first.visit?.group ?? 0)
+  await inShop(async (page) => {
+    const read = await openCard(page, name, col - CORNER.col, row - CORNER.row)
+    assert.ok(read.some((line) => /^In fila da \d+ or[ae]( e \d+ minut[oi])?$/.test(line)), read.join(' / '))
+    await page.waitForFunction(() => document.querySelector<HTMLElement>('[data-carrier=basket]')?.style.backgroundImage)
+    // un punto sul fianco, lontano dal tondo e dalla spesa: in luce o in ombra, è lampone e non verde
+    const [red, green, blue] = await page.locator('[data-carrier=basket]').evaluate(async (photo: HTMLElement) => {
+      const picture = new Image()
+      picture.src = photo.style.backgroundImage.slice(5, -2)
+      await picture.decode()
+      const pen = new OffscreenCanvas(picture.width, picture.height).getContext('2d')
+      pen?.drawImage(picture, 0, 0)
+      return [...pen?.getImageData(Math.round(picture.width * 0.3), Math.round(picture.height * 0.8), 1, 1).data ?? []]
+    })
+    assert.ok(red > 90 && red > green * 1.8 && blue > green, `sul fianco: ${red} ${green} ${blue}`)
+  }, 'rules=real&game=neighbourhood')
+})
