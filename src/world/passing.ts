@@ -158,17 +158,23 @@ export function makeRoom(all: readonly Passer[], room: Room): void {
     for (const meeting of held) part(meeting)
     for (const one of all) if (one.toX || one.toZ) hold(one, MOST, room)
   }
-  // in tre uno di fianco all'altro serve più posto: se lo prende chi ha la casella accanto libera
-  const more = (place: number): number => (place < MOST ? place : FARTHER), crowded = [...paired, ...between].filter((meeting) => walking(meeting.one) && walking(meeting.other) && missing(meeting) > ROUND / 2).map((meeting) => ({ ...meeting, mine: more(meeting.mine), his: more(meeting.his) }))
-  if (crowded.length) for (let again = 0; again < ROUNDS * 2; again++) {
-    for (const meeting of crowded) part(meeting)
-    for (const meeting of held) part(meeting)
-    for (const { one, other } of crowded) { hold(one, FARTHER, room); hold(other, FARTHER, room) }
-  }
+  spread([...paired, ...between].filter(({ one, other }) => walking(one) && walking(other)), held, room)
   for (const one of all) { one.sideX = one.toX; one.sideZ = one.toZ }
   for (let again = 0; again < ROUNDS; again++) for (const [one, other] of together) lineUp(one, other, room)
   for (const [one, other] of close) apart(one, other, room)
   for (const one of all) one.narrow = [one.asideX, one.toX].some((x) => x !== 0 && room(one, Math.sign(x), 0) < MOST) || [one.asideZ, one.toZ].some((z) => z !== 0 && room(one, 0, Math.sign(z)) < MOST)
+}
+/** In tre uno di fianco all'altro serve più posto: se lo prende chi ha la casella accanto libera. Si riguarda anche chi sta accanto a loro. */
+function spread(meetings: readonly Meeting[], held: readonly Meeting[], room: Room): void {
+  const tight = new Set(meetings.filter((meeting) => missing(meeting) > ROUND / 2).flatMap(({ one, other }) => [one, other]))
+  if (!tight.size) return
+  const more = (place: number): number => (place < MOST ? place : FARTHER), among = ({ one, other }: Meeting): boolean => tight.has(one) || tight.has(other)
+  const theirs = meetings.filter(among).map((meeting) => ({ ...meeting, mine: more(meeting.mine), his: more(meeting.his) })), still = held.filter(among)
+  for (let again = 0; again < ROUNDS * 2; again++) {
+    for (const meeting of theirs) part(meeting)
+    for (const meeting of still) part(meeting)
+    for (const { one, other } of theirs) { hold(one, FARTHER, room); hold(other, FARTHER, room) }
+  }
 }
 /** Chi è abbastanza vicino da contare, in coppie: il numero del primo per quanti sono, più quello del secondo. Da ovest a est, così con 400 persone non si guardano tutte con tutte; e sempre nello stesso ordine. */
 function pairsOf(all: readonly Passer[]): number[] {
@@ -242,8 +248,9 @@ function across(one: Passer, other: Passer, room: Room, company: ReadonlyMap<Pas
   if (speed < SLOWEST) return null
   // la sua destra, per uno che va così: chi va a nord ha a destra l'est
   const rightX = -speedZ / speed, rightZ = speedX / speed, [farX, farZ] = nearest(one, other), x = farX - speedX * TAKES, z = farZ - speedZ * TAKES
-  const along = (x * speedX + z * speedZ) / speed, starts = along > 0 ? Math.min(FARTHEST, Math.max(STARTS, speed * EARLY)) : STARTS
-  const near = smooth((starts - Math.abs(along)) / (starts - FULL)) * smooth((speed - SLOWEST) / (TOGETHER - SLOWEST)), side = x * rightX + z * rightZ
+  // ci si scosta in anticipo; ma fra due che camminano si torna in mezzo solo quando l'altro è passato davvero
+  const both = walking(one) && walking(other), now = (farX * speedX + farZ * speedZ) / speed, along = now - speed * TAKES, apart = along > 0 || !both ? Math.abs(along) : Math.max(0, -now), starts = along > 0 ? Math.min(FARTHEST, Math.max(STARTS, speed * EARLY)) : STARTS
+  const near = smooth((starts - apart) / (starts - FULL)) * smooth((speed - SLOWEST) / (TOGETHER - SLOWEST)), side = x * rightX + z * rightZ
   if (near <= 0) return null
   const wide = one.half + other.half + AIR, [seenX, seenZ] = shifted(one, other), seen = side + seenX * rightX + seenZ * rightZ
   // quanto saranno lontani da una parte e dall'altra, se ci si arriva in tempo: a parità la sua destra, ma chi è già da una parte ci resta
@@ -251,7 +258,7 @@ function across(one: Passer, other: Passer, room: Room, company: ReadonlyMap<Pas
   const waysOf = (to: 1 | -1) => { const mine = free(one, rightX * to, rightZ * to, room), his = free(other, -rightX * to, -rightZ * to, room), most = mine + his - side * to; return { to, mine, his, most, far: Math.min(wide, most, -seen * to + soon) } }
   const ways = [waysOf(1), waysOf(-1)], best = Math.abs(ways[0].far - ways[1].far) > FACING ? (ways[0].far > ways[1].far ? ways[0] : ways[1]) : Math.abs(seen) > FACING ? (seen > 0 ? ways[1] : ways[0]) : ways[0]
   // chi aspetta non si sposta: gli si gira intorno, e ogni volta si guarda dov'è più comodo
-  const both = walking(one) && walking(other), known = both ? one.meets.get(other) : 0, mates = !both ? [] : (company.get(one) ?? []).map((mate) => mate.meets.get(other)).concat((company.get(other) ?? []).map((mate) => one.meets.get(mate)))
+  const known = both ? one.meets.get(other) : 0, mates = !both ? [] : (company.get(one) ?? []).map((mate) => mate.meets.get(other)).concat((company.get(other) ?? []).map((mate) => one.meets.get(mate)))
   const kept = ways.find(({ to, most }) => to === known && most > APART), theirs = ways.find(({ to, far }) => far > APART && mates.includes(to))
   const { to: way, mine, his } = kept ?? theirs ?? best
   if (both) { one.meets.set(other, way); other.meets.set(one, way) }
