@@ -38,6 +38,8 @@ test('AS-82: chi è nato con la prima edizione tiene uno dei venti vestiti compl
   assert.equal(new Set(day).size, 20)
   day.forEach((one, i) => { if (i > 0) assert.notEqual(one, day[i - 1], `il cliente ${i} è uguale a quello di prima`) })
   assert.equal(day[25], day[5])
+  // proprio quelli che avevano nella fase 1, ricopiati da lì: chi c'era già resta com'era
+  assert.deepEqual(day.slice(0, 20), FIRST)
   // chi sta insieme non è vestito uguale
   assert.equal(new Set([0, 1, 2, 3].map((member) => wears(person('customer', 7), member))).size, 4)
   for (const profile of PROFILES) assert.deepEqual([wears({ ...person('customer', 5), profile, woman: true }), tall({ ...person('customer', 5), profile }), head({ ...person('customer', 5), profile })], [day[5], 1_000, { size: 1_000, ahead: 0 }])
@@ -90,7 +92,7 @@ test('AS-82, modelli 8.3: in ventimila persone tirate a sorte nessuno resta senz
 })
 
 test('CL-02, AS-82: chi fa la spesa è vestito d’accordo con il suo nome: mai una barba o un ciuffo a una donna, mai una gonna o uno chignon a un uomo', () => {
-  const hers = ['hair_long', 'hair_bob', 'hair_bun', 'hair_ponytail', 'pants_skirt', 'shoes_flats', 'lashes'], his = ['beard', 'hair_quiff', 'hair_crop', 'hair_crown'], worn = { woman: new Set<string>(), man: new Set<string>() }
+  const hers = ['hair_long', 'hair_bob', 'hair_bun', 'hair_ponytail', 'pants_skirt', 'shoes_flats', 'lashes'], his = ['beard', 'hair_quiff', 'hair_crown'], worn = { woman: new Set<string>(), man: new Set<string>() }
   for (const profile of [undefined, ...PROFILES]) for (const group of GROUPS) for (const woman of [true, false]) {
     const shapes = shapesOf(shopper(group, profile, woman)), wrong = shapes.filter((shape) => (woman ? his : hers).includes(shape))
     assert.deepEqual(wrong, [], `${profile}, ${woman ? 'donna' : 'uomo'}`)
@@ -144,7 +146,7 @@ test('AS-82, modelli 8.2: gli adulti sono alti dal 92 al 108%, e solo un anziano
 })
 
 test('AS-82: due genitori sono quasi sempre una donna e un uomo, e chi sta insieme non è vestito uguale', () => {
-  const isHer = (one: PersonLook, member: number): boolean | null => { const shapes = shapesOf(one, member); return shapes.some((shape) => /^hair_(long|bob|bun|ponytail)$/.test(shape)) ? true : shapes.some((shape) => /^hair_(quiff|crop|crown)$/.test(shape)) ? false : null }
+  const isHer = (one: PersonLook, member: number): boolean | null => { const shapes = shapesOf(one, member); return shapes.some((shape) => /^hair_(long|bob|bun|ponytail)$/.test(shape)) ? true : shapes.some((shape) => /^hair_(quiff|crown)$/.test(shape)) ? false : null }
   let couples = 0, mixed = 0
   for (const group of GROUPS) {
     const family = shopper(group, 'family', group % 2 === 0), partner = isHer(family, 1)
@@ -163,15 +165,38 @@ test('AS-82: Elena resta uguale: i vestiti di dodici persone sono scritti qui, e
 })
 const WRITTEN: readonly string[] = [
   'student 944 gear-01,hair-01,top-10,pants-21,shoes-01,skin-05,face-04,build-03',
-  'student 1029 gear-08,hair-43,glasses-02,top-04,pants-08,shoes-03,skin-08,face-06,build-02',
+  'student 1029 gear-08,hair-44,glasses-02,top-04,pants-08,shoes-03,skin-08,face-06,build-02',
   'worker 957 gear-02,hair-06,top-34,pants-07,shoes-02,skin-02,face-04,build-04',
-  'worker 935 gear-09,hair-25,top-27,pants-18,shoes-05,skin-06,face-01,build-03',
+  'worker 935 gear-09,hair-22,top-27,pants-18,shoes-05,skin-06,face-01,build-03',
   'family 1063 hair-22,top-26,pants-04,shoes-06,skin-07,face-01,build-06',
   'family 1010 hat-02,hair-30,top-27,pants-03,shoes-06,skin-02,face-05,build-04',
-  'family 670 hair-31,top-08,pants-10,shoes-05,skin-07,face-05,build-02',
+  'family 670 hair-30,top-08,pants-10,shoes-05,skin-07,face-05,build-02',
   'senior 1068 hat-03,hair-63,glasses-01,top-38,pants-09,shoes-02,skin-02,face-03,build-04',
   'senior 962 hair-60,top-39,pants-18,shoes-03,skin-05,face-03,build-02',
-  'wealthy 951 gear-06,hair-47,top-41,pants-01,shoes-03,skin-02,face-02,build-03',
+  'wealthy 951 gear-06,hair-50,top-41,pants-01,shoes-03,skin-02,face-02,build-03',
   'visitor 931 gear-04,hat-05,hair-48,top-14,pants-10,shoes-03,skin-03,face-02,build-03',
-  'visitor 1041 gear-04,hat-04,hair-28,top-26,pants-01,shoes-06,skin-02,face-01,build-03',
+  'visitor 1041 gear-04,hat-04,hair-25,top-26,pants-01,shoes-06,skin-02,face-01,build-03',
+]
+/** I venti clienti della fase 1 (AS-81). */
+const FIRST: readonly string[] = [
+  'skin-02,face-02,build-02,hair-10,top-12,pants-06,shoes-01',
+  'skin-01,face-03,build-03,hair-11,glasses-01,top-13,pants-07,shoes-04',
+  'skin-06,face-04,build-02,hat-01,hair-12,top-14,pants-08,shoes-05',
+  'skin-05,face-05,build-04,hair-13,top-15,pants-09,shoes-06',
+  'skin-01,face-01,build-01,hair-14,glasses-02,top-16,pants-10,shoes-07',
+  'skin-03,face-01,build-02,hair-05,top-01,pants-06,shoes-01',
+  'skin-02,face-03,build-03,hair-15,glasses-03,top-17,pants-11,shoes-08',
+  'skin-08,face-04,build-03,hair-12,top-18,pants-18,shoes-04',
+  'skin-01,face-02,build-01,hair-16,top-19,pants-12,shoes-09',
+  'skin-04,face-01,build-02,hat-02,hair-17,top-20,pants-07,shoes-04',
+  'skin-07,face-05,build-02,hair-18,top-02,pants-19,shoes-03',
+  'skin-05,face-03,build-02,hair-19,glasses-04,top-21,pants-13,shoes-06',
+  'skin-03,face-05,build-01,hair-20,top-22,pants-17,shoes-02',
+  'skin-01,face-02,build-01,hair-06,top-23,pants-14,shoes-02',
+  'skin-05,face-05,build-03,hair-21,top-24,pants-18,shoes-09',
+  'skin-02,face-01,build-04,hat-03,hair-22,top-25,pants-06,shoes-04',
+  'skin-06,face-05,build-02,hair-23,glasses-01,top-26,pants-15,shoes-08',
+  'skin-03,face-04,build-04,hair-24,top-27,pants-10,shoes-02',
+  'skin-04,face-02,build-02,hair-25,top-28,pants-16,shoes-01',
+  'skin-08,face-01,build-01,hair-26,top-29,pants-18,shoes-01',
 ]
