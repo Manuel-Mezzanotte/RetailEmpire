@@ -288,7 +288,7 @@ function across(one: Passer, other: Passer, room: Room, company: ReadonlyMap<Pas
   face(one, other, near, Math.abs(side), -x1, -z1)
   face(other, one, near, Math.abs(side), x1, z1)
   // chi non è sulla sua strada ma lì accanto conta lo stesso: se altri lo spingono da quella parte, non gli finisce addosso
-  const counts = both ? near : near * smooth((PAST + now) / (PAST - FULL))
+  const counts = both ? near : near * smooth((PAST + along) / (PAST - FULL))
   return counts > 0 && road < wide + FARTHER ? { one, other, x: x1, z: z1, road, wants: road < wide ? road + (wide - road) * counts : (both ? wide : BRUSH) * counts, mine, his } : null
 }
 
