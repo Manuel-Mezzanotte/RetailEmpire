@@ -350,6 +350,7 @@ export interface PersonLook {
   readonly look: number              // da questo numero la vista ricava viso, capelli e abiti
   readonly wardrobe: number          // l'edizione del guardaroba con cui è nato
   readonly profile?: Profile         // solo i clienti: quello con cui è nato il gruppo. Chi diventa abituale tiene i suoi vestiti (AS-84): lo dice la scheda
+  readonly woman?: boolean           // solo i clienti: se chi fa la spesa è una donna. Lo dice `whoIs`, come il nome (src/shared/names.ts)
   readonly travel?: Travel           // solo i clienti: con che cosa è arrivato oggi (CL-03)
   readonly role?: CatalogId          // dalla fase 3: la divisa
   readonly companions: number        // quante persone sono con lui
@@ -556,7 +557,7 @@ export interface ShelfCard {
 - **La scheda `customer`** ha `visit`, con tutte le voci di CL-129: nome, chi è, quante visite, soddisfazione, pazienza, che cosa fa, quanto ha con sé, come porta la spesa, la lista e i pensieri. `goods` e `total` restano quelli della fase 1.
   - *`satisfaction` e `patience`* sono `null` finché non si contano, cioè fino al giro 2: le due barre non ci sono.
   - *`profile`* è quello con cui il gruppo è nato, e non è mai `regular`: che è un cliente abituale lo dice `regular`, accanto (CL-10).
-  - *`woman`* serve alle parole, «Studentessa» o «Studente» 💡. Deve andare d'accordo con il nome e con l'aspetto.
+  - *`name` e `woman`* vengono da `whoIs(seme, numero del gruppo)`, in `src/shared/names.ts`: sempre la stessa persona, mai salvata. `woman` serve alle parole, «Studentessa» o «Studente» 💡, e con lo stesso valore in `PersonLook` ai vestiti: così nome, parole e aspetto vanno d'accordo.
   - *`doing`* dice una cosa sola. Mentre va a uno scaffale, e mentre prende, è `seeking` con il prodotto; il reparto lo sa la pagina, dal catalogo. Chi ha deciso di andarsene senza comprare ha subito `leaving`, con la causa in `why` (CL-97); chi ha pagato ha `why` a `null`.
   - *La lista* è nell'ordine in cui è nata, con l'acquisto d'impulso in fondo; «in ricerca» è l'articolo di `doing`. In `similar` il prodotto è quello preso, com'è disegnato. `found` e `wanted` sono «Trovati 3 su 6»: contano anche ciò che non ci sta, e non l'acquisto d'impulso (SC-65). Un articolo con almeno un pezzo è trovato (CL-63).
   - *I pensieri* sono al massimo quattro, dal più nuovo. Ognuno ha un prodotto quando parla di quello, e allora accanto c'è la sua immagine.

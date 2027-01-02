@@ -181,7 +181,7 @@ Ogni uso ha il suo flusso, un numero che **non cambia e non si riusa**. Nel codi
 | Che cosa si tira | Flussi | Dipende da | Regole |
 |---|---|---|---|
 | I vestiti, una parte alla volta. Al posto del seme c'è `look` | 0 | parte, posto nel gruppo | AS-82; [modelli.md](modelli.md), 8.3 |
-| Nome; aspetto (`look`) | 1, 2 | gruppo | CL-02, AS-82 |
+| Chi fa la spesa: donna o uomo, cognome, nome; aspetto (`look`) | 1, 2 | gruppo; per il flusso 1 anche quale delle tre cose | CL-02, AS-82 |
 | Carattere: pazienza, lascia tutto, accetta un simile, compra d'impulso, quanto spesso vota | 3-7 | gruppo | CL-06, 09, 116 |
 | Vorrebbe venire? A che minuto? Con che mezzo? In quanti? Con quale soglia? | 10-14 | gruppo, giorno | CL-15, 16, 03, 05, 18 |
 | In che minuto della prima mezz'ora, se era chiuso; che cosa fa se piove | 15, 16 | gruppo, giorno | CL-17, 23 |
@@ -194,6 +194,7 @@ Ogni uso ha il suo flusso, un numero che **non cambia e non si riusa**. Nel codi
 | Un candidato: nome, stelle, contratto, preferenze, mansioni, aspetto | 40-45 | ruolo, numero del candidato | SQ-14, AS-82 |
 | In quale punto del suo giro di conto entra un ladro; in quale ne sfugge uno a una guardia | 50, 51 | numero del giro | SQ-132, 184 |
 
+- **Il nome lo dà una funzione sola**, `whoIs(seed, group)` in `src/shared/names.ts`: se è una donna o un uomo, nome e cognome. La usano le schede e la vista, e non si salva niente. Gli elenchi dei nomi sono gli stessi in italiano e in inglese, e **non si toccano più**, nemmeno per aggiungerne uno in fondo: ogni cliente cambierebbe nome. Li blocca una prova.
 - **Un ladro nasce come un cliente** (SQ-175): nome, aspetto, carattere, budget e lista, con gli stessi flussi. Al posto del gruppo c'è 100.000 più il suo numero. Il profilo è quello dell'ultimo cliente entrato da solo. Il mezzo e in quanti sono, flussi 12 e 13, non li tira: è sempre uno solo, e a piedi. La lista è lunga il doppio (SQ-133), e gli ingombranti si saltano (CL-71). Il passo esce dal profilo, e mani, cestino o carrello dalla lista, come per ogni cliente (CL-05, CL-65). *Perché:* finché è dentro la sua scheda è quella di un cliente qualsiasi (SC-229), e una scheda nata in un altro modo si riconoscerebbe.
 - **Di un ladro il numero non basta.** Finché è in giro si salvano anche la lista, il profilo, il budget, se una telecamera l'ha visto prendere un pezzo (SQ-184), da quale porta è uscito e quando, se un varco ha suonato, se una guardia l'ha riconosciuto. *Perché:* sono decisi in quell'istante, e un minuto dopo verrebbero diversi. Riaprendo la partita cambierebbero il passo e la lista, e l'allarme si spegnerebbe (PA-42). Uscito, resta la sua riga ([salvataggi.md](salvataggi.md), 1). Se è uscito a mani vuote ha anche una causa, trovata come per un cliente (CL-97): la sua scheda è quella di chi non ha comprato (SC-229).
 - **Solo la pazienza e il budget di un ladro hanno un limite** (SC-229). La pazienza scende come a tutti, ma si ferma all'1%. Il budget è quello che esce a sorte o, se è di più, quanto costa tutta la sua lista quando entra; se poi un prezzo sale, sale quanto basta a coprire ciò che ha preso. 💡 *Perché si decide all'ingresso:* un budget che cresce a ogni pezzo lo tradirebbe.
