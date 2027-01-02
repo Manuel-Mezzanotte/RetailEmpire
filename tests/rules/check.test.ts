@@ -176,7 +176,7 @@ test('un controllo sulle cause si accorge di una contata due volte, di una lista
 })
 
 test('un controllo sui gruppi si accorge di chi non abita nel quartiere, di uno che c’è due volte e di orari che non vengono uno dopo l’altro (CL-02, CL-14, CL-143)', () => {
-  const party = { people: 1, travel: 'foot', budget: 3_000, carrier: 'hand', came: 420_000, entered: null, paid: null } as const
+  const party = { people: 1, travel: 'foot', budget: 3_000, carrier: 'hand', errand: null, came: 420_000, entered: null, paid: null } as const
   const coming = (what: string, rules: readonly string[], ...visits: readonly Partial<VisitState>[]): void => breaks(what, rules, ({ state }) => {
     for (const visit of visits) {
       const person = come(state, { ...visit, group: 5 })

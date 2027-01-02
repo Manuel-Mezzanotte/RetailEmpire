@@ -1,6 +1,6 @@
 // La visita di un cliente nel negozio finto: chi è, come porta la spesa, la sua lista e che cosa pensa (CL-129). Soddisfazione e pazienza
 // non si contano ancora, come nelle regole vere: restano `null`, e la scheda non le mostra.
-import { CARRIES, MINUTE, getProduct, minutes } from '../../catalog'
+import { CARRIES, MINUTE, PILES, getProduct, minutes } from '../../catalog'
 import type { CatalogId, Slot } from '../../shared/basics'
 import type { Holding, PersonLook } from '../../shared/frame'
 import { whoIs } from '../../shared/names'
@@ -14,8 +14,7 @@ import { LISTS, PROFILES } from './stock'
 const GROUPS = PROFILES.length * LISTS.length
 /** I pensieri che si leggono, e quanti ne servono perché i prezzi sembrino buoni (CL-130). */
 const SHOWN = 4, GOOD_PRICES = 3, LONG_LINE = minutes(15)
-/** Le tre altezze del mucchio (formati.md, 4), e quanti pezzi fanno un carrello pieno. */
-const HEIGHTS = 3, FULL_CART = 36, IN_HANDS = 12
+const IN_HANDS = 12
 
 /** Una visita mentre si fa. `taken`: ogni pezzo che ha preso; resta anche dopo aver pagato. */
 export interface FakeVisit extends Pick<Visit, 'name' | 'woman' | 'profile' | 'regular' | 'companions' | 'travel' | 'visits' | 'budget' | 'carrier'> {
@@ -35,7 +34,7 @@ function carrierOf(profile: Visit['profile'], units: number): Carrier {
 /** La visita numero `visit`, dalla prima del negozio: la stessa partita fa venire sempre le stesse persone. */
 export function visitOf(seed: number, visit: number): { readonly look: Omit<PersonLook, 'id'>; readonly visit: FakeVisit } {
   const { profile, pace, companions, travel, budget } = PROFILES[visit % PROFILES.length], goods = LISTS[visit % LISTS.length], group = visit % GROUPS
-  const { name, woman } = whoIs(seed, group), before = Math.floor(visit / GROUPS) + (group % HEIGHTS) * 2, list = goods.map(([product, units]): ListItem => ({ product, units, went: 'toTake', cost: null }))
+  const { name, woman } = whoIs(seed, group), before = Math.floor(visit / GROUPS) + (group % PILES.heights) * 2, list = goods.map(([product, units]): ListItem => ({ product, units, went: 'toTake', cost: null }))
   return {
     look: { kind: 'customer', look: group * 7919 + 17, wardrobe: 1, profile, woman, travel, companions },
     visit: {
@@ -74,8 +73,8 @@ export function waitInLine(shop: FakeShop, who: Slot, visit: FakeVisit): void {
 
 /** Che cosa ha in mano, e quanto è alto il mucchio. Chi ha pagato ha una busta, e con il carrello la tiene lì dentro (AS-90). */
 export function handsOf({ carrier, taken }: FakeVisit, paid = false): Holding | null {
-  const products = taken.slice(0, IN_HANDS), full = carrier === 'cart' ? FULL_CART : CARRIES.basket
-  const fill = Math.min(HEIGHTS, Math.ceil((taken.length * HEIGHTS) / full)) as Holding['fill']
+  const products = taken.slice(0, IN_HANDS), full = carrier === 'cart' ? PILES.cart : CARRIES.basket
+  const fill = Math.min(PILES.heights, Math.ceil((taken.length * PILES.heights) / full)) as Holding['fill']
   if (carrier === 'cart') return { what: 'cart', products, fill, ...(paid ? { paid } : {}) }
   if (paid) return { what: 'bag', products, fill }
   return carrier === 'basket' ? { what: 'basket', products, fill } : taken.length ? { what: 'units', products, fill: 0 } : null

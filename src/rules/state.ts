@@ -172,8 +172,10 @@ export interface PartyState {
   /** Con che mezzo sono arrivati (CL-03). Finché non ci sono le automobili vengono tutti a piedi. */
   readonly travel: Travel
   readonly budget: Cents
-  /** Come portano la spesa adesso (CL-65): si entra a mani vuote. */
+  /** Con che cosa portano la spesa (CL-65): a mano, finché non hanno preso altro. Resta scritto anche dopo che l'hanno riportato. */
   carrier: Carrier
+  /** Che cosa gli resta da fare con cestini e carrelli: andare a prenderne uno (CL-65), o riportare il carrello (CL-70); `null` se niente. */
+  errand: Exclude<Carrier, 'hand'> | 'return' | null
   /** Quando sono arrivati sulla strada, quando sono entrati, e quando hanno pagato; `null` se non è ancora successo. */
   readonly came: Time
   entered: Time | null
@@ -181,11 +183,12 @@ export interface PartyState {
 }
 /**
  * Un articolo della lista, e com'è andata: `null` se lo deve ancora cercare; `taken` l'ha preso; `missing` manca (CL-59); `price` costa troppo
- * (CL-51); `without` ne fa a meno, perché non lo avrebbe preso nemmeno al prezzo consigliato (CL-149). `matters`: quanto gli importa (CL-48).
+ * (CL-51); `without` ne fa a meno, perché non lo avrebbe preso nemmeno al prezzo consigliato (CL-149); `noRoom` non ci sta, e non lo cerca
+ * (CL-68). `matters`: quanto gli importa (CL-48).
  */
 export interface ArticleState {
   readonly product: CatalogId; readonly units: number; readonly matters: 'essential' | 'normal' | 'optional'
-  went: 'taken' | 'missing' | 'price' | 'without' | null
+  went: 'taken' | 'missing' | 'price' | 'without' | 'noRoom' | null
 }
 /** Per quale articolo. Lì davanti non prenota niente: ci sta chiunque arriva (CL-60). */
 export interface AimState { readonly furniture: Id; readonly shelf: number; readonly product: CatalogId }
@@ -206,7 +209,7 @@ export interface PhotoState { readonly asked: readonly CatalogId[]; readonly sho
 export interface LateState { readonly group: number; readonly day: number; readonly at: Time }
 
 /** Un gesto: ciò che una persona fa da ferma. Chi lavora è davanti alla cosa su cui lavora (regole.md, 10), un cliente davanti a un ripiano. */
-export type Gesture = Building | Handling | Scanning | Picking | Missing | Paying
+export type Gesture = Building | Handling | Scanning | Picking | Missing | Paying | Lending
 export interface Building { readonly kind: 'build'; readonly furniture: Id }
 /** Prendere o posare della merce. Più posti a cui si arriva da dove si sta fanno un gesto solo (ME-63). */
 export interface Handling { readonly kind: 'take' | 'put'; readonly product: CatalogId; readonly parts: readonly Part[] }
@@ -223,6 +226,8 @@ export interface Picking { readonly kind: 'pick'; readonly product: CatalogId; r
 export interface Missing {
   readonly kind: 'miss'; readonly product: CatalogId; readonly went: 'missing' | 'price' | 'without'; readonly price: Cents | null; readonly place: OnShelf | null
 }
+/** Un cliente prende un cestino o un carrello, o rimette il carrello nella sua fila (CL-61, CL-65, CL-70). */
+export interface Lending { readonly kind: 'borrow' | 'giveBack'; readonly furniture: Id }
 /** Un ripiano in sala. */
 export type OnShelf = Readonly<{ at: 'onShelf'; furniture: Id; shelf: number }>
 
@@ -372,7 +377,7 @@ export interface HistoryState {
   visits: PastVisit[]
 }
 /** Una visita finita: chi era, com'è andata e quando è uscito. `id` è quello che aveva da cliente. Perché non ha comprato si ricava dalla lista, come finché è dentro (CL-97). */
-export interface PastVisit extends PartyState, Pick<VisitState, 'group' | 'day' | 'list' | 'taken' | 'moment'> {
+export interface PastVisit extends Omit<PartyState, 'errand'>, Pick<VisitState, 'group' | 'day' | 'list' | 'taken' | 'moment'> {
   readonly id: Id
   readonly look: number
   readonly wardrobe: number

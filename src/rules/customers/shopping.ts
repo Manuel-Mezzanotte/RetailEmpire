@@ -22,13 +22,18 @@ import { setWake } from '../time/wakes'
 import { faceOf } from '../view/looks'
 import { tell } from '../view/news'
 import { stepOn } from '../walk/walk'
+import { leaveOut, sharesOf } from './carries'
 import { giveUp, noteMiss } from './cause'
+import { isLending, lendsHere, runsErrand } from './lend'
 import { goHome, visitOf } from './visit'
 
-/** Continua la spesa da dove sta: un passo, un gesto o, finito l'elenco, la cassa o l'uscita. */
+/** Continua la spesa da dove sta: un passo, un gesto o, finito l'elenco, la cassa o l'uscita. Prima prende ciò con cui portarla (CL-65). */
 export function goShopping(state: State, person: PersonState): void {
   forget(state, person)
-  const visit = visitOf(person), aim = visit.aim = aimOf(state, person)
+  if (runsErrand(state, person)) return
+  const visit = visitOf(person)
+  leaveOut(visit)
+  const aim = visit.aim = aimOf(state, person)
   if (!aim) return seekNothing(state, person)
   const places = placesFor(state, aim)
   // è arrivato: prende, chiunque ci sia lì davanti (CL-60, CL-78)
@@ -105,15 +110,15 @@ function spotOf(state: State, { furniture: id, shelf }: AimState): Spot | null {
 
 /** Prende, oppure si accorge che manca o che costa troppo (CL-51, CL-59, CL-149). */
 function deedAt(state: State, person: PersonState, aim: AimState): Doing {
-  const visit = visitOf(person), { product, shelf } = aim, spot = spotOf(state, aim), wanted = visit.list.find((article) => article.product === product)
-  if (!spot || !wanted) throw new Error(`clienti: ${person.id} non sa che cosa cercare davanti al ripiano ${shelf} di ${aim.furniture}`)
+  const visit = visitOf(person), { product, shelf } = aim, spot = spotOf(state, aim)
+  if (!spot || !visit.list.some((article) => article.product === product)) throw new Error(`clienti: ${person.id} non sa che cosa cercare davanti al ripiano ${shelf} di ${aim.furniture}`)
   const place = { at: 'onShelf', furniture: aim.furniture, shelf } as const, facing = facingTo(spot.furniture, person.cell)
   const miss = (went: Missing['went']): Doing => doing(state, { kind: 'miss', product, went, price: went === 'missing' ? null : price, place }, facing)
   const left = leftFor(state, spot, product), price = priceOf(state, product)
   if (left < 1) return miss('missing')
   // chi non lo prenderebbe nemmeno al prezzo consigliato ne fa a meno, e non è deluso
   if (!accepts(state, visit, product, price)) return miss(accepts(state, visit, product, getProduct(product).price) ? 'price' : 'without')
-  return doing(state, { kind: 'pick', product, units: Math.min(wanted.units, left), price, place }, facing)
+  return doing(state, { kind: 'pick', product, units: Math.min(sharesOf(visit).get(product)!, left), price, place }, facing)
 }
 
 /** Gli articoli che restano non hanno un ripiano: si accorge che mancano lì dove si trova, ma prima entra (CL-59). Se non ne restano, ha finito. */
@@ -162,8 +167,9 @@ export function shopsAgain(state: State, person: PersonState): void {
   setWake(state, 'person', person, state.now)
 }
 /** Se un gesto si può finire da dove sta. Chi si è accorto di un articolo che non ha nessun ripiano non guarda niente: finisce sempre. */
-export function goesOnHere(state: State, { cell, facing, visit }: PersonState, gesture: Gesture): boolean {
+export function goesOnHere(state: State, person: PersonState, gesture: Gesture): boolean {
   if (gesture.kind === 'miss' && gesture.place === null) return true
-  const aim = visit?.aim ?? null, spot = aim && spotOf(state, aim)
+  if (isLending(gesture)) return lendsHere(state, person, gesture)
+  const { cell, facing, visit } = person, aim = visit?.aim ?? null, spot = aim && spotOf(state, aim)
   return aim !== null && spot !== null && placesFor(state, aim).includes(cell) && facingTo(spot.furniture, cell) === facing
 }

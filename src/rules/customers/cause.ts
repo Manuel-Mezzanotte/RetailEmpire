@@ -6,6 +6,7 @@ import { priceOf } from '../money/prices'
 import { named } from '../plan/names'
 import { getById, type ArticleState, type Missing, type Moment, type State, type VisitState } from '../state'
 import { ownerSays } from '../tasks/says'
+import { hopedFor } from './carries'
 
 /** Fra gli articoli già cercati, quello che conta: il più in alto che mancava o che costava troppo; se no il più in alto di cui ha fatto a meno (CL-97, CL-149). */
 export const worstOf = ({ list }: VisitState): ArticleState | undefined =>
@@ -29,8 +30,8 @@ function momentOf(state: State, visit: VisitState, { product, went, price, place
 export function giveUp(state: State, visit: VisitState): void {
   const { list, moment } = visit, worst = worstOf(visit)
   if (!worst) return
-  // tutta la lista, ai prezzi di adesso: è incasso mancato, non guadagno (CL-55)
-  const { product, went } = worst, lost = list.reduce((sum, article) => sum + article.units * priceOf(state, article.product), 0)
+  // tutta la lista, ai prezzi di adesso: è incasso mancato, non guadagno (CL-55). Ciò che non avrebbe potuto portare non conta (CL-68)
+  const { product, went } = worst, hoped = hopedFor(visit), lost = list.reduce((sum, article) => sum + (hoped.get(article.product) ?? 0) * priceOf(state, article.product), 0)
   if (went === 'missing') gaveUp(state, { cause: 'missing', product, lost, moment: moment && 'owner' in moment ? moment : null })
   else gaveUp(state, { cause: 'price', product, lost, moment: moment && 'most' in moment ? moment : null })
 }

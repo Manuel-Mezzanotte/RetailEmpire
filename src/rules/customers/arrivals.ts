@@ -17,6 +17,7 @@ import { findById, type PhotoState, type State } from '../state'
 import { leaveGesture } from '../tasks/gestures'
 import { dayOf } from '../time/clock'
 import { setWake } from '../time/wakes'
+import { chooseCarrier } from './lend'
 import { lookOf, peopleOf } from './neighbourhood'
 import { basketOf, goHome } from './visit'
 import { budgetOf, isWorthIt, listOf, wishesOf, type Wish } from './wishes'
@@ -132,8 +133,9 @@ function setOff(state: State, visit: Visit): void {
     visit: {
       group, day, list: list.map((article) => ({ ...article, went: null })), taken: [], aim: null, moment: null, leaving: false,
       // finché non ci sono le automobili vengono tutti a piedi (docs/fasi/fase-2.md, 6), e si entra a mani vuote
-      party: { people: peopleOf(seed, visit), travel: 'foot', budget: budgetOf(seed, visit, list), carrier: 'hand', came: now, entered: null, paid: null },
+      party: { people: peopleOf(seed, visit), travel: 'foot', budget: budgetOf(seed, visit, list), carrier: 'hand', errand: null, came: now, entered: null, paid: null },
     },
   })
+  chooseCarrier(state, person)
   setWake(state, 'person', person, now)
 }

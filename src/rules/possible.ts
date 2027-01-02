@@ -9,6 +9,7 @@ import { TINTS } from '../shared/tints'
 import { isInPlace, waitsAt } from './checkout/line'
 import { cashierOf } from './checkout/serve'
 import { lineSpots } from './checkout/spots'
+import { isLending, lendsHere } from './customers/lend'
 import { NEIGHBOURS } from './customers/neighbourhood'
 import { goesOnHere, isShopping } from './customers/shopping'
 import { handsOf, heldOf, tripsOf } from './goods/hands'
@@ -255,7 +256,7 @@ function* workGoesOn(state: State): Iterable<Problem> {
   }
   for (const person of state.people) if (person.gesture && !person.visit) {
     const { id, kind, from, gesture } = person, task = taskOf(state, person)
-    if (isShopping(gesture)) yield { rule: 'CO-64', says: `${kind} ${id} fa ${gesture.kind}, come un cliente` }
+    if (isShopping(gesture) || isLending(gesture)) yield { rule: 'CO-64', says: `${kind} ${id} fa ${gesture.kind}, come un cliente` }
     if (gesture.kind === 'scan') {
       const customer = findById(state.people, gesture.customer), first = state.lines.find(({ checkout }) => checkout === gesture.checkout)?.people[0]
       if (from !== null || !customer || first?.who !== customer.id || !isInPlace(state, customer)) yield { rule: 'PA-33', says: `${id} fa lo scontrino di ${gesture.customer}, che non è davanti alla cassa ${gesture.checkout}` }
@@ -313,12 +314,21 @@ function* pastHolds({ groups, history: { visits }, people, nextId }: State): Ite
  */
 function* shoppingGoesOn(state: State): Iterable<Problem> {
   for (const person of state.people) if (person.visit) {
-    const { id, gesture, from, wake, visit: { list, aim, leaving } } = person, isWanted = (product: string): boolean => list.some((one) => one.product === product && one.went === null)
+    const { id, gesture, from, wake, visit: { list, aim, leaving, party } } = person, isWanted = (product: string): boolean => list.some((one) => one.product === product && one.went === null)
     if (aim && !isWanted(aim.product)) yield { rule: 'CL-58', says: `${id} va a prendere ${aim.product}, che non gli serve più` }
+    // ne prende uno chi non ha ancora niente, e il carrello lo riporta chi ce l'ha e se ne va
+    if (party && party.errand !== null && (party.errand === 'return' ? !leaving || party.carrier !== 'cart' : leaving || party.carrier !== 'hand')) {
+      yield { rule: 'CL-70', says: `${id} ha «${party.carrier}», e con cestini e carrelli deve fare ancora «${party.errand}»` }
+    }
     if (!gesture) continue
     if (gesture.kind === 'pay') {
       const cashier = cashierOf(state, person)
       if (!cashier || from !== null || wake !== cashier.wake) yield { rule: 'CL-86', says: `${id} finisce di pagare a ${wake}, e chi lo serve ${cashier ? `a ${cashier.wake}` : 'non c’è'}` }
+      continue
+    }
+    if (isLending(gesture)) {
+      if (from !== null || leaving !== (gesture.kind === 'giveBack') || !lendsHere(state, person, gesture)) yield { rule: 'CL-70', says: `${id} fa ancora ${gesture.kind} all'arredo ${gesture.furniture}, e non dovrebbe` }
+      else if (wake === null) yield { rule: 'CL-61', says: `${id} fa ${gesture.kind}, e non finisce mai` }
       continue
     }
     if (!isShopping(gesture)) { yield { rule: 'CL-58', says: `il cliente ${id} fa ${gesture.kind}` }; continue }

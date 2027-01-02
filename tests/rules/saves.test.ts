@@ -166,7 +166,7 @@ function fullGame(): State {
   const { causes } = state.money.days[state.money.days.length - 1]
   causes[2] = { ...causes[2], lost: null }
   // un gruppo già entrato, uno che ha pagato, uno ancora per strada, e due passanti di una partita cominciata nella fase 1
-  const party: PartyState = { people: 2, travel: 'foot', budget: 4_000, carrier: 'hand', came: 1_000, entered: 2_000, paid: null }
+  const party: PartyState = { people: 2, travel: 'foot', budget: 4_000, carrier: 'hand', errand: null, came: 1_000, entered: 2_000, paid: null }
   const visits: readonly VisitState[] = [
     { group: 3, day: 1, party, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, product: 'salt' }, moment: shelf, leaving: false },
     { group: 4, day: 1, party: null, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, product: 'salt' }, moment: noShelf, leaving: false },
