@@ -5,6 +5,7 @@ Gli stessi conti di src/world/shelving.ts e src/world/labels.ts, riscritti in Py
 import csv
 import math
 import os
+from collections import namedtuple
 
 import drawing
 
@@ -34,14 +35,24 @@ class Product:
         self.box = 'crate-small' if load <= 10 else 'crate-medium' if load <= 20 else 'crate-large'
 
 
+# Un'asse, o una fila di ganci: il punto, le misure, e i tre dati di `board_k_b` (modelli.md, 3.2).
+Board = namedtuple('Board', 'x y z wide deep clear back lean hang', defaults=(False, 0, False))
+
+
+def on(b, x, y, up, turn):
+    """Da un posto sull'asse a uno nell'arredo: (x, y, z, gradi attorno, gradi in avanti, se guarda dietro). Prima si inclina l'asse, poi la si gira se guarda dietro."""
+    a, way = math.radians(b.lean), -1 if b.back else 1
+    return b.x + way * x, b.y + way * (y * math.cos(a) - up * math.sin(a)), b.z + y * math.sin(a) + up * math.cos(a), turn, b.lean, b.back
+
+
 def shelve(boards, size, stacks, capacity):
-    """Dove sta ogni pezzo: (x, y, z, gradi) negli assi di Blender, e di quanto è ingrandito. boards: (x, y, z, larga, fonda, libera)."""
+    """Dove sta ogni pezzo: (x, y, z, gradi, gradi in avanti, se guarda dietro) negli assi di Blender, e di quanto è ingrandito. Su un gancio la sua cima sta al punto."""
     wide, deep, high = size
     wanted = min(capacity, MOST)
 
     def fits(b, k):
         along = lambda space, one: math.floor((space + GAP) / (one * k + GAP) + 1e-6)
-        layers = 0 if high * k > b[5] + 1e-6 else max(1, math.floor(min(b[5], PILE) / (high * k) + 1e-6)) if stacks else 1
+        layers = 0 if high * k > b[5] + 1e-6 else max(1, math.floor(min(b[5], PILE) / (high * k) + 1e-6)) if stacks and not b.hang else 1
         return along(b[3], wide), layers, along(b[4], deep)
     # la grandezza che copre di più il davanti; a parità, la più grande: `sizeFor` di shelving.ts
     sizes = {float(BIGGEST)}
@@ -66,14 +77,14 @@ def shelve(boards, size, stacks, capacity):
                 columns[i], placed, added = columns[i] + 1, placed + 1, True
     spots, crooked = [], min(CROOKED, GAP / 3 / (max(wide, deep) * scale / 2))
     for comfort, i in enumerate(handy):
-        x0, y0, z0, w, d, _ = boards[i]
+        b = boards[i]
         for c in range(columns[i]):
-            x = x0 + ((c + 0.5) / columns[i] - 0.5) * w
+            x = ((c + 0.5) / columns[i] - 0.5) * b.wide
             for turn in range(fit[i][1] * fit[i][2]):
                 layer, line = turn % fit[i][1], turn // fit[i][1]
-                y = y0 - (d / 2 - deep * scale / 2 - line * (deep * scale + GAP))
+                y = line * (deep * scale + GAP) + deep * scale / 2 - b.deep / 2
                 shake = ((len(spots) * 7919 + 31) % 97) / 48 - 1
-                spots.append(((line, layer, comfort, abs(x)), (x, y, z0 + layer * high * scale, math.degrees(shake * crooked))))
+                spots.append(((line, layer, comfort, abs(b.x + x)), on(b, x, y, (layer - b.hang) * high * scale, math.degrees(shake * crooked))))
     spots.sort(key=lambda s: s[0])
     return [s for _, s in spots[:wanted]], scale
 
@@ -95,7 +106,7 @@ def heap(boards, size, capacity, lay='heap'):
     spots, scale = chosen
     spots.sort(key=lambda s: s[0])
     around = math.pi if size[0] == size[1] else min(CROOKED, AIR / max(size[:2]) / scale) if lay == 'layers' else CROOKED
-    return [(*at, math.degrees((((i * 7919 + 31) % 97) / 48 - 1) * around)) for i, (_, at) in enumerate(spots[:wanted])], scale
+    return [on(b, *at, math.degrees((((i * 7919 + 31) % 97) / 48 - 1) * around)) for i, (_, b, at) in enumerate(spots[:wanted])], scale
 
 
 def bed(b, wide, deep, high, lay):
@@ -114,8 +125,8 @@ def bed(b, wide, deep, high, lay):
 
 
 def heap_on(b, plan, wide, deep, high, lay):
-    """I posti di un'asse: (ordine, (x, y, z)). A strati quanti ce ne stanno, se no tre al massimo."""
-    (x0, y0, z0, w, d, clear), (columns, lines, shifted, even, across, along), spots = b, plan, []
+    """I posti di un'asse: (ordine, asse, posto sull'asse). A strati quanti ce ne stanno, se no tre al massimo."""
+    w, d, clear, (columns, lines, shifted, even, across, along), spots = b.wide, b.deep, b.clear, plan, []
     a, c = across / wide, along / deep
     into = ((c * c - a * a / 4) / (2 * c) if shifted else c / 2) if lines > 1 else 0
     rise = high * (1 if lay == 'layers' else RISE if lay == 'tiles' else max(0.3, math.sqrt(max(0, 1 - into ** 2 - (a * a / 4 if shifted else 0)))))
@@ -123,7 +134,7 @@ def heap_on(b, plan, wide, deep, high, lay):
     def put(layer, line, column, half):
         x = (wide / 2 - w / 2 if shifted and even else -(columns - 1) / 2 * across) + (column + half) * across
         y = d / 2 - deep / 2 - (line * along + (into * deep if layer == 1 and lay != 'layers' else 0))
-        spots.append(((0, line, abs(x)) if not layer else (layer, -line, abs(x)) if lay == 'layers' else (layer, math.hypot(x, y)), (x0 + x, y0 - y, z0 + layer * rise)))
+        spots.append(((0, line, abs(x)) if not layer else (layer, -line, abs(x)) if lay == 'layers' else (layer, math.hypot(x, y)), b, (x, -y, layer * rise)))
     for line in range(lines):
         odd = 0.5 if shifted and line % 2 else 0
         here = columns - (1 if odd and not even else 0)
