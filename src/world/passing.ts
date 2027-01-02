@@ -195,11 +195,12 @@ function apart(one: Passer, other: Passer, room: Room): void {
   if (need <= 0 || far < 1e-3 || !(walking(one) || walking(other))) return
   const mine = free(one, -farX / far, -farZ / far, room) > 0 ? one.gives : 0, his = free(other, farX / far, farZ / far, room) > 0 ? other.gives : 0
   if (!mine && !his) return
-  if (mine) moveAway(one, -farX / far, -farZ / far, (need * mine) / (mine + his), room)
-  if (his) moveAway(other, farX / far, farZ / far, (need * his) / (mine + his), room)
+  const most = walking(one) && walking(other) ? FARTHER : SUDDEN
+  if (mine) moveAway(one, -farX / far, -farZ / far, (need * mine) / (mine + his), most, room)
+  if (his) moveAway(other, farX / far, farZ / far, (need * his) / (mine + his), most, room)
 }
-function moveAway(who: Passer, x: number, z: number, by: number, room: Room): void {
-  const most = Math.max(SUDDEN, Math.hypot(who.toX, who.toZ))
+function moveAway(who: Passer, x: number, z: number, by: number, upTo: number, room: Room): void {
+  const most = Math.max(upTo, Math.hypot(who.toX, who.toZ))
   who.toX += x * by; who.toZ += z * by
   hold(who, most, room)
 }
