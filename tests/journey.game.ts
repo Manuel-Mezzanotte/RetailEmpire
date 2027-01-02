@@ -265,8 +265,8 @@ test('il percorso, fino al primo scontrino: si comprano due scaffali, si ordina 
   })
 })
 
-/** Chi è davanti a una cassa, o in fila: fermo nella sua casella. */
-const isStill = ({ from, visit }: PersonState): boolean => from === null && visit?.leaving === false
+/** Chi è in fila, fermo nella sua casella da almeno cinque minuti: la scena è sempre un attimo indietro, e chi si è appena fermato lo mostra ancora in cammino. */
+const isStill = ({ now }: State, { from, since, visit }: PersonState): boolean => from === null && visit?.leaving === false && now - since >= 5_000
 /** Clicca un cliente fermo dove lo si vede, e dà ciò che si legge nella sua scheda. */
 async function customerCard(page: Page, twins: Twins, who: PersonState, name: string): Promise<string[]> {
   const [col, row] = inLot(who.cell), card = page.getByRole('region', { name, exact: true })
@@ -277,7 +277,7 @@ async function customerCard(page: Page, twins: Twins, who: PersonState, name: st
     await page.mouse.move(x, y)
     await page.waitForTimeout(100)
     await page.mouse.click(x, y)
-    if (await card.waitFor({ timeout: 2_000 }).then(() => true, () => false)) return lines(card)
+    if (await card.waitFor({ timeout: 5_000 }).then(() => true, () => false)) return lines(card)
   }
   return assert.fail(`${name} non si trova in ${col}, ${row}`)
 }
@@ -287,7 +287,7 @@ test('il percorso, «Chi entra»: una famiglia prende un carrello fuori e un cli
   await playing(state, async (page) => {
     const twins = await Twins.of(page, state, 12), mother = (at: State): PersonState => at.people.find(({ id }) => id === family) ?? assert.fail()
     let now = await twins.until('la famiglia spinge il carrello', (at) => mother(at).visit?.party?.carrier === 'cart' && mother(at).visit?.party?.errand === null)
-    now = await twins.until('la famiglia ha finito la lista, ed è ferma in fila', (at) => isStill(mother(at)) && mother(at).visit?.list.every(({ went }) => went !== null) === true)
+    now = await twins.until('la famiglia ha finito la lista, ed è ferma in fila', (at) => isStill(at, mother(at)) && mother(at).visit?.list.every(({ went }) => went !== null) === true)
     const { party, list, taken, group } = mother(now).visit ?? assert.fail()
     assert.ok(list.some(({ went }) => went === 'missing') && list.some(({ went }) => went === 'taken'), 'le manca qualcosa, e qualcosa ha preso')
     const read = await customerCard(page, twins, mother(now), whoIs(now.seed, group).name), all = read.join(' / '), after = (name: string): string => read[read.indexOf(name) + 1]
