@@ -117,6 +117,8 @@ test('un controllo sullo sviluppo si accorge di XP e livelli che non esistono, d
   breaks('un prezzo più di dieci volte il consigliato', ['SO-04'], ({ state }) => { state.money.prices.push({ product: 'rice', price: 3_001 }) })
   breaks('il consigliato, scritto come se fosse una scelta', ['SO-03'], ({ state }) => { state.money.prices.push({ product: 'rice', price: 300 }) })
   breaks('due prezzi per un prodotto', ['SO-05'], ({ state }) => { state.money.prices.push({ product: 'rice', price: 290 }, { product: 'rice', price: 280 }) })
+  breaks('due minimi e massimi per un prodotto', ['ME-68'], ({ state }) => { state.limits.push({ product: 'rice', min: 0, max: 20 }, { product: 'rice', min: 5, max: 30 }) })
+  breaks('fra il minimo e il massimo non ci sta un collo', ['ME-69'], ({ state }) => { state.limits.push({ product: 'rice', min: 15, max: 20 }) })
   breaks('le buste con un prezzo', ['SO-05'], ({ state }) => { state.money.prices.push({ product: 'paper-bags', price: 5 }) })
   breaks('gli XP', ['SV-01'], ({ state }) => { state.growth.xp = -1 })
   breaks('il livello', ['SV-01'], ({ state }) => { state.growth.level = 0 })

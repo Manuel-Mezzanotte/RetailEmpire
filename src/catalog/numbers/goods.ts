@@ -1,5 +1,5 @@
 // I numeri e i nomi del capitolo 3, «La merce».
-import type { CatalogId, Time } from '../../shared/basics'
+import type { CatalogId, PerMille, Time } from '../../shared/basics'
 import { hours, minutes } from './time'
 
 /** Le buste di carta delle casse: l'unico materiale di cui parlano le regole. */
@@ -48,3 +48,6 @@ export const TRUCK_WAY: { readonly comes: readonly Drive[]; readonly goes: reado
 }
 /** Quanto resta fermo dopo aver scaricato l'ultimo collo. */
 export const TRUCK_STAY = minutes(10)                                    // negozio-3d.md, 4.5
+
+/** Il minimo e il massimo nel retro finché il giocatore non li cambia: quanta parte dei moduli assegnati. */
+export const STOCK_LIMITS: { readonly min: PerMille; readonly max: PerMille } = { min: 200, max: 800 }   // ME-67

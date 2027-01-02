@@ -30,6 +30,7 @@ export interface State {
   readonly furniture: FurnitureState[]
   readonly deliveries: DeliveryState[]
   readonly dock: (Stack | null)[]        // i sei posti dello scarico, nell'ordine di `plan.crates`; un settimo solo finché serve (ME-113)
+  readonly limits: LimitState[]          // il minimo e il massimo nel retro, solo dei prodotti in cui li ha scelti il giocatore (ME-68)
   readonly truck: TruckState
   readonly people: PersonState[]         // chi è nel lotto adesso
   readonly tasks: TaskState[]            // che cosa sta facendo chi lavora (regole.md, 10)
@@ -106,6 +107,9 @@ export interface DeliveryState extends Awake {
   readonly arrives: Time
   readonly goods: Stack[]                // nell'ordine in cui sono stati aggiunti al carrello (ME-36)
 }
+
+/** Come li ha scelti: se poi i moduli non bastano più, quelli che valgono scendono (ME-69, goods/reorder.ts). */
+export interface LimitState { readonly product: CatalogId; readonly min: number; readonly max: number }
 
 /** Il camion delle consegne: è uno solo, e la merce non lo aspetta (ME-34). Sta qui perché si vede e si clicca, anche riaprendo la partita. */
 export interface TruckState extends Awake {

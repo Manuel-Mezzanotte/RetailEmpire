@@ -3,7 +3,6 @@
 
 /** Di ogni pagina, la strada del campo. `[]`: di ogni elemento di quell'elenco. */
 export const NOT_FILLED: Readonly<Record<string, readonly string[]>> = {
-  bar: ['toReorder'], stockroom: ['freeModules', 'goods[].stock'], product: ['stock'], order: ['items[].stock'],
   // le regole vere li riempiono già, ma non per un passante della fase 1: in pages.test.ts i clienti sono di quelli. La visita la confronta visit-fields.test.ts
   customer: ['visit', 'person.profile', 'person.travel', 'person.woman'], checkout: ['people[].profile', 'people[].woman'],
 }

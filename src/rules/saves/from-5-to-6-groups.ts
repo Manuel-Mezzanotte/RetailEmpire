@@ -23,6 +23,8 @@ export function withGroups(old: Plain): Plain {
       wake: isOpen ? old.now : null, order: isOpen ? nextOrder : visits.order,
     },
     groups: [],
+    // nessuno li aveva ancora scelti (ME-68)
+    limits: [],
     history: { ...history, visits: [] },
   }
 }

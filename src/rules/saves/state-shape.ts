@@ -9,7 +9,7 @@ import type { OwnerSaying } from '../../shared/pages/saying'
 import { CARRIERS, TRAVELS } from '../../shared/visitors'
 import type {
   AimState, ArticleState, Awake, BrowseState, Browsing, Building, Carried, CauseTotal, DayAccount, DeliveryState, DepartmentCount, FurnitureState, GoodsCount, GroupState, GrowthState, Handling,
-  HistoryState, InLine, KindTotal, LackState, LateState, LedgerRow, Lending, Line, LineState, Missing, MoneyState, NoticeCode, NoticeState, OnShelf, Part, PartyState, PastVisit, Paying, PersonState, PhotoState, Picking,
+  HistoryState, InLine, KindTotal, LackState, LateState, LedgerRow, Lending, LimitState, Line, LineState, Missing, MoneyState, NoticeCode, NoticeState, OnShelf, Part, PartyState, PastVisit, Paying, PersonState, PhotoState, Picking,
   PieceState, PlanState, PriceState, RoomState, Scanning, ShelfState, ShopState, SpotTint, Stack, State, Stay, SwapState, TaskState, Trip, TruckState, VisitState, VisitsState, WallTint,
 } from '../state'
 import { byCode, either, flag, list, maybe, measure, named, none, object, oneOf, pair, such, text, whole, type Shape } from './shape'
@@ -141,6 +141,7 @@ export const GAME: Shape<State> = object<State>({
   furniture: list(furniture),
   deliveries: list(object<DeliveryState>({ ...awake, id: whole, orderId: whole, arrives: whole, goods: list(stack) })),
   dock: list(maybe(stack)),
+  limits: list(object<LimitState>({ product, min: whole, max: whole })),
   truck: object<TruckState>({ ...awake, doing: oneOf('away', 'coming', 'here', 'leaving'), since: whole, brought: list(stack) }),
   people: list(person),
   tasks: list(object<TaskState>({ id: whole, work, who: whole, trips: list(object<Trip>({ product, take: parts, put: parts })), toFill: maybe(list(stay)) })),

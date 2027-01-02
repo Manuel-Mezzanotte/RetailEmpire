@@ -1,7 +1,7 @@
 // I controlli sempre accesi (docs/tecnica/regole.md, 12). Nelle prove girano dopo ogni comando e a ogni minuto di gioco, in sviluppo a
 // ogni minuto. Quelli che guardano regole non ancora costruite si aggiungono con loro. I primi stanno in possible.ts: sono ciò senza cui una
 // partita non può andare avanti, e online si guardano quando si apre e quando si salva.
-import { CUSTOMER_TIMES, LAST_LEVEL, LEDGER_DAYS, PAYING, PRODUCTS, REMEMBERED, STEP_ASIDE, VISITS_KEPT, getStructure } from '../catalog'
+import { CUSTOMER_TIMES, LAST_LEVEL, LEDGER_DAYS, PAYING, PRODUCTS, REMEMBERED, STEP_ASIDE, VISITS_KEPT, getGoods, getStructure } from '../catalog'
 import type { CatalogId, Time } from '../shared/basics'
 import { beside } from './beside'
 import { scanningOf } from './checkout/serve'
@@ -120,6 +120,14 @@ function* pricesHold(state: State): Iterable<Problem> {
     if (!PRODUCTS.some(({ id }) => id === product && isBuilt(id)) || prices.findIndex((one) => one.product === product) !== index) yield { rule: 'SO-05', says: `${product} ha un prezzo di troppo` }
     else if (price < rangeOf(product).min || price > rangeOf(product).max) yield { rule: 'SO-04', says: `${product} costa ${price}` }
     else if (price === tagOf(state, product).advised) yield { rule: 'SO-03', says: `${product}: ${price} è il consigliato, e non si scrive` }
+  }
+}
+
+/** I due numeri scelti sono di un prodotto già costruito, una volta sola, e fra loro ci sta almeno un collo (ME-68, ME-69). Se i moduli bastano ancora non si guarda: quelli che valgono scendono da soli. */
+function* limitsHold({ limits }: State): Iterable<Problem> {
+  for (const [index, { product, min, max }] of limits.entries()) {
+    if (!PRODUCTS.some(({ id }) => id === product && isBuilt(id)) || limits.findIndex((one) => one.product === product) !== index) yield { rule: 'ME-68', says: `${product} ha un minimo e un massimo di troppo` }
+    else if (max < 1 || min < 0 || min > Math.max(0, max - getGoods(product).crate)) yield { rule: 'ME-69', says: `${product}: da ${min} a ${max}` }
   }
 }
 
@@ -331,5 +339,5 @@ function* savesAgain(state: State): Iterable<Problem> {
 }
 
 const CHECKS: readonly Check[] = [
-  ...POSSIBLE, goodsAdd, truckGoesOn, promisesKept, growthAdds, pricesHold, moneyAdds, causesHold, visitsAdd, tripsGoOn, timesRight, shopGoesOn, noticesClose, buildingHolds, derivedAgain, savesAgain,
+  ...POSSIBLE, goodsAdd, truckGoesOn, promisesKept, growthAdds, pricesHold, limitsHold, moneyAdds, causesHold, visitsAdd, tripsGoOn, timesRight, shopGoesOn, noticesClose, buildingHolds, derivedAgain, savesAgain,
 ]
