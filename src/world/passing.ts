@@ -128,15 +128,15 @@ type Room = (one: Passer, x: number, z: number) => number
 
 /** Dice a ognuno di quanto scostarsi. `room`: quanto posto ha da quella parte. */
 export function makeRoom(all: readonly Passer[], room: Room): void {
-  const together: [Passer, Passer][] = [], paired: Meeting[] = [], between: Meeting[] = [], held: Meeting[] = [], close: (readonly [Passer, Passer])[] = []
+  const together: [Passer, Passer][] = [], paired: Meeting[] = [], between: Meeting[] = [], held: Meeting[] = [], beside: Meeting[] = [], close: (readonly [Passer, Passer])[] = []
   const crossing: (readonly [one: Passer, other: Passer, soon: number])[] = [], company = new Map<Passer, Passer[]>()
   for (const one of all) one.toX = one.toZ = one.toChest = one.toHead = 0
   for (const pair of pairsOf(all)) {
     const one = all[Math.floor(pair / all.length)], other = all[pair % all.length], x = other.x - one.x, z = other.z - one.z
     if (Math.abs(x) < STARTS + one.ahead + other.ahead && Math.abs(z) < STARTS + one.ahead + other.ahead) close.push([one, other])
     if (!alike(one, other)) {
-      const speedX = one.speedX - other.speedX, speedZ = one.speedZ - other.speedZ
-      crossing.push([one, other, (x * speedX + z * speedZ) / Math.max(speedX ** 2 + speedZ ** 2, SLOWEST ** 2)])
+      const speedX = one.speedX - other.speedX, speedZ = one.speedZ - other.speedZ, speed = Math.hypot(speedX, speedZ)
+      if (speed >= SLOWEST) crossing.push([one, other, (x * speedX + z * speedZ) / speed ** 2])
       continue
     }
     together.push([one, other])
@@ -146,20 +146,21 @@ export function makeRoom(all: readonly Passer[], room: Room): void {
   }
   // prima chi si incrocia prima: chi gli cammina accanto passerà dalla stessa parte
   crossing.sort((a, b) => a[2] - b[2])
-  const leans = new Map<Passer, At>()
+  const leans = new Map<Passer, At>(), sort = (met: Meeting): void => { (met.road >= met.wants ? beside : met.mine && met.his ? between : held).push(met) }
   for (const [one, other] of crossing) {
     const met = goes(one) && goes(other) && across(one, other, room, company, leans)
     if (!met) continue
-    (met.mine && met.his ? between : held).push(met)
+    sort(met)
     if (missing(met) > 0) for (const [who, way] of [[one, 1], [other, -1]] as const) if (!leans.has(who)) leans.set(who, [met.x * way, met.z * way])
   }
   // poi chi sta fermo: gli si passa dal lato in cui ci si deve già scostare per chi viene incontro
   for (const [one, other] of crossing) {
     const met = !(goes(one) && goes(other)) && across(one, other, room, company, leans)
-    if (met) (met.mine && met.his ? between : held).push(met)
+    if (met) sort(met)
   }
   // fra più persone ferme l'ultima parola è di quella che si incontra prima
   held.reverse()
+  beside.reverse()
   for (const one of all) {
     for (const other of one.mates.keys()) if (!alike(one, other) || Math.hypot(other.x - one.x, other.z - one.z) > STARTS + one.ahead + other.ahead) one.mates.delete(other)
     for (const other of one.meets.keys()) if (alike(one, other) || Math.hypot(other.x - one.x, other.z - one.z) > FARTHEST + one.ahead + other.ahead) one.meets.delete(other)
@@ -171,7 +172,7 @@ export function makeRoom(all: readonly Passer[], room: Room): void {
     for (const meeting of held) part(meeting)
     for (const one of all) if (one.toX || one.toZ) hold(one, MOST, room)
   }
-  spread([...paired, ...between].filter(({ one, other }) => goes(one) && goes(other)), held, room)
+  spread([...paired, ...between].filter(({ one, other }) => goes(one) && goes(other)), [...held, ...beside], room)
   for (const one of all) { one.sideX = one.toX; one.sideZ = one.toZ }
   for (let again = 0; again < ROUNDS; again++) for (const [one, other] of together) lineUp(one, other, room)
   for (const [one, other] of close) apart(one, other, room)
