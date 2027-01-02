@@ -9,6 +9,7 @@ import { closeNow } from '../../src/rules/hours/opening'
 import type { PartyState, PersonState } from '../../src/rules/state'
 import { cellNumber } from '../../src/shared/basics'
 import { whoIs } from '../../src/shared/names'
+import type { CheckoutPage } from '../../src/shared/pages/checkout'
 import type { CustomerPage, Visit } from '../../src/shared/pages/customer'
 import { at, must, newShop, pass } from './shop'
 import { toShelf } from './stock'
@@ -79,8 +80,8 @@ test('SC-65, CL-12: chi non è ancora entrato «sta arrivando»; di un passante 
   outside.cell = cellNumber(at(14, 16))
   assert.deepEqual(visitOf(state, outside).doing, { is: 'coming' })
   assert.equal(visitOf(state, outside).visits, 1, 'la prima')
-  assert.deepEqual(pageOf(state, passing), { page: 'customer', at: state.now, id: passing.id, look: passing.look, goods: [], total: 0 })
   const looks = snapshot(state).people.map(({ person }) => person), lookOf = ({ id }: PersonState) => looks.find((one) => one.id === id)!
+  assert.deepEqual(pageOf(state, passing), { page: 'customer', at: state.now, id: passing.id, look: passing.look, person: lookOf(passing), goods: [], total: 0 })
   assert.deepEqual([lookOf(outside).woman, lookOf(outside).profile, lookOf(outside).companions], [whoIs(state.seed, 2_400).woman, 'family', 2])
   assert.deepEqual([state.people[0], passing].map((one) => ['woman' in lookOf(one), 'profile' in lookOf(one)]), [[false, false], [false, false]])
 })
@@ -93,4 +94,14 @@ test('CL-02, AS-82: nel quartiere pronto il nome della scheda e la donna o l’u
     assert.deepEqual([{ name, woman }, look.woman, look.profile], [whoIs(state.seed, person.visit!.group), woman, profile])
   }
   assert.ok(new Set(visitors.map((person) => visitOf(state, person).woman)).size === 2, 'ci sono donne e uomini')
+})
+
+test('SC-59, SC-65, AS-82: i ritratti sono le persone del negozio in 3D: sulla scheda del cliente, e sulla cassa la fila, dal primo', () => {
+  const state = openReady('neighbourhood'), till = state.furniture.find(({ model }) => model === 'checkout-compact')!.id
+  const cardOf = (): CheckoutPage => readPage(state, { page: 'furniture', of: till }) as CheckoutPage
+  while (cardOf().waiting < 2) advance(state, state.now + 1_000)
+  const shown = new Map(snapshot(state).people.map(({ person }) => [person.id, person])), { line, people } = cardOf()
+  assert.deepEqual(people, state.lines.find(({ checkout }) => checkout === till)!.people.map(({ who }) => shown.get(who)))
+  assert.deepEqual(line, people!.map(({ look }) => look))
+  for (const person of state.people.filter(({ visit }) => visit)) assert.deepEqual(pageOf(state, person)!.person, shown.get(person.id))
 })

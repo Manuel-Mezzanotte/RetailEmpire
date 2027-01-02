@@ -18,12 +18,14 @@ const wants = (went: VisitState['list'][number]['went'], product = 'rice'): Visi
 
 test('SC-59, CL-64: la scheda di un cliente dice che cosa ha preso e quanto spende, al prezzo che ha visto; quando esce non c’è più', () => {
   const state = newShop(), customer = come(state)
-  const page = (of: unknown = customer.id): unknown => readPage(state, { page: 'customer', of: of as number })
-  assert.deepEqual(page(), { page: 'customer', at: state.now, id: customer.id, look: customer.look, goods: [], total: 0 })
+  const page = (of: unknown = customer.id): unknown => readPage(state, { page: 'customer', of: of as number }), { id, look } = customer
+  // il ritratto è la persona che si vede nel negozio, anche per un passante della fase 1
+  const his = { page: 'customer', id, look, person: snapshot(state).people.find(({ person }) => person.id === id)!.person }
+  assert.deepEqual(page(), { ...his, at: state.now, goods: [], total: 0 })
   // il riso l'ha visto a 2,70 €: conta quello, anche se adesso costa di nuovo 3 €
   customer.visit!.taken.push(line('fresh-milk', 1), line('rice', 2, 270))
   const goods = [{ product: 'fresh-milk', units: 1, cost: 160 }, { product: 'rice', units: 2, cost: 540 }]
-  assert.deepEqual(page(), { page: 'customer', at: state.now, id: customer.id, look: customer.look, goods, total: 700 })
+  assert.deepEqual(page(), { ...his, at: state.now, goods, total: 700 })
   // di chi lavora, di un arredo e di niente non c'è una scheda così
   assert.deepEqual([state.people[0].id, state.furniture[0].id, 'rice', undefined].map((of) => readPage(state, { page: 'customer', of })), [null, null, null, null])
   leave(state, customer)

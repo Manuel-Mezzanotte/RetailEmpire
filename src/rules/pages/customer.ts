@@ -12,12 +12,13 @@ import { isBought } from '../customers/wants'
 import { cashierOf } from '../checkout/serve'
 import { toCause, toGoods } from '../notices/shown'
 import { findById, type PersonState, type State, type VisitState } from '../state'
+import { personLook } from '../view/looks'
 
 export function customer(state: State, { of }: PageRequest): CustomerPage | null {
   const person = typeof of === 'number' ? findById(state.people, of) : undefined
   if (!person?.visit) return null
   const goods = person.visit.taken.map(({ product, units, price }) => ({ product, units, cost: units * price })), visit = visitNow(state, person, person.visit)
-  return { page: 'customer', at: state.now, id: person.id, look: person.look, goods, total: goods.reduce((sum, { cost }) => sum + cost, 0), ...(visit && { visit }) }
+  return { page: 'customer', at: state.now, id: person.id, look: person.look, person: personLook(state, person), goods, total: goods.reduce((sum, { cost }) => sum + cost, 0), ...(visit && { visit }) }
 }
 
 /** La sua visita. Un passante entrato prima della fase 2 non è di nessun gruppo (CL-12): di lui si legge solo l'inventario. */
