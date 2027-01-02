@@ -15,6 +15,8 @@ interface Asked {
   readonly askers: Map<symbol, boolean>
   answered: boolean
 }
+/** Come comincia il nome di un ritratto; e quanti se ne tengono: di persone ne passano migliaia, e una scheda ne mostra otto. */
+const PERSON = 'person ', MOST_PEOPLE = 60
 /** Un'immagine già letta dal browser. Finché la si tiene, metterla in pagina è immediato. */
 interface Picture { readonly src: string }
 
@@ -49,6 +51,12 @@ export function createAddressBook(make: (what: Portrait, how: PortraitStyle) => 
       asked.askers.clear()
       free(shown.get(thing))
       shown.set(thing, picture)
+      const [oldest, ...others] = [...shown.keys()].filter((name) => name.startsWith(PERSON))
+      if (others.length >= MOST_PEOPLE) {
+        free(shown.get(oldest))
+        shown.delete(oldest)
+        newest.delete(oldest)
+      }
       return picture.src
     }
     // nel frattempo è arrivata una domanda più nuova, o lo studio si è chiuso: questa immagine non la vede nessuno. Chiuso lo studio non si
@@ -78,7 +86,7 @@ export function createAddressBook(make: (what: Portrait, how: PortraitStyle) => 
   return {
     draw(what, how) {
       // l'insegna è una cosa sola, comunque si chiami il negozio; un arredo ne ha due, il riquadro e l'immagine grande
-      const thing = 'model' in what ? `model ${what.model}${how.large ? ' large' : ''}` : 'crate' in what ? `crate ${what.crate}` : 'front', question = JSON.stringify([what, how.language, how.main, how.second])
+      const thing = 'person' in what ? personKey(what) : 'model' in what ? `model ${what.model}${how.large ? ' large' : ''}` : 'crate' in what ? `crate ${what.crate}` : 'front', question = 'person' in what ? thing : JSON.stringify([what, how.language, how.main, how.second])
       if (closed || how.signal?.aborted) return new Promise(() => {})
       const before = newest.get(thing), same = before?.question === question
       // chi aspettava con la domanda di prima avrà la risposta di questa: se l'ultimo arrivato ci ripensa, si disegna lo stesso
@@ -103,6 +111,9 @@ export function createAddressBook(make: (what: Portrait, how: PortraitStyle) => 
     },
   }
 }
+
+/** Di una persona conta com'è vestita, non chi è: due uguali hanno lo stesso ritratto, e i colori e la lingua del negozio non lo cambiano. */
+const personKey = ({ person: { kind, look, wardrobe, profile, woman }, member }: Extract<Portrait, { member: number }>): string => `${PERSON}${JSON.stringify([kind, look, wardrobe, profile, woman, member])}`
 
 const free = (picture: Picture | undefined): void => { if (picture) URL.revokeObjectURL(picture.src) }
 

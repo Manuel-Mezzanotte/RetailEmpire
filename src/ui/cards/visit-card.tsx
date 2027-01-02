@@ -5,6 +5,7 @@ import { ChevronRight, Frown, Hand, Hourglass, Meh, MessageCircle, Smile, type L
 import { Fragment, useState, type ReactNode } from 'react'
 import { nameOf, PAPER_BAGS } from '@/catalog'
 import type { PerMille } from '@/shared/basics'
+import { tall } from '@/shared/dress'
 import type { CustomerPage, Doing, ListItem, Thinking, Visit, Went } from '@/shared/pages/customer'
 import type { Thought as Said } from '@/shared/visitors'
 import { format, sayArticle, sayDoing, sayThought, sayVisitor, visit as texts } from '@/text'
@@ -16,19 +17,19 @@ import { usePageName } from '../parts/back'
 import { FillBar } from '../parts/fill-bar'
 import { Icon } from '../parts/icon'
 import { Photo, Picture } from '../parts/picture'
-import { Customer } from '../parts/portrait'
 import { Scroller } from '../parts/scroller'
 import { Tile, TileButton } from '../parts/tile'
 import { Frame } from './frame'
 import { FullName, LONG } from './full-name'
+import { Shopper } from './shopper'
 
 interface VisitCardProps {
-  readonly page: Pick<CustomerPage, 'id' | 'look' | 'total'>
+  readonly page: Pick<CustomerPage, 'id' | 'look' | 'person' | 'total'>
   readonly visit: Visit
 }
 
 /** La scheda di un cliente mentre fa la spesa (SC-65, CL-129): chi è, che cosa fa, quanto ha preso e com'è andata la sua lista. Scorre solo la lista. */
-export function VisitCard({ page: { id, look, total }, visit }: VisitCardProps) {
+export function VisitCard({ page: { id, look, person, total }, visit }: VisitCardProps) {
   const { words } = useTexts(texts), language = useLanguage(), [isThinking, setThinking] = useState(false), { thoughts } = visit, { name } = visit
   const close = (): void => setThinking(false)
   if (isThinking && thoughts.length) {
@@ -41,7 +42,7 @@ export function VisitCard({ page: { id, look, total }, visit }: VisitCardProps) 
   return (
     <Frame of={{ person: id }} name={name} about={sayVisitor(visit, language)} still>
       <Tile className="grid shrink-0 grid-cols-[132px_minmax(0,1fr)] items-center gap-4 p-2 pr-4">
-        <Group look={look} companions={visit.companions} />
+        <Group look={look} person={person} companions={visit.companions} />
         <div className="grid gap-2.75 low:gap-1.5">
           {visit.satisfaction !== null && <Mood icon={faceOf(visit.satisfaction)} label={words.satisfaction} value={visit.satisfaction} />}
           {visit.patience !== null && <Mood icon={Hourglass} label={words.patience} value={visit.patience} />}
@@ -55,16 +56,21 @@ export function VisitCard({ page: { id, look, total }, visit }: VisitCardProps) 
   )
 }
 
-/** Chi si è cliccato, e dietro di lui, da una parte e dall'altra, chi è venuto con lui. */
-function Group({ look, companions }: { readonly look: number; readonly companions: number }) {
-  const behind = Math.min(companions, 2)
+/** Chi si è cliccato al centro, e dietro di lui, da una parte e dall'altra, chi è venuto con lui. Un bambino sta davanti: dietro non si vedrebbe. */
+function Group({ look, person, companions }: Pick<CustomerPage, 'look' | 'person'> & { readonly companions: number }) {
+  const others = Math.min(companions, 2)
   return (
     <Picture className="h-33 low:h-27">
-      {Array.from({ length: behind }, (_, one) => <Customer key={one} look={look + 1 + one} className={cn('bottom-[18%] aspect-square h-[73%]', one ? '-right-5.5' : '-left-5.5')} />)}
-      <Customer look={look} className={cn('bottom-0 aspect-square', behind ? 'h-[88%]' : 'h-[108%]')} />
+      {Array.from({ length: others }, (_, one) => {
+        const member = one + 1, isSmall = person && tall(person, member) < SMALL
+        return <Shopper key={member} look={look} person={person} member={member} height="98%" className={cn('bottom-0 -translate-x-1/2', others === 1 ? 'left-[28%]' : one ? 'left-[84%]' : 'left-[17%]', isSmall && 'z-1')} />
+      })}
+      <Shopper look={look} person={person} height={others ? '98%' : '108%'} className={cn('bottom-0', others === 1 && 'left-[62%] -translate-x-1/2')} />
     </Picture>
   )
 }
+/** Sotto questa altezza, su mille, è un bambino. */
+const SMALL = 800
 
 /** La cassa che si vede dove si parla di casse: quella con cui si comincia, nei colori del negozio. */
 const CHECKOUT = 'checkout-compact'

@@ -21,6 +21,7 @@ import { Press } from './prints'
 import type { Level } from './quality'
 import { LEVELS } from './quality'
 import { roomReflections, startCard } from './renderer'
+import { Sitting } from './sitting'
 
 /** Le miniature. `models`: da dove vengono i modelli, se non sono quelli del gioco. */
 export function createStudio({ models = siteModels() }: { readonly models?: ModelSource } = {}): Studio {
@@ -37,8 +38,8 @@ export function createStudio({ models = siteModels() }: { readonly models?: Mode
 /** Un'immagine ferma si guarda da vicino: ha sempre la luce e i materiali di Alta. Le ombre coprono solo la scena, quindi basta una mappa piccola. */
 const LEVEL: Level = { ...LEVELS.high, shadow: 2048 }
 
-/** Le tre misure, in punti: un riquadro del tablet, la pagina di un arredo, l'insegna. Sugli schermi Retina servono il doppio dei punti della pagina. */
-const SIZES = { tile: [512, 512], large: [768, 768], front: [1536, 1024] } as const
+/** Le misure, in punti: un riquadro del tablet, la pagina di un arredo, l'insegna, una persona dalla vita in su. Sugli schermi Retina servono il doppio dei punti della pagina. */
+const SIZES = { tile: [512, 512], large: [768, 768], front: [1536, 1024], person: [384, 384] } as const
 /** Lato di ciò che è stampato su una confezione, in punti. Nel negozio bastano 256: qui la si guarda molto più da vicino. */
 const SHEET = 1024
 type Size = keyof typeof SIZES
@@ -69,6 +70,10 @@ class Easel {
     if ('crate' in what) {
       await Promise.all([fromNetwork(loadFonts), this.library.want({ shapes: [crateKey(what.crate)], sheets: true })])
       return this.ready().crate(this.library, what.crate, language)
+    }
+    if ('person' in what) {
+      await this.library.want({ people: true })
+      return this.ready().person(this.library, what)
     }
     const size = large ? 'large' : 'tile', { model } = what
     if (isFurniture.has(model)) {
@@ -104,6 +109,7 @@ class Card {
   private readonly reflections: Texture = roomReflections(this.gl)
   private entrance: Entrance | null = null
   private pedestal: Pedestal | null = null
+  private sitting: Sitting | null = null
 
   get lost(): boolean { return this.gl.getContext().isContextLost() }
 
@@ -136,6 +142,13 @@ class Card {
     const pedestal = this.standing()
     return pedestal.showWall(library.building, id, company) ? this.picture(pedestal.scene, pedestal.eye, size) : this.blank(company, size)
   }
+  /** Una persona com'è nel negozio, dalla vita in su. */
+  person({ people }: Library, what: Extract<Portrait, { member: number }>): Promise<Blob> {
+    if (!people) throw new Error('il modello delle persone non è arrivato')
+    const { scene, eye } = this.sitting ??= new Sitting(this.gl, LEVEL, this.reflections, people)
+    this.sitting.show(what)
+    return this.picture(scene, eye, 'person')
+  }
   private standing(): Pedestal { return this.pedestal ??= new Pedestal(LEVEL, this.reflections, new Layers(this.gl, SHEET, 1)) }
   /** Ciò che non ha ancora la sua miniatura: un riquadro del colore del negozio. */
   blank({ main }: Company, size: Size): Promise<Blob> {
@@ -159,6 +172,7 @@ class Card {
   dispose(): void {
     this.entrance?.dispose()
     this.pedestal?.dispose()
+    this.sitting?.dispose()
     this.reflections.dispose()
     this.gl.dispose()
     // senza, la scheda grafica resta occupata finché il browser non fa pulizia

@@ -1,10 +1,12 @@
 'use client'
 
 import { cn } from 'cn'
-import { BrickWall, Package, ShoppingBag, Store, type LucideIcon } from 'lucide-react'
-import { createContext, use, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { BrickWall, Package, ShoppingBag, Store, User, type LucideIcon } from 'lucide-react'
+import { createContext, use, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { FURNITURE, PAPER_BAGS, STRUCTURE } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
+import type { PersonLook } from '@/shared/frame'
+import type { Portrait } from '@/shared/world'
 import { useLanguage } from '../language'
 import { Icon } from '../parts/icon'
 import { Picture, type PictureTone } from '../parts/picture'
@@ -43,8 +45,8 @@ const isFurniture: ReadonlySet<CatalogId> = new Set(FURNITURE.map(({ id }) => id
 /** L'icona di ciò che si aspetta. Un collo e una confezione hanno il pacco. */
 const iconOf = (model: CatalogId, crate: boolean): LucideIcon => (isWall.has(model) ? BrickWall : isFurniture.has(model) ? Store : model === PAPER_BAGS && !crate ? ShoppingBag : Package)
 /** Un'immagine che dopo 0,15 secondi non c'è ancora lascia il posto a un'icona: mai un riquadro vuoto. Quelle già pronte arrivano prima, e l'icona non si vede. */
-const Waiting = ({ of, className }: { readonly of: LucideIcon; readonly className?: string }) => (
-  <span aria-hidden data-waiting className={cn('grid place-items-center text-foreground opacity-60 transition-opacity delay-150 duration-200 starting:opacity-0 *:size-[min(32px,50cqmin)]', className ?? 'absolute')}><Icon of={of} size={32} /></span>
+const Waiting = ({ of, className, style }: { readonly of: LucideIcon; readonly className?: string; readonly style?: CSSProperties }) => (
+  <span aria-hidden data-waiting style={style} className={cn('grid place-items-center text-foreground opacity-60 transition-opacity delay-150 duration-200 starting:opacity-0 *:size-[min(32px,50cqmin)]', className ?? 'absolute')}><Icon of={of} size={32} /></span>
 )
 
 /** Quante schermate prima di vedersi si chiede un'immagine: chi scorre la trova già al suo posto. */
@@ -104,20 +106,19 @@ function follow(element: Element, tell: Tell): () => void {
 }
 
 /**
- * Un arredo o un prodotto, ritagliato al vivo, nei colori del negozio: sta dentro un `Picture`. Si chiede allo studio ogni volta che si
- * mostra, e solo quando sta per vedersi: a tenerlo da parte ci pensa lui (docs/tecnica/negozio-3d.md, 4.6). Il nome sta sempre scritto
- * accanto, quindi chi legge ad alta voce qui non sente niente.
+ * Un'immagine dello studio, da quando sta per vedersi il riquadro in cui sta `place`. Si chiede ogni volta che si mostra: a tenerla da parte ci
+ * pensa lui (docs/tecnica/negozio-3d.md, 4.6). `finish`: che cosa farne prima di mostrarla; è sempre la stessa funzione.
  */
-export function Cutout({ model, crate = false, large, className, instead }: CutoutProps) {
+function useDrawn(place: RefObject<HTMLElement | null>, what: Portrait, finish: (address: string) => Promise<CutOut> | CutOut, large?: true): CutOut | null {
   const shop = use(ShopContext), from = use(PicturesFrom) ?? shop
   if (!from) throw new Error('una miniatura sta sopra il negozio, dentro ShopView, o sotto PicturesFrom')
-  const { studio, company: { main, second } } = from, language = useLanguage(), [picture, setPicture] = useState<CutOut | null>(null), place = useRef<HTMLElement>(null)
+  const { studio, company: { main, second } } = from, language = useLanguage(), [picture, setPicture] = useState<CutOut | null>(null), asks = JSON.stringify(what)
   useEffect(() => {
     const box = place.current?.parentElement
     if (!box) return
     let now: Where = 'far', asked: AbortController | null = null
     const ask = (signal: AbortSignal, ahead: boolean): void => {
-      studio.draw(crate ? { crate: model } : { model }, { language, main, second, large, ahead: ahead || undefined, signal }).then(cutOut).then((ready) => {
+      studio.draw(JSON.parse(asks) as Portrait, { language, main, second, large, ahead: ahead || undefined, signal }).then(finish).then((ready) => {
         if (signal.aborted) return
         stop()
         setPicture(ready)
@@ -137,8 +138,32 @@ export function Cutout({ model, crate = false, large, className, instead }: Cuto
       stop()
       asked?.abort()
     }
-  }, [studio, model, crate, large, language, main, second])
+  }, [place, studio, asks, finish, large, language, main, second])
+  return picture
+}
+
+/**
+ * Un arredo o un prodotto, ritagliato al vivo, nei colori del negozio: sta dentro un `Picture`. Il nome sta sempre scritto accanto, quindi chi
+ * legge ad alta voce qui non sente niente.
+ */
+export function Cutout({ model, crate = false, large, className, instead }: CutoutProps) {
+  const place = useRef<HTMLElement>(null), picture = useDrawn(place, crate ? { crate: model } : { model }, cutOut, large)
   return <>{picture ? <Ready picture={picture} tilted={!className && !crate && TILTED.includes(model)} className={className} /> : instead ?? <Waiting of={iconOf(model, crate)} className={className} />}<i hidden ref={place} /></>
+}
+
+interface SitterProps {
+  readonly person: PersonLook
+  /** Il suo posto nel gruppo: 0 è chi fa la spesa. */
+  readonly member?: number
+  readonly className?: string
+  readonly style?: CSSProperties
+}
+/** Un ritratto è già senza niente intorno, ed è quadrato: si tiene com'è, così tutti hanno la testa alla stessa altezza. */
+const asDrawn = (src: string): CutOut => ({ src, ratio: 1 })
+/** Una persona com'è nel negozio, dalla vita in su: la chiede `Customer`. Per un'altra persona vuole un'altra `key`. */
+export function Sitter({ person, member = 0, className, style }: SitterProps) {
+  const place = useRef<HTMLElement>(null), picture = useDrawn(place, { person, member }, asDrawn)
+  return <>{picture ? <span aria-hidden data-person={member} className={cn('absolute bg-contain bg-bottom bg-no-repeat', className)} style={{ ...style, backgroundImage: `url("${picture.src}")` }} /> : <Waiting of={User} className={cn('absolute', className)} style={style} />}<i hidden ref={place} /></>
 }
 
 function Ready({ picture, tilted, className }: { readonly picture: CutOut; readonly tilted: boolean; readonly className?: string }) {

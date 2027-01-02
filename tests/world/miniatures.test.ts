@@ -7,7 +7,7 @@ import { createAddressBook } from '../../src/world/miniatures'
 const SOON = { timeout: 2_000 }
 const HOW = { language: 'it', main: 24, second: 25 } as const
 const front = (name: string): Portrait => ({ front: name, symbol: 0, avatar: 0 })
-const nameOf = (what: Portrait): string => ('model' in what ? what.model : 'crate' in what ? what.crate : what.front)
+const nameOf = (what: Portrait): string => ('model' in what ? what.model : 'crate' in what ? what.crate : 'person' in what ? `persona ${what.person.look}` : what.front)
 
 /** Uno studio che disegna quando lo dice la prova, e gli indirizzi che ci sono in questo momento. */
 function studio() {
@@ -171,4 +171,16 @@ test('formati, 11: se lo studio si chiude mentre disegna, ciò che non riesce no
   for (const { fail } of drawing) fail()
   await settle()
   assert.deepEqual([told, drawing.length], [[], 2])
+})
+
+test('formati, 11: due persone vestite uguali hanno lo stesso ritratto, qualunque siano i colori del negozio; dei vecchi se ne tengono sessanta', SOON, async () => {
+  const { book, drawing, alive, settle } = studio(), someone = (id: number, look: number, member = 0): Portrait => ({ person: { id, kind: 'customer', look, wardrobe: 2, profile: 'family', companions: 2 }, member })
+  const draw = async (what: Portrait, main: typeof HOW['main'] | 3 = HOW.main): Promise<string> => { const asked = book.draw(what, { ...HOW, main }), before = drawing.length; await settle(); for (const { done } of drawing.slice(before - 1)) done(); return asked }
+  const first = await draw(someone(1, 7))
+  assert.equal(await draw(someone(2, 7)), first)
+  assert.equal(await draw(someone(1, 7), 3), first)
+  assert.notEqual(await draw(someone(1, 7, 2)), first, 'suo figlio è un altro')
+  for (let look = 100; look < 160; look++) await draw(someone(look, look))
+  assert.equal(alive.size, 60)
+  assert.ok(!alive.has(first), 'il più vecchio si libera')
 })

@@ -2,7 +2,7 @@
 import type { CatalogId, Cell, Cents, Edge, Id, PerMille, Place, Portion, Time, Tint } from './basics'
 import type { PaintSpot } from './commands'
 import type { PageState } from './envelopes'
-import type { Frame, FurnitureLook, Holding } from './frame'
+import type { Frame, FurnitureLook, Holding, PersonLook } from './frame'
 import type { Reason, Reply } from './reasons'
 import type { Snapshot } from './snapshot'
 import type { Ears, SoundName, Spot } from './sounds'
@@ -37,7 +37,7 @@ export interface Studio {
   draw(what: Portrait, how: { readonly language: 'it' | 'en'; readonly main: Tint; readonly second: Tint; readonly large?: true; readonly ahead?: true; readonly signal?: TakenBack }): Promise<string>
   close(): void
 }
-export type Portrait = Readonly<{ model: CatalogId } | { crate: CatalogId } | { front: string; symbol: number; avatar: 0 | 1 }>   // un arredo, un prodotto, un pezzo di muro; il collo chiuso di un prodotto, con la sua etichetta; o l'insegna di SC-22 con il suo nome
+export type Portrait = Readonly<{ model: CatalogId } | { crate: CatalogId } | { front: string; symbol: number; avatar: 0 | 1 } | { person: PersonLook; member: number }>   // un arredo, un prodotto, un pezzo di muro; il collo chiuso di un prodotto, con la sua etichetta; l'insegna di SC-22 con il suo nome; o una persona dalla vita in su. member: il suo posto nel gruppo, 0 è chi fa la spesa
 
 export type Held = Readonly<
   | { model: CatalogId; moving?: Id; replacing?: Id }                      // da comprare; con `moving`, da spostare; con `replacing`, al posto di quell'arredo, che intanto si nasconde (SC-49)
