@@ -202,7 +202,8 @@ function pairsOf(all: readonly Passer[]): number[] {
 }
 /** Due che si vedono già troppo vicini, perché la strada ha girato all'improvviso, si allontanano dritto. */
 function apart(one: Passer, other: Passer, room: Room): void {
-  const [x, z] = nearest(one, other), [seenX, seenZ] = shifted(one, other), farX = x + seenX + (other.speedX - one.speedX) * SHORTLY, farZ = z + seenZ + (other.speedZ - one.speedZ) * SHORTLY, far = Math.hypot(farX, farZ)
+  const [x, z] = nearest(one, other), soonX = x + (other.speedX - one.speedX) * SHORTLY, soonZ = z + (other.speedZ - one.speedZ) * SHORTLY
+  const [farX, farZ] = [shifted(one, other), settling(one, other)].map(([seenX, seenZ]): At => [soonX + seenX, soonZ + seenZ]).reduce((a, b) => (Math.hypot(...b) < Math.hypot(...a) ? b : a)), far = Math.hypot(farX, farZ)
   // chi non si sposta, perché aspetta o ha le mani su qualcosa, lo si sfiora: mezzo metro di scarto porterebbe via dalla strada
   const least = one.gives && other.gives && !one.busy && !other.busy ? CLEAR : MOST, need = (least - far) * PUSHES
   if (need <= 0 || far < 1e-3 || !(walking(one) || walking(other))) return
@@ -239,6 +240,12 @@ const free = (one: Passer, x: number, z: number, room: Room): number => (one.bus
 /** Dove si vede il secondo rispetto al primo, più in là di dove li porta la strada: chi si è già scostato resta dalla parte in cui è. */
 const shifted = (one: Passer, other: Passer): At => [other.asideX - other.stoodX - one.asideX + one.stoodX, other.asideZ - other.stoodZ - one.asideZ + one.stoodZ]
 
+/** Lo stesso, quando chi si è appena messo in fila sarà tornato in mezzo alla sua casella: non si scosta più, e chi arriva gli gira intorno. */
+const settling = (one: Passer, other: Passer): At => {
+  const mine = walking(one) ? 1 : 0, his = walking(other) ? 1 : 0
+  return [(other.asideX - other.stoodX) * his - (one.asideX - one.stoodX) * mine, (other.asideZ - other.stoodZ) * his - (one.asideZ - one.stoodZ) * mine]
+}
+
 /** Vanno dalla stessa parte tutti e due. In curva chi è davanti è già girato: conta il corpo, che gira piano. */
 const alike = (one: Passer, other: Passer): boolean => walking(one) && walking(other) && Math.cos(one.yaw - other.yaw) > (one.mates.has(other) ? TURNED : ALIKE)
 const walking = (one: Passer): boolean => Math.hypot(one.speedX, one.speedZ) > STANDS
@@ -263,7 +270,7 @@ function across(one: Passer, other: Passer, room: Room, company: ReadonlyMap<Pas
   // la sua destra, per uno che va così: chi va a nord ha a destra l'est
   const rightX = -speedZ / speed, rightZ = speedX / speed, [farX, farZ] = nearest(one, other), x = farX - speedX * TAKES, z = farZ - speedZ * TAKES
   // ci si scosta in anticipo; ma fra due che camminano si torna in mezzo solo quando l'altro è passato davvero
-  const both = walking(one) && walking(other), now = (farX * speedX + farZ * speedZ) / speed, along = now - speed * TAKES, apart = along > 0 || !both ? Math.abs(along) : Math.max(0, -now), starts = along > 0 ? Math.min(FARTHEST, Math.max(STARTS, speed * EARLY)) : both ? STARTS : PAST
+  const both = walking(one) && walking(other), now = (farX * speedX + farZ * speedZ) / speed, along = now - speed * TAKES, apart = along > 0 || !both ? Math.abs(along) : Math.max(0, -now), starts = along > 0 ? Math.min(FARTHEST, Math.max(STARTS, speed * EARLY)) : STARTS
   const near = smooth((starts - apart) / (starts - FULL)) * smooth((speed - SLOWEST) / (TOGETHER - SLOWEST)), side = x * rightX + z * rightZ
   if (near <= 0) return null
   const wide = one.half + other.half + AIR, [seenX, seenZ] = shifted(one, other), seen = side + seenX * rightX + seenZ * rightZ
@@ -281,7 +288,8 @@ function across(one: Passer, other: Passer, room: Room, company: ReadonlyMap<Pas
   face(one, other, near, Math.abs(side), -x1, -z1)
   face(other, one, near, Math.abs(side), x1, z1)
   // chi non è sulla sua strada ma lì accanto conta lo stesso: se altri lo spingono da quella parte, non gli finisce addosso
-  return road < wide + FARTHER ? { one, other, x: x1, z: z1, road, wants: road < wide ? road + (wide - road) * near : (both ? wide : BRUSH) * near, mine, his } : null
+  const counts = both ? near : near * smooth((PAST + now) / (PAST - FULL))
+  return counts > 0 && road < wide + FARTHER ? { one, other, x: x1, z: z1, road, wants: road < wide ? road + (wide - road) * counts : (both ? wide : BRUSH) * counts, mine, his } : null
 }
 
 /** Da che parte vanno insieme: la strada gira prima del corpo, e ci si scosta in tempo. */
