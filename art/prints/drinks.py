@@ -66,17 +66,19 @@ def water(p, ink, rock, shade):
         p.fill('main', [free('M-1 122C22 114 46 115 70.5 120C96 125 120 124 143 117V183H-1Z')])
         p.put(P.mountains(rock, shade), (-4, 183), 1.24)
     p.use('fontelieve', (70.5, 109), .86, ink=ink, wave='main')
-    p.fill(ink, [rect(26, 126, 89, 18, 9)])
-    p.name(WHITE, 33, 130.2, 75, 9.6, 'center', 'narrow')
+    p.fill(ink, [rect(25, 126, 91, 18, 9)])
+    p.full(WHITE, 30.5, 130.2, 80, 9.6, 'center', 'narrow')
 
 
 def cola():
-    """Cola: scura, con l'etichetta rossa e un'onda bianca."""
+    """Cola: scura, con l'etichetta rossa e le bollicine della famiglia che salgono da una fascia dritta."""
     p = plastic('#cf2e2b', '#3a1710', '#7a3d28', '#26100b', '#8a5a44')
     band(p, 'main', '#f5c518')
     with p.inside([rect(-1, 83, 143, 98)]):
-        p.fill('#8a1f30', [free('M-1 158C22 146 46 148 70 156C96 165 120 164 143 152V184H-1Z')])
-        p.fill(WHITE, [free('M-1 159C22 147 46 149 70 157C96 166 120 165 143 153V157C120 169 96 170 70 161C46 153 22 152 -1 164Z')])
+        p.fill('#8a1f30', [rect(-1, 163, 143, 20)])
+        p.fill('#f5c518', [rect(-1, 161.4, 143, 1.8)])
+        for r, spots in ((3.4, ((31, 156), (109, 151), (16, 138), (128, 143))), (2.3, ((23, 147), (101, 156), (117, 133), (37, 149), (8, 153), (136, 155))), (1.5, ((28, 138), (110, 141), (94, 153), (121, 156), (44, 156), (14, 128), (133, 131), (122, 122)))):
+            p.dots('#f08a7e', spots, r)
     p.use('spumarola', (68, 111), .84, ink=WHITE, edge='#8a1f30', foam=WHITE)
     p.name(WHITE, 36, 124, 69, 23)
     p.text('1,5 L', WHITE, 58, 170, 25, 6.6)
@@ -190,20 +192,19 @@ def lemon_lime_soda():
 
 
 def energy_drink():
-    """Bevanda energetica, lattina da mezzo litro: il coperchio (64), poi la fascia, 94 × 143; davanti se ne vedono 60."""
+    """Bevanda energetica, lattina da mezzo litro con una scossa che le gira intorno: il coperchio (64), poi la fascia, 94 × 143; davanti se ne vedono 60."""
     p = Page(94, 207, '#0d1b3f')
     lid(p, 47, 32, 26)
     p.fill('#f5d800', [circle(47, 43.4, 9.4, 7)])
     p.line('#b39c00', .8, [circle(47, 43.4, 9.4, 7)], True)
     p.origin(0, 64)
     with p.inside([rect(-1, -1, 96, 145)]):
-        p.fill('second', [free('M-1 -1H95V16L-1 40Z'), free('M-1 104L95 82V144H-1Z')])
-        p.fill('#4f8be8', [free('M-1 43L95 19V22L-1 48Z'), free('M-1 96L95 74V79L-1 99Z')])
-        p.fill('#163c86', [free(f'M{x} 48L{x + 9} 46L{x + 1} 92L{x - 8} 94Z') for x in (6, 24, 74, 92)])
+        for y, paint, thick in ((18, 'second', 7), (30, '#4f8be8', 2.4), (121, 'second', 7)):       # la scossa gira intorno alla lattina
+            p.line(paint, thick, [free(f'M-6 {y}' + ''.join(f'L{x} {y + (-6 if i % 2 else 6)}' for i, x in enumerate(range(5, 104, 11))))])
     p.use('voltanera', (47, 72), .60)
-    p.fill('#f5d800', [free('M16 100L79 92L77 111L14 119Z')])
-    p.name('second', 24, 101, 46, 9.4)
-    p.text('50 cl', WHITE, 35, 126, 24, 6)
+    p.fill('#f5d800', [rect(14, 91, 66, 17, 2)])
+    p.name('second', 20, 94.6, 54, 9.8)
+    p.text('50 cl', WHITE, 35, 133, 24, 6)
     return p
 
 

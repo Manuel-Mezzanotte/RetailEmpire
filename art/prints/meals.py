@@ -88,26 +88,26 @@ def jam():
 
 def potato_chips():
     """Patatine, sacchetto: davanti 200 × 280, fianco 90."""
-    p = Page(290, 280, '#cf2e2b')
+    p = Page(290, 280, '#2c8340')
     rays = [free(f'M100 150L{100 + math.cos(a - .075) * 330:.1f} {150 + math.sin(a - .075) * 330:.1f}L{100 + math.cos(a + .075) * 330:.1f} {150 + math.sin(a + .075) * 330:.1f}Z') for a in (math.tau * k / 20 for k in range(20))]
     with p.inside([rect(-1, -1, 202, 282)]):
         p.fill('#ffd94a', rays)
     p.fill('#eab30f', [rect(200, -1, 92, 282)])
     for y0, y1 in ((0, 13), (267, 280)):
         p.fill('second', [rect(-1, y0 - 1, 292, y1 - y0 + 2)])
-        p.line('#a8201f', 1.2, [[(x, y0), ((x, y1),)] for x in range(3, 290, 6)])
-    for x, y, paint in ((101.4, 78.2, '#8a1f30'), (100, 76, 'second')):                   # non fino ai lati: lì il sacchetto gira, e le lettere si stringono
-        p.use('crocandella', (x, y), .92, -4, ink=paint, edge=paint if paint != 'second' else WHITE)
+        p.line('#1b5533', 1.2, [[(x, y0), ((x, y1),)] for x in range(3, 290, 6)])
+    for x, y, paint in ((101.4, 78.2, '#8a1f30'), (100, 76, '#cf2e2b')):                  # non fino ai lati: lì il sacchetto gira, e le lettere si stringono
+        p.use('crocandella', (x, y), .92, -4, ink=paint, edge=paint if paint != '#cf2e2b' else WHITE)
     with p.inside([rect(-1, 13, 292, 254)]):
         spots = P.spread(206, 62, (31, 17), 9, 34, (3, 2))
         for i, (x, y, turn) in enumerate(spots):
             p.use('chip-a' if i % 2 else 'chip-b', (x - 3, 196 + y), 1.12, turn)
         for i, (x, y, turn) in enumerate(((45, 172, -24), (148, 176, 18), (98, 182, 6), (176, 178, -30), (20, 184, 30))):
             p.use('chip-b' if i % 2 else 'chip-a', (x, y), 1.34, turn)
-    p.fill('#8a1f30', [free('M24 107.4C66 100 134 100 176 107.4V139.4C134 132 66 132 24 139.4Z')])
+    p.fill('#1b5533', [free('M24 107.4C66 100 134 100 176 107.4V139.4C134 132 66 132 24 139.4Z')])
     p.fill('second', [free('M22 103.4C66 96 134 96 178 103.4V135.4C134 128 66 128 22 135.4Z')])
     p.name(WHITE, 36, 105, 128, 19.6)
-    p.fill('#1b5533', [circle(156, 157, 15)])
+    p.fill('#cf2e2b', [circle(156, 157, 15)])
     p.text('150 g', WHITE, 144, 153.4, 24, 7)
     p.origin(200, 0)
     p.use('table', (25, 60))

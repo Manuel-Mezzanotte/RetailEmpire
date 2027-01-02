@@ -160,7 +160,7 @@ def rusks():
     p.use('buonamadia', (100, 72), 1.72)
     p.fill('#fff0d2', [free('M-1 138C50 124 150 124 201 138V282H-1Z')])
     p.fill('#f5c518', [free('M-1 94C50 84 150 84 201 94V134C150 122 50 122 -1 134Z')])
-    p.name('#8a1f30', 22, 94.4, 156, 21)
+    p.full('#8a1f30', 18, 94.4, 164, 20, 'center', 'narrow')
     with p.inside([rect(-1, 0, 202, 281)]):
         p.fill('#f6dca8', [free('M-1 238C60 222 150 226 201 240V282H-1Z')])
         for x, y, k, turn in ((54, 196, 1.5, -18), (150, 192, 1.5, 16), (102, 186, 1.56, -2), (70, 234, 1.5, 10), (132, 236, 1.56, -8)):
@@ -198,18 +198,19 @@ def honey():
 
 
 def hazelnut_spread():
-    """Crema di nocciole, vasetto: si vede la crema scura, il coperchio è bianco. La fascia 110 × 63, e davanti se ne vedono 70."""
-    p = Page(110, 137, '#fbf7ee')
+    """Crema di nocciole, vasetto: si vede la crema scura; il coperchio è color cioccolato, così dall'alto non sembra miele. La fascia 110 × 63, e davanti se ne vedono 70."""
+    p = Page(110, 137, '#4f2a14')
     p.fill('second', [rect(-1, -1, 112, 75)])
     p.line('#d9a92e', 1.8, [circle(55, 37, 29)], True)
     p.use('hazelnut', (48, 38), .96, -18)
     p.use('hazelnut', (64, 40), .84, 22)
     p.origin(0, 74)
     p.fill('#9a6038', [rect(6, -1, 3, 66, 1.4)])
-    p.fill('#fbf7ee', [free('M17 8C40 1 70 1 93 8V58C70 61 40 61 17 58Z')])
+    p.fill('#f3dcae', [free('M17 8C40 1 70 1 93 8V58C70 61 40 61 17 58Z')])
     p.use('fondenera', (55, 25.4), .62, ink='#7a3a12', pod='#c9822c', shade='#8f5418', leaf='#5f8f3a')
-    p.fill('#a32024', [free('M17 29C40 27 70 27 93 29V41C70 39 40 39 17 41Z')])
-    p.name(WHITE, 31, 31.4, 48, 6)
+    p.fill('second', [free('M17 28.6C40 26.6 70 26.6 93 28.6V41C70 39 40 39 17 41Z')])
+    p.line('#d9a92e', .9, [free('M17 28.6C40 26.6 70 26.6 93 28.6'), free('M17 41C40 39 70 39 93 41')])
+    p.full('#f3d68f', 25, 30.4, 60, 6.4, 'center', 'narrow')
     with p.inside([free('M17 42C40 40 70 40 93 42V58C70 61 40 61 17 58Z')]):
         p.put(T.bread_spread(), (55, 52), .62, -6)
         for x, y, k, turn in ((28, 53, .6, -20), (39, 55, .5, 14), (82, 53, .6, 20), (71, 55.4, .5, -16)):
