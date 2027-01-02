@@ -10,6 +10,7 @@ from mathutils.bvhtree import BVHTree
 
 from kit import hemisphere
 from people.soft import curve, ease
+from style import people as S
 
 # Le zone di people.glb. `skin` e `face` prendono il colore della pelle, `first`, `second` e `third` i colori della voce
 # del guardaroba, nell'ordine in cui sono scritti; sul viso il gioco disegna l'espressione. Le ultime tre le usa solo la spesa.
@@ -30,6 +31,16 @@ def blend(a, b, t):
     """Fra due ossa: 0 tutto il primo, 1 tutto il secondo."""
     t = float(t)
     return {a: 1.0} if t < 0.02 else {b: 1.0} if t > 0.98 else {a: 1 - t, b: t}
+
+
+def hanging(q):
+    """Le ossa della stoffa che pende dai fianchi: il bacino, e sempre di più la coscia dalla sua parte (`hang` dello stile). Proprio in mezzo,
+    dove conta di più la coscia, le segue tutte e due: fra due gambe che camminano la stoffa resta a metà."""
+    turn = math.degrees(math.atan2(abs(q[0]), -q[1]))
+    share = np.interp(q[2], [z for z, _ in S.hang], [np.interp(turn, S.hang_turns, row) for _, row in S.hang])
+    if abs(q[0]) < 0.01 and share > 0.5:
+        return blend('thigh_l', 'thigh_r', 0.5)
+    return blend('hips', 'thigh_l' if q[0] > 0 else 'thigh_r', share)
 
 
 def around(at, way, side, a, b, n, square=2.0, first=0.0):

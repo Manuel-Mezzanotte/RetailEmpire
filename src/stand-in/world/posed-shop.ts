@@ -13,9 +13,11 @@ export interface Posed {
   readonly x: number; readonly z: number; readonly turn: number
   readonly walks?: boolean
   readonly holds?: 'basket' | 'cart' | 'bag'; readonly fill?: Holding['fill']
+  /** Prende dal ripiano `shelf` dell'arredo `furniture`, e ha cominciato da `since` secondi. Con tanti pezzi resta a lungo con la mano sul ripiano. */
+  readonly takes?: { readonly furniture: number; readonly shelf: number; readonly units: number; readonly since: number }
 }
-/** Quanto dura il passo di chi cammina, in secondi, e a quanti metri al secondo va. */
-const LASTS = 600, PACE = 1.1
+/** Quanto dura il passo di chi cammina, in secondi, e a quanti metri al secondo va; quanto ci mette chi prende, per il gesto e per ogni pezzo. */
+const LASTS = 600, PACE = 1.1, GESTURE = 2.5, EACH = 0.25
 
 export class PosedShop implements AnyShop {
   paused = false
@@ -26,12 +28,13 @@ export class PosedShop implements AnyShop {
   /** `shop`: il negozio da cui prendere muri, arredi e merce. */
   constructor(shop: Snapshot, people: readonly Posed[]) {
     const block = new ArrayBuffer(people.length * SEGMENT_BYTES), view = new DataView(block)
-    people.forEach(({ x, z, turn, walks }, who) => {
-      const a = (turn * Math.PI) / 180, far = walks ? PACE * LASTS : 1, start = walks ? -1 : 0
-      const [fromX, fromZ] = [x - Math.sin(a) * PACE * -start, z - Math.cos(a) * PACE * -start]
+    people.forEach(({ x, z, turn, walks, takes }, who) => {
+      const a = (turn * Math.PI) / 180, far = walks ? PACE * LASTS : 1, start = walks ? -1 : takes ? -takes.since : 0, moving = walks ? -start : 0
+      const [fromX, fromZ] = [x - Math.sin(a) * PACE * moving, z - Math.cos(a) * PACE * moving]
       writeSegment(view, who, {
-        who, action: walks ? ACTION.walk : ACTION.idle, atOnce: true, floor: 0, cart: null, puts: false, furniture: NONE, shelf: NO_SHELF, units: 0,
-        fromX, fromZ, toX: fromX + Math.sin(a) * far, toZ: fromZ + Math.cos(a) * far, start, end: start + LASTS,
+        who, action: walks ? ACTION.walk : takes ? ACTION.take : ACTION.idle, atOnce: true, floor: 0, cart: null, puts: false,
+        furniture: takes?.furniture ?? NONE, shelf: takes?.shelf ?? NO_SHELF, units: takes?.units ?? 0,
+        fromX, fromZ, toX: fromX + Math.sin(a) * far, toZ: fromZ + Math.cos(a) * far, start, end: start + (takes ? GESTURE + EACH * takes.units : LASTS),
       })
     })
     this.now = shop.now

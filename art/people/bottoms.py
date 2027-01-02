@@ -4,7 +4,7 @@ import math
 import numpy as np
 from mathutils import Vector
 
-from people.piece import Piece, around, blend
+from people.piece import Piece, around, blend, hanging
 from people.skeleton import FRONT, REST, SIDES, UP
 from people.soft import Soft, ease
 from style import people as S
@@ -90,9 +90,9 @@ def chinos(lod):
     return p
 
 
-def bare_legs(p, lod, top):
-    """Le gambe nude, da sotto la stoffa fin dentro la scarpa."""
-    rows = [(top, 0.064), (0.290, 0.060), (0.100, 0.046)] if lod else [(top, 0.066), (0.325, 0.062), (0.280, 0.060), (0.220, 0.060), (0.150, 0.049), (0.095, 0.046)]
+def bare_legs(p, lod, top, thigh=()):
+    """Le gambe nude, da sotto la stoffa fin dentro la scarpa. thigh: altre righe più in alto (quota e raggio), se sotto la stoffa si vede anche la coscia."""
+    rows = [*thigh, (top, 0.064), (0.290, 0.060), (0.100, 0.046)] if lod else [*thigh, (top, 0.066), (0.325, 0.062), (0.280, 0.060), (0.220, 0.060), (0.150, 0.049), (0.095, 0.046)]
     for s, x in SIDES:
         axis = [leg_axis(s, z) for z, _ in rows]
         p.loft([around(q, UP, (1, 0, 0), r, r, 5 if lod else 7) for q, (_, r) in zip(axis, rows)], 'skin', lambda q: leg_bones(s, q),
@@ -114,19 +114,11 @@ def skirt(lod):
     rows = [(0.640, 0.156, 0.126), (0.500, 0.192, 0.166), (0.322, 0.236, 0.208)] if lod else \
         [(0.640, 0.156, 0.126), (0.560, 0.176, 0.148), (0.480, 0.197, 0.171), (0.400, 0.217, 0.190), (0.322, 0.236, 0.208)]
     top, low = rows[0][0], rows[-1][0]
-
-    def follow(q):
-        """In cima segue il bacino. Più scende, più segue la gamba dalla sua parte: davanti quasi del tutto, così a chi si china si posa sulle
-        cosce; di lato e dietro meno della metà, e fra le due gambe ancora meno, perché lì la stoffa pende."""
-        ahead = -q[1] / math.hypot(q[0], q[1])                          # 1 davanti, 0 di lato, −1 dietro
-        share = 0.45 + (0.43 if ahead > 0 else 0.12) * ahead
-        share *= 0.62 + 0.38 * float(ease(0.0, 0.07, abs(q[0])))
-        return blend('hips', 'thigh_l' if q[0] > 0 else 'thigh_r', share * float(ease(0.600, 0.420, q[2])))
     rings = []
     for z, w, d in rows:
         fold = 0.0 if lod else 0.050 * (top - z) / (top - low)          # le pieghe: una colonna sì e una no
         rings.append(np.array([(w * math.cos(a) * (1 + fold * (-1) ** k), d * math.sin(a) * (1 + fold * (-1) ** k), z) for k, a in enumerate(2 * math.pi * k / n for k in range(n))]))
-    p.loft(rings, 'first', follow, core=lambda m: (0, 0, m.z), smooth=50 if lod else 32)
-    p.plug(rings[-1], 'first', follow)
-    bare_legs(p, lod, 0.385)
+    p.loft(rings, 'first', hanging, core=lambda m: (0, 0, m.z), smooth=50 if lod else 32)
+    p.plug(rings[-1], 'first', hanging)
+    bare_legs(p, lod, 0.385, [(0.520, 0.078)])
     return p
