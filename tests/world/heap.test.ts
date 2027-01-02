@@ -97,8 +97,8 @@ test('AS-146: i cestini e la carne coprono prima tutto il fondo, e solo dopo fan
       if (trial.name.includes('produce-stand')) assert.ok(many.length <= 2, `${trial.name}: ${many.join(' + ')}`)
     }
     if (trial.lay === 'tiles') {
-      // sotto ce n'è almeno la metà, e il mucchio non passa i venti centimetri
-      assert.ok(many.length <= 3 && many[0] * 2 >= count, `${trial.name}: ${many.join(' + ')}`)
+      // sotto ce n'è più che in ogni altro strato, e il mucchio non passa i venti centimetri: di cozze ce ne stanno cinque, poi quattro, poi tre
+      assert.ok(many.length <= 3 && many.slice(1).every((units) => units < many[0]), `${trial.name}: ${many.join(' + ')}`)
       assert.ok(Math.max(...pieces.map(({ y }) => y)) + height - board.y < 0.2, trial.name)
     }
   }
