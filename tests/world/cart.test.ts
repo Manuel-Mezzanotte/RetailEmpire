@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { openReady } from '../../src/ready'
-import { applyDev } from '../../src/rules'
+import { apply } from '../../src/rules'
 import { cellNumber } from '../../src/shared/basics'
 import { ACTION, NO_SHELF } from '../../src/shared/frame'
 import { RealShop } from '../../src/stand-in/world'
@@ -118,8 +118,8 @@ test('AS-89, AS-145: con le strade vere il carrello non entra negli arredi, non 
 })
 
 test('AS-89: sulla porta e in ogni curva il carrello volta dalla parte corta, con la fila dei carrelli a sinistra e a destra', async () => {
-  const mirrored = openReady('everything')
-  assert.ok(applyDev(mirrored, { do: 'dev.furniture', model: 'cart-row', place: { col: 64, row: 78, floor: 0, facing: 2 } }).ok)
+  const mirrored = openReady('everything'), carts = mirrored.furniture.find(({ model }) => model === 'cart-row')
+  assert.ok(carts && apply(mirrored, { do: 'furniture.move', furniture: carts.id, place: { ...carts.place, col: 63 } }).ok)
   for (const state of [openReady('everything'), mirrored]) {
     const shop = await runningShop(0, new RealShop(state)), { motion } = shop.play, turned = new Map<number, number[]>()
     let most = 0
