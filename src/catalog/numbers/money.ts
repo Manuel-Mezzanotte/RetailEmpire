@@ -13,6 +13,8 @@ export const PRICE_RANGE: { readonly least: Cents; readonly times: number } = { 
 
 /** Per quanti giorni il registro si legge riga per riga. Dopo resta il totale di ogni voce. */
 export const LEDGER_DAYS = 7                                            // SO-29
+/** Per quanti giorni finiti si sa che cosa si è venduto ogni giorno, prodotto per prodotto. Dopo si sa di ogni settimana. */
+export const SALES_DAYS = 56                                            // SO-77
 
 /** Quanto costa il trasporto di un ordine: una parte fissa, e una per ogni collo. */
 export const TRANSPORT: { readonly order: Cents; readonly crate: Cents } = { order: 150, crate: 50 }   // ME-25

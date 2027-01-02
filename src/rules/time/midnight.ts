@@ -3,6 +3,7 @@
 import { newDay } from '../customers/arrivals'
 import { forgetVisits } from '../customers/memory'
 import { closeAccount } from '../money/days'
+import { turnPage } from '../money/sales'
 import { dayClosed } from '../notices/events'
 import { forgetOld } from '../notices/notices'
 import type { State } from '../state'
@@ -14,6 +15,7 @@ export function midnight(state: State): void {
   forgetOld(state)
   forgetVisits(state)
   for (const count of state.history.goods) count.today = 0
+  turnPage(state)
   waitForMidnight(state)
   newDay(state)
 }

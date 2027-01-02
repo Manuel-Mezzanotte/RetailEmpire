@@ -10,7 +10,7 @@ import { CARRIERS, TRAVELS } from '../../shared/visitors'
 import type {
   AimState, ArticleState, Awake, BrowseState, Browsing, Building, Carried, CauseTotal, DayAccount, DeliveryState, DepartmentCount, FurnitureState, GoodsCount, GroupState, GrowthState, Handling,
   HistoryState, InLine, KindTotal, LackState, LateState, LedgerRow, Lending, LimitState, Line, LineState, Missing, MoneyState, NoticeCode, NoticeState, OnShelf, Part, PartyState, PastVisit, Paying, PersonState, PhotoState, Picking,
-  PieceState, PlanState, PriceState, RoomState, Scanning, ShelfState, ShopState, SpotTint, Stack, State, Stay, SwapState, TaskState, Trip, TruckState, VisitState, VisitsState, WallTint,
+  PieceState, PlanState, PriceState, RoomState, SalesState, Scanning, ShelfState, ShopState, SoldState, SpotTint, Stack, State, Stay, SwapState, TaskState, Trip, TruckState, VisitState, VisitsState, WallTint,
 } from '../state'
 import { byCode, either, flag, list, maybe, measure, named, none, object, oneOf, pair, such, text, whole, type Shape } from './shape'
 import { edge, facing, place, product, work } from './shared-shapes'
@@ -24,6 +24,7 @@ const stay = either(
 const onShelf = object<OnShelf>({ at: oneOf('onShelf'), furniture: whole, shelf: whole })
 const parts = list(object<Part>({ place: stay, units: whole }))
 const lines = list(object<Line>({ product, units: whole, price: whole }))
+const sold = list(object<SoldState>({ product, units: whole, income: whole }))
 const moneyKind = oneOf('sale', 'goods', 'furniture', 'works', 'land', 'resale')
 /** Ciò che si vende già alla partenza non lo apre nessun nodo: nel catalogo al suo posto c'è `start`. */
 const node = either(named(TREE_NODES), oneOf('start'))
@@ -169,6 +170,9 @@ export const GAME: Shape<State> = object<State>({
   history: object<HistoryState>({
     goods: list(object<GoodsCount>({ product, bought: whole, sold: whole, today: whole, billed: whole })),
     visits: list(object<PastVisit>({ ...party, ...spree, id: whole, look: whole, wardrobe: whole, entered: whole, left: whole })),
+    sales: object<SalesState>({
+      days: list(object<SalesState['days'][number]>({ day: whole, goods: sold })), weeks: list(object<SalesState['weeks'][number]>({ from: whole, goods: sold })),
+    }),
   }),
 })
 

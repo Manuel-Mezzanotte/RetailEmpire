@@ -247,9 +247,11 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
     const shelves = seen.pieces.filter((piece) => !isRack(piece) && piece.stage === 'ready').flatMap((piece) => piece.shelves.flatMap(({ label, product: here, units }, index) =>
       (label === product || here === product ? [{ furniture: named(piece), shelf: index + 1, units: here === product ? units : 0, holds: fitsIn(piece.model, product), assigned: label === product }] : [])))
     const { coming, soldToday, soldInWeek, can, ...rest } = page
-    same(`product ${product}`, [rest.dock, rest.stockroom, rest.displayed, rest.carried, rest.withCustomers, coming, soldToday, soldInWeek, page.shelves, can.restock], [
+    same(`product ${product}`, [rest.dock, rest.stockroom, rest.displayed, rest.carried, rest.withCustomers, coming, soldToday, soldInWeek, page.shelves, can.restock, page.reserve], [
       dock, stockroom, displayed, carried, withCustomers, book.deliveries.flatMap(({ arrives, goods }) => goods.flatMap((one) => (one.product === product ? [{ units: one.units, arrives }] : []))), ...(product === BAGS ? [null, null] : [0, 0]), shelves,
       shelves.some(({ assigned }) => assigned) ? book.whyNotWork({ kind: 'restockProduct', product }) : HIDDEN,
+      // SO-32, SO-33: qui non si vende niente
+      { worth: { shop: (displayed + withCustomers) * PRODUCTS[product].cost, back: (dock + stockroom + carried) * PRODUCTS[product].cost }, days: null, income: 0 },
     ])
     told('Rifornisci tutti', can.restock)
   }

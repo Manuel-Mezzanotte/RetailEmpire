@@ -35,8 +35,10 @@ test('salvataggi, 3 e CL-12: chi era nel lotto resta chi era, con lo stesso nume
     for (const { visit } of visitors(state)) assert.ok(visit!.list.every(({ matters }) => matters === 'normal'), file)
     many += visitors(state).length
     // i conti, il registro, le vendite, gli arredi, le file e il livello sono quelli di prima
-    for (const [now, then] of [[state.money, before.money], [without(state.history, 'visits'), before.history], [state.furniture, before.furniture], [state.lines, before.lines], [state.tasks, before.tasks], [without(state.growth, 'families'), without(before.growth, 'families')]]) assert.deepEqual(now, then, file)
+    for (const [now, then] of [[state.money, before.money], [without(without(state.history, 'visits'), 'sales'), before.history], [state.furniture, before.furniture], [state.lines, before.lines], [state.tasks, before.tasks], [without(state.growth, 'families'), without(before.growth, 'families')]]) assert.deepEqual(now, then, file)
     assert.deepEqual([state.groups, state.history.visits, state.visits.late, state.visits.inside, state.visits.photo], [[], [], [], [], before.visits.photo], file)
+    // le vendite giorno per giorno si rifanno dagli scontrini: sono i sette giorni prima di oggi, e oggi; che facciano gli incassi del Conto lo guarda `check`
+    assert.deepEqual(state.history.sales.days.map(({ day }) => day), state.money.days.slice(-8).map(({ day }) => day), file)
     assert.deepEqual(check(state), [], file)
   }
   assert.ok(many > 30, `${many} clienti nelle partite messe da parte`)
@@ -117,7 +119,7 @@ test('salvataggi, 3 e AS-82: chi c’era tiene il guardaroba con cui è nato, e 
 
 /** Com'era scritta nel formato 5. */
 function asBefore(state: State): SavedGame {
-  const old = { ...without(state, 'groups'), visits: without(state.visits, 'openDays'), history: without(state.history, 'visits') }
+  const old = { ...without(state, 'groups'), visits: without(state.visits, 'openDays'), history: without(without(state.history, 'visits'), 'sales') }
   return JSON.parse(JSON.stringify({ ...pack(old as unknown as State), format: 5 })) as SavedGame
 }
 

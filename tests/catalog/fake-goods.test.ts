@@ -222,6 +222,7 @@ test('TECNICA 11: la scheda di un prodotto dice dov’è ogni pezzo, e quanti se
   assert.deepEqual(spaghetti, {
     page: 'product', at: shop.now, product: 'spaghetti', coming: [], dock: 0, stockroom: 60, displayed: 92, soldToday: 0, soldInWeek: 0, carried: 0, withCustomers: 0,
     stock: { have: 60, min: 20, max: 80, space: 100, module: true, crates: 0 }, price: { cost: 100, advised: 140, price: 140 }, can: { order: null, restock: null },
+    reserve: { worth: { shop: 92_00, back: 60_00 }, days: null, income: 0 },
   })
   assert.deepEqual(shelves.map(({ furniture: { model, number }, shelf, units, holds, assigned }) => [model, number, shelf, units, holds, assigned]), [
     ['wall-shelf-small', 8, 1, 27, 30, true], ['wall-shelf-small', 11, 1, 30, 30, true], ['gondola-small', 1, 1, 35, 35, true],

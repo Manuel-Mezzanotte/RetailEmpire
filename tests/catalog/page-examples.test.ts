@@ -86,7 +86,9 @@ test('formati.md, 6: in magazzino ciò che si legge per prodotto è ciò che c�
   assert.equal(room.space, racks.reduce((sum, { model }) => sum + getFurniture(model).shelves * getFurniture(model).space, 0))
   // 100 spaghetti e 40 di riso, più i 10 in viaggio: di 200 posti ne restano 50. Latte e farina qui non possono entrare
   assert.equal(room.free, room.space - (100 + 40 + 10) * 100)
-  assert.deepEqual(stockroom.empty, { page: 'stockroom', at: stockroom.empty.at, room: { free: 0, space: 0 }, goods: [], racks: [] })
+  assert.deepEqual(stockroom.empty, { page: 'stockroom', at: stockroom.empty.at, room: { free: 0, space: 0 }, worth: { shop: 0, back: 0 }, income: 0, goods: [], racks: [] })
+  // quanto è costato ciò che c'è nel retro; il latte è ancora in viaggio (SO-32)
+  assert.equal(stockroom.full.worth.back, goods.reduce((sum, { product, stockroom: inside, dock }) => sum + (inside + dock) * getGoods(product).cost, 0))
 })
 
 test('formati.md, 6: la scheda del latte ha le 48 bottiglie di ME-E4', () => {

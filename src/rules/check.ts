@@ -44,7 +44,7 @@ import { stepTime } from './walk/walk'
 
 export const check = (state: State): Problem[] => CHECKS.flatMap((one) => [...one(state)])
 /** I conti della merce e dei soldi. Nel gioco online sono i soli che si rifanno, a mezzanotte (regole.md, 12). */
-export const checkAccounts = (state: State): Problem[] => [goodsAdd, moneyAdds].flatMap((one) => [...one(state)])
+export const checkAccounts = (state: State): Problem[] => [goodsAdd, moneyAdds, salesAdd].flatMap((one) => [...one(state)])
 
 /** Per ogni prodotto: comprati = nei sette posti + usciti (ME-02), e ogni pezzo uscito, o ogni busta, è su uno scontrino (SO-34, CL-159). */
 function* goodsAdd(state: State): Iterable<Problem> {
@@ -148,6 +148,16 @@ function* moneyAdds({ money }: State): Iterable<Problem> {
   }
   // dei giorni più vecchi resta solo il conto (SO-29)
   for (const account of money.days.slice(0 - LEDGER_DAYS - 1)) yield* accountAdds(account, money.rows.filter(({ day }) => day === account.day))
+}
+/** Le vendite di ogni prodotto fanno gli incassi dei loro giorni, e quelle di oggi i pezzi usciti oggi (SO-77, ME-09). */
+function* salesAdd({ money, history: { goods, sales: { days, weeks } } }: State): Iterable<Problem> {
+  const spans = [...weeks.map((week, index) => ({ ...week, to: (weeks[index + 1]?.from ?? days[0].day) - 1 })), ...days.map((one) => ({ goods: one.goods, from: one.day, to: one.day }))]
+  for (const { from, to, goods: its } of spans) {
+    const income = total(its, (one) => one.income), account = total(money.days.filter(({ day }) => day >= from && day <= to), ({ profit }) => profit.income)
+    if (income !== account) yield { rule: 'SO-77', says: `dal giorno ${from} al ${to} i prodotti hanno incassato ${income}, e il conto dice ${account}` }
+  }
+  const sold = new Map(days[days.length - 1].goods.map(({ product, units }) => [product, units]))
+  for (const { product, today } of goods) if ((sold.get(product) ?? 0) !== today) yield { rule: 'SO-77', says: `${product}: oggi ne sono usciti ${today}, e fra le vendite ce ne sono ${sold.get(product) ?? 0}` }
 }
 function* accountAdds({ day, kinds, profit, receipts }: DayAccount, rows: readonly LedgerRow[]): Iterable<Problem> {
   const sales = rows.filter(({ kind }) => kind === 'sale'), orders = rows.filter(({ kind }) => kind === 'goods')
@@ -338,5 +348,5 @@ function* savesAgain(state: State): Iterable<Problem> {
 }
 
 const CHECKS: readonly Check[] = [
-  ...POSSIBLE, goodsAdd, truckGoesOn, promisesKept, growthAdds, pricesHold, limitsHold, moneyAdds, causesHold, visitsAdd, tripsGoOn, timesRight, shopGoesOn, noticesClose, buildingHolds, derivedAgain, savesAgain,
+  ...POSSIBLE, goodsAdd, truckGoesOn, promisesKept, growthAdds, pricesHold, limitsHold, moneyAdds, salesAdd, causesHold, visitsAdd, tripsGoOn, timesRight, shopGoesOn, noticesClose, buildingHolds, derivedAgain, savesAgain,
 ]
