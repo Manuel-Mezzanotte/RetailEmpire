@@ -113,6 +113,21 @@ test('SC-25: se il negozio 3D non si è scaricato per colpa della rete, tornata 
   }, /ERR_INTERNET_DISCONNECTED|ChunkLoadError|Failed to fetch/)
 })
 
+test('SC-25: il negozio non si mostra finché non sono arrivati anche i disegni delle confezioni: niente scatole bianche', async () => {
+  await withNewGame(async (page) => {
+    const late = Promise.withResolvers<void>(), loading = page.getByText('Scarico i modelli', { exact: true })
+    await page.route('**/packs.json', async (route) => { await late.promise; await route.continue() })
+    await nameField(page).fill('Via Roma')
+    const drawings = page.waitForRequest('**/packs.json'), people = page.waitForResponse('**/people.glb')
+    await create(page).click()
+    await Promise.all([drawings, people])
+    await page.waitForTimeout(1_500)
+    assert.ok(await loading.isVisible(), 'il negozio si vede senza le stampe')
+    late.resolve()
+    await inShop(page)
+  }, '/')
+})
+
 test('SC-25: se i modelli smettono di rispondere il caricamento non resta lì per sempre: dopo dieci secondi si può tornare al menu, o riprovare', async () => {
   await withNewGame(async (page) => {
     // la rete non cade: accetta la domanda e non risponde mai, come un Wi-Fi che si pianta

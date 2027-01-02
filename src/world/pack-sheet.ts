@@ -1,12 +1,34 @@
 // Disegna ciò che è stampato su una confezione (docs/tecnica/modelli.md, 7; AS-32, AS-33): il foglio del suo prodotto, con il nome nella
 // lingua di chi gioca. Il foglio riempie tutto il quadrato; sulla confezione torna delle sue proporzioni, perché la forma le ha uguali.
-import type { Letters, PackSheets, Paint, Step, Where } from '../shared/symbols/pack-sheets'
+import type { Letters, PackSheet, PackSheets, Paint, Step, Where } from '../shared/symbols/pack-sheets'
 import { FONT, NARROW_FONT } from './labels'
 
-/** I fogli di tutte le confezioni. Pesano, e all'ingresso del gioco non servono: si chiedono insieme ai modelli. */
-export async function loadSheets(): Promise<PackSheets> {
-  const { default: sheets } = await import('../shared/symbols/packs.json')
-  return sheets as unknown as PackSheets
+type Check = (value: unknown) => boolean
+const text: Check = (value) => typeof value === 'string', number: Check = Number.isFinite
+const oneOf = (...words: readonly string[]): Check => (value) => words.includes(value as string)
+const listOf = (each: Check): Check => (value) => Array.isArray(value) && value.every(each)
+const named = (each: Check): Check => (value) => typeof value === 'object' && value !== null && !Array.isArray(value) && Object.values(value).every(each)
+const box: readonly Check[] = [text, number, number, number, number, oneOf('left', 'center', 'right'), oneOf('normal', 'narrow')]
+/** Che cosa porta ogni passo, dopo la parola che dice che cosa fare: lo stesso elenco di `Step`. */
+const STEPS: Readonly<Record<Step[0], readonly Check[]>> = {
+  fill: [text, text], line: [text, number, text], dots: [text, number, listOf(number)], clip: [text, (inside) => steps(inside)], tile: [number, number, number, number, (each) => steps(each)],
+  use: [text, number, number, number, number, named(text)], name: box, full: box, text: [text, ...box],
+}
+const steps: Check = listOf((step) => {
+  if (!Array.isArray(step) || !Object.hasOwn(STEPS, step[0] as string)) return false
+  const wanted = STEPS[step[0] as Step[0]]
+  return step.length === wanted.length + 1 && wanted.every((right, i) => right(step[i + 1]))
+})
+const sheet: Check = (value) => {
+  const { size, second, steps: todo } = (value ?? {}) as Partial<Record<keyof PackSheet, unknown>>
+  return listOf(number)(size) && (size as readonly number[]).length === 2 && text(second) && steps(todo)
+}
+
+/** I fogli di tutte le confezioni, dal file del sito, `packs.json`. È un dato: lo si legge e lo si guarda tutto, e non si esegue mai niente di ciò che c'è scritto. */
+export function readSheets(file: ArrayBuffer): PackSheets {
+  const sheets = JSON.parse(new TextDecoder().decode(file)) as Partial<PackSheets> | null
+  if (!named(steps)(sheets?.parts) || !named(sheet)(sheets?.packs)) throw new Error('i fogli delle confezioni non si leggono')
+  return sheets as PackSheets
 }
 
 /** Il carattere si scrive grande e si rimpicciolisce: sotto un punto i browser non lo disegnano. */

@@ -1,4 +1,4 @@
-// `npm run models:check`: applica le regole di docs/tecnica/modelli.md, 3 a tutti i .glb. Non usa Blender.
+// `npm run models:check`: applica le regole di docs/tecnica/modelli.md, 3 a tutti i .glb e ai fogli delle confezioni. Non usa Blender.
 //   npm run models:check                         controlla quelli che ci sono
 //   npm run models:check -- --phase 1            in più, elenca quelli che mancano ancora in quella fase
 //   npm run models:check -- --phase 1 --all      e si ferma se ne manca uno
@@ -8,8 +8,6 @@ import { brotliCompressSync, constants } from 'node:zlib'
 import type { ModelIndex } from '../../src/shared/models'
 import type { Motion } from '../../src/shared/motions'
 import motions from '../../src/shared/motions.json'
-import type { PackSheets } from '../../src/shared/symbols/pack-sheets'
-import packs from '../../src/shared/symbols/packs.json'
 import { asked } from './asked'
 import { buildingPieces, paintNames, ROOT, table, wanted, type Row } from './catalog'
 import { openFolder } from './folder'
@@ -44,13 +42,18 @@ const PIECES: [RegExp, near: number, far: number][] = [
   [/^tree_/, 900, 350], [/^house_/, 800, 180], [/^(bush|hedge)$/, 200, 90],
   [/^(basket|cart)_(few|half|full)$/, 1350, 430], [/^gear_/, 500, 180], [/^top_coat$/, 800, 240],
 ]
-/** Quanto pesa al massimo, da scaricare, un file con tanti pezzi: in kB (tabella 3.3). Gli altri, 200. */
-const WEIGHTS: Readonly<Record<string, number>> = { people: 800, sign: 110, outdoor: 60, vehicles: 110 }
+/** Quanto pesa al massimo, da scaricare, un file con tanti pezzi: in kB (tabella 3.3). `packs` sono i fogli delle confezioni. Gli altri, 200. */
+const WEIGHTS: Readonly<Record<string, number>> = { people: 800, packs: 450, sign: 110, outdoor: 60, vehicles: 110 }
 
 /** Compresso con brotli, come lo riceve il giocatore. Prima si prova in fretta: di solito basta a dire che sta sotto il limite. */
 function packed(file: Buffer, limit: number): number {
   const quick = brotliCompressSync(file, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }).length
   return quick <= limit ? quick : brotliCompressSync(file).length
+}
+/** M15, il peso. */
+function heavy(file: Buffer, limit: number): Problem[] {
+  const size = packed(file, limit)
+  return size <= limit ? [] : [{ rule: 'M15', text: `da scaricare pesa ${(size / 1024).toFixed(1)} kB, il limite è ${limit / 1024}` }]
 }
 
 /** M32 per ogni forma di un file. Alberi e case no: la loro ombra è un disegno, fatto con tutta la sagoma (negozio-3d.md, 5.1). */
@@ -62,10 +65,7 @@ function checkShades(name: string, model: Model): Problem[] {
 
 function checkOne(key: string, model: Model, file: Buffer): Problem[] {
   const [where, name] = key.includes('/') ? key.split('/') : ['', key]
-  const weight = (limit: number): Problem[] => {
-    const size = packed(file, limit)
-    return size <= limit ? [] : [{ rule: 'M15', text: `da scaricare pesa ${(size / 1024).toFixed(1)} kB, il limite è ${limit / 1024}` }]
-  }
+  const weight = (limit: number): Problem[] => heavy(file, limit)
   if (where === 'furniture') {
     const row = furniture.get(name)
     return row ? [...checkFurniture(model, row, paints), ...checkShades(name, model), ...weight(furnitureLimit(row).packed)] : [{ rule: 'M5', text: 'questo codice non è in arredi.csv' }]
@@ -98,14 +98,21 @@ function checkOne(key: string, model: Model, file: Buffer): Problem[] {
   return [...found, ...weight((WEIGHTS[name] ?? 200) * 1024)]
 }
 
+/** L'impronta e il peso in index.json sono di questo file: se no il sito non lo manda, o il gioco ne tiene uno vecchio. */
+function checkPrint({ hash, bytes }: ModelIndex['packs'], file: Buffer): Problem[] {
+  const found: Problem[] = []
+  if (hash !== createHash('sha256').update(file).digest('hex').slice(0, 8)) found.push({ rule: 'index', text: "l'impronta in index.json è di un altro file: rifai i modelli" })
+  if (bytes !== file.length) found.push({ rule: 'index', text: 'il peso in index.json è di un altro file' })
+  return found
+}
+
 /** Che index.json dica ciò che c'è davvero nei file: il gioco si fida solo di lui. */
 function checkIndex(index: ModelIndex, key: string, model: Model, file: Buffer): Problem[] {
   const entry = index.files[key]
   if (!entry) return [{ rule: 'index', text: 'non è in index.json' }]
   const found: Problem[] = []
   const want = (ok: boolean, text: string) => { if (!ok) found.push({ rule: 'index', text }) }
-  want(entry.hash === createHash('sha256').update(file).digest('hex').slice(0, 8), "l'impronta in index.json è di un altro file: rifai i modelli")
-  want(entry.bytes === file.length, 'il peso in index.json è di un altro file')
+  found.push(...checkPrint(entry, file))
   want(entry.zones.join() === model.zones.map((z) => z.name).join(), 'le zone in index.json non sono quelle del file')
   if (key.includes('/')) {
     want(entry.triangles.join() === [model.shapes.get('near'), model.shapes.get('far')].map((s) => (s ? triangles(s) : 0)).join(), 'i triangoli in index.json non sono quelli del file')
@@ -114,8 +121,8 @@ function checkIndex(index: ModelIndex, key: string, model: Model, file: Buffer):
   return found
 }
 
-const { models, broken, index } = openFolder(path.join(ROOT, 'public/models'))
-const files = [...models.keys(), ...broken.keys()].filter((key) => key !== 'index.json')
+const { models, broken, index, packs } = openFolder(path.join(ROOT, 'public/models'))
+const files = [...models.keys(), ...broken.keys()].filter((key) => !key.endsWith('.json'))
 
 let wrong = 0
 const say = (key: string, problems: Problem[]) => {
@@ -124,7 +131,10 @@ const say = (key: string, problems: Problem[]) => {
 }
 for (const [key, text] of broken) say(key, [{ rule: 'file', text }])
 for (const [key, { file, model }] of models) say(key, [...checkOne(key, model, file), ...(broken.has('index.json') ? [] : checkIndex(index, key, model, file))])
-for (const [product, problems] of checkSheets(packs as unknown as PackSheets, (shape) => models.get(`shapes/${shape}`)?.model)) say(`packs.json: ${product}`, problems)
+if (packs) {
+  say('packs.json', [...heavy(packs.file, WEIGHTS.packs * 1024), ...(broken.has('index.json') ? [] : checkPrint(index.packs, packs.file))])
+  for (const [product, problems] of checkSheets(packs.sheets, (shape) => models.get(`shapes/${shape}`)?.model)) say(`packs.json: ${product}`, problems)
+} else if (!broken.has('packs.json')) say('packs.json', [{ rule: 'file', text: 'non c’è: lo scrive npm run models -- packages' }])
 for (const key of Object.keys(index.files)) if (!files.includes(key)) say(key, [{ rule: 'index', text: 'è in index.json, ma il file non c’è' }])
 for (const [name, rows, column] of [['arredi', table('arredi'), 'codice'], ['forme', table('forme'), 'id'], ['prodotti', table('prodotti'), 'id']] as const) {
   const seen = rows.map((row) => row[column])
@@ -138,7 +148,7 @@ if (phase !== null) {
   missing = [...wanted(phase).filter((key) => !files.includes(key)), ...(inside.length ? buildingPieces(phase).filter((piece) => !inside.includes(`${piece}_near`)).map((piece) => `building: ${piece}`) : [])]
   const takes = new Set(models.get('people')?.model.takes.map(({ name: take }) => take))
   if (takes.size) missing.push(...Object.entries(motions as unknown as Record<string, Motion>).filter(([name, { phase: from }]) => from <= phase && !takes.has(name)).map(([name]) => `people: ${name}`))
-  missing.push(...printed(phase).filter(({ id }) => !Object.hasOwn(packs.packs, id)).map(({ id }) => `packs.json: ${id}`))
+  missing.push(...printed(phase).filter(({ id }) => !Object.hasOwn(packs?.sheets.packs ?? {}, id)).map(({ id }) => `packs.json: ${id}`))
   console.log(missing.length ? `Mancano ancora ${missing.length} modelli della fase ${phase}: ${missing.join(', ')}` : `Ci sono tutti i modelli della fase ${phase}.`)
 }
 console.log(wrong ? `${wrong} difetti in ${files.length} file` : `${files.length} file a posto`)

@@ -1,6 +1,6 @@
 """Il foglio di una confezione: ciò che il gioco ci disegna sopra, passo per passo, in millimetri (docs/tecnica/modelli.md, 7).
 
-I passi, come stanno in src/shared/symbols/packs.json:
+I passi, come stanno in public/models/packs.json:
 - ["fill", colore, tracciato]
 - ["line", colore, spessore, tracciato]: con le punte e gli angoli tondi
 - ["dots", colore, raggio, [x, y, x, y, …]]: tanti tondini uguali

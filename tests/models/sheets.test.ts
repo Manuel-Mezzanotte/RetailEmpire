@@ -6,9 +6,10 @@ import { ROOT, table } from '../../scripts/models/catalog'
 import { openFolder } from '../../scripts/models/folder'
 import { checkSheets, printed } from '../../scripts/models/sheets'
 import type { PackSheet, PackSheets, Step } from '../../src/shared/symbols/pack-sheets'
-import written from '../../src/shared/symbols/packs.json'
 
-const sheets = written as unknown as PackSheets, { models } = openFolder(path.join(ROOT, 'public/models'))
+const { models, packs } = openFolder(path.join(ROOT, 'public/models'))
+assert.ok(packs, 'packs.json non c’è')
+const { sheets } = packs
 const modelOf = (shape: string) => models.get(`shapes/${shape}`)?.model
 /** Che cosa dice M27 dopo aver cambiato il foglio della farina, o i disegni comuni. */
 function after(change: Partial<PackSheet> | ((flour: PackSheet) => Partial<PackSheet>), parts: PackSheets['parts'] = {}): string[] {

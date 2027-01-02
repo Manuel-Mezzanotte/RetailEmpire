@@ -1,7 +1,8 @@
-// Apre tutti i .glb di una cartella. Un file rovinato non ferma gli altri: si dice quale è e che cos'ha.
+// Apre tutti i .glb di una cartella, e i fogli stampati sulle confezioni che stanno lì accanto. Un file rovinato non ferma gli altri: si dice quale è e che cos'ha.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import type { ModelIndex } from '../../src/shared/models'
+import type { PackSheets } from '../../src/shared/symbols/pack-sheets'
 import { readGlb, type Model } from './glb'
 
 export interface Opened { readonly file: Buffer; readonly model: Model }
@@ -11,6 +12,8 @@ export interface Folder {
   /** I file che non si leggono, e perché. */
   readonly broken: ReadonlyMap<string, string>
   readonly index: ModelIndex
+  /** packs.json. `null`: non c'è, o non si legge. */
+  readonly packs: { readonly file: Buffer; readonly sheets: PackSheets } | null
 }
 
 /** Le cartelle `style-…` sono le prove della sosta sullo stile: non vanno in git e non si guardano. */
@@ -27,7 +30,10 @@ export function openFolder(folder: string): Folder {
     const file = readFileSync(path.join(folder, `${key}.glb`)), model = attempt(key, () => readGlb(file))
     if (model) models.set(key, { file, model })
   }
-  const listed = path.join(folder, 'index.json')
-  const index = existsSync(listed) ? attempt('index.json', () => JSON.parse(readFileSync(listed, 'utf8')) as ModelIndex) : null
-  return { models, broken, index: index ?? { blender: '', files: {}, products: {} } }
+  const json = <T>(name: string): { readonly file: Buffer; readonly data: T } | null => {
+    const at = path.join(folder, name), file = existsSync(at) ? readFileSync(at) : null
+    return file && attempt(name, () => ({ file, data: JSON.parse(file.toString()) as T }))
+  }
+  const index = json<ModelIndex>('index.json')?.data ?? { blender: '', packs: { hash: '', bytes: 0 }, files: {}, products: {} }, packs = json<PackSheets>('packs.json')
+  return { models, broken, index, packs: packs && { file: packs.file, sheets: packs.data } }
 }

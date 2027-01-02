@@ -12,7 +12,7 @@ import { plainFurniture } from '../../src/world/plain'
 function site(broken: number) {
   const model: Model = { ...plainFurniture('fridge-double-door') }, asked: string[] = []
   const load = (key: string): Promise<Model> => { asked.push(key); return asked.length <= broken ? Promise.reject(new Error('rete caduta')) : Promise.resolve(model) }
-  const source: ModelSource = { load, pack: () => Promise.resolve(null), people: () => Promise.resolve(null) }
+  const source: ModelSource = { load, pack: () => Promise.resolve(null), people: () => Promise.resolve(null), sheets: () => Promise.resolve(null) }
   return { model, asked, source }
 }
 const turns = async (): Promise<void> => { for (let i = 0; i < 20; i++) await Promise.resolve() }

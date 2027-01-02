@@ -4,7 +4,7 @@ import path from 'node:path'
 import type { ModelIndex } from '@/shared/models'
 
 export interface ModelFolders {
-  /** Dove stanno i `.glb` e `index.json`. */
+  /** Dove stanno i `.glb`, `packs.json` e `index.json`. */
   readonly models: string
   /** Le versioni compresse, una per impronta: `<impronta>.br`. Le prepara `npm run build` (scripts/app/after-build.ts). */
   readonly compressed: string
@@ -30,8 +30,8 @@ export function readsBrotli(acceptEncoding: string | undefined): boolean {
 
 /**
  * I modelli 3D (docs/TECNICA.md, 14). Si chiedono a `/models/<impronta>/<nome>.glb`, dove il nome è una chiave di
- * `files` in index.json: `/models/62d8d379/furniture/001.glb`. Cambia il modello, cambia l'indirizzo: nessuno vede mai un
- * modello vecchio con un gioco nuovo. Con un'impronta che non è quella di adesso si risponde «non trovato», e mai con il
+ * `files` in index.json: `/models/62d8d379/furniture/001.glb`. Allo stesso modo si chiedono i fogli stampati sulle confezioni,
+ * `/models/<impronta>/packs.json`. Cambia il modello, cambia l'indirizzo: nessuno vede mai un modello vecchio con un gioco nuovo. Con un'impronta che non è quella di adesso si risponde «non trovato», e mai con il
  * modello nuovo: il gioco della versione prima salva e propone di ricaricare.
  */
 export function createModels(folders: ModelFolders): (hash: string, file: string, acceptEncoding: string | undefined) => Promise<ModelAnswer> {
@@ -47,17 +47,18 @@ export function createModels(folders: ModelFolders): (hash: string, file: string
 
   return async function model(hash, file, acceptEncoding) {
     const name = file.endsWith('.glb') ? file.slice(0, -'.glb'.length) : ''
-    const { files } = await index()
+    const { files, packs } = await index(), sheets = file === 'packs.json'
     // solo i nomi scritti nell'elenco: un indirizzo inventato non arriva mai al disco
-    if (!Object.hasOwn(files, name) || files[name].hash !== hash) return NOT_FOUND
+    const listed = sheets ? packs : Object.hasOwn(files, name) ? files[name] : null
+    if (listed?.hash !== hash) return NOT_FOUND
 
     const small = path.join(folders.compressed, `${hash}.br`)
     const brotli = readsBrotli(acceptEncoding) && existsSync(small)
-    const body = await readFile(brotli ? small : path.join(folders.models, `${name}.glb`))
+    const body = await readFile(brotli ? small : path.join(folders.models, file))
     return {
       status: 200,
       headers: {
-        'content-type': 'model/gltf-binary',
+        'content-type': sheets ? 'application/json' : 'model/gltf-binary',
         'content-length': String(body.length),
         ...(brotli ? { 'content-encoding': 'br' } : {}),
         vary: 'Accept-Encoding',
