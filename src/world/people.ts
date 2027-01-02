@@ -25,6 +25,8 @@ const COLUMNS = 5
  * mentre prende (docs/tecnica/negozio-3d.md, 7.5). La riga `MOST + n` è della persona `n`, e ne usa i colori. I pezzi sono nelle stesse serie.
  */
 const ROWS = MOST * 2
+/** La loro ombra sta già dentro quella della testa, delle gambe, del cestino o del carrello: disegnarla costerebbe una chiamata a pezzo per niente. */
+const SHADED = /^(glasses|shoes|basket_|cart_)/
 /** Dove sta, fra i numeri di una persona, di quanto è girato il petto; subito dopo c'è la testa. */
 const CHEST_AT = 17
 /**
@@ -306,7 +308,7 @@ export class People {
       made.matrixAutoUpdate = false
       // le persone sono sparse per il negozio: il centro della forma non dice dove sono
       made.frustumCulled = false
-      made.castShadow = this.casts
+      made.castShadow = this.casts && !SHADED.test(shape)
       made.receiveShadow = true
       made.customDepthMaterial = this.shadow
       this.group.add(made)

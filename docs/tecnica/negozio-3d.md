@@ -415,7 +415,7 @@ La luce del cielo è più forte dove mancano i riflessi, altrimenti Media e Bass
 
 **Nella fase 1 è sempre giorno** e il sole sta fermo (AS-60). Dalla fase 2 gira piano (AS-62) e non scende mai sotto i 34 gradi: così un'ombra è lunga al massimo una volta e mezza l'oggetto.
 
-**La mappa delle ombre contiene solo forme semplificate**, in quattro chiamate: gli arredi nella forma da lontano, la merce come scatole, una sagoma unica per tutte le persone, i carrelli. ✅ Nessuno nota la differenza, e il costo delle persone è 0,4 ms. ✅
+**La mappa delle ombre contiene solo forme semplificate**, in quattro chiamate: gli arredi nella forma da lontano, la merce come scatole, una sagoma unica per tutte le persone, i carrelli. ✅ Nessuno nota la differenza, e il costo delle persone è 0,4 ms. ✅ **Costruito finora:** la merce in una chiamata sola (`shade.ts`), e delle persone un'ombra per pezzo, tranne occhiali, scarpe e la spesa nel cestino o nel carrello: la loro sta già dentro quella di testa, gambe, cestino e carrello. ✅ La sagoma unica resta da fare se le chiamate si avvicinano di nuovo al limite (9).
 
 **Il `bias` si dice in metri**, e il gioco lo divide per la profondità della mappa. ✅ *Perché:* tre.js lo vuole come parte della profondità, e la nostra cresce con i terreni comprati. Con −0,0005 fisso erano da 3 a 6 cm: ai piedi di ogni cosa restava una riga di luce, e sembrava sollevata da terra.
 

@@ -38,11 +38,11 @@ async function people(): Promise<PeopleModel> {
   return model
 }
 /** Le persone vere, con una forma qualsiasi al posto dei cappelli e degli occhiali che nel file possono non esserci. */
-async function crowd() {
+async function crowd(casts = false) {
   const model = await people(), any = model.pieces.get('top_hoodie')
   assert.ok(any)
   const full = { ...model, pieces: new Map([...model.pieces, ['hat_trial', any], ['glasses_trial', any]]) }, palette = new Palette(PERSON_COLORS), motion = new Motion(), feet = new Feet(full)
-  const all = new People(full, new Wardrobe(LEVELS.high, palette), palette, { texture: null } as unknown as Layers, false, 0), acting = new Acting(full.clips)
+  const all = new People(full, new Wardrobe(LEVELS.high, palette), palette, { texture: null } as unknown as Layers, casts, 0), acting = new Acting(full.clips)
   const table = (texture: DataTexture, row: number): ArrayLike<number> => { const { data, width } = texture.image; return (data as Uint8Array).subarray(row * width * 4, (row + 1) * width * 4) }
   return {
     all, model: full, palette,
@@ -99,6 +99,14 @@ test('modelli, 8.2: l’oggetto del profilo si porta insieme a cestino e carrell
   }
   assert.equal(broughtBy({ what: 'basket', fill: 3 }, its)[1].colors.length, 6)
   assert.deepEqual(broughtBy({ what: 'bag', fill: 0 }, its).map(({ shape }) => shape), ['bag'])
+})
+
+test('negozio-3d, 5.3: occhiali, scarpe e spesa non fanno un’ombra loro: sta già in quella di testa, gambe, cestino e carrello', async () => {
+  const { all, put } = await crowd(true), cart = { part: 'more', shape: 'cart', colors: [] } as const, food = { part: 'more', shape: 'cart_full', colors: [] } as const
+  put(0, EVERYTHING.map((one) => (one.part === 'glasses' ? { ...one, shape: 'glasses_round' } : one)), [cart, food])
+  const shaded = new Map((all.group.children as Mesh[]).map(({ name, castShadow }) => [name, castShadow]))
+  for (const shape of ['glasses_round', 'shoes_low', 'cart_full']) assert.equal(shaded.get(shape), false, shape)
+  for (const shape of ['body', 'hair_quiff', 'top_hoodie', 'pants_jeans', 'cart']) assert.equal(shaded.get(shape), true, shape)
 })
 
 test('AS-84, AS-86: la testa è un numero solo: di quanto è più grande, o di quanto sta più avanti', async () => {
