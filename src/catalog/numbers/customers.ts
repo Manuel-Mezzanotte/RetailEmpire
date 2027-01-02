@@ -46,12 +46,14 @@ export const PIECES: readonly { readonly below: Cents; readonly units: readonly 
 export const MORE_PIECES = { times: 2, departments: ['dept-drinks', 'dept-bakery'], except: ['jam-tart', 'apple-pie'] } as const   // CL-47
 /** Quanto importa un articolo: su cento. Il primo della lista è sempre essenziale. */
 export const MATTERS = { essential: 20, normal: 45, optional: 35 } as const   // CL-48
-/** Se la lista costa più del budget uscito a sorte, il budget diventa quel costo, e in millesimi tanto. */
-export const BUDGET_OVER_LIST: PerMille = 1_100                         // CL-49
+/** Se la lista costa più del budget uscito a sorte, il budget diventa quel costo, e in millesimi tanto. Si conta in euro interi. */
+export const BUDGET_OVER_LIST: PerMille = 1_100, EURO: Cents = 100      // CL-49
 /** Se non vendi niente di ciò che gli serve viene lo stesso uno su tanti; chi è già entrato negli ultimi giorni lo sa, e resta a casa. */
 export const COMES_ANYWAY = { oneIn: 2, remembers: 28 } as const        // CL-145
 /** Quanti pezzi ci stanno in mano, e in un cestino; in un carrello tutta la spesa. */
 export const CARRIES = { hand: 4, basket: 12 } as const                 // CL-65
+/** Il mucchio della spesa si vede in tre altezze. Un cestino è pieno con tutti i suoi pezzi, e così una busta; un carrello con `cart`. */
+export const PILES = { heights: 3, cart: 36 } as const                  // formati.md, 4
 
 /** Per quanti giorni finiti le visite si possono riaprire. Poi di un gruppo restano, per sempre, in quali degli ultimi giorni è venuto e gli ultimi prodotti diversi. */
 export const VISITS_KEPT = 7                                            // CL-132
@@ -62,5 +64,5 @@ export const HALF_HOUR: Time = minutes(30)                              // CL-17
 /** Quanti ritratti di clienti ci sono. */
 export const LOOKS = 20                                                 // AS-81
 
-/** I gesti di un cliente: il primo pezzo di un articolo, ognuno degli altri, in più dietro un'anta a battente; accorgersi che manca, o che costa troppo. */
-export const CUSTOMER_TIMES = { first: minutes(1.5), more: minutes(0.25), swingDoor: minutes(1.5), miss: minutes(1) } as const   // CL-61, CL-59
+/** I gesti di un cliente: il primo pezzo di un articolo, ognuno degli altri, in più dietro un'anta a battente; accorgersi che manca, o che costa troppo; prendere un cestino o un carrello, e riportare il carrello. */
+export const CUSTOMER_TIMES = { first: minutes(1.5), more: minutes(0.25), swingDoor: minutes(1.5), miss: minutes(1), lend: minutes(1) } as const   // CL-61, CL-59

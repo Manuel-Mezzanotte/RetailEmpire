@@ -176,7 +176,7 @@ test('un controllo sulle cause si accorge di una contata due volte, di una lista
 })
 
 test('un controllo sui gruppi si accorge di chi non abita nel quartiere, di uno che c’è due volte e di orari che non vengono uno dopo l’altro (CL-02, CL-14, CL-143)', () => {
-  const party = { people: 1, travel: 'foot', budget: 3_000, carrier: 'hand', came: 420_000, entered: null, paid: null } as const
+  const party = { people: 1, travel: 'foot', budget: 3_000, carrier: 'hand', errand: null, came: 420_000, entered: null, paid: null } as const
   const coming = (what: string, rules: readonly string[], ...visits: readonly Partial<VisitState>[]): void => breaks(what, rules, ({ state }) => {
     for (const visit of visits) {
       const person = come(state, { ...visit, group: 5 })
@@ -193,6 +193,15 @@ test('un controllo sui gruppi si accorge di chi non abita nel quartiere, di uno 
   coming('arrivato da un’ora che deve ancora venire', ['CL-143'], { party: { ...party, came: 430_000 } })
   coming('entrato prima di arrivare', ['CL-143'], { party: { ...party, entered: 419_999 } })
   coming('ha pagato, e non ha preso niente', ['CL-143'], { leaving: true, party: { ...party, entered: 420_050, paid: 420_060 } })
+  // cestini e carrelli: quanto si porta, e che cosa resta da fare
+  const inside = { ...party, entered: 420_050 }
+  coming('va a prendere un cestino', [], { party: { ...inside, errand: 'basket' } })
+  coming('esce, e ha ancora il carrello da riportare', [], { leaving: true, party: { ...inside, carrier: 'cart', errand: 'return' } })
+  coming('va a prendere un cestino, e ne ha già uno', ['CL-70'], { party: { ...inside, carrier: 'basket', errand: 'basket' } })
+  coming('riporta un carrello, e sta ancora facendo la spesa', ['CL-70'], { party: { ...inside, carrier: 'cart', errand: 'return' } })
+  coming('riporta un carrello che non ha', ['CL-70'], { leaving: true, party: { ...inside, errand: 'return' } })
+  coming('esce, e va a prendere un cestino', ['CL-70'], { leaving: true, party: { ...inside, errand: 'basket' } })
+  coming('cerca ancora ciò che non gli sta in mano', ['CL-65'], { party: inside, list: [{ product: 'rice', units: 4, matters: 'normal', went: null }, { product: 'salt', units: 1, matters: 'normal', went: 'noRoom' }, { product: 'flour', units: 1, matters: 'normal', went: null }] })
   breaks('in mezzo alla sala, e non è mai entrato', ['CL-143'], ({ state }) => { setWake(state, 'person', come(state, { group: 5, party }), state.now + 1_000) })
   breaks('deve arrivare un gruppo che non c’è', ['CL-02'], ({ state }) => {
     toShelf(state, put(state, ['checkout-compact', 9, 9, E]), 1, 'paper-bags', 5)

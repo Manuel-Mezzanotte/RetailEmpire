@@ -14,7 +14,7 @@ import { at, must, newShop, pass } from './shop'
 import { toShelf } from './stock'
 import { come, sala, shopper } from './visits'
 
-const party = (state: State, more: Partial<PartyState> = {}): PartyState => ({ people: 3, travel: 'foot', budget: 7_200, carrier: 'hand', came: state.now, entered: state.now, paid: null, ...more })
+const party = (state: State, more: Partial<PartyState> = {}): PartyState => ({ people: 3, travel: 'foot', budget: 7_200, carrier: 'hand', errand: null, came: state.now, entered: state.now, paid: null, ...more })
 const pageOf = (state: State, { id }: PersonState): CustomerPage | null => readPage(state, { page: 'customer', of: id }) as CustomerPage | null
 const visitOf = (state: State, person: PersonState): Visit => { const page = pageOf(state, person); assert.ok(page?.visit); return page.visit }
 

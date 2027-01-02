@@ -1,10 +1,13 @@
 // Per le prove: un cliente già in negozio, con la visita scritta a mano.
 import { getProduct } from '../../src/catalog'
 import type { State } from '../../src/rules'
+import { chooseCarrier } from '../../src/rules/customers/lend'
 import { accepts } from '../../src/rules/money/accept'
 import { gaveUp } from '../../src/rules/money/days'
 import { enter } from '../../src/rules/people/people'
-import type { PersonState, VisitState } from '../../src/rules/state'
+import { planOf } from '../../src/rules/plan/plan'
+import { wayInTo } from '../../src/rules/plan/street'
+import type { ArticleState, PersonState, VisitState } from '../../src/rules/state'
 import { setWake } from '../../src/rules/time/wakes'
 import { cellNumber, type CatalogId, type Cents, type Id } from '../../src/shared/basics'
 import { assign } from './errands'
@@ -35,6 +38,18 @@ export function shopper(state: State, products: readonly CatalogId[], [col, row]
   while (isHere(group) || !products.every((product) => accepts(state, { group, day: 1 }, product, getProduct(product).price) === gladly)) group++
   const person = come(state, { group, list: products.map((product) => ({ product, units: 1, matters: 'normal', went: null })) })
   person.cell = cellNumber(at(col, row))
+  setWake(state, 'person', person, state.now)
+  return person
+}
+export type Wanted = readonly [product: CatalogId, units: number, matters?: ArticleState['matters']]
+/** Un gruppo del quartiere che arriva adesso dalla strada con quella lista, e sceglie con che cosa portarla. È il primo che ai prezzi consigliati la prenderebbe tutta. */
+export function comesFor(state: State, wanted: readonly Wanted[], budget: Cents = 100_000): PersonState {
+  const list = wanted.map(([product, units, matters = 'normal']): ArticleState => ({ product, units, matters, went: null })), isHere = (group: number): boolean => state.people.some(({ visit }) => visit?.group === group)
+  let group = 0
+  while (isHere(group) || !list.every(({ product }) => accepts(state, { group, day: 1 }, product, getProduct(product).price))) group++
+  const party = { people: 1, travel: 'foot', budget, carrier: 'hand', errand: null, came: state.now, entered: null, paid: null } as const
+  const person = enter(state, { kind: 'customer', look: 0, wardrobe: 1, cell: wayInTo(planOf(state)), facing: 0, visit: { group, day: 1, party, list, taken: [], aim: null, moment: null, leaving: false } })
+  chooseCarrier(state, person)
   setWake(state, 'person', person, state.now)
   return person
 }

@@ -227,6 +227,12 @@ export class CrowdWatcher {
     else if (person.from !== null && this.isNow(person.since) && (before?.from !== person.from || before.since !== person.since)) this.step(person, before)
     if (before) this.ended(person, before)
     if (person.gesture && this.isNow(person.since) && seenAs(person.gesture) !== seenAs(before?.gesture ?? null)) this.began(person)
+    // CL-67, CL-68: qui non ci sono né cestini né carrelli, e in mano ci stanno quattro pezzi. Ciò che non ci sta non lo cerca
+    for (const [place, { product, went }] of visit.list.entries()) if (went === 'noRoom' && before?.visit!.list[place]?.went !== 'noRoom') {
+      this.right(visit.aim?.product !== product && this.fitting(before?.visit ?? visit, product) === 0, 'in mano ci stava, e non lo cerca', product, visit.list)
+      this.count('non ci sta')
+    }
+    if (visit.aim) this.right(this.fitting(visit, visit.aim.product) > 0, 'cerca ciò che non gli sta in mano', visit.aim, visit.list)
     // CL-58 e CL-59: il ripiano a cui va
     if (visit.aim && seenAs(visit.aim) !== seenAs(before?.visit?.aim ?? null)) this.chose(person)
     if (visit.leaving) this.right(visit.aim === null && !line, 'se ne va, e cerca ancora qualcosa', visit)
@@ -237,6 +243,12 @@ export class CrowdWatcher {
     this.right(carried === (paid ? 0 : visit.taken.reduce((sum, { units }) => sum + units, 0)), 'ha con sé un’altra merce', person.goods, visit.taken)
   }
 
+  /** CL-65, CL-67: di un articolo che deve ancora cercare, quanti pezzi gli stanno in mano: prima gli essenziali, poi gli altri, nell'ordine della lista. */
+  private fitting({ list, taken }: NonNullable<PersonState['visit']>, product: CatalogId): number {
+    const left = list.filter((one) => one.went === null || one.product === product), turn = [...left.filter(({ matters }) => matters === 'essential'), ...left.filter(({ matters }) => matters !== 'essential')]
+    const place = turn.findIndex((one) => one.product === product), before = [...turn.slice(0, place), ...taken].reduce((sum, { units }) => sum + units, 0)
+    return Math.max(0, Math.min(turn[place].units, 4 - before))
+  }
   /** CO-50, CO-124: chi ha un arredo addosso, o da lì non può più uscire, va nella casella libera più vicina, in righe più colonne; a parità la più a nord, poi la più a ovest. */
   private isShut(at: Cell): boolean { return this.isFull(at) || !Number.isFinite(this.roads.steps(at, DOORS, 'customer')) }
   private pushed(person: PersonState, before: PersonState): void {
@@ -294,7 +306,7 @@ export class CrowdWatcher {
     const gesture = person.gesture!, visit = person.visit!, at = inLot(person.cell), lasts = person.wake! - person.since, whose = { group: visit.group, day: visit.day }
     if (gesture.kind === 'pick' || (gesture.kind === 'miss' && gesture.place)) {
       const { furniture, shelf } = gesture.place!, piece = this.pieceOf(furniture), lefts = [this.state, this.old].map((when) => this.leftFor({ furniture, shelf }, gesture.product, person, when))
-      const wants = visit.list.find(({ product }) => product === gesture.product)?.units ?? 0
+      const wants = this.fitting(visit, gesture.product)
       this.right(this.placesOf({ furniture, shelf }).some((one) => same(one, at)), 'non è davanti al ripiano', at, gesture)
       this.right(visit.list.some(({ product, went }) => product === gesture.product && went === null), 'non lo stava cercando', gesture, visit.list)
       if (gesture.kind === 'pick') {

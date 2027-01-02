@@ -53,7 +53,7 @@ test('AS-89, AS-90: la spesa sta nell’inventario, un pezzo per volta; chi ha p
   assert.deepEqual(seen(state, customer)[0], { what: 'units', products: ['rice', 'fresh-milk', 'fresh-milk'], fill: 0 })
   customer.goods.splice(0)
   customer.visit!.leaving = true
-  assert.deepEqual(seen(state, customer)[0], { what: 'bag', products: ['rice', 'fresh-milk', 'fresh-milk'], fill: 0 })
+  assert.deepEqual(seen(state, customer)[0], { what: 'bag', products: ['rice', 'fresh-milk', 'fresh-milk'], fill: 1 })
   // chi non ha preso niente non ha una busta
   assert.equal(seen(state, come(state, { leaving: true }))[0], null)
 })

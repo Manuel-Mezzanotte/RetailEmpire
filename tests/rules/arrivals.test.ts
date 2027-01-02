@@ -141,7 +141,7 @@ test('CL-13: chi a mezzanotte è ancora nel lotto il giorno dopo non si sorteggi
   const late = shopper(state, ['fresh-milk'], [4, 5]), passing = shopper(state, ['fresh-milk'], [5, 3])
   // il primo è un gruppo del quartiere, l'altro un passante di una partita della fase 1: il suo numero non è di nessuno
   const { group } = comersOf(state, 2)[0]
-  Object.assign(late.visit!, { group, party: { people: 1, travel: 'foot', budget: 2_000, carrier: 'hand', came: state.now, entered: state.now, paid: null } })
+  Object.assign(late.visit!, { group, party: { people: 1, travel: 'foot', budget: 2_000, carrier: 'hand', errand: null, came: state.now, entered: state.now, paid: null } })
   pass(state, 2)
   assert.ok(state.visits.inside.includes(group) && customersOf(state).includes(passing))
   assert.deepEqual(state.visits.inside, customersOf(state).filter(({ visit }) => visit!.day === 1 && visit!.party).map(({ visit }) => visit!.group))
@@ -174,7 +174,7 @@ test('CL-02, CL-17: un gruppo nel lotto c’è una volta sola: se tornerebbe pri
   pass(state, 31)
   const next = state.visits.wake!, { group } = comersOf(state, 1).find(({ at }) => at === next)!
   const already = shopper(state, ['fresh-milk'], [4, 5])
-  Object.assign(already.visit!, { group, party: { people: 1, travel: 'foot', budget: 2_000, carrier: 'hand', came: state.now, entered: state.now, paid: null } })
+  Object.assign(already.visit!, { group, party: { people: 1, travel: 'foot', budget: 2_000, carrier: 'hand', errand: null, came: state.now, entered: state.now, paid: null } })
   while (state.now <= next) pass(state, 1)
   assert.equal(customersOf(state).filter(({ visit }) => visit!.group === group).length, 1)
 })

@@ -36,7 +36,7 @@ test('AS-90, CO-51: chi ha pagato esce con la busta e contento, e arrivato alla 
   goHome(state, person)
   sound(state)
   const told = viewer.next().changes.filter(({ is }) => is === 'hands' || is === 'mood')
-  assert.deepEqual(told.map((change) => ({ ...change, who: 0 })), [{ is: 'hands', at: start, who: 0, holds: { what: 'bag', products: ['rice'], fill: 0 } }])
+  assert.deepEqual(told.map((change) => ({ ...change, who: 0 })), [{ is: 'hands', at: start, who: 0, holds: { what: 'bag', products: ['rice'], fill: 1 } }])
   // da (8, 8) a (14, 18) sono 16 caselle: 6,4 minuti. Finito l'ultimo passo non c'è più
   for (let step = 0; step < 63; step++) { advance(state, state.now + 100); sound(state) }
   assert.deepEqual([isThere(state, person), inLot(person.cell), state.now - start], [true, [14, 18], 6_300])

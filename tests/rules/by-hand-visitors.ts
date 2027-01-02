@@ -113,10 +113,10 @@ function howMany(seed: number, { group, day }: Pick<Hope, 'group' | 'day'>, prod
   const share = Math.min(1_000, 400 + Math.floor(600 * Math.sqrt(products / 240))), items = Math.round(((least + draw(most - least + 1, seed, HOW_MANY, group, day)) * share) / 1_000)
   return Math.max(1, products < 12 ? Math.min(items, Math.ceil(products / 2)) : items)
 }
-/** CL-49: quanto ha con sé; se la lista costa di più, quel costo e il 10%. */
+/** CL-49: quanto ha con sé, in euro interi; se la lista costa di più, quel costo e il 10%, all'euro sopra. */
 export function purseOf(seed: number, { group, day }: Pick<Hope, 'group' | 'day'>, list: readonly Want[]): Cents {
-  const [least, most] = PROFILES[HOMES[group].who].euros, has = least * 100 + draw((most - least) * 100 + 1, seed, BUDGET, group, day), cost = list.reduce((sum, { product, units }) => sum + units * SOLD[product][0], 0)
-  return cost > has ? Math.round(cost * 1.1) : has
+  const [least, most] = PROFILES[HOMES[group].who].euros, has = (least + draw(most - least + 1, seed, BUDGET, group, day)) * 100, cost = list.reduce((sum, { product, units }) => sum + units * SOLD[product][0], 0)
+  return cost > has ? Math.ceil((cost * 11) / 1_000) * 100 : has
 }
 
 /** SV-05, SV-06, SV-08: a che livello si è, e con quanti XP e punti, dopo averne presi tanti in tutto. */

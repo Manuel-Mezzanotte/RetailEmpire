@@ -9,7 +9,7 @@ import type { OwnerSaying } from '../../shared/pages/saying'
 import { CARRIERS, TRAVELS } from '../../shared/visitors'
 import type {
   AimState, ArticleState, Awake, Building, Carried, CauseTotal, DayAccount, DeliveryState, DepartmentCount, FurnitureState, GoodsCount, GroupState, GrowthState, Handling,
-  HistoryState, InLine, KindTotal, LateState, LedgerRow, Line, LineState, Missing, MoneyState, NoticeCode, NoticeState, OnShelf, Part, PartyState, PastVisit, Paying, PersonState, PhotoState, Picking,
+  HistoryState, InLine, KindTotal, LateState, LedgerRow, Lending, Line, LineState, Missing, MoneyState, NoticeCode, NoticeState, OnShelf, Part, PartyState, PastVisit, Paying, PersonState, PhotoState, Picking,
   PieceState, PlanState, PriceState, RoomState, Scanning, ShelfState, ShopState, SpotTint, Stack, State, Stay, TaskState, Trip, TruckState, VisitState, VisitsState, WallTint,
 } from '../state'
 import { byCode, either, flag, list, maybe, measure, named, none, object, oneOf, pair, such, text, whole, type Shape } from './shape'
@@ -55,10 +55,10 @@ const cause = either(
 const party = { people: whole, travel: oneOf(...TRAVELS), budget: whole, carrier: oneOf(...CARRIERS), came: whole, paid: maybe(whole) }
 const spree = {
   group: whole, day: whole, taken: lines, moment: maybe(either(shelfMoment, priceMoment)),
-  list: list(object<ArticleState>({ product, units: whole, matters: oneOf('essential', 'normal', 'optional'), went: maybe(oneOf('taken', 'missing', 'price', 'without')) })),
+  list: list(object<ArticleState>({ product, units: whole, matters: oneOf('essential', 'normal', 'optional'), went: maybe(oneOf('taken', 'missing', 'price', 'without', 'noRoom')) })),
 }
 const visit = object<VisitState>({
-  ...spree, party: maybe(object<PartyState>({ ...party, entered: maybe(whole) })), leaving: flag,
+  ...spree, party: maybe(object<PartyState>({ ...party, errand: maybe(oneOf('basket', 'cart', 'return')), entered: maybe(whole) })), leaving: flag,
   aim: maybe(object<AimState>({ furniture: whole, shelf: whole, product })),
 })
 const working = either(
@@ -72,7 +72,7 @@ const shopping = either(
 const person = object<PersonState>({
   ...awake, id: whole, kind: oneOf('owner', 'customer', 'employee'), look: whole, wardrobe: whole, cell: whole, from: maybe(whole), since: whole,
   facing, heading: maybe(facing), goal: maybe(whole), goods: list(object<Carried>({ product, units: whole, home: maybe(stay) })),
-  gesture: maybe(either(working, shopping)),
+  gesture: maybe(either(working, either(shopping, object<Lending>({ kind: oneOf('borrow', 'giveBack'), furniture: whole })))),
   visit: maybe(visit),
 })
 

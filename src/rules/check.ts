@@ -1,16 +1,19 @@
 // I controlli sempre accesi (docs/tecnica/regole.md, 12). Nelle prove girano dopo ogni comando e a ogni minuto di gioco, in sviluppo a
 // ogni minuto. Quelli che guardano regole non ancora costruite si aggiungono con loro. I primi stanno in possible.ts: sono ciò senza cui una
 // partita non può andare avanti, e online si guardano quando si apre e quando si salva.
-import { LAST_LEVEL, LEDGER_DAYS, PAYING, PRODUCTS, REMEMBERED, STEP_ASIDE, VISITS_KEPT, getStructure } from '../catalog'
+import { CUSTOMER_TIMES, LAST_LEVEL, LEDGER_DAYS, PAYING, PRODUCTS, REMEMBERED, STEP_ASIDE, VISITS_KEPT, getStructure } from '../catalog'
 import type { CatalogId, Time } from '../shared/basics'
 import { beside } from './beside'
 import { scanningOf } from './checkout/serve'
 import { nextArrival as nextVisitor } from './customers/arrivals'
+import { roomIn, sharesOf } from './customers/carries'
 import { worstOf } from './customers/cause'
+import { isLending } from './customers/lend'
 import { isShopping, shoppingLasts } from './customers/shopping'
 import { inOrder, loadsOf } from './goods/arrivals'
 import { everyStack } from './goods/count'
 import { handsOf, tripsOf } from './goods/hands'
+import { sumOf } from './goods/parts'
 import { reservesOf } from './goods/reserved'
 import { capacityOf, contentsOf, keyOf } from './goods/stay'
 import { stow } from './goods/stow'
@@ -194,11 +197,12 @@ function* timesRight(state: State): Iterable<Problem> {
   // se tocca a qualcuno proprio adesso, può essere già entrato o no; e una sveglia che suona adesso, come in una partita appena convertita, cerca da sé il prossimo
   if (shop.state === 'open' && wake !== now && ![nextVisitor(state, now), nextVisitor(state, now + 1)].includes(wake)) yield { rule: 'CL-13', says: `il prossimo cliente è a ${wake}, e doveva essere a ${nextVisitor(state, now)}` }
 }
-const RULE_OF: Partial<Record<Gesture['kind'], string>> = { pick: 'CL-61', miss: 'CL-61', scan: 'CL-86', pay: 'CL-86' }
+const RULE_OF: Partial<Record<Gesture['kind'], string>> = { pick: 'CL-61', miss: 'CL-61', borrow: 'CL-61', giveBack: 'CL-61', scan: 'CL-86', pay: 'CL-86' }
 /** Quanto durerebbe se cominciasse adesso; `null` se non lo si può dire, e allora se ne accorge un altro controllo. */
 function lastsNow(state: State, person: PersonState, gesture: Gesture): Time | null {
   if (isShopping(gesture)) return gesture.place && !contentsOf(state, gesture.place) ? null : shoppingLasts(state, gesture)
   if (gesture.kind === 'pay') return PAYING
+  if (isLending(gesture)) return CUSTOMER_TIMES.lend
   if (gesture.kind === 'scan') { const customer = findById(state.people, gesture.customer); return customer ? scanningOf(customer) + PAYING : null }
   const task = taskOf(state, person), next = task && nextFor(state, person, task)
   return next && 'lasts' in next ? next.lasts : null
@@ -214,6 +218,7 @@ function* visitsAdd(state: State): Iterable<Problem> {
   for (const { id, cell, from, visit } of people) if (visit?.party) {
     const { party: { came, entered, paid }, leaving, taken } = visit
     if (!rising(came, entered, paid) || (paid !== null && (entered === null || !leaving || taken.length === 0))) yield { rule: 'CL-143', says: `il cliente ${id} è arrivato a ${came}, entrato a ${entered}, e ha pagato a ${paid}` }
+    if (roomIn(visit) < 0 || (!leaving && visit.list.some(({ went }) => went === 'noRoom') && [...sharesOf(visit).values()].includes(0))) yield { rule: 'CL-65', says: `il cliente ${id} ha ${sumOf(taken)} pezzi, e li porta con «${visit.party.carrier}»` }
     if (entered === null && from === null && roomUse(plan, cell) !== 'outside') yield { rule: 'CL-143', says: `il cliente ${id} è dentro, e non è mai entrato` }
   }
   for (const { id, came, entered, paid, left, taken } of history.visits) {

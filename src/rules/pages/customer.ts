@@ -42,10 +42,11 @@ function doingNow(state: State, person: PersonState, visit: VisitState): Doing {
   if (person.gesture?.kind === 'pay' || cashierOf(state, person)) return { is: 'paying' }
   const line = state.lines.find(({ people, coming }) => coming.includes(person.id) || people.some(({ who }) => who === person.id)), waits = line?.people.find(({ who }) => who === person.id)
   if (waits) return { is: 'inLine', minutes: Math.floor((state.now - waits.since) / MINUTE) }
-  if (line) return { is: 'toCheckout', full: false }
+  const toCheckout = { is: 'toCheckout', full: visit.list.some(({ went }) => went === 'noRoom') } as const
+  if (line) return toCheckout
   if (visit.party?.entered === null) return { is: 'coming' }
   const product = visit.aim?.product ?? visit.list.find(({ went }) => went === null)?.product
-  return product ? { is: 'seeking', product } : { is: 'toCheckout', full: false }
+  return product ? { is: 'seeking', product } : toCheckout
 }
 /** Perché esce senza comprare (CL-97). `null` se ha pagato, e per chi non aveva finito la lista: lo ha mandato via la chiusura (PA-70), e non è una rinuncia. */
 function whyOf(state: State, visit: VisitState): Why | null {
