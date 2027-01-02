@@ -31,8 +31,8 @@ const sum = (all: readonly number[]): number => all.reduce((total, one) => total
 
 /** Un ripiano, e il prodotto che il giocatore gli ha dato. */
 interface Held { readonly in: Id; readonly shelf: number; readonly product: CatalogId }
-/** Com'è andata: in che giorno ha comprato ogni cosa (0: prima di aprire), l'utile di ogni giorno in euro, e che cosa non torna nella partita. */
-export interface Played { readonly days: { second?: number; third?: number; fridge?: number; rack?: number }; readonly profit: readonly number[]; readonly wrong: readonly string[] }
+/** Com'è andata: in che giorno ha comprato ogni cosa (0: prima di aprire), l'utile di ogni giorno in euro, gli scontrini, e che cosa non torna nella partita. */
+export interface Played { readonly days: { second?: number; third?: number; fridge?: number; rack?: number }; readonly profit: readonly number[]; readonly receipts: readonly number[]; readonly wrong: readonly string[] }
 
 export function play(style: Style, seed: number, days: number): Played {
   const state: State = createGame({ ...MARTA, seed }), held: Held[] = [], bought: Played['days'] = {}
@@ -211,7 +211,7 @@ export function play(style: Style, seed: number, days: number): Played {
     watch()
   }
   const profit = state.money.days.slice(0, days).map(({ profit: { income, goods, bags: paper, transport } }) => (income + goods + paper + transport) / 100)
-  return { days: bought, profit, wrong: check(state).map(({ rule, says }) => `${rule}: ${says}`) }
+  return { days: bought, profit, receipts: state.money.days.slice(0, days).map(({ receipts }) => receipts), wrong: check(state).map(({ rule, says }) => `${rule}: ${says}`) }
 }
 
 /** Numeri da 0 a 1, sempre gli stessi per lo stesso seme: le mosse dei giocatori non usano la sorte del gioco. */

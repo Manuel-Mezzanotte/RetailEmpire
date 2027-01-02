@@ -2,7 +2,7 @@
 import type { PageRequest } from '../../shared/pages'
 import type { AccountPage, AccountRow, Cause } from '../../shared/pages/account'
 import { boxesOf, moneyOf, openAccount } from '../money/days'
-import { toMissing } from '../notices/shown'
+import { toCause } from '../notices/shown'
 import type { CauseTotal, DayAccount, State } from '../state'
 
 /** Senza `of` il giorno di oggi; `null` se quel giorno non c'è stato. */
@@ -24,6 +24,4 @@ function rowsOf(one: DayAccount): readonly AccountRow[] {
     { row: 'total', amount: moneyOf(one) },
   ]
 }
-/** «Portami lì» (CL-98): per ciò che mancava dove porta anche il suo avviso; per un prezzo a «Prezzi», già su quel prodotto (SC-161). */
-const causeOf = (state: State, total: CauseTotal): Cause =>
-  ({ ...total, goTo: total.cause === 'missing' ? toMissing(state, total.product) : { page: { page: 'prices', of: total.product } } })
+const causeOf = (state: State, total: CauseTotal): Cause => ({ ...total, goTo: toCause(state, total) })
