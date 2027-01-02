@@ -34,6 +34,8 @@ export function named(entries: readonly { readonly id: CatalogId }[]): Shape<Cat
 }
 
 export const maybe = <T>(shape: Shape<T>): Shape<T | null> => (value, loose) => (value === null ? null : shape(value, loose))
+/** Una voce che in una mossa può non esserci. Nello stato invece ci sono sempre tutte. */
+export const optional = <T>(shape: Shape<T>): Shape<T | undefined> => (value, loose) => (value === undefined ? null : shape(value, loose))
 export const either = <A, B>(one: Shape<A>, other: Shape<B>): Shape<A | B> => (value, loose) => (one(value, loose) === null ? null : other(value, loose))
 /** Una forma, più ciò che deve essere vero fra le sue voci. */
 export const such = <T>(shape: Shape<T>, wrong: (value: T) => string | null): Shape<T> => (value, loose) => shape(value, loose) ?? wrong(value as T)
@@ -77,7 +79,7 @@ export function object<T extends object>(parts: Parts<T>): Shape<T> {
   return (value, loose) => {
     if (!isPlain(value)) return ' non è un oggetto'
     for (const [key, shape] of shapes) {
-      const wrong = Object.hasOwn(value, key) ? shape(value[key], loose) : ' manca'
+      const wrong = Object.hasOwn(value, key) ? shape(value[key], loose) : shape(undefined) === null ? null : ' manca'
       if (wrong !== null) return `.${key}${wrong}`
     }
     if (loose) return null

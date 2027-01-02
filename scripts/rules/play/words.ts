@@ -1,15 +1,15 @@
 // Da una riga scritta nel terminale a un comando: «furniture.buy model=001 place=5,5,sud cost=150». Sono gli stessi comandi del tablet
 // (docs/tecnica/formati.md, 2). Quando se ne aggiunge uno, qui TypeScript si ferma finché non si dice come si scrive.
 import { FURNITURE, PRODUCTS, STRUCTURE, SUPPLIES } from '../../../src/catalog'
-import { lot, type CatalogId, type Cell, type Edge, type Facing, type Place } from '../../../src/shared/basics'
-import type { Command, OwnerWork } from '../../../src/shared/commands'
+import { lot, type CatalogId, type Cell, type Edge, type Facing, type Place, type Portion } from '../../../src/shared/basics'
+import type { Command, IndoorUse, OwnerWork } from '../../../src/shared/commands'
 
 /** Una riga che non si capisce: si dice perché, e la partita non cambia. */
 export class NotClear extends Error {}
 
-type Fields<Of> = { readonly [Field in keyof Of]: Kind<Of[Field]> }
-/** Come si scrive un valore. `says` è l'esempio che si legge nell'aiuto. */
-interface Kind<Value> { readonly says: string; readonly read: (text: string) => Value }
+type Fields<Of> = { readonly [Field in keyof Of]-?: Kind<Of[Field]> }
+/** Come si scrive un valore. `says` è l'esempio che si legge nell'aiuto; `optional` se si può anche non scrivere. */
+interface Kind<Value> { readonly says: string; readonly read: (text: string) => Value; readonly optional?: true }
 const kind = <Value>(says: string, read: (text: string) => Value | undefined): Kind<Value> => ({
   says,
   read(text) {
@@ -54,6 +54,11 @@ const lines = kind('spaghetti:2,rice:1', (text) => {
   const all = text.split(',').map((line) => match(/^([a-z-]+):(\d+)$/, line))
   return all.every((line) => line !== undefined && goods(line[0]) !== undefined) ? all.map((line) => ({ product: line![0], crates: Number(line![1]) })) : undefined
 })
+const indoors: Readonly<Record<string, IndoorUse>> = { sala: 'sales', retro: 'back' }
+const use = kind<IndoorUse>('retro', (text) => chosen(indoors, text))
+/** Una stanza che c'è, con il suo numero, o una nuova di quell'uso. */
+const roomOrUse = kind<number | IndoorUse>('2', (text) => (/^\d+$/.test(text) ? Number(text) : chosen(indoors, text)))
+const portion = kind<Portion>('3', (text) => chosen({ 1: 1, 3: 3, 6: 6 } as const, text))
 const before = kind<0 | 30 | 60 | 180>('30', (text) => chosen({ 0: 0, 30: 30, 60: 60, 180: 180 } as const, text))
 const tint = kind<number | null>('27', (text) => (text === 'niente' ? null : /^\d+$/.test(text) ? Number(text) : undefined))
 /** Ciò che è troppo lungo per una riga: si scrive come nei formati, in JSON e senza spazi. */
@@ -77,7 +82,10 @@ const COMMANDS: { readonly [Name in Exclude<Command['do'], 'owner.work'>]: Field
   'time.pause': { on: yesNo }, 'time.skip': { before },
   'shop.open': {}, 'shop.close': {}, 'shop.hours': { week: json('[[{"from":480,"to":1200}],…]') }, 'shop.name': { name }, 'shop.colors': { main: whole, second: whole },
   'furniture.buy': { model, place, cost: euros }, 'furniture.move': { furniture: thing, place }, 'furniture.sell': { furniture: thing, value: euros },
-  'wall.put': { piece, at: edge, cost: euros, value: euros }, 'wall.move': { from: edge, to: edge }, 'wall.remove': { at: edge, value: euros },
+  'wall.put': { piece, at: edge, cost: euros, value: euros }, 'wall.move': { from: edge, to: edge, becomes: { ...use, optional: true } }, 'wall.remove': { at: edge, value: euros, becomes: { ...use, optional: true } },
+  'furniture.replace': { furniture: thing, model, place, cost: euros, value: euros },
+  'lot.buy': { lot: whole, cost: euros }, 'room.use': { room: whole, use }, 'dock.move': { place }, 'truckWay.remove': {},
+  'building.grow': { portion, at: cell, room: roomOrUse, cost: euros, value: euros }, 'building.shrink': { portion, at: cell, value: euros },
   'paint': { spots: json('[{"floor":{"col":60,"row":77,"floor":0}}]'), tint },
   'goods.order': { lines, cost: euros }, 'shelf.assign': { furniture: thing, shelves: numbers, product: productOrNone }, 'price.set': { product, price: euros },
   'stock.limits': { product, min: whole, max: whole },
@@ -92,11 +100,11 @@ function readFields(what: string, fields: Readonly<Record<string, Kind<unknown>>
     return [word.slice(0, at), word.slice(at + 1)] as const
   }))
   for (const name of given.keys()) if (!Object.hasOwn(fields, name)) throw new NotClear(`${what} non ha «${name}». Si scrive così: ${usage(what, fields)}`)
-  const missing = Object.keys(fields).filter((name) => !given.has(name))
+  const missing = Object.keys(fields).filter((name) => !given.has(name) && !fields[name].optional)
   if (missing.length) throw new NotClear(`manca ${missing.join(' e ')}. Si scrive così: ${usage(what, fields)}`)
-  return Object.fromEntries(Object.entries(fields).map(([name, { read }]) => [name, read(given.get(name)!)]))
+  return Object.fromEntries(Object.entries(fields).flatMap(([name, { read }]) => (given.has(name) ? [[name, read(given.get(name)!)]] : [])))
 }
-const usage = (what: string, fields: Readonly<Record<string, Kind<unknown>>>): string => [what, ...Object.entries(fields).map(([name, { says }]) => `${name}=${says}`)].join(' ')
+const usage = (what: string, fields: Readonly<Record<string, Kind<unknown>>>): string => [what, ...Object.entries(fields).map(([name, { says, optional }]) => (optional ? `[${name}=${says}]` : `${name}=${says}`))].join(' ')
 
 /** Tutti i comandi, con un esempio per ogni valore. */
 export const USAGES: readonly string[] = [

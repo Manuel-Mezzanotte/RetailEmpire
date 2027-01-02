@@ -1,6 +1,6 @@
 // Fra la pagina e il negozio 3D (docs/tecnica/formati.md, 11). La mappa piatta ha la stessa porta.
 import type { CatalogId, Cell, Cents, Edge, Id, PerMille, Place, Portion, Time, Tint } from './basics'
-import type { PaintSpot } from './commands'
+import type { IndoorUse, PaintSpot } from './commands'
 import type { PageState } from './envelopes'
 import type { Frame, FurnitureLook, Holding, PersonLook } from './frame'
 import type { Reason, Reply } from './reasons'
@@ -41,12 +41,12 @@ export type Portrait = Readonly<{ model: CatalogId } | { crate: CatalogId } | { 
 
 export type Held = Readonly<
   | { model: CatalogId; moving?: Id; replacing?: Id }                      // da comprare; con `moving`, da spostare; con `replacing`, al posto di quell'arredo, che intanto si nasconde (SC-49)
-  | { piece: CatalogId; moving?: Edge }                                    // un pezzo di muro (CO-128, CO-33)
+  | { piece: CatalogId; moving?: Edge; becomes?: IndoorUse | null }        // un pezzo di muro (CO-128, CO-33); becomes: solo spostandolo, come per `demolish`
   | { brush: 'floor' | 'walls'; whole: boolean }                           // «Dipingi»; whole: tutta la stanza (CO-115)
   | { dropper: true }                                                      // il contagocce (CO-116)
-  | { portion: Portion; room: number | 'sales' | 'back' | null }           // «Ingrandisci» (SC-195): la stanza che cresce; null: quella che la porzione tocca; 'sales' e 'back': una stanza nuova
-  | { demolish: 'piece' | Portion; becomes: 'sales' | 'back' | null }      // «Demolisci» da Costruisci (SC-216); becomes: che cosa diventano una sala e un retro che si uniscono (CO-27); null finché non si è scelto
-  | { dock: true }                                                         // lo scarico, tutto intero, da spostare (CO-37)
+  | { portion: Portion; room: number | IndoorUse | null }                  // «Ingrandisci» (SC-195): la stanza che cresce; null: quella che la porzione tocca; 'sales' e 'back': una stanza nuova
+  | { demolish: 'piece' | Portion; becomes: IndoorUse | null }             // «Demolisci» da Costruisci (SC-216); becomes: che cosa diventano una sala e un retro che si uniscono (CO-27); null finché non si è scelto
+  | { dock: true }                                                         // lo scarico, tutto intero, da spostare (CO-37): `at` è il suo posto, e il fronte guarda via dal muro del retro
   | { project: readonly YardPiece[] }                                      // un progetto del piazzale, o un disegno del giocatore: si gira come un arredo (SC-48)
 >
 /** Un pezzo di un progetto. `at` si conta dall'angolo a nord ovest del disegno, che è la casella (1, 1), prima di girarlo. */
@@ -67,6 +67,7 @@ export type Thing = Readonly<
   | { car: Id }                                                            // un'auto, una moto o una bici: la scheda apre anche la visita di chi ci è arrivato (SC-59)
   | { room: number }                                                       // il suo numero in `rooms`, da 1: si sceglie solo mentre si vedono le stanze
   | { lot: number }                                                        // il suo numero in LOTS: si sceglie solo mentre si vedono i terreni
+  | { truckWay: true }                                                     // il passaggio iniziale del camion: si indica solo con «Demolisci» in mano (CO-87)
 >
 
 export type WorldEvent =
@@ -93,7 +94,8 @@ export type WorldEvent =
           after?: Cents                                                    // solo un pezzo di muro e una porzione: il saldo dopo, con ciò che torna, se i soldi bastano
           cost?: Cents                                                     // solo una porzione e un progetto: si pagano solo le caselle, o i pezzi, che non ci sono ancora (CO-23, CO-92)
           room?: number                                                    // solo una porzione: la stanza che crescerebbe qui
-          joins?: true                                                     // solo demolendo: una sala e un retro diventano una stanza sola, e prima si sceglie quale (CO-27)
+          joins?: true                                                     // demolendo o spostando un pezzo: una sala e un retro diventano una stanza sola, e prima si sceglie quale (CO-27)
+          thing?: Thing                                                    // solo con `demolish: 'piece'`, se sotto non c'è un muro: il passaggio del camion, o un pezzo del piazzale
           lacks?: Reason                                                   // si può mettere lo stesso, ma a un posto auto o a un progetto manca la strada (CO-129, SC-213)
           cared?: Readonly<{ before: PerMille; after: PerMille }> }        // solo una decorazione o una luce: quanta sala è curata adesso, e quanta con lei qui (CL-162)
       | { is: 'place'; what: Held; at: Place | Edge; again: boolean }      // un clic su una sagoma verde; again: con Maiusc (CO-42)

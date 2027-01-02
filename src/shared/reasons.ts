@@ -1,10 +1,11 @@
-// La risposta a un comando, e i motivi di un rifiuto (docs/tecnica/formati.md, 3). Fase 1.
+// La risposta a un comando, e i motivi di un rifiuto (docs/tecnica/formati.md, 3).
 import type { CatalogId, Cents, Id, Named, Time } from './basics'
 import type { Keeps } from './catalog'
+import type { IndoorUse } from './commands'
 import type { Remedy } from './notices'
 import type { ShopNameProblem } from './shop-name'
 
-/** `made` è l'id della cosa nata: l'arredo comprato, l'ordine inviato. Un comando rifiutato non ha cambiato niente (ME-102). */
+/** `made` è l'id della cosa nata: l'arredo comprato, l'ordine inviato; o il numero della stanza nuova (CO-24). Un comando rifiutato non ha cambiato niente (ME-102). */
 export type Reply = Readonly<{ ok: true; made?: Id } | { ok: false; why: Reason }>
 
 /** Un codice che non ha dati. */
@@ -46,6 +47,17 @@ export interface Reasons {
   readonly 'wall.closesBuilding': NoData
   readonly 'wall.lastEntrance': NoData
   readonly 'wall.same': { readonly piece: CatalogId }
+  /** Il pezzo di muro da togliere prima. `door`, se è «Ingresso o portone»: quale dei due è (CO-127). */
+  readonly 'wall.first': { readonly piece: CatalogId; readonly door?: 'entrance' | 'loading' }
+  readonly 'lot.apart': NoData                                                 // CO-15: nessun lato in comune con il proprio lotto
+  readonly 'room.apart': NoData                                                // CO-24: le caselle nuove non fanno un pezzo solo con la stanza che cresce
+  readonly 'building.apart': NoData                                            // CO-24: le prime di una stanza nuova non toccano l'edificio
+  readonly 'building.already': NoData
+  readonly 'building.notEmpty': NoData
+  readonly 'building.splits': NoData
+  readonly 'room.customers': NoData                                            // CO-28
+  readonly 'room.cannotHold': { readonly use: IndoorUse; readonly furniture: Named }   // CO-28
+  readonly 'dock.needsDoor': NoData                                            // CO-37
   readonly 'paint.outdoors': NoData                                             // CO-115: fuori si dipingono solo i muri
   readonly 'use.busy': NoData
   readonly 'use.queue': NoData

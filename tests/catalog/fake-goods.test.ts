@@ -320,7 +320,7 @@ test('TECNICA 11: una sagoma non si vende, l’ultima cassa nemmeno, e con la fi
   assert.deepEqual([sell(idAt(shop, 0)), last, withoutShelf], [{ code: 'sell.lastCheckout' }, 'checkout', []])
   // e i posti auto di partenza si toccano dalla fase 2
   const [parking] = [...shop.pieces.values()].filter(({ look }) => look.model === 'parking-space')
-  assert.deepEqual(ask<FurniturePage>(shop, 'furniture', { of: parking.look.id }).can, { move: HIDDEN, sell: HIDDEN })
+  assert.deepEqual(ask<FurniturePage>(shop, 'furniture', { of: parking.look.id }).can, { move: HIDDEN, sell: HIDDEN, replace: HIDDEN })
 })
 
 test('TECNICA 11: un arredo spostato va con la sua merce, e chi ci andava lo trova nel posto nuovo o cambia idea', () => {

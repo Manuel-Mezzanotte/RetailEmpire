@@ -3,13 +3,13 @@ import type { Edge } from '../../shared/basics'
 import { checkRemoval, removalWork, type WallWork } from '../placement'
 import { planOf } from '../plan/plan'
 import { changeWalls } from '../plan/walls'
-import { whole } from '../saves/shape'
-import { edge } from '../saves/shared-shapes'
+import { optional, whole } from '../saves/shape'
+import { edge, indoorUse } from '../saves/shared-shapes'
 import type { State } from '../state'
 import { rule } from './rule'
 
 export const wallRemove = rule<'wall.remove'>({
-  parts: { at: edge, value: whole },
+  parts: { at: edge, value: whole, becomes: optional(indoorUse) },
   check(state, { at, value }) {
     const why = checkRemoval(planOf(state), at)
     if (why) return why

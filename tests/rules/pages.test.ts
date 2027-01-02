@@ -34,7 +34,11 @@ import { come } from './visits'
 /** Le pagine finte, con quelle che per ora hanno solo gli esempi, senza i campi che le regole vere non riempiono ancora: sono in tests/shared/not-filled.ts. */
 const FAKE = known({ ...PAGES, ...EXAMPLES })
 /** Quelle che le regole non sanno ancora riempire: chi ne scrive una la toglie da qui e la aggiunge alla prova qui sotto. */
-const NOT_YET: readonly (keyof typeof FAKE)[] = []
+const NOT_YET: readonly (keyof typeof FAKE)[] = ['lots', 'rooms', 'room', 'replace', 'innerWall']
+
+/** Un pulsante che non c'è. «Sostituisci» (CO-78) e i pezzi che vanno dentro (CO-127) le regole vere non li fanno ancora. */
+const HIDDEN = { code: 'impossible' } as const
+const outer = (page: BuildPage): BuildPage => ({ ...page, walls: page.walls.filter(({ where, piece }) => where === 'outer' && piece !== 'structure-automatic-door') })
 
 /** Una partita nuova con tanti soldi quanti ne servono. */
 function shopWithBalance(balance: number): State {
@@ -214,8 +218,8 @@ test('PA-23: la barra dice quale avatar si è scelto, uno o l’altro, e dopo de
 
 test('l’elenco di «Costruisci»: gli otto arredi in vendita, in ordine di catalogo, e per ognuno quanto manca (SC-73, SC-74)', () => {
   const sale = (balance: number) => read<BuildPage>(shopWithBalance(balance), 'build')
-  assert.deepEqual(still(sale(90_000)), still(FAKE.build.full))
-  assert.deepEqual(still(sale(0)), still(FAKE.build.empty))
+  assert.deepEqual(still(sale(90_000)), still(outer(FAKE.build.full)))
+  assert.deepEqual(still(sale(0)), still(outer(FAKE.build.empty)))
 })
 
 test('SO-15: il preventivo dice prezzo, saldo dopo, consegna, montaggio e dove va', () => {
@@ -370,7 +374,7 @@ test('la scheda del frigo disegnato in SC-60, con la merce contata pezzo per pez
   // senza un deposito al freddo tutta questa merce non troverebbe posto, e «Vendi» sarebbe spento
   assert.deepEqual(read<ThingPage>(state, 'furniture', fridge)!.can.sell, { code: 'sell.noRoom', units: 4 })
   owned(state, ['cold-storage-rack', 15, 2, S])
-  const page = read<FurniturePage>(state, 'furniture', fridge)!, { shelves, ...rest } = FAKE.furniture.full
+  const page = read<FurniturePage>(state, 'furniture', fridge)!, { shelves, ...rest } = { ...FAKE.furniture.full, can: { move: null, sell: null, replace: HIDDEN } }
   assert.deepEqual(withoutCan(page.shelves), withoutCan(shelves))
   assert.deepEqual(still({ ...page, shelves: [] }), still({ ...rest, coming: false, shelves: [] }))
   // con del latte e del burro allo scarico, che non contano come esposti, i pulsanti «Rifornisci» sono quelli dell'esempio
@@ -420,9 +424,9 @@ test('«Vendi» e «Sposta» dicono lo stesso motivo del comando; ciò che c’�
   const state = newShop(), till = owned(state, ['checkout-compact', 9, 9, E])
   openNow(state)
   const { can, says } = read<ThingPage>(state, 'furniture', till)!
-  assert.deepEqual([can, says], [{ serve: null, move: null, sell: { code: 'sell.lastCheckout' } }, { code: 'bags.missing' }])
+  assert.deepEqual([can, says], [{ serve: null, move: null, sell: { code: 'sell.lastCheckout' }, replace: HIDDEN }, { code: 'bags.missing' }])
   const parking = state.furniture.find(({ model }) => model === 'parking-space')!
-  assert.deepEqual(read<ThingPage>(state, 'furniture', parking.id)!.can, { move: { code: 'impossible' }, sell: { code: 'impossible' } })
+  assert.deepEqual(read<ThingPage>(state, 'furniture', parking.id)!.can, { move: HIDDEN, sell: HIDDEN, replace: HIDDEN })
 })
 
 test('una scheda di una cosa che non c’è più risponde `null`; una pagina che non esiste si ferma', () => {

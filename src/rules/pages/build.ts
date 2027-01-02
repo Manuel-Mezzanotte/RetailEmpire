@@ -34,7 +34,7 @@ const itemOf = ({ id, price }: FurnitureModel, balance: Cents): BuildItem => ({ 
 /** Con pochi soldi conta anche ciò che torna: basta poterlo mettere al posto di un muro che c'è (SO-14). Se quello che si copre basta, prima del clic lo dice la sagoma (CO-128). */
 function wallItemOf(state: State, piece: CatalogId): WallItem {
   const { balance } = state.money, { price } = getStructure(piece)
-  return { piece, price, can: { buy: tooPoor(price, balance) && tooPoor(price - bestTrade(planOf(state), piece), balance) } }
+  return { piece, price, where: 'outer', can: { buy: tooPoor(price, balance) && tooPoor(price - bestTrade(planOf(state), piece), balance) } }
 }
 function wallQuoteOf(state: State, piece: CatalogId): WallQuote {
   const { balance } = state.money, item = wallItemOf(state, piece), after = leftAfter(balance, item.price)

@@ -27,5 +27,5 @@ test('l’elenco dei campi non ancora riempiti: ogni campo c’è nella pagina f
     assert.deepEqual(filled(aspect, pages[aspect].full), fields, aspect)
     assert.deepEqual(filled(aspect, known(pages)[aspect].full), [], aspect)
   }
-  assert.deepEqual(known(pages).build, pages.build, 'le altre restano come sono')
+  assert.deepEqual(known(pages).bar, pages.bar, 'le altre restano come sono')
 })

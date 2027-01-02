@@ -9,7 +9,7 @@ import { saleOf, whyNotMove } from './sale'
 
 const page = 'furniture'
 const at = 2 * DAY + hours(10)
-const CAN = { move: null, sell: null } as const
+const CAN = { move: null, sell: null, replace: null } as const
 /** Un pulsante che per quella cosa non esiste: il tablet non lo fa vedere (SC-54). */
 const HIDDEN = { code: 'impossible' } as const
 /** Quanto torna vendendo un arredo (CO-70). */
@@ -51,8 +51,8 @@ const RACK = { page, at, id: 22, model: 'storage-rack-small', number: 1, paid: 2
 function read(shop: FakeShop, { of }: { readonly of?: unknown }): FurniturePage | null {
   const piece = shop.byId(of)
   if (!piece) return null
-  const { id, model, number } = piece.look, { price } = getFurniture(model)
-  const about = { page, at: shop.now, id, model, number, paid: price, resale: resaleOf(price), can: { move: whyNotMove(shop, piece), sell: saleOf(shop, piece).can.sell } } as const
+  const { id, model, number } = piece.look, { price } = getFurniture(model), { sell } = saleOf(shop, piece).can
+  const about = { page, at: shop.now, id, model, number, paid: price, resale: resaleOf(price), can: { move: whyNotMove(shop, piece), sell, replace: sell } } as const
   if (isRack(model)) {
     const all = modulesOf(piece)
     return { ...about, coming: false, shelves: all, says: { code: all.some(({ product, units, holds }) => product === null || units < holds) ? 'modules.room' : 'modules.full' } }

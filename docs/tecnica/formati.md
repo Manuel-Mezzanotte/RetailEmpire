@@ -78,7 +78,7 @@ export declare const START_TINTS: { sales: { floor: Tint; walls: Tint }; back: {
 Tutto ciò che il giocatore può fare. Li manda la pagina, li mandano le partite automatiche, li contiene il giornale delle mosse.
 
 ```ts
-// src/shared/commands.ts, fase 1
+// src/shared/commands.ts
 export type Command =
   // tempo e apertura
   | { do: 'time.pause'; on: boolean }                                          // PA-43
@@ -91,11 +91,19 @@ export type Command =
   | { do: 'furniture.buy'; model: CatalogId; place: Place; cost: Cents }       // CO-42
   | { do: 'furniture.move'; furniture: Id; place: Place }                      // CO-60, 64, 65
   | { do: 'furniture.sell'; furniture: Id; value: Cents }                      // CO-70
-  // muri e colori (decisione 47): il resto della struttura arriva con la fase 2
+  | { do: 'furniture.replace'; furniture: Id; model: CatalogId; place: Place; cost: Cents; value: Cents }   // CO-78: value è quanto torna del vecchio, ed entra per primo
+  // muri e colori. `becomes`: che cosa diventano una sala e un retro che così si uniscono (CO-27); se non si uniscono non c'è
   | { do: 'wall.put'; piece: CatalogId; at: Edge; cost: Cents; value: Cents }  // CO-128: cost è il pezzo nuovo, value quanto torna del vecchio
-  | { do: 'wall.move'; from: Edge; to: Edge }                                  // CO-33
-  | { do: 'wall.remove'; at: Edge; value: Cents }                              // CO-30, 35
+  | { do: 'wall.move'; from: Edge; to: Edge; becomes?: IndoorUse }             // CO-33
+  | { do: 'wall.remove'; at: Edge; value: Cents; becomes?: IndoorUse }         // CO-30, 35
   | { do: 'paint'; spots: readonly PaintSpot[]; tint: Tint | null }            // CO-112, 115; null: il colore di partenza
+  // terreni, edificio, stanze, scarico (fase 2). I numeri di terreni e stanze sono quelli di `StructureLook`
+  | { do: 'lot.buy'; lot: number; cost: Cents }                                // CO-15
+  | { do: 'building.grow'; portion: Portion; at: Cell; room: number | IndoorUse; cost: Cents; value: Cents }   // CO-23, 24: la stanza che cresce, o una nuova di quell'uso; value: quanto torna del marciapiede coperto
+  | { do: 'building.shrink'; portion: Portion; at: Cell; value: Cents }        // CO-34
+  | { do: 'room.use'; room: number; use: IndoorUse }                           // CO-28
+  | { do: 'dock.move'; place: Place }                                          // CO-37: il fronte guarda via dal muro del retro
+  | { do: 'truckWay.remove' }                                                  // CO-87: il passaggio iniziale, tutto intero; non torna niente
   // merce
   | { do: 'goods.order'; lines: readonly OrderLine[]; cost: Cents }            // ME-22
   | { do: 'shelf.assign'; furniture: Id; shelves: readonly number[]; product: CatalogId | null }
@@ -119,9 +127,11 @@ export type OwnerWork =
   | { kind: 'store' }                                                          // «Porta in magazzino», dallo scarico
   | { kind: 'serve'; station: Id }                                             // «Servi»: una cassa; dalla fase 3, con «Segui», anche le casse automatiche
 
+/** L'uso di una stanza dell'edificio (CO-11). Lo scarico è all'aperto, e non lo cambia. */
+export type IndoorUse = 'sales' | 'back'
 export interface Opening { readonly from: number; readonly to: number }        // minuti dalle 00:00: 480 e 1200
 export interface OrderLine { readonly product: CatalogId; readonly crates: number }
-/** Che cosa si dipinge nella fase 1. Fasce, cornici e arredi si aggiungono con la 4. */
+/** Che cosa si dipinge. Fasce, cornici e arredi si aggiungono con la 4. */
 export type PaintSpot =
   | { readonly floor: Cell }                                                   // una casella di pavimento
   | { readonly wall: Edge; readonly side: 0 | 1 }                              // un lato di un muro: 0 quello a nord o a ovest
@@ -135,6 +145,12 @@ export type PaintSpot =
 - **«Dipingi» manda un comando solo**, quando si preme «Applica» (SC-51). L'anteprima la fa la vista: «Annulla» non manda niente.
 - **I ripiani si contano da 1**, come nel catalogo (CA-11) e nei modelli: dall'alto in basso, poi la colonna accanto verso destra, guardando il fronte. Nel frigo 017 il 6 è il primo in alto dietro l'anta destra. Se stanno su due lati la prima metà è sul fronte; l'altra è dietro, e si conta allo stesso modo guardando quel lato (PA-124). Negli elenchi il ripiano 1 è il primo posto.
 - Lingua, volumi e qualità non sono comandi: non cambiano la partita (AS-137). Restano nel browser, in `localStorage`: la qualità sotto `quality` (`src/ui/settings/quality.ts`), e parte da `medium`. *Perché non nell'account:* un portatile lento e un computer potente vogliono qualità diverse.
+
+- **Ingrandire, rimpicciolire, unire** (fase 2):
+  - *`building.grow`* porta la porzione come la dice la sagoma: `at` è la casella più a nord e più a ovest. `cost` sono solo le caselle nuove (CO-23). Per una stanza nuova `made` è il suo numero: i clic dopo lo mandano in `room`, e le caselle si aggiungono a lei (CO-24).
+  - *`becomes`* serve solo quando il lavoro unisce una sala e un retro: lo dicono `joins` nella sagoma e nella scheda del muro. Senza, il comando risponde `impossible`, perché il tablet doveva chiederlo prima.
+  - *`building.shrink`* non unisce mai due stanze: per quello si demolisce il muro in mezzo.
+- **`furniture.replace` è una mossa sola**, e non una vendita seguita da un acquisto: *perché* se il nuovo non ci sta il vecchio deve restare dov'era. `made` è l'id del nuovo.
 
 Un esempio: `{ "do": "furniture.buy", "model": "wall-shelf-small", "place": { "col": 50, "row": 68, "floor": 0, "facing": 2 }, "cost": 15000 }`
 
@@ -156,9 +172,9 @@ export interface Reasons {
 export type Reason = { [C in keyof Reasons]: { code: C } & Reasons[C] }[keyof Reasons]
 ```
 
-`made` è l'id della cosa nata: l'arredo comprato, l'ordine inviato. **Un comando rifiutato non ha cambiato niente** (ME-102). Nei dati un arredo è sempre un `Named`. **Quello che si ha in mano ha `id` 0** e il numero che prenderebbe, perché non è ancora nato: la frase non lo nomina, e nel negozio non si cerca (CO-54). Si legge «Non resta spazio dietro», oppure «Qui non ci si arriva». 💡
+`made` è l'id della cosa nata: l'arredo comprato, l'ordine inviato; o il numero della stanza nuova. **Un comando rifiutato non ha cambiato niente** (ME-102). Nei dati un arredo è sempre un `Named`. **Quello che si ha in mano ha `id` 0** e il numero che prenderebbe, perché non è ancora nato: la frase non lo nomina, e nel negozio non si cerca (CO-54). Si legge «Non resta spazio dietro», oppure «Qui non ci si arriva». 💡
 
-**I codici della fase 1.** Si controllano nell'ordine in cui sono scritti nei capitoli e si risponde con il primo che non va.
+**I codici.** Si controllano nell'ordine in cui sono scritti nei capitoli e si risponde con il primo che non va.
 
 | Codice | Dati | Regola |
 |---|---|---|
@@ -182,6 +198,13 @@ export type Reason = { [C in keyof Reasons]: { code: C } & Reasons[C] }[keyof Re
 | `impossible` | – | Ciò che il tablet non dovrebbe mai mandare: un ripiano che non esiste, un prodotto per il ripiano delle buste (ME-112), un ordine senza colli, orari che si accavallano 💡 |
 | `wall.needsOuter`, `wall.tooShort`, `wall.closesBuilding`, `wall.lastEntrance` | – | CO-80 |
 | `wall.same` | `piece` | CO-80 |
+| `wall.first` | `piece`, il pezzo di muro da togliere prima; `door`: `entrance` o `loading`, solo se è «Ingresso o portone», per dire quale dei due è (CO-127) | CO-80, fase 2. Se da togliere è un arredo appeso il codice è `sell.holds` |
+| `lot.apart` | – | CO-80, CO-15 |
+| `room.apart`, `building.apart` | – | CO-80, CO-24: le caselle non toccano la stanza che cresce; le prime di una stanza nuova non toccano l'edificio |
+| `building.already`, `building.notEmpty`, `building.splits` | – | CO-80, CO-23, CO-34 |
+| `room.customers` | – | CO-80, CO-28 |
+| `room.cannotHold` | `use`, quello che la stanza prenderebbe; `furniture` | CO-80, CO-28 |
+| `dock.needsDoor` | – | CO-80, CO-37 |
 | `paint.outdoors` | – | CO-80, CO-115 |
 | `use.busy`, `use.queue` | – | CO-80 |
 | `sell.onTheWay`, `sell.lastCheckout` | – | CO-80 |
@@ -214,6 +237,7 @@ export type Reason = { [C in keyof Reasons]: { code: C } & Reasons[C] }[keyof Re
 Un esempio, con la sua frase: `{ "ok": false, "why": { "code": "place.closesWay", "to": { "id": 1042, "model": "checkout-compact", "number": 1 }, "others": 3 } }` diventa «Chiude la strada verso: Cassa 1 e altri 3».
 
 - **`impossible` non ha una frase.** Se un comando torna così è un difetto del tablet: la pagina non mostra niente e lo segnala con `report()` ([TECNICA.md](../TECNICA.md), 8). Nel `can` di una pagina invece vuol dire che quel pulsante non c'è (sezione 6). *Perché serve lo stesso:* le mosse a caso delle prove mandano anche comandi così, e le regole devono dire di no senza rompersi.
+- **Una porzione usa anche i codici della posa:** `place.notYours` fuori dal proprio lotto, `place.taken` su un posto auto o su un altro arredo, `place.wrongRoom` con `dockClear` sullo scarico, `place.truckBlocked` sul passaggio del camion, o se il camion non arriverebbe più. `place.taken` lo dà anche un pezzo di muro che dentro passerebbe sotto un arredo.
 - **`support` ha un valore per ogni frase della riga 6 di CO-54**, nello stesso ordine: `wall`, `window`, `entrance`, `checkout`, `shelf`, `table`, `backTable`, `desk`, `anyTop`, `aboveCheckout`, `aboveFresh`, `lane`, `roadIn`, `roadOut`. Nella fase 1 non serve ancora nessuno.
 
 ---
@@ -389,8 +413,9 @@ export interface StructureLook {
   readonly floorTints: readonly Uint8Array[]                                        // un piano l'uno: la tinta di ogni casella; 255, il colore di partenza
   readonly wallTints: readonly { edge: Edge; tints: readonly [Tint | null, Tint | null] }[]   // solo i bordi dipinti; prima il lato a nord o a ovest
   readonly lots: readonly number[]                                                  // i terreni comprati (CO-14): 0 la partenza; 1 e 2 i piccoli, a ovest e a est; 3 e 4 i medi; 5 e 6 i grandi; 7 l'extra grande. I numeri li tiene LOTS, in src/catalog/numbers
+  readonly dock?: Place                                                             // lo scarico tutto intero: la sua casella più a nord e più a ovest, e il fronte, che guarda via dal muro del retro (CO-37). Senza, sta dov'era all'inizio
   readonly dockCells: readonly Cell[]                                               // i sei posti dei colli, nell'ordine di `dock`; il settimo, che c'è solo ogni tanto, è EXTRA_CRATE del catalogo (ME-113)
-  readonly truckPath: readonly Cell[]                                               // dove non si posa niente perché passa il camion (CO-87)
+  readonly truckPath: readonly Cell[]                                               // il passaggio iniziale del camion: lì non si posa niente (CO-87). Vuoto quando si è tolto
 }
 ```
 
@@ -447,7 +472,8 @@ export interface Snapshot {
 // src/shared/pages.ts
 export interface PageRequest {
   readonly page: string
-  readonly of?: Id | CatalogId | Edge      // di quale cosa si parla: il suo id, una voce del catalogo, il bordo per un pezzo di muro, il giorno per un conto
+  readonly of?: Id | CatalogId | Edge      // di quale cosa si parla: il suo id, una voce del catalogo, il bordo per un pezzo di muro, il giorno per un conto, il numero di una stanza
+  readonly model?: CatalogId               // l'arredo nuovo, quando `of` è quello da sostituire: lo vuole `replace` (CO-78)
   readonly show?: string                   // ciò che si è scelto in «Mostra» (SC-89), o la parte di una pagina che si vuole
   readonly shelves?: readonly number[]     // i ripiani scelti in una scheda, da 1: li vuole `assign`
   readonly cart?: readonly OrderLine[]     // i colli del carrello, nell'ordine in cui sono stati aggiunti (ME-32)
@@ -471,7 +497,7 @@ export interface FurniturePage extends PageBase {
   readonly coming: boolean                                                          // SC-57: «Ci stai già portando la merce.»
   readonly shelves: readonly ShelfCard[]                                            // il ripiano 1 è il primo
   readonly paid: Cents; readonly resale: Cents
-  readonly can: Can<'move' | 'sell'>
+  readonly can: Can<'move' | 'sell' | 'replace'>                                    // replace: «Sostituisci» (SC-49), la pagina `replace`
 }
 /** Un ripiano, o un modulo di un arredo da deposito. */
 export interface ShelfCard {
@@ -541,7 +567,7 @@ export interface ShelfCard {
 | `wall` | `of`, uno qualunque dei suoi bordi | La scheda di un pezzo di muro (SC-59). `back` è quanto torna, cioè il `value` di `wall.remove`: se è 0 si legge «Non torna niente: c'era già.» (SC-45). `can.remove` dice perché non si demolisce: è l'unico ingresso, qualcuno non arriverebbe più dove deve, un muro pieno chiude l'edificio. `swaps` sono i pezzi di «Cambialo con», nell'ordine di CO-127, senza quello che c'è già e senza quelli che lì non ci stanno: un clic manda `wall.put` su `edge`, con `price` come `cost` e `back` come `value`; `can` dice perché quel pezzo adesso no. Se con `move` non c'è un motivo, dove si può mettere lo dice la sagoma. I pezzi che stanno dentro hanno `change`, `move` e `remove` `impossible`, e `swaps` vuoto: nella fase 1 si dipingono e basta. `null` se lì non c'è più un muro. Se il pezzo cambia la scheda resta, con quello nuovo |
 | `sign` | `name`, il nome che si sta scrivendo; senza, se non se ne scrive uno | L'insegna (SC-64). Il simbolo si legge e basta; `name` è il nome di adesso, i colori sono due di `COMPANY_TINTS`, sempre diversi. `can.name` dice perché il nome della domanda non va bene (PA-19), ed è lo stesso motivo con cui `shop.name` lo rifiuterebbe; `null` se va bene o se non c'è. È tutto gratis, e i colori non hanno un `can`: quello già preso lo sa la pagina. Con «Annulla» la pagina rimanda il nome e i due colori che aveva trovato |
 
-**Le pagine della fase 2.** Qui c'è il giro 1; ogni giro aggiunge le sue quando si apre. Un campo che le regole non riempiono ancora manca: *perché* uno zero si leggerebbe come un numero vero.
+**Le pagine della fase 2.** Qui ci sono i giri 1 e 2; ogni giro aggiunge le sue quando si apre. Un campo che le regole non riempiono ancora manca: *perché* uno zero si leggerebbe come un numero vero.
 
 - **La scorta è un tipo solo,** `Stock`, in `src/shared/pages/stock.ts`. Sta in `stock` in tre pagine: `stockroom` per ogni prodotto, `product`, `order` per ogni voce. *Perché:* «Da riordinare» vuol dire la stessa cosa dappertutto, e il conto lo fanno le regole una volta sola.
 
@@ -584,6 +610,19 @@ export interface ShelfCard {
 - **I materiali del negozio non hanno campi loro.** Dove c'è un prodotto ci può essere anche il collo delle buste (ME-111): `getGoods(id)`, dal catalogo, dice quale dei due è. Solo in `order` hanno una voce a parte, `group: 'supplies'`, che si legge «Materiali» (SC-77).
 - **Il ripiano delle buste è uno di `shelves`**, nella scheda di una cassa come in quella di uno scaffale (ME-112). Ha acceso solo `restock`: `assign`, `free` e `takeBack` sono `impossible`. Quando una cassa resta senza, la prima riga lo dice con un codice suo, `bags.missing`, «Qui mancano le buste di carta.», e non con `product.missing`. *Perché:* «finito in sala» sarebbe falso, se le ha la cassa accanto.
 - **`SpaceLeft` conta la merce in viaggio come già arrivata** (ME-33), nel magazzino e nella scheda dello scarico. *Perché:* è il posto su cui si può contare davvero.
+
+**Le pagine del giro 2, l'edificio.**
+
+| Pagina | Si chiede con | Da sapere |
+|---|---|---|
+| `lots` | – | «Terreni» (SC-47): solo quelli che non sono ancora suoi, nell'ordine di `LOTS`; vuoto se li ha tutti. `open` dice se tocca il suo lotto: se no ha il lucchetto, e `can.buy` è `lot.apart`. Uno che tocca ma costa troppo non ha il lucchetto: si legge quanto manca 💡. Gli stessi numeri e gli stessi `open` vanno a `preview({ lots })` |
+| `rooms` | – | «Stanze» (SC-46), scarico compreso. `number` è quello che si legge, «Sala 2», e `null` se di quell'uso ce n'è una sola: lo dà `roomNumber`, in `src/shared/rooms.ts`, che usa anche il negozio 3D per la scritta sul pavimento |
+| `room` | `of`, il numero della stanza | La stessa voce, con `can.change`: perché non può diventare l'altro uso (CO-28). Il tasto dell'uso di adesso è sempre spento, e lo sa la pagina. Per lo scarico `change` è `impossible`. `null` se quel numero non c'è più |
+| `replace` | `of`, l'arredo da cambiare; `model`, quello nuovo, quando è scelto | «Sostituisci» (SC-49): `items` sono gli altri della sua categoria, con il prezzo; in `can.buy` quanto manca conta già `back`, ciò che torna del vecchio (SO-14). `goods` dice dove va la merce che contiene, come in `sale`. Con `model` arriva `quote`: `price` e `back` sono il `cost` e il `value` di `furniture.replace`, `pays` la differenza, `after` il saldo dopo, `without` i prodotti che nel nuovo restano senza un ripiano (CO-79). `can.replace` dice perché quell'arredo adesso non si cambia con niente. Un pacco e una sagoma non si sostituiscono: si vendono 💡 |
+
+- **In `build`** ci sono anche `grow`, quanto costa una casella e se i soldi bastano almeno per una, e `lots`, quanti terreni restano da comprare: a zero la voce «Terreni» non serve più. Di ogni pezzo di muro `where` dice se va su un muro esterno (`outer`) o dentro (`inner`).
+- **In `wall`** c'è `joins` solo se demolendo quel pezzo una sala e un retro diventano una stanza sola (CO-27): sono i due tasti, ognuno con il motivo che lo spegne. Quello scelto è il `becomes` di `wall.remove`. Se si spegnerebbero tutti e due il motivo sta già in `can.remove`.
+- **«Sostituisci» e «Sposta» nelle schede:** `can.replace` c'è negli arredi pronti e nelle casse; un pacco non ce l'ha. Nella scheda dello scarico `can.move` mette in mano `{ dock: true }`; è `use.busy` finché c'è il camion (CO-68).
 
 **La prima riga di una scheda** (SC-56) è `says`: un codice con i suoi dati, come un motivo. È una sola, e comincia dal problema. I codici sono in `src/shared/pages/saying.ts`; la frase la dà `sayCard(says, language)`, da `src/text`. Ogni giro aggiunge quelli delle sue schede.
 
@@ -1013,12 +1052,12 @@ export type Portrait = { model: CatalogId } | { crate: CatalogId } | { front: st
 
 export type Held =
   | { model: CatalogId; moving?: Id; replacing?: Id }                      // da comprare; con `moving`, da spostare; con `replacing`, al posto di quell'arredo, che intanto si nasconde (SC-49)
-  | { piece: CatalogId; moving?: Edge }                                    // un pezzo di muro (CO-128, CO-33)
+  | { piece: CatalogId; moving?: Edge; becomes?: IndoorUse | null }        // un pezzo di muro (CO-128, CO-33); becomes: solo spostandolo, come per `demolish`
   | { brush: 'floor' | 'walls'; whole: boolean }                           // «Dipingi»; whole: tutta la stanza (CO-115)
   | { dropper: true }                                                      // il contagocce (CO-116)
-  | { portion: Portion; room: number | 'sales' | 'back' | null }           // «Ingrandisci» (SC-195): la stanza che cresce; null: quella che la porzione tocca; 'sales' e 'back': una stanza nuova
-  | { demolish: 'piece' | Portion; becomes: 'sales' | 'back' | null }      // «Demolisci» da Costruisci (SC-216); becomes: che cosa diventano una sala e un retro che si uniscono (CO-27); null finché non si è scelto
-  | { dock: true }                                                         // lo scarico, tutto intero, da spostare (CO-37)
+  | { portion: Portion; room: number | IndoorUse | null }                  // «Ingrandisci» (SC-195): la stanza che cresce; null: quella che la porzione tocca; 'sales' e 'back': una stanza nuova
+  | { demolish: 'piece' | Portion; becomes: IndoorUse | null }             // «Demolisci» da Costruisci (SC-216); becomes: che cosa diventano una sala e un retro che si uniscono (CO-27); null finché non si è scelto
+  | { dock: true }                                                         // lo scarico, tutto intero, da spostare (CO-37): `at` è il suo posto, e il fronte guarda via dal muro del retro
   | { project: readonly YardPiece[] }                                      // un progetto del piazzale, o un disegno del giocatore: si gira come un arredo (SC-48)
 /** Un pezzo di un progetto. `at` si conta dall'angolo a nord ovest del disegno, che è la casella (1, 1), prima di girarlo. */
 export interface YardPiece { readonly model: CatalogId; readonly at: Place }
@@ -1037,6 +1076,7 @@ export type Thing =
   | { car: Id }                                                            // un'auto, una moto o una bici: la scheda apre anche la visita di chi ci è arrivato (SC-59)
   | { room: number }                                                       // il suo numero in `rooms`, da 1: si sceglie solo mentre si vedono le stanze
   | { lot: number }                                                        // il suo numero in LOTS: si sceglie solo mentre si vedono i terreni
+  | { truckWay: true }                                                     // il passaggio iniziale del camion: si indica solo con «Demolisci» in mano (CO-87)
 
 export type WorldEvent =
   // si carica, si rompe
@@ -1060,7 +1100,8 @@ export type WorldEvent =
           after?: Cents                                                    // solo un pezzo di muro e una porzione: il saldo dopo, con ciò che torna, se i soldi bastano
           cost?: Cents                                                     // solo una porzione e un progetto: si pagano solo le caselle, o i pezzi, che non ci sono ancora (CO-23, CO-92)
           room?: number                                                    // solo una porzione: la stanza che crescerebbe qui
-          joins?: true                                                     // solo demolendo: una sala e un retro diventano una stanza sola, e prima si sceglie quale (CO-27)
+          joins?: true                                                     // demolendo o spostando un pezzo: una sala e un retro diventano una stanza sola, e prima si sceglie quale (CO-27)
+          thing?: Thing                                                    // solo con `demolish: 'piece'`, se sotto non c'è un muro: il passaggio del camion, o un pezzo del piazzale
           lacks?: Reason                                                   // si può mettere lo stesso, ma a un posto auto o a un progetto manca la strada (CO-129, SC-213)
           cared?: { before: PerMille; after: PerMille } }                  // solo una decorazione o una luce: quanta sala è curata adesso, e quanta con lei qui (CL-162)
       | { is: 'place'; what: Held; at: Place | Edge; again: boolean }      // un clic su una sagoma verde; again: con Maiusc (CO-42)
@@ -1090,6 +1131,7 @@ export type WorldEvent =
 - **Un terreno non si tiene in mano.** La pagina chiama `preview({ lots })` e la vista si alza; un clic dà `pick` con `{ lot }`, la pagina lo accende con `select`, e si compra dalla barra (SC-47). *Perché:* un terreno sta dove sta, e con un clic sul negozio partirebbero 10.000 €. Uno che ha il lucchetto si sceglie lo stesso: la barra dice perché non si compra.
 - **Le stanze uguale:** `preview({ rooms: true })`, poi `pick` con `{ room }`. Nelle altre viste un clic sul pavimento resta un clic sul pavimento. I numeri delle stanze sono quelli di `StructureLook`: se due stanze si uniscono possono cambiare, e allora la pagina chiude la scheda.
 - **Quali caselle cura una decorazione le disegna il mondo da solo** (CL-162), con in mano una di loro e anche quando è scelta. Passandoci sopra con il mouse si leggono solo nome e numero, come per ogni arredo.
+- **Che cosa manda un clic.** Una porzione: `building.grow`, con `cost` e `replaces.back`. «Demolisci» con una porzione: `building.shrink`; con `'piece'`: `wall.remove`, o `truckWay.remove` se `thing` è il passaggio. Lo scarico: `dock.move`. Un arredo con `replacing`: `furniture.replace`. Con `joins` il clic conta solo dopo aver scelto `becomes`: fino ad allora `why` è `null`, e la pagina chiede.
 - **Lo scarico in mano** si gira e si posa tutto intero. Una cassa o un frigo si spostano ancora con `moving`.
 - **Il verde non basta più a dire che va tutto bene:** con `lacks` la sagoma resta verde e si può posare, ma sotto il prezzo si legge che cosa manca (SC-213).
 

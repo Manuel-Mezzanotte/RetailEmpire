@@ -79,7 +79,7 @@ test('la partita pronta «first-bags»: una cassa senza buste, e allo scarico il
   assert.deepEqual(dock.map((crate) => crate && [crate.product, crate.units]), [['rice', 10], ['paper-bags', 100], null, null, null, null])
   assert.deepEqual(furniture.slice(-3).map(({ model, shelves }) => [model, shelves[0].units]), [['checkout-compact', 0], ['wall-shelf-small', 0], ['storage-rack-small', 0]])
   const page = readPage(state, { page: 'dock' })
-  assert.deepEqual(page && 'can' in page && page.can, { store: null })
+  assert.deepEqual(page && 'can' in page && page.can, { store: null, move: { code: 'impossible' } })
   assert.deepEqual([truck.doing, owner.goods, owner.cell], ['away', [], cellNumber(lot(16, 8))], 'il camion è già andato via, e il proprietario è lì accanto con le mani vuote')
 })
 test('la partita pronta «first-line»: il negozio è aperto, almeno due clienti in fila e nessuno che serve, e il proprietario è libero', () => {
@@ -99,7 +99,7 @@ test('la partita pronta «first-delivery»: quattro colli allo scarico che si po
   assert.deepEqual([truck.doing, deliveries.map(({ goods, wake }) => [goods, wake])], ['coming', [[[{ product: 'penne', units: 24 }, { product: 'flour', units: 12 }], 661_000]]], 'arriva fra un minuto')
   assert.deepEqual(furniture.slice(-3).map(({ model, shelves }) => [model, shelves.every(({ units }) => units === 0)]), Array.from({ length: 3 }, () => ['storage-rack-small', true]))
   const page = readPage(state, { page: 'dock' })
-  assert.deepEqual(page && 'can' in page && page.can, { store: null })
+  assert.deepEqual(page && 'can' in page && page.can, { store: null, move: { code: 'impossible' } })
   assert.deepEqual([owner.goods, owner.cell], [[], cellNumber(lot(16, 8))], 'il proprietario è lì accanto, con le mani vuote')
 })
 

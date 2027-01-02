@@ -1,7 +1,7 @@
 // Che cosa fa ogni comando nel negozio finto. I conti che il giocatore ha letto, il carrello e la vendita, sono quelli delle loro pagine:
 // così la pagina e il comando non dicono mai due cose diverse.
-import { getFurniture, getGoods, minutes, misfit } from '../../catalog'
-import { checkWall, planFrom, wallWork } from '../../rules/placement'
+import { LOTS, getFurniture, getGoods, minutes, misfit } from '../../catalog'
+import { checkLot, checkWall, lotPrice, planFrom, wallWork } from '../../rules/placement'
 import type { CatalogId } from '../../shared/basics'
 import type { Command } from '../../shared/commands'
 import type { Reason, Reply } from '../../shared/reasons'
@@ -9,6 +9,7 @@ import { paintWith } from '../../world'
 import { nextOpening } from './hours'
 import { cartOf } from './pages/cart'
 import { whyNotOpen, whyNotSkip } from './pages/opening'
+import { replacing } from './pages/replace'
 import { emptied, saleOf, whyNotMove } from './pages/sale'
 import { whyNotLimits } from './reorder'
 import { OWNER, isCheckout, isRack, named, type FakeShop, type Piece } from './shop'
@@ -40,6 +41,11 @@ export function answer(shop: FakeShop, command: Command): Reply {
     case 'furniture.buy': return { ok: true, made: shop.buy(command.model, command.place, command.cost) }
     case 'furniture.move': return move(shop, command)
     case 'furniture.sell': return sell(shop, command)
+    case 'furniture.replace': return replace(shop, command)
+    case 'lot.buy': return buyLot(shop, command)
+    case 'truckWay.remove':
+      shop.rebuild({ ...shop.structure, truckPath: [] })
+      return DONE
     case 'goods.order': return order(shop, command)
     case 'shelf.assign': return assign(shop, command)
     case 'stock.limits': return limit(shop, command)
@@ -121,6 +127,28 @@ function sell(shop: FakeShop, { furniture, value }: Of<'furniture.sell'>): Reply
   dropAbout(shop, furniture)
   shop.store(stores)
   shop.earn(now)
+  return DONE
+}
+
+/** «Sostituisci» (CO-78): prima entra ciò che torna del vecchio, poi si paga il nuovo. Dove si può posare lo dicono le regole vere. */
+function replace(shop: FakeShop, { furniture, model, place, cost, value }: Of<'furniture.replace'>): Reply {
+  const piece = shop.byId(furniture)
+  if (!piece) return GONE
+  const { quote, can } = replacing(shop, piece, model), why = can.replace ?? (quote ? quote.can.buy : { code: 'impossible' as const })
+  if (why) return no(why)
+  if (cost !== quote!.price) return no({ code: 'cost.changed', now: quote!.price })
+  const sold = sell(shop, { do: 'furniture.sell', furniture, value })
+  return sold.ok ? { ok: true, made: shop.buy(model, place, cost) } : sold
+}
+
+/** Che cosa è aperto e quanto costa lo dicono le regole vere (CO-15). */
+function buyLot(shop: FakeShop, { lot, cost }: Of<'lot.buy'>): Reply {
+  const { lots } = shop.structure, why = checkLot({ lots }, lot, shop.balance)
+  if (why) return no(why)
+  const now = lotPrice(LOTS[lot])
+  if (cost !== now) return no({ code: 'cost.changed', now })
+  shop.earn(-now)
+  shop.rebuild({ ...shop.structure, lots: [...lots, lot].toSorted((a, b) => a - b) })
   return DONE
 }
 

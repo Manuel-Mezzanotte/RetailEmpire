@@ -20,9 +20,9 @@ test('le parole dei rifiuti: ciò che si legge quando un arredo non si può posa
   assert.deepEqual(new Set([...startsWith('place.').map(said), 'Ti mancano 120 €']), new Set(quotesOf('CO-54')))
 })
 
-test('le parole dei rifiuti: muri, spostamenti e vendite usano le frasi del capitolo 2', () => {
+test('le parole dei rifiuti: terreni, edificio, stanze, spostamenti e vendite usano le frasi del capitolo 2', () => {
   const chapter = new Set(quotesOf('CO-80'))
-  for (const reason of startsWith('wall.', 'use.', 'sell.')) assert.ok(chapter.has(said(reason)), `${reason.code}: «${said(reason)}»`)
+  for (const reason of startsWith('wall.', 'lot.', 'room.', 'building.', 'dock.', 'use.', 'sell.')) assert.ok(chapter.has(said(reason)), `${reason.code}: «${said(reason)}»`)
 })
 
 test('le parole dei rifiuti: per la merce si legge la tabella del capitolo 3, tutta quella della fase 1', () => {

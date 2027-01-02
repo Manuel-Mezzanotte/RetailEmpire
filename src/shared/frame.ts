@@ -173,6 +173,7 @@ export interface StructureLook {
   readonly floorTints: readonly Uint8Array[]                                        // un piano l'uno: la tinta di ogni casella; 255, il colore di partenza
   readonly wallTints: readonly { readonly edge: Edge; readonly tints: readonly [Tint | null, Tint | null] }[]   // solo i bordi dipinti; prima il lato a nord o a ovest
   readonly lots: readonly number[]                                                  // i terreni comprati (CO-14): 0 la partenza; 1 e 2 i piccoli, a ovest e a est; 3 e 4 i medi; 5 e 6 i grandi; 7 l'extra grande. I numeri li tiene LOTS, in src/catalog/numbers
+  readonly dock?: Place                                                             // lo scarico tutto intero: la sua casella più a nord e più a ovest, e il fronte, che guarda via dal muro del retro (CO-37). Senza, sta dov'era all'inizio
   readonly dockCells: readonly Cell[]                                               // i sei posti dei colli, nell'ordine di `dock`; il settimo, che c'è solo ogni tanto, è EXTRA_CRATE del catalogo (ME-113)
-  readonly truckPath: readonly Cell[]                                               // dove non si posa niente perché passa il camion (CO-87)
+  readonly truckPath: readonly Cell[]                                               // il passaggio iniziale del camion: lì non si posa niente (CO-87). Vuoto quando si è tolto
 }

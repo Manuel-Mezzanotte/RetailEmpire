@@ -32,6 +32,8 @@ export function furniture(state: State, { of }: PageRequest): ThingPage | null {
 export const common = (state: State, piece: FurnitureState) =>
   ({ at: state.now, id: piece.id, model: piece.model, number: piece.number, paid: piece.paid, resale: resaleOf(piece) })
 export const cans = (state: State, piece: FurnitureState) => ({ move: whyNotMove(state, piece), sell: whyNotSell(state, piece) })
+/** Di uno pronto c'è anche «Sostituisci». */
+export const readyCans = (state: State, piece: FurnitureState) => ({ ...cans(state, piece), replace: HIDDEN })
 
 /** Il proprietario sta già portando qualcosa lì (SC-57). */
 export const isComing = (state: State, piece: FurnitureState): boolean => piece.shelves.some(({ label }) => label !== null && isBringing(state, label, piece.id))
@@ -48,7 +50,7 @@ function parcelPage(state: State, piece: FurnitureState): ParcelPage {
 
 function readyPage(state: State, piece: FurnitureState): FurniturePage {
   const shelves = shelfCards(state, piece), says = isStorage(getFurniture(piece.model)) ? aboutModules(shelves) : aboutShelves(shelves)
-  return { page: 'furniture', ...common(state, piece), says, coming: isComing(state, piece), shelves, can: cans(state, piece) }
+  return { page: 'furniture', ...common(state, piece), says, coming: isComing(state, piece), shelves, can: readyCans(state, piece) }
 }
 
 /**

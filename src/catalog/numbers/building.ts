@@ -1,5 +1,5 @@
 // I numeri del capitolo 2, «Costruire»: l'isolato e il lotto di partenza. `lot` traduce le caselle dei disegni, che si contano dal lotto.
-import { lot, type CatalogId, type Cell, type Cents, type Edge, type Time } from '../../shared/basics'
+import { lot, type CatalogId, type Cell, type Cents, type Edge, type Portion, type Time } from '../../shared/basics'
 import { hours, minutes } from './time'
 
 /** Un rettangolo di caselle: la prima in alto a sinistra, quante verso est e quante verso sud. */
@@ -58,6 +58,9 @@ export const START_PLAN = {                                             // CO-07
 }
 /** Il settimo posto dello scarico, solo per l'ultimo collo di buste: per terra, nell'angolo accanto agli altri sei. */
 export const EXTRA_CRATE: Cell = lot(20, 11)                              // ME-43, ME-113
+
+/** Le porzioni con cui l'edificio cresce o si rimpicciolisce: il lato, in caselle. */
+export const PORTIONS: readonly Portion[] = [1, 3, 6]                    // CO-23
 
 /** Ciò che c'è già nel lotto e non si compra ancora: posto auto, marciapiede, casella di edificio, divisorio, porta interna. Ognuno esce quando si costruisce la sua regola. */
 export const NOT_SOLD_YET: readonly CatalogId[] = [                     // CO-23, CO-38, CO-81

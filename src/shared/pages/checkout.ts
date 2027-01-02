@@ -18,5 +18,5 @@ export interface CheckoutPage extends PageBase {
   readonly waited: Time | null                                 // da quanto aspetta il primo che non sta ancora pagando, a minuti interi, almeno uno; null se non aspetta nessuno
   readonly receipts: number                                    // gli scontrini di oggi di questa cassa
   readonly paid: Cents; readonly resale: Cents
-  readonly can: Can<'serve' | 'move' | 'sell'>                 // serve: `impossible` se serve già qui o ci sta andando (SC-57)
+  readonly can: Can<'serve' | 'move' | 'sell' | 'replace'>     // serve: `impossible` se serve già qui o ci sta andando (SC-57)
 }

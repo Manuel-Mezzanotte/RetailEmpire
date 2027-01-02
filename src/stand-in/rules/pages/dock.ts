@@ -24,12 +24,12 @@ function sayingOf(shop: FakeShop): Saying {
 export const dock: FakePage<DockPage> = {
   /** Trenta bottiglie di latte occupano due posti, con 24 e 6 bottiglie (ME-43). */
   full: {
-    page, at, says: { code: 'dock.crates', crates: 5 }, coming: false, room: { free: 5_000, space: 20_000 }, can: { store: null },
+    page, at, says: { code: 'dock.crates', crates: 5 }, coming: false, room: { free: 5_000, space: 20_000 }, can: { store: null, move: null },
     crates: [spotOf('fresh-milk', 24), spotOf('fresh-milk', 6), spotOf('rice', 10), spotOf('penne', 24), spotOf('flour', 7), null],
   },
-  /** Prima di ogni consegna, e senza uno scaffale nel retro. */
+  /** Prima di ogni consegna, e senza uno scaffale nel retro. Ma il camion è lì: finché non se ne va lo scarico non si sposta (CO-68). */
   empty: {
-    page, at, says: { code: 'dock.empty' }, coming: false, room: { free: 0, space: 0 }, can: { store: { code: 'store.nothing' } },
+    page, at, says: { code: 'dock.empty' }, coming: false, room: { free: 0, space: 0 }, can: { store: { code: 'store.nothing' }, move: null },
     crates: [null, null, null, null, null, null],
   },
   read(shop) {
@@ -37,7 +37,7 @@ export const dock: FakePage<DockPage> = {
     const coming = shop.work?.kind === 'store'
     return {
       page, at: shop.now, says: sayingOf(shop), coming, crates: shop.dock.map((crate) => crate && spotOf(crate.product, crate.units)), room: spaceLeft(shop),
-      can: { store: coming ? { code: 'impossible' } : whyNotListed(shop, { kind: 'store' }) ?? whyNotStore(shop) },
+      can: { store: coming ? { code: 'impossible' } : whyNotListed(shop, { kind: 'store' }) ?? whyNotStore(shop), move: shop.cargo ? { code: 'use.busy' } : null },
     }
   },
 }

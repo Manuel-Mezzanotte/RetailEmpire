@@ -1,5 +1,6 @@
 // La scheda di un pezzo di muro (SC-59, SC-45). Si chiede con `of`, uno qualunque dei suoi bordi; `null` se lì non c'è più niente.
 import type { CatalogId, Cents, Edge } from '../basics'
+import type { IndoorUse } from '../commands'
 import type { StructureLook } from '../frame'
 import type { Can, PageBase } from '../pages'
 import type { Reason } from '../reasons'
@@ -14,6 +15,7 @@ export interface WallPage extends PageBase {
   readonly back: Cents                                         // quanto torna demolendolo, cioè il `value` di `wall.remove`: l'80% di quanto è costato (CO-35). 0: «Non torna niente: c'era già.»
   readonly swaps: readonly WallSwap[]                          // «Cambialo con»: gli altri pezzi che lì ci stanno, nell'ordine di CO-127; vuoto se questo non si cambia
   readonly can: Can<'change' | 'move' | 'remove'>              // cambiarlo, «Sposta», «Demolisci». «Dipingi» c'è sempre
+  readonly joins?: Can<IndoorUse>                              // solo se demolendolo una sala e un retro diventano una stanza sola: prima si sceglie quale (CO-27), ed è il `becomes` di `wall.remove`. Ognuna delle due con ciò che la spegne (CO-28)
 }
 /** Un pezzo con cui si cambia questo, con un clic (SC-59): `price` e `back` sono il `cost` e il `value` di `wall.put` su `edge`. */
 export interface WallSwap {

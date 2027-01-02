@@ -15,7 +15,7 @@ export interface FurniturePage extends PageBase {
   readonly coming: boolean                                     // SC-57: «Ci stai già portando la merce.»
   readonly shelves: readonly ShelfCard[]                       // nell'ordine del catalogo: il ripiano 1 è il primo
   readonly paid: Cents; readonly resale: Cents
-  readonly can: Can<'move' | 'sell'>
+  readonly can: Can<'move' | 'sell' | 'replace'>               // replace: «Sostituisci» (SC-49), la pagina `replace`
 }
 /** Un ripiano, o un modulo di un arredo da deposito. */
 export interface ShelfCard {

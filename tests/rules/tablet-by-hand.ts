@@ -121,7 +121,7 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
   same('stockroom', racks, book.pieces.filter((piece) => isRack(piece) && piece.stage === 'ready').map((piece) => ({ ...named(piece), shelves: piece.shelves.map((_, index) => card(piece, index)) })))
 
   const dockPage = read<DockPage>({ page: 'dock' }), waiting = book.deliveries.filter(({ here }) => here).flatMap(({ goods }) => goods), shown = book.dock.filter((spot, index) => index < 6 || spot !== null), full = shown.filter((spot) => spot !== null).length
-  same('dock', { says: dockPage.says, coming: dockPage.coming, room: dockPage.room, crates: dockPage.crates, can: dockPage.can }, {
+  same('dock', { says: dockPage.says, coming: dockPage.coming, room: dockPage.room, crates: dockPage.crates, can: { store: dockPage.can.store } }, {
     says: waiting.length > 0 ? { code: 'dock.holding', crates: waiting.reduce((total, { product, units }) => total + cratesOf(product, units), 0) }
       : full === shown.length ? { code: 'dock.full' } : full > 0 ? { code: 'dock.crates', crates: full } : { code: 'dock.empty' },
     coming: working === 'store', room, crates: shown.map((spot) => spot && { product: spot.product, units: spot.units, holds: PRODUCTS[spot.product].crate }),

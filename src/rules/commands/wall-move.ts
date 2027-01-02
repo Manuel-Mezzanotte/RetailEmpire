@@ -4,12 +4,13 @@ import { checkWall, wallWork } from '../placement'
 import { edgeNumber } from '../plan/cells'
 import { planOf } from '../plan/plan'
 import { changeWalls } from '../plan/walls'
-import { edge } from '../saves/shared-shapes'
+import { optional } from '../saves/shape'
+import { edge, indoorUse } from '../saves/shared-shapes'
 import type { PieceState, State } from '../state'
 import { rule } from './rule'
 
 export const wallMove = rule<'wall.move'>({
-  parts: { from: edge, to: edge },
+  parts: { from: edge, to: edge, becomes: optional(indoorUse) },
   check(state, { from, to }) {
     const moved = pieceOn(state, from)
     return moved ? checkWall(planOf(state), { piece: moved.piece, moving: from }, to, state.money.balance) : { code: 'gone' }

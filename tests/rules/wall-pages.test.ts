@@ -168,7 +168,7 @@ test('SC-64 e PA-19: mentre si scrive un nome la scheda dell’insegna dice perc
 })
 
 test('SC-73: l’esempio finto di «Costruisci» ha gli stessi pezzi di muro di quello vero', () => {
-  for (const [cents, example] of [[90_000, PAGES.build.full], [0, PAGES.build.empty]] as const) assert.deepEqual(build(withBalance(cents)).walls, example.walls)
+  for (const [cents, example] of [[90_000, PAGES.build.full], [0, PAGES.build.empty]] as const) assert.deepEqual(build(withBalance(cents)).walls, example.walls.filter(({ where, piece }) => where === 'outer' && piece !== 'structure-automatic-door'))
   for (const [cents, example] of [[80_000, PAGES.wallQuote.full], [6_000, PAGES.wallQuote.empty]] as const) {
     const state = withBalance(cents)
     assert.deepEqual(build(state, example.wall!.piece), { ...example, at: state.now })

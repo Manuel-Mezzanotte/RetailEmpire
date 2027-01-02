@@ -39,7 +39,7 @@ const shelf = (restock: Reason | null, takeBack: Reason | null): ShelfCard => ({
 const onShelf = (restock: Reason | null, takeBack: Reason | null) => <ShelfActions page={{ id: 7, model: 'wall-shelf-small', number: 1, shelves: [shelf(restock, takeBack)] }} chosen={[1]} onAssign={() => undefined} takesFocus={false} />
 const till = (serve: Reason | null, restock: Reason | null, missing = false): CheckoutPage => ({
   page: 'checkout', at: 0, id: 1, model: 'checkout-compact', number: 1, says: { code: 'nothing.missing' }, coming: false, serves: null, waiting: 2, line: [7, 4], waited: null, receipts: 0, paid: 60_000, resale: 18_000,
-  shelves: [{ product: 'paper-bags', label: 'paper-bags', units: missing ? 0 : 40, holds: 500, missing, can: { restock, assign: { code: 'impossible' }, free: { code: 'impossible' }, takeBack: { code: 'impossible' } } }], can: { serve, move: null, sell: null },
+  shelves: [{ product: 'paper-bags', label: 'paper-bags', units: missing ? 0 : 40, holds: 500, missing, can: { restock, assign: { code: 'impossible' }, free: { code: 'impossible' }, takeBack: { code: 'impossible' } } }], can: { serve, move: null, sell: null, replace: null },
 })
 const checkout = (...how: Parameters<typeof till>) => <CheckoutActions page={till(...how)} layout={layoutOf(till(...how), null)} />
 const dock = (store: Reason | null) => <Store page={{ page: 'dock', at: 0, crates: [], coming: false, can: { store } } as unknown as DockPage} />

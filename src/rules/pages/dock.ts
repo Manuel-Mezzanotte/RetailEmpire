@@ -17,7 +17,7 @@ export function dock(state: State): DockPage {
     page: 'dock', at: state.now, says: saying(state), coming, room: spaceLeft(state),
     crates: crateLooks(state).map((spot) => spot && { product: spot.product, units: spot.units, holds: getGoods(spot.product).crate }),
     // se la sta già portando, al posto del pulsante c'è la riga che lo dice (SC-57)
-    can: { store: coming ? HIDDEN : whyNotGive(state, ownerOf(state), { kind: 'store' }) },
+    can: { store: coming ? HIDDEN : whyNotGive(state, ownerOf(state), { kind: 'store' }), move: HIDDEN },
   }
 }
 

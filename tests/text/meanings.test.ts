@@ -20,7 +20,10 @@ test('le parole dei rifiuti: per la posa, i codici di formati.md e le frasi del 
   assert.deepEqual([...saidBy(...codes), said({ code: 'money.short', missing: 12_000 })], quotesOf('CO-54'))
 })
 
-test('le parole dei rifiuti: muri, spostamenti e vendite dicono ognuno la frase della sua riga', () => {
+/** Questi cambiano con ciò che si nomina: sono nella prova qui sotto. */
+const TWO_WAYS = ['wall.first', 'room.cannotHold']
+
+test('le parole dei rifiuti: terreni, edificio, stanze, muri, spostamenti e vendite dicono ognuno la frase della sua riga', () => {
   const rows = rowsOf('CO-80')
   const row = (what: string, when: string): readonly string[] => {
     const found = rows.filter((cells) => cells[0].startsWith(what) && cells[1].startsWith(when))
@@ -28,6 +31,15 @@ test('le parole dei rifiuti: muri, spostamenti e vendite dicono ognuno la frase 
     return quotes(found[0][2])
   }
   const expected: readonly (readonly [codes: readonly Code[], row: readonly string[]])[] = [
+    [['lot.apart'], row('Comprare terreno', 'Non tocca')],
+    [['room.apart'], row('Allargare una stanza', 'Le caselle')],
+    [['building.apart'], row('Fare una stanza nuova', 'Le prime')],
+    [['building.already'], row('Ingrandire', 'Tutta la porzione')],
+    // la seconda frase della riga è dei piani superiori, che arrivano con la fase 4
+    [['building.notEmpty'], row('Rimpicciolire', 'La parte').slice(0, 1)],
+    [['building.splits'], row('Rimpicciolire', 'Quello che resta')],
+    [['room.customers'], row('Cambiare uso a una stanza', 'Ci sono clienti')],
+    [['dock.needsDoor'], row('Spostare lo scarico', 'Non tocca')],
     [['wall.closesBuilding'], row('Demolire un muro esterno pieno', 'Chiude')],
     [['wall.needsOuter'], row('Mettere un pezzo da muro esterno', 'Lì non')],
     [['wall.tooShort'], row('Mettere un pezzo largo più di un bordo', 'Il muro')],
@@ -42,8 +54,19 @@ test('le parole dei rifiuti: muri, spostamenti e vendite dicono ognuno la frase 
     [['sell.holds'], row('Vendere', 'Sopra')],
   ]
   for (const [codes, sentences] of expected) assert.deepEqual(saidBy(...codes), sentences, codes.join(', '))
-  const mine = Object.keys(reasons).filter((code) => /^(wall|paint|use|sell)\./.test(code))
+  const mine = Object.keys(reasons).filter((code) => /^(lot|room|building|dock|wall|paint|use|sell)\./.test(code) && !TWO_WAYS.includes(code))
   assert.deepEqual(expected.flatMap(([codes]) => codes).sort(), mine.sort())
+})
+
+test('le parole dei rifiuti: che cosa si toglie prima, e che cosa in una stanza non può stare, si leggono con il loro nome', () => {
+  const till = { id: 14, model: 'checkout-compact', number: 1 }, rack = { id: 22, model: 'storage-rack-small', number: 2 }
+  const say = (reason: SpokenReason): readonly string[] => [sayReason(reason, 'it'), sayReason(reason, 'en')]
+  // un ingresso e un portone sono lo stesso pezzo del catalogo, «Ingresso o portone»: qui si legge quale dei due è
+  assert.deepEqual(say({ code: 'wall.first', piece: 'structure-door', door: 'entrance' }), ['Prima togli: Ingresso', 'Remove this first: Entrance'])
+  assert.deepEqual(say({ code: 'wall.first', piece: 'structure-door', door: 'loading' }), ['Prima togli: Portone', 'Remove this first: Loading door'])
+  assert.deepEqual(say({ code: 'wall.first', piece: 'structure-wall-with-window' }), ['Prima togli: Muro con finestra', 'Remove this first: Wall with window'])
+  assert.deepEqual(say({ code: 'room.cannotHold', use: 'back', furniture: till }), ['Non può stare nel retro: Cassa 1', 'Can’t go in the back room: Checkout 1'])
+  assert.deepEqual(say({ code: 'room.cannotHold', use: 'sales', furniture: rack }), ['Non può stare in sala: Scaffale industriale piccolo 2', 'Can’t go on the sales floor: Small storage rack 2'])
 })
 
 test('le parole dei rifiuti: la merce, l’apertura e il salto dicono ognuno la frase della sua riga', () => {

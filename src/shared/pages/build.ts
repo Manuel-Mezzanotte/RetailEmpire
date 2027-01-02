@@ -10,7 +10,11 @@ export interface BuildPage extends PageBase {
   readonly walls: readonly WallItem[]                          // «Strutture»: i pezzi di muro, nell'ordine di CO-127; con `of` è vuoto
   readonly quote: Quote | null                                 // solo con `of`, se è un arredo
   readonly wall: WallQuote | null                              // solo con `of`, se è un pezzo di muro
+  readonly grow?: GrowItem                                     // «Ingrandisci» (SC-195); con `of` non c'è
+  readonly lots?: number                                       // «Terreni» (SC-47): quanti non sono ancora del giocatore; con `of` non c'è
 }
+/** «Ingrandisci»: «Da 25 € a casella». Quanto costa una porzione, e che cosa torna, lo dice la sagoma (CO-23). */
+export interface GrowItem { readonly cell: Cents; readonly can: Can<'grow'> }
 export interface BuildItem { readonly model: CatalogId; readonly price: Cents; readonly can: Can<'buy'> }
 /**
  * Un pezzo di muro (CO-127): è la stessa voce nel riquadro del tablet e nella barra in basso, mentre si costruisce (decisione 68). Il nome
@@ -18,6 +22,7 @@ export interface BuildItem { readonly model: CatalogId; readonly price: Cents; r
  */
 export interface WallItem {
   readonly piece: CatalogId; readonly price: Cents
+  readonly where: 'outer' | 'inner'                            // va su un muro esterno, o dentro (CO-127)
   /** Quanto manca se i soldi non bastano nemmeno per la differenza più piccola, cioè al posto del muro che rende di più (SO-14). Su quello che si copre davvero lo dice la sagoma (SC-44). */
   readonly can: Can<'buy'>
 }

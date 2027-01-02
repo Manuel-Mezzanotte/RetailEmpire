@@ -1,5 +1,5 @@
-// Tutto ciò che il giocatore può fare (docs/tecnica/formati.md, 2). Fase 1.
-import type { CatalogId, Cell, Cents, Edge, Id, Place, Tint } from './basics'
+// Tutto ciò che il giocatore può fare (docs/tecnica/formati.md, 2).
+import type { CatalogId, Cell, Cents, Edge, Id, Place, Portion, Tint } from './basics'
 
 export type Command = Readonly<
   // tempo e apertura
@@ -13,11 +13,19 @@ export type Command = Readonly<
   | { do: 'furniture.buy'; model: CatalogId; place: Place; cost: Cents }       // CO-42
   | { do: 'furniture.move'; furniture: Id; place: Place }                      // CO-60, 64, 65
   | { do: 'furniture.sell'; furniture: Id; value: Cents }                      // CO-70
-  // muri e colori (decisione 47): il resto della struttura arriva con la fase 2
+  | { do: 'furniture.replace'; furniture: Id; model: CatalogId; place: Place; cost: Cents; value: Cents }   // CO-78: value è quanto torna del vecchio, ed entra per primo
+  // muri e colori. `becomes`: che cosa diventano una sala e un retro che così si uniscono (CO-27); se non si uniscono non c'è
   | { do: 'wall.put'; piece: CatalogId; at: Edge; cost: Cents; value: Cents }  // CO-128: cost è il pezzo nuovo, value quanto torna del vecchio
-  | { do: 'wall.move'; from: Edge; to: Edge }                                  // CO-33
-  | { do: 'wall.remove'; at: Edge; value: Cents }                              // CO-30, 35
+  | { do: 'wall.move'; from: Edge; to: Edge; becomes?: IndoorUse }             // CO-33
+  | { do: 'wall.remove'; at: Edge; value: Cents; becomes?: IndoorUse }         // CO-30, 35
   | { do: 'paint'; spots: readonly PaintSpot[]; tint: Tint | null }            // CO-112, 115; null: il colore di partenza
+  // terreni, edificio, stanze, scarico (fase 2). I numeri di terreni e stanze sono quelli di `StructureLook`
+  | { do: 'lot.buy'; lot: number; cost: Cents }                                // CO-15
+  | { do: 'building.grow'; portion: Portion; at: Cell; room: number | IndoorUse; cost: Cents; value: Cents }   // CO-23, 24: la stanza che cresce, o una nuova di quell'uso; value: quanto torna del marciapiede coperto
+  | { do: 'building.shrink'; portion: Portion; at: Cell; value: Cents }        // CO-34
+  | { do: 'room.use'; room: number; use: IndoorUse }                           // CO-28
+  | { do: 'dock.move'; place: Place }                                          // CO-37: il fronte guarda via dal muro del retro
+  | { do: 'truckWay.remove' }                                                  // CO-87: il passaggio iniziale, tutto intero; non torna niente
   // merce
   | { do: 'goods.order'; lines: readonly OrderLine[]; cost: Cents }            // ME-22
   | { do: 'shelf.assign'; furniture: Id; shelves: readonly number[]; product: CatalogId | null }
@@ -43,9 +51,12 @@ export type OwnerWork = Readonly<
   | { kind: 'serve'; station: Id }                                             // «Servi»: una cassa; dalla fase 3, con «Segui», anche le casse automatiche
 >
 
+/** L'uso di una stanza dell'edificio (CO-11). Lo scarico è all'aperto, e non lo cambia. */
+export type IndoorUse = 'sales' | 'back'
+
 export interface Opening { readonly from: number; readonly to: number }        // minuti dalle 00:00: 480 e 1200
 export interface OrderLine { readonly product: CatalogId; readonly crates: number }
-/** Che cosa si dipinge nella fase 1. Fasce, cornici e arredi si aggiungono con la 4. */
+/** Che cosa si dipinge. Fasce, cornici e arredi si aggiungono con la 4. */
 export type PaintSpot =
   | { readonly floor: Cell }                                                   // una casella di pavimento
   | { readonly wall: Edge; readonly side: 0 | 1 }                              // un lato di un muro: 0 quello a nord o a ovest

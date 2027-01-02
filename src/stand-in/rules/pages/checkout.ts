@@ -35,9 +35,9 @@ export const checkout: FakePage<CheckoutPage> = {
   /** Tre in fila e nessuno che serve: finché c'è la fila non si sposta e non si vende (CO-68). */
   full: {
     ...TILL, says: { code: 'checkout.unserved', waiting: 3 }, shelves: [bags(340)], waiting: 3, line: LINE.map(({ look }) => look), people: LINE, waited: minutes(4), receipts: 38,
-    can: { serve: null, move: { code: 'use.queue' }, sell: { code: 'use.queue' } },
+    can: { serve: null, move: { code: 'use.queue' }, sell: { code: 'use.queue' }, replace: { code: 'use.queue' } },
   },
   /** Appena montata, senza buste. */
-  empty: { ...TILL, says: { code: 'bags.missing' }, shelves: [bags(0)], waiting: 0, line: [], people: [], waited: null, receipts: 0, can: { serve: null, move: null, sell: null } },
+  empty: { ...TILL, says: { code: 'bags.missing' }, shelves: [bags(0)], waiting: 0, line: [], people: [], waited: null, receipts: 0, can: { serve: null, move: null, sell: null, replace: null } },
   read,
 }
