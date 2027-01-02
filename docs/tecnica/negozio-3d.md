@@ -110,6 +110,7 @@ src/world/                  ci scrive solo l'officina Negozio 3D
   cargo                              i colli ancora a bordo: quale sta dove nel cassone, e quali scendono
   prints, pack-sheet, labels, product-colors     che cosa è stampato su confezioni e colli
   people, clothes, bag               pezzi, colori e pose delle persone; la busta
+  cart                               il carrello di chi compra: davanti, dietro o lasciato lì
   cast, acting, carried, feet        chi fa che cosa: gesti, pezzi presi, piedi a terra
   in-hand, ghosts           le sagome: quella in mano, e come si disegnano tutte
   parcels                   dall'ordine all'arredo pronto: sagoma, scatole, arredo che cresce
@@ -275,7 +276,7 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 - **Il simbolo del negozio su busta, cestino e carrello** (AS-48) è uno strato in più dopo quelli dei visi, e lo stesso shader lo stende sul disco: nessuna chiamata in più. Bianco sul colore principale, come sull'insegna; sul cestino, che è già di quel colore, il disco è del secondo. ✅
 - **Il quarto numero, nelle persone, vuol dire due cose** ✅, e a distinguerle è l'osso. In ciò che segue una mano: pende. Nei capelli: quanto si schiacciano sotto un cappello ([modelli.md](modelli.md), 3.4). *Perché scriverlo:* letto come «pende» anche nei capelli, la loro cima restava ferma mentre la testa si girava, e la pelle spuntava.
 
-- **Il cestino e il carrello (AS-89)** ✅ arrivano con `Holding` ([formati.md](formati.md), 4): che cosa ha, e quanto è pieno, da 0 a 3. Per ora sono pezzi della persona, come la busta: il carrello gira con chi lo spinge. Chi lo spinge cammina con `push` e sta fermo con `push_idle`. ❓ La serie a parte, con il carrello che resta fermo quando il cliente si volta (7.5), è da fare nella fase 2; i modelli non cambiano.
+- **Il cestino e il carrello (AS-89)** ✅ arrivano con `Holding` ([formati.md](formati.md), 4): che cosa ha, e quanto è pieno, da 0 a 3. Sono pezzi delle stesse serie, con i colori della persona, ma hanno una riga loro nella tabella dei posti: non seguono le ossa, e dove stanno lo dice chi muove la scena (7.5). Così non costano nemmeno una chiamata in più. ✅ Chi ha le mani sul manico cammina con `push` e sta fermo con `push_idle`; chi il carrello se lo tira dietro, o l'ha lasciato accanto, cammina e sta fermo come gli altri. ❓ Un gesto per tirarlo non c'è ancora.
 
 ### 4.5 Camion, automobili, segnali, ciò che resta a terra
 
@@ -652,7 +653,14 @@ Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fe
 - **A terra il collo è aperto,** con le falde alzate, e dentro si vedono i pezzi. Si apre quando tocca terra e si richiude quando le mani lo riprendono. *Perché:* si capisce da dove esce il pezzo che ha in mano. ✅ Di quanti pezzi restano le regole non dicono niente: si vedono quelli di quel ripiano, che calano a ogni presa; chi riporta in magazzino lo vede riempirsi. Sta alzato di 12 mm, se no l'anello del proprietario si vedrebbe sul fondo.
 - **Dietro un'anta il collo sta più in là,** 48 cm di lato e 63 indietro: le falde non toccano né la punta dell'anta né le gambe di chi lavora. Chi passa nella corsia accanto può sfiorarlo di 4 cm. ✅
 - Con un collo in mano, chi fa un altro lavoro lo appoggia a terra accanto a sé e lo riprende alla fine. Mentre corre dietro a un ladro il collo non si vede. 💡
-- **Il carrello non gira con chi lo spinge.** Quando il cliente si volta verso lo scaffale il carrello resta dov'era, altrimenti attraverserebbe la merce. Per questo i carrelli sono una serie a parte, con un posto loro. Se stanno davanti o dietro lo decidono le regole ([regole.md](regole.md), 9), e lo dice ogni tratto. 💡 ❓ fase 2
+- **Chi prende con un cestino lo posa a terra**, e lo riprende quando ha finito (AS-89). ✅ Sta alla sua sinistra, dalla parte della mano che lo tiene, e un po' indietro; se lì c'è un muro, un arredo o un altro che prende, in uno dei posti di riserva dei colli. Davanti a un'anta va dietro la cerniera. *Perché:* mentre una mano prende, l'altra va indietro, e il cestino finirebbe nelle gambe. Se prende subito qualcos'altro dallo stesso ripiano non lo rialza. Chi prende un cestino o un carrello entrando fa il gesto su un arredo senza ripiano, con 0 pezzi: a terra non posa niente. I pezzi presi volano nel cestino, o nella vasca del carrello.
+- **Il carrello non gira con chi lo spinge.** ✅ Quando il cliente si volta verso lo scaffale il carrello resta dov'era, altrimenti attraverserebbe la merce. Ha un posto e un verso suoi (`cart.ts`). Se sta davanti o dietro lo decidono le regole ([regole.md](regole.md), 9), e lo dice ogni tratto; la vista decide come ci arriva:
+  - **davanti** va verso il punto della strada 85 centimetri più avanti, così la curva la comincia lui; se la sua punta finirebbe in un arredo o in un muro si volta dalla parte libera più vicina, e chi arriva davanti a uno scaffale lo lascia di lato;
+  - **chi torna indietro** lo gira intorno a sé, se c'è posto; in una corsia stretta si volta e se lo tira dietro dal manico, come un rimorchio, finché non c'è posto per riportarlo davanti;
+  - **in fila e alla cassa sta sempre dietro**, qualunque cosa dica il tratto: davanti c'è la persona che aspetta, o la cassa (CL-91);
+  - **da fermo** si sposta solo se tocca un arredo, o se chi lo ha o un altro che prende lì accanto ci finirebbe dentro.
+
+  ✅ Provato con quattro partite in cui ogni cliente ne ha uno: nessuno scatto. Le strade di quelle partite sono di chi è a mani vuote, e agli spigoli il carrello tocca un arredo in meno di 2 fotogrammi su cento di chi cammina, quasi sempre per pochi centimetri.
 - **L'anta segue il gesto**, con gli istanti scritti in [modelli.md](modelli.md), 8.5. Se due persone usano la stessa anta vale l'apertura più grande, così nessuno la chiude in faccia all'altro.
 - **L'altezza della persona conta:** chi è alto il 92% ha il braccio più corto. La vista calcola la presa con la sua altezza, e il corpo va avanti di ciò che manca, al massimo 6 cm. ✅
 
@@ -689,11 +697,11 @@ Per le regole le persone si attraversano, sempre (CL-78, decisione 77). Sullo sc
 3. **Da che parte.** Ognuno dalla parte in cui **già lo si vede**, che non è sempre quella della sua strada. Se vengono proprio di fronte, dove c'è più posto; se ce n'è uguale, ognuno tiene la sua destra.
 4. **Come.** Il petto gira fino a 40 gradi verso l'altro, così le spalle occupano meno posto. La testa accompagna appena; chi è fermo invece guarda chi passa.
 5. **Chi prende, chi paga e chi è in fila non si spostano mai:** fa tutto l'altro. Chi è in fila guarda chi passa, e basta (decisione 77).
-6. **Con il carrello** si è lunghi un metro e mezzo. Chi lo spinge si scosta, ma non gira il petto: le mani lascerebbero il manico.
+6. **Con il carrello** si è lunghi un metro e mezzo. Chi lo spinge si scosta, ma non gira il petto: le mani lascerebbero il manico. Un carrello lasciato fermo conta come uno che sta fermo: chi passa gli gira intorno. ✅
 7. **Chi fa la stessa strada nello stesso momento** per le regole è nello stesso punto, e ci resta: due clienti entrati insieme, o partiti insieme da un ripiano. Qui si affiancano, metà per uno, a 56 cm. Uno sta almeno mezzo passo indietro, così non marciano in riga. Se di lato non c'è posto, perché la corsia è stretta o arriva gente, fa tutto il passo indietro: fino a mezzo metro. Chi sta a destra si decide una volta sola, e non cambia finché vanno insieme.
 8. **Chi va svelto sorpassa chi va piano** sulla stessa strada (CL-05: un lavoratore al 120%, un anziano al 70%). Si affiancano come i due del punto 7, senza il passo indietro. Chi sorpassa passa dove c'è più posto, e comincia un terzo di secondo prima. In mezzo a due in compagnia ci passa: loro si aprono. ✅
 
-**Costruiti finora i punti da 1 a 5, il 7 e l'8**, in `passing.ts`. Conta la testa, che è larga 54 cm, più delle spalle di profilo: l'aria si misura fra le due teste, e verso un arredo o un muro ci si scosta di 20 cm, anche quando a passare sono in due. *Perché si guarda anche dove si sarà fra 0,3 secondi:* chi si scosta poco prima di uno spigolo ci finirebbe contro. *Perché la strada si legge 0,15 secondi avanti:* dietro uno spigolo può esserci uno in fila, e scostarsi dopo averlo girato è tardi. *Perché lo scarto gira in tondo:* chi è di lato e volta l'angolo resta di lato; tagliando dritto passerebbe dentro chi sta sullo spigolo. Nel negozio vero, misurato dalla testa dell'uno a quella dell'altro ✅:
+**Costruiti i punti da 1 a 8**, in `passing.ts`. Conta la testa, che è larga 54 cm, più delle spalle di profilo: l'aria si misura fra le due teste, e verso un arredo o un muro ci si scosta di 20 cm, anche quando a passare sono in due. *Perché si guarda anche dove si sarà fra 0,3 secondi:* chi si scosta poco prima di uno spigolo ci finirebbe contro. *Perché la strada si legge 0,15 secondi avanti:* dietro uno spigolo può esserci uno in fila, e scostarsi dopo averlo girato è tardi. *Perché lo scarto gira in tondo:* chi è di lato e volta l'angolo resta di lato; tagliando dritto passerebbe dentro chi sta sullo spigolo. Nel negozio vero, misurato dalla testa dell'uno a quella dell'altro ✅:
 
 - **due che camminano**, anche a passi diversi, non si avvicinano mai a meno di 51 cm: dieci minuti di negozio, con i profili e i loro passi;
 - **chi passa attraverso la fila** arriva a 35 cm da chi aspetta: è il massimo che ci si scosta, e chi aspetta non si muove. Le teste si sfiorano per un attimo.
@@ -702,7 +710,7 @@ Per le regole le persone si attraversano, sempre (CL-78, decisione 77). Sullo sc
 - **due nella stessa direzione** non restano mai sotto i 35 cm fra i centri per più di mezzo secondo. È provato con sei coppie di clienti entrati nello stesso istante, con le regole vere, e con i 400 della scena di carico. Prima, nella scena, in un quarto di minuto c'erano 152 coppie fuse, fino a 11 secondi;
 - **chi riparte da un ripiano** mentre un altro gli passa accanto può stargli a 32 cm per un terzo di secondo: era fermo, e non si sposta.
 
-Manca il carrello.
+Il carrello c'è dalla fase 2 (7.5). ✅
 
 **Il petto e la testa girano nello shader**, intorno alla verticale del corpo: sono due numeri in più a persona. Ogni vertice sa quanto segue il petto (le braccia del tutto, la vita a metà, le gambe niente) o se è della testa. *Perché:* le pose restano quelle del file, e la busta o la chiave seguono la mano da sole. ✅ La testa accompagna di 12 gradi; chi è fermo guarda fino a 60 gradi di lato, e chi gli passa dietro le spalle non lo fa voltare. Chi ha un collo in braccio tiene dritto il petto. 💡
 

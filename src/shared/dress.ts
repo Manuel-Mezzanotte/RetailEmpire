@@ -36,7 +36,8 @@ const PART = { gear: 0, hat: 1, hair: 2, glasses: 3, top: 4, pants: 5, shoes: 6,
 /** E quello di ciò che non è una parte: se ha il cappello, se ha gli occhiali, quanto è alta, se è una donna, a quale genitore somiglia. */
 const LUCK = { hat: 20, glasses: 21, tall: 22, woman: 23, parent: 24 } as const
 type Part = keyof typeof PART
-const PARTS = Object.keys(PART) as readonly Part[]
+/** Nell'ordine di quei numeri: chi viene dopo si adatta a chi c'è già. */
+const PARTS: readonly Part[] = (Object.keys(PART) as Part[]).sort((a, b) => PART[a] - PART[b])
 /** Le voci di ogni parte, e l'edizione in cui quella parte è nata: chi c'era già la riceve com'era allora (AS-75). */
 const closet = new Map(PARTS.map((part) => { const all = items.filter((item) => item.part === part); return [part, { all, born: Math.min(...all.map(({ since }) => since)) }] }))
 
