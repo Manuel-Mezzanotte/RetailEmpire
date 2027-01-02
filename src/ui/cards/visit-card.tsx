@@ -162,7 +162,7 @@ function Numbers({ visit: { carrier, found, wanted, budget }, total }: { readonl
 }
 
 /** In cima ciò che non è andato bene, poi ciò che deve ancora prendere, ciò che ha preso, e in fondo ciò che non cerca. */
-const ORDER: readonly Went[] = ['missing', 'price', 'similar', 'toTake', 'taken', 'without', 'noRoom']
+const ORDER: readonly Went[] = ['missing', 'price', 'similar', 'toTake', 'taken', 'without', 'notTaken', 'noRoom']
 const placeOf = ({ went, extra }: ListItem): number => (extra ? ORDER.indexOf('without') + 0.5 : ORDER.indexOf(went))
 /** La lista, com'è andata finora. Ciò che sta cercando adesso si legge già più su, e qui non si ripete. */
 function List({ visit: { list, doing } }: { readonly visit: Visit }) {
@@ -179,7 +179,7 @@ function List({ visit: { list, doing } }: { readonly visit: Visit }) {
 /** Un articolo della lista: quanti pezzi ne vuole, o «1 su 8» se ne ha presi di meno, e sotto quanto gli costa o che cosa è successo. Ciò che manca, o costa troppo, si preme: porta dove si sistema (CL-131). */
 function Article({ item }: { readonly item: ListItem }) {
   const { controls } = useShop(), from = usePageName(), language = useLanguage(), { words } = useTexts(texts), { product, units, took, went } = item
-  const isLost = went === 'missing' || went === 'price', isOpen = went === 'toTake' || went === 'noRoom', name = nameOf(product)[language], said = sayArticle(item, language)
+  const isLost = went === 'missing' || went === 'price', isOpen = went === 'toTake' || went === 'noRoom' || went === 'notTaken', name = nameOf(product)[language], said = sayArticle(item, language)
   // «1 su 8» è largo: la figura si sposta un po', e non ci finisce sotto
   const look = 'p-1.75 pb-2.5 text-center leading-[1.2] low:pb-2', long = name.length > LONG && 'text-base leading-[1.275] tracking-[-0.03em]', top = (
     <>

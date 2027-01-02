@@ -40,7 +40,7 @@ export function sayArticle({ product, went, cost, extra }: Pick<ListItem, 'produ
   const { words } = TEXTS[language]
   switch (went) {
     case 'taken': return extra ? words.extra : cost === null ? '' : format[language].fullMoney(cost)
-    case 'missing': case 'price': case 'noRoom': return words[went][endingOf(product)]
+    case 'missing': case 'price': case 'noRoom': case 'notTaken': return words[went][endingOf(product)]
     default: return words[went]
   }
 }

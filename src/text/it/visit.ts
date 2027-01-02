@@ -53,6 +53,7 @@ export const visit = {
     missing: { o: 'manca', a: 'manca', i: 'mancano', e: 'mancano' },
     price: { o: 'troppo caro', a: 'troppo cara', i: 'troppo cari', e: 'troppo care' },
     noRoom: { o: 'non ci sta', a: 'non ci sta', i: 'non ci stanno', e: 'non ci stanno' },
+    notTaken: { o: 'non preso', a: 'non presa', i: 'non presi', e: 'non prese' },
     similar: 'un simile',
     without: 'ne fa a meno',
     extra: 'in più',

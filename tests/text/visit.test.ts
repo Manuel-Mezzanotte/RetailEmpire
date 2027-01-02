@@ -49,7 +49,7 @@ test('le parole di una visita: che cosa fa sta in due righe, e chi va via senza 
 test('le parole di una visita: sotto un articolo si legge quanto costa o com’è andata, e la parola si accorda', () => {
   const said = (went: ListItem['went'], product: string, more: Partial<ListItem> = {}) => sayArticle({ product, went, cost: null, ...more }, 'it').replace('\u00a0', ' ')
   assert.deepEqual([said('taken', 'fresh-milk', { cost: 320 }), said('taken', 'fresh-milk', { cost: 320, extra: true })], ['3,20 €', 'in più'])
-  assert.deepEqual([said('missing', 'butter'), said('missing', 'eggs'), said('price', 'fresh-pasta'), said('noRoom', 'spaghetti')], ['manca', 'mancano', 'troppo cara', 'non ci stanno'])
+  assert.deepEqual([said('missing', 'butter'), said('missing', 'eggs'), said('price', 'fresh-pasta'), said('noRoom', 'spaghetti'), said('notTaken', 'eggs')], ['manca', 'mancano', 'troppo cara', 'non ci stanno', 'non prese'])
   assert.deepEqual([said('toTake', 'salt'), said('similar', 'salt'), said('without', 'salt')], ['da prendere', 'un simile', 'ne fa a meno'])
 })
 

@@ -46,8 +46,9 @@ export interface ListItem extends Goods {
 /**
  * Com'è andata. `toTake`: da prendere. `similar`: ha preso un prodotto simile. `missing`: non c'era. `price`: costa troppo. `without`: nemmeno
  * al prezzo consigliato l'avrebbe preso, e ne fa a meno (CL-149). `noRoom`: non ci sta in mano o nel cestino, e non lo cerca (CL-68).
+ * `notTaken`: non l'ha cercato, e non lo cercherà più: se ne va, o ha finito.
  */
-export type Went = 'toTake' | 'taken' | 'similar' | 'missing' | 'price' | 'without' | 'noRoom'
+export type Went = 'toTake' | 'taken' | 'similar' | 'missing' | 'price' | 'without' | 'noRoom' | 'notTaken'
 /** Che cosa fa. */
 export type Doing = Readonly<
   | { is: 'coming' }                                           // non è ancora entrato

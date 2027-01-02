@@ -41,6 +41,7 @@ export const visit: typeof italian = {
     missing: { o: 'missing', a: 'missing', i: 'missing', e: 'missing' },
     price: { o: 'too expensive', a: 'too expensive', i: 'too expensive', e: 'too expensive' },
     noRoom: { o: 'doesn’t fit', a: 'doesn’t fit', i: 'don’t fit', e: 'don’t fit' },
+    notTaken: { o: 'not taken', a: 'not taken', i: 'not taken', e: 'not taken' },
     similar: 'something similar',
     without: 'does without',
     extra: 'extra',
