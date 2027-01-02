@@ -9,7 +9,7 @@ import type { AnyShop } from './real-shop'
 
 /** Una persona ferma a `x` e `z`, in metri, che guarda verso `turn`, in gradi: 0 verso chi guarda da sud, poi verso est. Con `walks` cammina da quella parte. */
 export interface Posed {
-  readonly profile?: Profile; readonly look: number
+  readonly profile?: Profile; readonly woman?: boolean; readonly look: number
   readonly x: number; readonly z: number; readonly turn: number
   readonly walks?: boolean
   readonly holds?: 'basket' | 'cart' | 'bag'; readonly fill?: Holding['fill']
@@ -37,7 +37,7 @@ export class PosedShop implements AnyShop {
     this.now = shop.now
     this.whole = {
       ...shop, paused: false, path: new Uint16Array(), segments: block, count: people.length,
-      people: people.map(({ profile, look, holds, fill = 0 }, who) => ({ who, person: { id: 200_000 + who, kind: 'customer', look, profile, wardrobe: 2, companions: 0 }, holds: holds ? { what: holds, fill } : null, face: 'happy', hurry: false })),
+      people: people.map(({ profile, woman, look, holds, fill = 0 }, who) => ({ who, person: { id: 200_000 + who, kind: 'customer', look, profile, woman, wardrobe: 2, companions: 0 }, holds: holds ? { what: holds, fill } : null, face: 'happy', hurry: false })),
     }
   }
   advance(until: Time): void { this.now = until }
