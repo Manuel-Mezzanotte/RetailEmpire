@@ -1,5 +1,5 @@
 // Le partite come le scrive il formato dei salvataggi di adesso, e le misure del catalogo da cui dipendono (docs/tecnica/salvataggi.md, 3).
-import { FURNITURE, getGoods, holds, minutes, misfit, PRODUCTS, STRUCTURE, SUPPLIES, TRANSPORT } from '../../../src/catalog'
+import { FURNITURE, getGoods, holds, isBuilt, minutes, misfit, PRODUCTS, STRUCTURE, SUPPLIES, TRANSPORT } from '../../../src/catalog'
 import { openReady, READY } from '../../../src/ready'
 import { advance, applyDev, FORMAT, pack, type State } from '../../../src/rules'
 import type { CatalogId } from '../../../src/shared/basics'
@@ -62,7 +62,7 @@ export interface Measures {
 }
 /** Solo ciò che c'è già nel gioco: il resto del catalogo non è ancora in nessuna partita. */
 export function measuresNow(): Measures {
-  const out = <E extends { readonly phase: number }>(entries: readonly E[]): readonly E[] => entries.filter(({ phase }) => phase === 1)
+  const out = <E extends Parameters<typeof isBuilt>[0]>(entries: readonly E[]): readonly E[] => entries.filter(isBuilt)
   const goods = out([...PRODUCTS, ...SUPPLIES]), shelves = out(FURNITURE).filter(({ keeps }) => keeps !== null)
   return {
     furniture: Object.fromEntries([

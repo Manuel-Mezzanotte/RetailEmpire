@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
 import { measuresNow, type Measures } from '../../scripts/rules/play/frozen'
-import { STEP } from '../../src/catalog'
+import { FURNITURE, PRODUCTS, STEP, isBuilt } from '../../src/catalog'
 import { advance, check, FORMAT, pack, unpack, type SavedGame, type State } from '../../src/rules'
 
 const FOLDER = path.resolve(import.meta.dirname, '../saves'), MINUTE = 1_000, HOUR = 60 * MINUTE
@@ -39,6 +39,13 @@ test('salvataggi, 3: di ogni formato già uscito ci sono le partite, anche quell
     for (const name of ['first-day', 'first-delivery', 'serving', 'nobody-serves', 'storing', 'building', 'next-night']) assert.ok(names.includes(name), `formato ${format}: manca ${name}`)
     assert.ok(measures.some((one) => one.format === format), `formato ${format}: mancano le misure, npm run saves:freeze`)
   }
+})
+
+// senza le sue misure, un arredo o un prodotto potrebbe cambiare nelle partite di chi ce l'ha già, e la prova qui sotto non lo vedrebbe
+test('salvataggi, 3: ogni arredo e ogni prodotto già nel gioco ha le sue misure fra le ultime messe da parte', () => {
+  const last = measures.toSorted((a, b) => b.format - a.format)[0], then = read<Measures>(last.file)
+  const missing = [...FURNITURE.filter((one) => isBuilt(one) && !(one.id in then.furniture)), ...PRODUCTS.filter((one) => isBuilt(one) && !(one.id in then.crates))]
+  assert.deepEqual(missing.map(({ id }) => id), [], `in ${last.file} mancano: npm run saves:freeze`)
 })
 
 // i numeri: un arredo grande com'era, un collo con gli stessi pezzi, e in ogni ripiano almeno i pezzi di allora
