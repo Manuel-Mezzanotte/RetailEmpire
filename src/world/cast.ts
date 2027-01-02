@@ -503,7 +503,7 @@ export class Cast {
     else {
       // chi sta davanti a un ripiano lo tiene fuori anche dalle persone ferme lì accanto; in fila ognuno ha le sue caselle
       const lines = motion.cart(row) === 'behind', others = lines ? [] : [...this.all.values()].filter((other) => other.row !== row && other.settled && motion.still(other.row) && motion.floor(other.row) === here.floor).map((other) => this.groundOf(other.row))
-      cart.rests([x, z], this.groundOf(row), !motion.still(row), seconds, (atX, atZ) => free(atX, atZ) && others.every(([itsX, itsZ]) => Math.hypot(itsX - atX, itsZ - atZ) > WIDE + HALF - 0.1))
+      cart.rests([x, z], this.groundOf(row), !motion.still(row), seconds, (atX, atZ) => free(atX, atZ) && others.every(([itsX, itsZ]) => Math.hypot(itsX - atX, itsZ - atZ) > WIDE + HALF - 0.1), free)
     }
     carried.into = { x: cart.x, y: BASIN * cart.size, z: cart.z, turn: cart.turn, scale: 1 }
   }
