@@ -52,6 +52,8 @@ export function sceneOf(choice: string, model: Model, words: readonly string[] =
     const { low, high: top } = bounds(model.shapes.get(name) as NonNullable<ReturnType<Model['shapes']['get']>>)
     return [Math.abs(low[axis]), Math.abs(top[axis])]
   })))
+  // ciò che si appende al soffitto scende dalla sua origine (modelli.md, 3.1): qui si alza di quanto è alto, se no starebbe sotto il pavimento
+  const hung = near.every((name) => bounds(model.shapes.get(name) as NonNullable<ReturnType<Model['shapes']['get']>>).high[1] < 0.01) ? { up: high } : {}
   const doors = Object.fromEntries(model.points.filter(({ name }) => name.startsWith('pivot_')).map(({ name }) => [name, 1]))
 
   /** Una fila di copie che non si toccano, con il centro in mezzo. `around`: la palla che ne contiene una; un'anta aperta sporge di un metro. */
@@ -65,8 +67,8 @@ export function sceneOf(choice: string, model: Model, words: readonly string[] =
     })
     return { y, wide, around, placed: placed.map((copy) => ({ ...copy, at: [copy.at[0] - wide / 2, y] as const })) }
   }
-  const sides = row(0, [0, 90, 180, 270].map((turn) => ({ ...what, turn: turn + TURNED })))
-  const playing = row(-12, [{}, ...(Object.keys(doors).length ? [{ open: doors }] : []), { lod: 'far' }].map((more) => ({ ...what, turn: TURNED, ...more })))
+  const sides = row(0, [0, 90, 180, 270].map((turn) => ({ ...what, ...hung, turn: turn + TURNED })))
+  const playing = row(-12, [{}, ...(Object.keys(doors).length ? [{ open: doors }] : []), { lod: 'far' }].map((more) => ({ ...what, ...hung, turn: TURNED, ...more })))
 
   /** Una fila vista da davanti. Nel ritaglio la palla entra tutta, da qualunque altezza si guardi. */
   const view = (name: string, { y, wide, around }: typeof sides, distance: number, more = {}): View => {

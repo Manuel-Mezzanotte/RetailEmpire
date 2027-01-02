@@ -32,7 +32,7 @@ function vertices(model: Model, copy: Placed): [number, number, number][] {
         x = px + dx; y = py + dy
       }
       const [tx, ty] = turned(x, y, copy.turn)
-      return [tx + copy.at[0], ty + copy.at[1], position[i * 3 + 1]]
+      return [tx + copy.at[0], ty + copy.at[1], position[i * 3 + 1] + ((copy.up ?? 0) as number)]
     })
   })
 }
@@ -59,6 +59,12 @@ for (const choice of choices(index)) test(`guardare ${choice}: i quattro lati e,
       for (const tilt of view.name === 'sides' ? [60] : [48, 42]) assert.ok(copy.every((vertex) => away(vertex, view, tilt) <= 1), `${view.name}: la copia ${i + 1} esce dall’immagine`)
     })
   }
+})
+
+test('guardare un arredo appeso: si alza da terra, e uno che poggia no', () => {
+  const lowest = (choice: string): number[] => all(sceneOf(choice, open(choice))).map((copy) => Math.min(...vertices(open(choice), copy).map(([, , z]) => z)))
+  assert.ok(lowest('furniture 116').every((z) => Math.abs(z) < 0.06), 'il segnale della cassa sta tutto sopra il pavimento')
+  assert.ok(all(sceneOf('furniture 001', open('furniture 001'))).every(({ up }) => up === undefined))
 })
 
 test('guardare un modello: basta l’ultima parola, e un nome che non c’è non apre niente', () => {
