@@ -2,7 +2,7 @@
 import { DAY, getProduct, hours, minutes } from '../../../catalog'
 import type { CatalogId, Time } from '../../../shared/basics'
 import type { CustomerPage, Visit, Went } from '../../../shared/pages/customer'
-import { visitNow } from '../visit'
+import { isFound, visitNow } from '../visit'
 import type { FakePage } from './index'
 
 const page = 'customer', id = 61
@@ -20,12 +20,12 @@ function inventory(pieces: readonly CatalogId[]): Pick<CustomerPage, 'goods' | '
 type Row = readonly [product: CatalogId, units: number, went?: Went]
 /** Una scheda d'esempio: inventario, costi e «Trovati» si contano dalla lista, così non dicono mai due cose diverse. */
 function example(at: Time, look: number, list: readonly Row[], visit: Omit<Visit, 'list' | 'found' | 'wanted'>): CustomerPage {
-  const has = (went: Went): boolean => went === 'taken' || went === 'similar', rows = list.map(([product, units, went = 'taken']) => ({ product, units, went }))
+  const rows = list.map(([product, units, went = 'taken']) => ({ product, units, went }))
   return {
-    page, at, id, look, ...inventory(rows.filter(({ went }) => has(went)).flatMap(({ product, units }) => Array.from({ length: units }, () => product))),
+    page, at, id, look, ...inventory(rows.filter(({ went }) => isFound(went)).flatMap(({ product, units }) => Array.from({ length: units }, () => product))),
     visit: {
-      ...visit, found: rows.filter(({ went }) => has(went)).length, wanted: rows.length,
-      list: rows.map((row) => ({ ...row, cost: has(row.went) ? row.units * getProduct(row.product).price : null })),
+      ...visit, found: rows.filter(({ went }) => isFound(went)).length, wanted: rows.length,
+      list: rows.map((row) => ({ ...row, cost: isFound(row.went) ? row.units * getProduct(row.product).price : null })),
     },
   }
 }

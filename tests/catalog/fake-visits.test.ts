@@ -8,7 +8,7 @@ import { whoIs } from '@/shared/names'
 import type { BarPage } from '@/shared/pages/bar'
 import type { CustomerPage, Visit } from '@/shared/pages/customer'
 import type { StockroomPage } from '@/shared/pages/stockroom'
-import type { FakeShop } from '@/stand-in/rules'
+import { MOMENTS, type FakeShop } from '@/stand-in/rules'
 import { MINUTE, ask, does, newShop, run, runUntil } from './fake-shop'
 
 const customers = (shop: FakeShop) => [...shop.people.values()].filter(({ look }) => look.kind === 'customer')
@@ -108,4 +108,14 @@ test('TECNICA 11: in «Magazzino» ciò che è da riordinare sta in cima, anche 
   assert.equal(count(), 2)
   does(shop, { do: 'shelf.assign', furniture: shop.piece(25).look.id, shelves: [1], product: 'couscous' })
   assert.equal(page().freeModules, 2, 'anche vuoto, adesso aspetta il suo prodotto')
+})
+
+test('formati.md, 6: «Trovati» conta anche il prodotto simile, come Anna nella tavola, 4 su 6', () => {
+  const { found, wanted, list } = MOMENTS.inLine.visit!
+  assert.deepEqual([found, wanted, list.filter(({ went }) => went === 'similar').length], [4, 6, 1])
+  const shop = newShop(), seeking = () => customers(shop).find(({ visit }) => visit!.doing.is === 'seeking')
+  runUntil(shop, 'un cliente cerca qualcosa', () => seeking() !== undefined)
+  const { look, visit } = seeking()!, before = pageOf(shop, look).visit!, first = before.list.findIndex(({ went }) => went === 'toTake')
+  visit!.list = before.list.map((item, index) => (index === first ? { ...item, went: 'similar' } : item))
+  assert.equal(pageOf(shop, look).visit!.found, before.found + 1)
 })

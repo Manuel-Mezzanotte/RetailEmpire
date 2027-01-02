@@ -81,12 +81,15 @@ export function handsOf({ carrier, taken }: FakeVisit, paid = false): Holding | 
   return carrier === 'basket' ? { what: 'basket', products, fill } : taken.length ? { what: 'units', products, fill: 0 } : null
 }
 
+/** «Trovati» conta anche il prodotto simile preso al posto di quello in lista (SC-65). */
+export const isFound = (went: Went): boolean => went === 'taken' || went === 'similar'
+
 /** La visita com'è adesso, per la sua scheda. */
 export function visitNow(shop: FakeShop, who: Slot, visit: FakeVisit): Visit {
   const { name, woman, profile, regular, companions, travel, visits, budget, carrier, list, thoughts, doing } = visit, joined = shop.joined.get(who)
   return {
     name, woman, profile, regular, companions, travel, visits, budget, carrier, list, thoughts, satisfaction: null, patience: null,
     doing: doing.is === 'inLine' && joined !== undefined ? { is: 'inLine', minutes: Math.floor((shop.now - joined) / MINUTE) } : doing,
-    found: list.filter(({ went }) => went === 'taken').length, wanted: list.length,
+    found: list.filter(({ went }) => isFound(went)).length, wanted: list.length,
   }
 }
