@@ -1,16 +1,19 @@
 """Frigoriferi e freezer verticali con le ante di vetro (kit-door-cooler): 016-018, 021, 022, 030, 031, 144."""
+from furniture.emblem import emblem, snowflake
 from kit import board_levels, shelf_cell
 from style import fixtures as S
 
-READY = ['016', '017']
+READY = ['016', '017', '018', '021', '022', '030', '031']
+FREEZERS = ('030', '031')
 
 
 def door_cooler(m, item):
-    m.define_zone('panels', paint=True, rough=0.45)             # fianchi, tetto, zoccolo
-    m.define_zone('frame', paint=True, rough=0.4)               # telaio delle ante
+    cold, drinks, small = item.code in FREEZERS, item.code == '021', item.height < 1.5      # il freezer, quello delle bibite, e quello basso da cassa
+    m.define_zone('panels', 'main' if drinks else None, paint=True, rough=0.45)             # fianchi, tetto, zoccolo
+    m.define_zone('frame', '#9cc4d8' if cold else None, paint=True, rough=0.4)               # telaio delle ante
     m.define_zone('handles', paint=True, rough=0.4)
-    m.define_zone('bands', paint=True, rough=0.5)               # la fascia in cima
-    m.define_zone('inner', '#fafcfc', rough=0.6, glow=0.26)     # l'interno, un poco luminoso: la merce si vede bene
+    m.define_zone('bands', 'second' if drinks else None, paint=True, rough=0.5)               # la fascia in cima
+    m.define_zone('inner', '#d9eef8' if cold else '#fafcfc', rough=0.6, glow=0.26)     # l'interno, un poco luminoso: la merce si vede bene
     m.define_zone('boards', '#e6ecee', rough=0.4, glow=0.16)
     m.define_zone('rail', '#f7f7f2', rough=0.5)                 # il filo davanti a ogni asse, dove sta il cartellino
     m.define_zone('dark', '#59666b', rough=0.8)                 # guarnizioni, griglie, piedi
@@ -54,9 +57,17 @@ def door_cooler(m, item):
     m.box((0, front + 0.05, h - band / 2), (item.width, 0.13, band), 'bands')
     m.box((0, (front + back) / 2 + 0.048, roof + 0.035), (outer - 0.0024, deep - 0.104, 0.07), 'panels', skip=('-z',), cuts=((-w * 0.33, w * 0.33), (front + 0.2, back - 0.12), ()))
     motor = min(1.0, w * 0.5)
-    m.box((0, 0.10, roof + 0.095), (motor, 0.36, 0.06), 'frame', skip=('-z',), ch=S.bevel)
-    for i in range(3):
+    if cold:                                                    # il freezer scalda di più: sul tetto ha le ventole, una per anta
+        fans(m, item, roof + 0.070)
+    elif not small:
+        m.box((0, 0.10, roof + 0.095), (motor, 0.36, 0.06), 'frame', skip=('-z',), ch=S.bevel)
+    for i in range(0 if cold or small else 3):
         m.box((0, 0.10 + (i - 1) * 0.095, roof + 0.126), (motor - 0.14, 0.036, 0.008), 'dark', skip=('-z',), ch=0.002, detail=True)
+
+    if cold or drinks or small:                                 # che cosa c'è dentro, sulla fascia
+        for k in range(doors):
+            at = (-item.width / 2 + k + 0.5, front - 0.015, h - band / 2)
+            snowflake(m, at, 0.135, 'rail') if cold else emblem(m, 'bottle', at, 0.145, 'rail')
 
     # Il montante di luce fra due ante, e le assi: una colonna di ripiani dietro ogni anta.
     lane = inside / doors
@@ -85,7 +96,7 @@ def door_cooler(m, item):
             m.box((cx, y, cz + s * (dh - S.frame - 0.003) / 2), (dw - 2 * S.frame + (0 if m.lod else 0.012), S.leaf - 0.004, S.frame), 'frame', ch=S.soft, skip=('-x', '+x'))
         m.pane((cx, y, cz), dw - 2 * S.frame + 0.006, dh - 2 * S.frame + 0.006, 'glass')
         gx = x1 - over - 0.004 - S.frame / 2 if left else x0 + over + 0.004 + S.frame / 2         # la maniglia sta dalla parte che si apre
-        out, mid, half = -item.depth / 2 + S.grip + 0.002, 1.06, 0.31          # da 0,75 a 1,37: alle due ante si prende a due altezze (S.pull)
+        out, mid, half = -item.depth / 2 + S.grip + 0.002, 0.50 if small else 1.06, 0.20 if small else 0.31          # da 0,75 a 1,37: alle due ante si prende a due altezze (S.pull)
         m.tube([(gx, y, mid - half), (gx, out + 0.022, mid - half), (gx, out, mid - half + 0.026),
                 (gx, out, mid + half - 0.026), (gx, out + 0.022, mid + half), (gx, y, mid + half)], S.grip, 'handles', seg=8, caps=False)
         m.end_part()
@@ -94,3 +105,17 @@ def door_cooler(m, item):
         for c in range(1, doors + 1):
             m.hook(f'{name}_{c}', (-item.width / 2 + c - 0.5, -item.depth / 2 - 0.5, 0),
                    boards=[n for n in range(1, item.shelves + 1) if c in shelf_cell(n, item.shelves, item.width)])
+
+
+def fans(m, item, z):
+    """Le ventole sul tetto: un anello del colore del telaio, e in mezzo la griglia scura."""
+    for k in range(item.width):
+        at = (-item.width / 2 + k + 0.5, 0.060, z)
+        if m.lod:                                               # da lontano basta un disco scuro
+            m.lathe(at, [(0.225, 0), (0.190, 0.040)], 'dark', caps=(False, True))
+            continue
+        m.lathe(at, [(0.235, 0), (0.220, 0.045), (0.170, 0.045), (0.160, 0.018)], 'frame', seg=20, caps=(False, False))
+        m.lathe(at, [(0.170, 0.020), (0.045, 0.020)], 'dark', seg=20, caps=(False, False))
+        m.lathe(at, [(0.055, 0.016), (0.048, 0.034)], 'frame', seg=12, caps=(False, True))
+        for i in range(4):                      # le quattro razze, che si incrociano sotto il mozzo
+            m.box((at[0] + (0.105 if i < 2 else 0) * (-1 if i % 2 else 1), at[1] + (0.105 if i > 1 else 0) * (-1 if i % 2 else 1), z + 0.026), (0.125, 0.020, 0.012) if i < 2 else (0.020, 0.125, 0.012), 'frame', ch=0, skip=('-z',), detail=True)
