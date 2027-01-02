@@ -456,7 +456,9 @@ test('SC-61: «Che cosa ci metti?» prende il posto della scheda: i prodotti ada
     assert.deepEqual([await card(page).count(), await page.getByRole('dialog').count(), after.x, after.y, after.width], [1, 0, before.x, before.y, before.width])
     assert.equal(await card(page).getByText('0/25').count(), 0)
     assert.deepEqual(await lines(card(page)), [
-      'Frigorifero a due porte 1', 'Burro, terzo ripiano a destra', 'Che cosa ci metti?', 'Banco frigo',
+      'Frigorifero a due porte 1', 'Burro, terzo ripiano a destra', 'Che cosa ci metti?',
+      'Bevande', 'Acqua naturale', 'fino a 5', 'Acqua frizzante', 'fino a 5', 'Cola', 'fino a 5', 'Aranciata', 'fino a 5', 'Limonata', 'fino a 5', 'Tè freddo', 'fino a 5', 'Succo di mela', 'fino a 8', 'Succo di pera', 'fino a 8', 'Gassosa', 'fino a 5', 'Bevanda energetica', 'fino a 20', 'Birra', 'fino a 20', 'Vino rosso', 'fino a 6', 'Vino bianco', 'fino a 6', 'Spumante', 'fino a 6',
+      'Banco frigo',
       'Latte fresco', 'fino a 8', 'Latte senza lattosio', 'fino a 8', 'Yogurt', 'fino a 20', 'Burro', 'fino a 25', 'Panna', 'fino a 20', 'Mozzarella', 'fino a 20', 'Ricotta', '12 in arrivo', 'Uova', 'fino a 8', 'Budino', 'fino a 20',
       'Pasta fresca', 'ne hai 12', '12', 'Nessun prodotto', 'Non adatti qui',
     ])
@@ -494,11 +496,11 @@ test('SC-61, SC-09: «Che cosa ci metti?» è diviso per reparto, nell’ordine 
     await shelf(page, 8).getByRole('button').click()
     await button(page, 'Cambia prodotto').click()
     await list(page).waitFor()
-    assert.deepEqual(await list(page).getByRole('heading').allInnerTexts(), ['Che cosa ci metti?', 'Banco frigo'])
+    assert.deepEqual(await list(page).getByRole('heading').allInnerTexts(), ['Che cosa ci metti?', 'Bevande', 'Banco frigo'])
     const before = await whereStill(card(page)), names = async (): Promise<string[]> => (await list(page).getByRole('listitem').allInnerTexts()).map((text) => text.split('\n')[0]), all = await names()
     const search = list(page).getByRole('searchbox', { name: 'Cerca un prodotto' })
     await search.fill('  PA ')
-    assert.deepEqual([await names(), await list(page).getByRole('heading').allInnerTexts()], [['Panna', 'Pasta fresca', 'Spaghetti'], ['Che cosa ci metti?', 'Non adatti qui']])
+    assert.deepEqual([await names(), await list(page).getByRole('heading').allInnerTexts()], [['Panna', 'Pasta fresca', 'Spaghetti', 'Passata', 'Patatine'], ['Che cosa ci metti?', 'Non adatti qui']])
     assert.deepEqual(await whereStill(card(page)), before)
     await search.fill('zzz')
     await list(page).getByText('Non c’è niente con questo nome.').waitFor()

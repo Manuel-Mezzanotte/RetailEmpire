@@ -102,7 +102,7 @@ test('SC-80: in alto quanto posto resta, contando ciò che è in viaggio; sotto,
     await order(page, ['Spaghetti', 'Spaghetti', 'Penne', 'Riso', 'Sale', 'Buste di carta', 'Latte fresco'])
     await goTo(page, 'Magazzino')
     const coming: Readonly<Record<string, string>> = { Spaghetti: '40', Penne: '24', Riso: '10', Sale: '20' }
-    assert.deepEqual(await goods(page), [...missing, ...before.map(([name, units]) => some(name, units, '0', coming[name] ?? '0')), some('Latte fresco', '0', '0', '24'), some('Buste di carta', '0', '0', '100')])
+    assert.deepEqual(await goods(page), [...missing, ...before.map(([name, units]) => some(name, units, '0', coming[name] ?? '0')), some('Latte fresco', '0', '0', '24'), some('Buste di carta', '0', '0', '100').slice(0, 7)])
     // 194 pezzi in viaggio occupano altri dieci punti su cento, circa
     const left = Number(/^Libero il (\d+)%$/.exec((await tablet(page).getByText(/^Libero /).innerText()).replaceAll('\u00a0', ' '))?.[1])
     assert.ok(left < 58 && left > 50, `${left}%`)

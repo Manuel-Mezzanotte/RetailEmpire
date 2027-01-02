@@ -27,10 +27,15 @@ const scrolled = (page: Page): Promise<{ top: number; seen: number; long: number
   return { top: Math.round(scrollTop), seen: clientHeight, long: scrollHeight }
 })
 
+/** Ciò che si vende oggi: gli arredi di un giro arrivano insieme ai loro modelli. */
 const EACH: Readonly<Record<string, readonly string[]>> = {
-  Scaffali: ['Scaffale a parete piccolo', 'Scaffale a parete grande', 'Gondola doppia piccola'],
+  Scaffali: [
+    'Scaffale a parete piccolo', 'Scaffale a parete grande', 'Scaffale a parete alto', 'Scaffale basso a vista', 'Gondola doppia piccola', 'Gondola doppia grande', 'Gondola doppia bassa',
+    'Modulo angolare interno', 'Modulo angolare esterno', 'Testata di gondola', 'Pannello a ganci', 'Scaffale a cestelli', 'Scaffale a ripiani inclinati', 'Scaffale per carichi pesanti', 'Scaffale a ripiani indipendenti',
+  ],
   Frigoriferi: ['Frigorifero a una porta', 'Frigorifero a due porte'],
   Casse: ['Cassa compatta'],
+  Servizi: ['Portacestini piccolo', 'Pila di cestini con ruote', 'Fila di carrelli', 'Fila di carrelli per bambini', 'Fila di carrelli grande', 'Portacestini grande'],
   Magazzino: ['Scaffale industriale piccolo', 'Scaffale refrigerato'],
 }
 
@@ -60,14 +65,14 @@ test('SC-73, SC-E8: le categorie con dentro qualcosa, e ognuna mostra le sue tes
   await inTablet(async (page) => {
     assert.deepEqual(await categories(page).getByRole('button').allInnerTexts(), ['Tutto', ...Object.keys(EACH), 'Strutture'])
     const all = await shown(page), furniture = Object.values(EACH).flat()
-    assert.equal(furniture.length, 8)
-    assert.deepEqual(all.slice(0, 8).sort(), furniture.toSorted())
+    assert.equal(furniture.length, 26)
+    assert.deepEqual(all.slice(0, furniture.length).sort(), furniture.toSorted())
     for (const [category, wanted] of Object.entries(EACH)) {
       await choose(page, category)
       assert.deepEqual([await shown(page), await categories(page).locator('[aria-current]').innerText()], [wanted, category])
     }
     await choose(page, 'Strutture')
-    assert.deepEqual(await shown(page), all.slice(8), 'i pezzi di muro sono gli stessi di «Tutto», dopo gli arredi')
+    assert.deepEqual(await shown(page), all.slice(furniture.length), 'i pezzi di muro sono gli stessi di «Tutto», dopo gli arredi')
     assert.equal(all.at(-1), 'Pareti e pavimenti')
   })
 })
@@ -174,6 +179,8 @@ test('SC-74: in una tessera si leggono immagine, nome, misure, quanti prodotti t
     }
     for (const [name, [about, price]] of Object.entries(wanted)) {
       const one = box(page, name)
+      // le immagini si chiedono solo quando stanno per vedersi (negozio-3d, 4.6)
+      await one.scrollIntoViewIfNeeded()
       assert.deepEqual(await lines(one), [name, about, price, 'Compra'])
       const picture = one.locator('[data-picture]')
       await picture.locator('[style*="url("]').waitFor({ state: 'attached' })

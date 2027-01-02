@@ -36,7 +36,7 @@ export async function inEveryState(lookAt: (page: Page, state: string) => Promis
   }
   /** Mette nel carrello un collo dei primi prodotti che si vedono, e lo apre. */
   const fillCart = async (page: Page, products: number): Promise<void> => {
-    for (let at = 0; at < products; at++) await anyTablet(page).getByRole('listitem').nth(at).getByRole('button', { name: /^(Aggiungi|Add) / }).click()
+    for (let at = 0; at < products; at++) await anyTablet(page).getByRole('listitem').filter({ has: page.getByRole('button') }).nth(at).getByRole('button', { name: /^(Aggiungi|Add) / }).click()
     await button(page, /^(Guarda e paga|Review and pay)$/).click()
     await button(page, /^(Paga|Pay) /).waitFor()
   }
@@ -90,7 +90,7 @@ export async function inEveryState(lookAt: (page: Page, state: string) => Promis
     await openTablet(page, '2')
     await look(page, 'i prodotti')
     // dal nome di un prodotto alla sua pagina, e da lì a uno dei suoi arredi: in alto c'è il «‹»
-    await anyTablet(page).getByRole('listitem').first().getByRole('button').first().click()
+    await anyTablet(page).getByRole('listitem').getByRole('button').first().click()
     const its = anyTablet(page).getByRole('listitem').last()
     await its.waitFor()
     await look(page, 'la pagina di un prodotto')

@@ -75,7 +75,7 @@ test('CO-42: un doppio clic su «Compra» prende in mano l’arredo e basta; dop
     await balance(page, '1.150 €')
   })
 })
-test('CO-42: il secondo clic non preme nemmeno la barra della posa, che è appena comparsa sotto il puntatore: né «Ruota», né «Griglia»', async () => {
+test('CO-42: il secondo clic non preme nemmeno la barra della posa, che è appena comparsa sotto il puntatore: né «Ruota», né «Griglia», né «Annulla»', async () => {
   await withNewShop(async (page) => {
     // nella finestra più piccola la barra sta proprio dove c'erano i «Compra» in basso
     await page.setViewportSize({ width: 1152, height: 620 })
@@ -87,18 +87,24 @@ test('CO-42: il secondo clic non preme nemmeno la barra della posa, che è appen
       // a tablet fermo: su ciò che si muove `hover` farebbe scorrere l'elenco da sé, e il pulsante non sarebbe più sopra la barra
       await whereStill(tablet(page))
       many = await buys.count()
-      // il più in basso che si può, e vicino al bordo sinistro del pulsante: lì sotto compaiono i tasti
-      await buy.evaluate((node) => node.scrollIntoView({ block: 'end' }))
+      // in basso, e vicino al bordo sinistro del pulsante: lì sotto compaiono i tasti. Sono su due righe, e una volta si guarda l'una e una
+      // volta l'altra, che è 46 punti più su
+      await buy.evaluate((node, more) => {
+        node.scrollIntoView({ block: 'end' })
+        node.closest('.scrolls')?.scrollBy(0, more)
+      }, Math.floor(which / 4) % 2 ? 46 : 0)
       const { x, y, height } = await where(buy), left = [x + 8, y + height / 2] as const
       await page.mouse.move(...left)
       await page.evaluate('window.__presses.length = 0')
       await page.mouse.click(...left)
       // la barra compare dopo 50 millesimi: il secondo clic di una mano normale la trova già lì. Larga com'è lo è solo quando le regole
       // hanno detto quanto resta: prima è più stretta, e «Griglia» non è ancora sotto il puntatore
-      await bar.getByText(/^Arriva tra/).waitFor()
+      await bar.getByText(/^(Arriva tra|È pronto)/).waitFor()
       met.add(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('button')?.innerText.replace(/\s+/g, ' ') ?? 'altro', left))
       const grid = await button(page, 'G Griglia').getAttribute('aria-pressed')
-      await page.mouse.click(...left, { clickCount: 2 })
+      // solo il secondo: `click` con `clickCount` ne farebbe prima un altro, che conta uno
+      await page.mouse.down({ clickCount: 2 })
+      await page.mouse.up({ clickCount: 2 })
       const [first, second] = await page.evaluate('window.__presses.map(([time]) => time)') as [number, number]
       if (second - first > 400) {
         // il computer è occupato, e un secondo clic così tardi compra a ragione: si rifà con lo stesso «Compra»
@@ -113,7 +119,7 @@ test('CO-42: il secondo clic non preme nemmeno la barra della posa, che è appen
       await page.keyboard.press('Escape')
     }
     // se nessuno di loro finisce sopra un tasto, la prova non prova niente
-    assert.deepEqual([...met].sort(), ['G Griglia', 'R Ruota', 'altro'], 'sotto i «Compra» dovevano esserci tutti e due i tasti della barra')
+    assert.deepEqual([...met].sort(), ['Esc Annulla', 'G Griglia', 'R Ruota', 'altro'], 'sotto i «Compra» dovevano esserci tutti i tasti della barra')
   })
 })
 test('CO-42: una mano che trema fra i due clic non compra, e chi porta l’arredo sul negozio e clicca subito sì', async () => {

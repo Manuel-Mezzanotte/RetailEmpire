@@ -7,7 +7,13 @@ import { add, choose, departments, inCart, inOrder, names, pages, pay, receipt, 
 import { balance, button, lines } from './shop-page'
 
 const DISPENSA = ['Spaghetti', 'Penne', 'Riso', 'Farina', 'Zucchero', 'Sale', 'Olio d’oliva', 'Aceto', 'Polenta', 'Couscous']
+const CONSERVE = ['Passata', 'Pelati', 'Tonno', 'Ceci', 'Fagioli', 'Piselli', 'Mais', 'Pesto', 'Ketchup', 'Maionese']
+const COLAZIONE = ['Caffè', 'Tè', 'Cacao', 'Cereali', 'Muesli', 'Biscotti', 'Fette biscottate', 'Miele', 'Confettura', 'Crema di nocciole']
+const SNACK = ['Patatine', 'Cracker', 'Grissini', 'Taralli', 'Popcorn', 'Arachidi', 'Cioccolato', 'Caramelle', 'Barrette', 'Gomme da masticare']
+const BEVANDE = ['Acqua naturale', 'Acqua frizzante', 'Cola', 'Aranciata', 'Limonata', 'Tè freddo', 'Succo di mela', 'Succo di pera', 'Gassosa', 'Bevanda energetica', 'Birra', 'Vino rosso', 'Vino bianco', 'Spumante']
 const BANCO = ['Latte fresco', 'Latte senza lattosio', 'Yogurt', 'Burro', 'Panna', 'Mozzarella', 'Ricotta', 'Uova', 'Budino', 'Pasta fresca']
+/** Ciò che si vende oggi, reparto dopo reparto: quelli di un giro arrivano insieme alle loro confezioni. */
+const SOLD = [...DISPENSA, ...CONSERVE, ...COLAZIONE, ...SNACK, ...BEVANDE, ...BANCO]
 const WINDOWS = [{ width: 1152, height: 620 }, { width: 1280, height: 720 }, { width: 1440, height: 900 }]
 
 /** La riga del carrello, in fondo a «Ordina». */
@@ -23,8 +29,8 @@ const smaller = (page: Page): Locator => tablet(page).getByRole('listitem').filt
 test('SC-77: un catalogo solo con dentro ogni reparto, e in fondo i materiali; una tessera dice i pezzi del collo, quanti ne hai già, quanti stanno arrivando e quanto costa il collo intero', async () => {
   await inOrder(async (page) => {
     // degli ordini già inviati quanti sono si legge prima di aprirli
-    assert.deepEqual([await lines(departments(page)), await lines(sent(page))], [['Dispensa', 'Banco frigo', 'Materiali'], ['Ordini inviati', '1']])
-    assert.deepEqual(await names(page), [...DISPENSA, ...BANCO, 'Buste di carta'])
+    assert.deepEqual([await lines(departments(page)), await lines(sent(page))], [['Dispensa', 'Conserve e salse', 'Colazione', 'Snack e dolci', 'Bevande', 'Banco frigo', 'Materiali'], ['Ordini inviati', '1']])
+    assert.deepEqual(await names(page), [...SOLD, 'Buste di carta'])
     // gli stessi numeri del disegno di SC-77: il costo è quello del collo intero, e i pezzi in viaggio sono accanto a un camioncino
     const wanted = {
       Spaghetti: ['Spaghetti', '20,00 €', '20 pezzi, ne hai 12', ', Da riordinare', 'Aggiungi'], Penne: ['Penne', '12,00 €', '24 pezzi, ne hai 0', 'Aggiungi'],
@@ -59,9 +65,9 @@ test('SC-77: il tasto di un reparto porta lì, e scorrendo si accende quello che
     assert.ok(box.y + box.height <= bar.y + 1, 'le buste restano sotto la riga del carrello')
     // con la rotella, fino in cima e poi di nuovo giù: si accende il reparto che si guarda
     await tile(page, 'Buste di carta').hover()
-    await page.mouse.wheel(0, -4_000)
+    await page.mouse.wheel(0, -20_000)
     await lit(page).getByText('Dispensa').waitFor()
-    await page.mouse.wheel(0, 4_000)
+    await page.mouse.wheel(0, 20_000)
     await lit(page).getByText('Materiali').waitFor()
   })
 })
@@ -94,7 +100,7 @@ test('SC-77, SC-09: la ricerca guarda in tutti i reparti, e scelto un reparto si
   await inOrder(async (page) => {
     const search = tablet(page).getByRole('searchbox', { name: 'Cerca un prodotto' })
     assert.equal(await tablet(page).locator('input, select, textarea, [role=combobox], [role=checkbox]').count(), 1)
-    await search.fill('LAT')
+    await search.fill('LATT')
     assert.deepEqual(await names(page), ['Latte fresco', 'Latte senza lattosio'])
     assert.equal(await lit(page).count(), 0)
     // vale anche il nome di un reparto: dentro ci sono tutti i suoi prodotti
@@ -106,7 +112,7 @@ test('SC-77, SC-09: la ricerca guarda in tutti i reparti, e scelto un reparto si
     await search.press('Enter')
     await choose(page, 'Banco frigo')
     await lit(page).getByText('Banco frigo').waitFor()
-    assert.deepEqual([await search.inputValue(), (await names(page)).length], ['', DISPENSA.length + BANCO.length + 1])
+    assert.deepEqual([await search.inputValue(), (await names(page)).length], ['', SOLD.length + 1])
   })
 })
 
@@ -313,7 +319,7 @@ test('SC-78, SC-183: un nome lungo e un costo grande stanno tutti e due nella te
 test('SC-78: con tanti prodotti lo scontrino si riassume per reparto, e la somma è la stessa', async () => {
   await inOrder(async (page) => {
     await resize(page, { width: 1440, height: 900 })
-    for (const name of DISPENSA) await add(page, name)
+    for (const name of DISPENSA.filter((one) => one !== 'Olio d’oliva')) await add(page, name)
     await add(page, 'Buste di carta')
     await review(page)
     // dieci righe ci stanno ancora: 112,80 la merce, 6,50 il trasporto

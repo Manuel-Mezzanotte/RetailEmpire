@@ -34,7 +34,7 @@ async function take(page: Page, name: string): Promise<void> {
 }
 const says = async (page: Page, text: string): Promise<void> => { await bar(page).getByText(text, { exact: true }).waitFor({ timeout: 5_000 }) }
 
-test('SC-73: «Strutture» ha i cinque pezzi di muro, con quanto sono larghi e il prezzo, e «Dipingi», che è gratis; in «Tutto» vengono dopo gli otto arredi', async () => {
+test('SC-73: «Strutture» ha i cinque pezzi di muro, con quanto sono larghi e il prezzo, e «Dipingi», che è gratis; in «Tutto» vengono dopo gli arredi', async () => {
   await inShop(async (page) => {
     await button(page, 'Costruisci').click()
     const boxes = tablet(page).getByRole('listitem'), all = async (): Promise<string[][]> => Promise.all((await boxes.all()).map(lines))
@@ -43,12 +43,13 @@ test('SC-73: «Strutture» ha i cinque pezzi di muro, con quanto sono larghi e i
       ['Vetrata nel muro esterno', '1 casella', said(WINDOW), 'Metti'], ['Ingresso o portone', '2 caselle', said(cost('door')), 'Metti'],
       ['Pareti e pavimenti', '26 colori', 'Gratis', 'Dipingi'],
     ]
-    await boxes.nth(13).waitFor()
+    await boxes.filter({ hasText: 'Pareti e pavimenti' }).waitFor()
     const everything = await all()
-    assert.deepEqual([everything.length, everything.slice(8)], [14, wanted])
-    assert.ok(everything.slice(0, 8).every((one) => one.at(-1) === 'Compra'))
+    assert.deepEqual(everything.slice(-wanted.length), wanted)
+    // gli arredi: si comprano, o si legge quanto manca
+    assert.ok(everything.slice(0, -wanted.length).every((one) => one.at(-1) === 'Compra' || one.at(-2) === 'ti mancano'))
     await tablet(page).getByRole('button', { name: 'Strutture', exact: true }).click()
-    await boxes.nth(6).waitFor({ state: 'detached' })
+    await boxes.nth(wanted.length).waitFor({ state: 'detached' })
     assert.deepEqual(await all(), wanted)
   }, NEW)
 })

@@ -105,6 +105,7 @@ test('AS-139, AS-21: sopra il negozio il saldo è verde su una tessera bianca e 
 test('AS-138: le icone hanno un tratto solo, un colore e gli angoli tondi; senza il nome accanto ci sono solo quelle che si riconoscono da sole', async () => {
   // la campana è sola quando non c'è niente da leggere; ingranaggio, «?» e nuvola arrivano con ciò che aprono; la ⓘ è quella di SC-08, «‹» torna indietro.
   // Un lavoro in lista è una miniatura, e il suo nome si legge passandoci sopra (SC-231).
+  // «−» e «+» stanno ai due lati di ciò che cambiano: un prezzo, i colli, il minimo e il massimo.
   // Nelle Finanze e nei Prezzi le frecce stanno da sole, come nelle tavole. Una tinta è un colore, non un'icona: il nome di quella scelta è scritto accanto (SC-190)
   const alone = new Set(['Avvisi', 'Metti in pausa', 'Fai ripartire', 'Manuale', 'Chiudi', 'Porta la vista qui', 'Togli dalla lista', 'Chiudi l’elenco']), met = new Set<string>()
   await inEveryState(async (page, state) => {
@@ -121,6 +122,6 @@ test('AS-138: le icone hanno un tratto solo, un colore e gli angoli tondi; senza
     assert.deepEqual([...new Set(icons)], ['giusto round round none del testo'], state)
     bare.forEach((name) => met.add(name))
   })
-  assert.deepEqual([...met].filter((name) => !alone.has(name) && !/^(Che cosa vuol dire: |Indietro: |Abbassa il prezzo: |Alza il prezzo: |Un collo in (più|meno): |(Apre|Chiude) alle |Togli l’orario |Togli la chiusura |Il giorno (prima|dopo)$|L’ultima volta che mancava: |Torna al consigliato: )/.test(name)), [])
+  assert.deepEqual([...met].filter((name) => !alone.has(name) && !/^(Che cosa vuol dire: |Indietro: |Abbassa il prezzo: |Alza il prezzo: |Un collo in (più|meno): |(Abbassa|Alza) il (minimo|massimo)$|(Apre|Chiude) alle |Togli l’orario |Togli la chiusura |Il giorno (prima|dopo)$|L’ultima volta che mancava: |Torna al consigliato: )/.test(name)), [])
   assert.ok(met.has('Chiudi') && met.has('Porta la vista qui') && met.has('Fai ripartire'), [...met].join(', '))
 })
