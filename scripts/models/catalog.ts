@@ -21,7 +21,7 @@ export function paintNames(): PaintNames | null {
 }
 
 /** Chi ha un file suo perché la forma comune non gli somiglia: un filetto di salmone non è un pesce intero, e una mela rossa non è un'arancia rossa. */
-const UNLIKE = new Set(['stools', 'red-wine', 'white-wine', 'sparkling-wine', 'tomato-puree', 'apples', 'oranges', 'tomatoes', 'carrots', 'salmon', 'sea-bream', 'mussels'])
+const UNLIKE = new Set(['stools', 'red-wine', 'white-wine', 'sparkling-wine', 'tomato-puree', 'apples', 'pears', 'lemons', 'kiwis', 'oranges', 'melons', 'tomatoes', 'carrots', 'salmon', 'sea-bream', 'mussels'])
 /** I prodotti che vogliono un file su misura: questi, e quelli la cui forma si allungherebbe più del doppio da un lato solo (modelli.md, 7). */
 export function madeToMeasure(phase: number): string[] {
   const shapes = new Map(table('forme').map((row) => [row.id, [row.larga_cm, row.profonda_cm, row.alta_cm].map(Number)]))

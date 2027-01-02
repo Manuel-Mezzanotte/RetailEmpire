@@ -44,7 +44,7 @@ shape-large-produce;Frutto grande;Large produce;28;28;25;fresco;2;0;2;034,036-04
 shape-long-produce;Ortaggio lungo;Long produce;5;22;5;fresco;4;1;2;034-041,043,107;proposta;
 shape-leafy;Cespo;Leafy head;18;16;12;fresco;3;0;2;034-041,043,045;proposta;
 shape-bananas;Casco di banane;Banana bunch;20;12;10;fresco;1;0;2;034-040,043,044;proposta;
-shape-grapes;Grappolo;Grape bunch;14;9;20;fresco;1;0;2;034-040,043;proposta;
+shape-grapes;Grappolo;Grape bunch;14;20;9;fresco;1;0;2;034-040,043;proposta;
 shape-punnet;Cestino di frutta;Punnet;18;11;7;fresco;5;4;2;034-041,043,045;proposta;
 shape-loaf;Pagnotta;Loaf;24;16;12;fresco;2;0;4;046,047;proposta;Rimpicciolita è il panino.
 shape-baguette;Filone;Baguette;55;7;6;fresco;1;0;4;046,047;proposta;

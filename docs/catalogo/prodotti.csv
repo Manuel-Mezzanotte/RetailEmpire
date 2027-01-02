@@ -54,10 +54,10 @@ red-wine;dept-drinks;Vino rosso;Red wine;VINO ROSSO;RED WINE;shape-glass-bottle;
 white-wine;dept-drinks;Vino bianco;White wine;VINO BIANCO;WHITE WINE;shape-glass-bottle;crema;normale;1.5;6;1.15;2.40;media;mano;node-drinks;1;no;1;2;manuel;simili=red-wine;Chiesto da Manuel il 23 dicembre 2026 (decisione 45).
 sparkling-wine;dept-drinks;Spumante;Sparkling wine;SPUMANTE;SPARKLING WINE;shape-glass-bottle;oro;normale;1.5;6;1.70;3.50;bassa;mano;node-drinks;1;no;1;2;manuel;simili=red-wine;Chiesto da Manuel il 23 dicembre 2026 (decisione 45).
 apples;dept-fruit;Mele;Apples;MELE;APPLES;shape-round-produce;rosso scuro;normale;0.6;20;0.45;1.10;alta;mano;node-produce;1;no;2;2;misto;simili=apples;Collo e costo dalla guida (10).
-pears;dept-fruit;Pere;Pears;PERE;PEARS;shape-round-produce;verde chiaro;normale;0.6;20;0.75;1.50;media;mano;node-produce;1;no;2;2;proposta;simili=apples;
+pears;dept-fruit;Pere;Pears;PERE;PEARS;shape-round-produce;verde chiaro;normale;0.6;20;0.75;1.50;media;mano;node-produce;1;no;2;2;proposta;simili=apples misure=7.4x7.4x10.4;
 bananas;dept-fruit;Banane;Bananas;BANANE;BANANAS;shape-bananas;giallo;normale;0.8;18;0.80;1.60;alta;mano;node-produce;1;no;2;2;proposta;simili=bananas;
 oranges;dept-fruit;Arance;Oranges;ARANCE;ORANGES;shape-round-produce;arancione;normale;0.7;20;0.80;1.60;alta;mano;node-produce;1;no;2;2;proposta;simili=oranges misure=8.4x8.4x8.4;
-lemons;dept-fruit;Limoni;Lemons;LIMONI;LEMONS;shape-round-produce;giallo;normale;0.4;24;0.60;1.30;media;mano;node-produce;1;no;2;2;proposta;simili=oranges misure=6.8x6.8x6.8;
+lemons;dept-fruit;Limoni;Lemons;LIMONI;LEMONS;shape-round-produce;giallo;normale;0.4;24;0.60;1.30;media;mano;node-produce;1;no;2;2;proposta;simili=oranges misure=7.8x7.8x6.2;
 strawberries;dept-fruit;Fragole;Strawberries;FRAGOLE;STRAWBERRIES;shape-punnet;rosso;normale;0.8;12;2.00;3.80;media;mano;node-produce;1;no;2;2;proposta;simili=strawberries;
 grapes;dept-fruit;Uva;Grapes;UVA;GRAPES;shape-grapes;viola;normale;0.9;12;1.65;3.20;bassa;mano;node-produce;1;no;2;2;proposta;simili=strawberries;
 watermelons;dept-fruit;Angurie;Watermelons;ANGURIE;WATERMELONS;shape-large-produce;verde;normale;10;3;3.10;5.90;bassa;carrello;node-produce;1;no;2;2;proposta;simili=watermelons;
