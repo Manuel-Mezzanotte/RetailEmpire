@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { InstancedBufferGeometry, Mesh } from 'three'
-import { BUILT_PHASE, PRODUCTS, getFurniture } from '../../src/catalog'
+import { PRODUCTS, getFurniture, isBuilt } from '../../src/catalog'
 import { Furniture } from '../../src/world/furniture'
 import { Goods, crateFor, shapeKey, sizeOf, stretch } from '../../src/world/goods'
 import type { Layers } from '../../src/world/layers'
@@ -15,7 +15,7 @@ import { LEVELS } from '../../src/world/quality'
 import { diskModels } from './disk'
 import { furniture } from './shop'
 
-const SOLD = PRODUCTS.filter(({ phase }) => phase <= BUILT_PHASE).map(({ id }) => id), SHELF = 'wall-shelf-large'
+const SOLD = PRODUCTS.filter(isBuilt).map(({ id }) => id), SHELF = 'wall-shelf-large'
 const library = new Library(diskModels(), () => {})
 await library.want({ furniture: [SHELF], shapes: SOLD.flatMap((id) => [shapeKey(id), `shapes/${crateFor(id)}`, `shapes/${crateFor(id)}${OPEN}`]) })
 

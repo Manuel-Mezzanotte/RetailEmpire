@@ -1,5 +1,5 @@
 // Il carrello, prima di pagare (SC-78). Il conto di ME-28 è uno solo: lo legge la pagina, e lo rifà il comando `goods.order`.
-import { BUILT_PHASE, FURNITURE, PAPER_BAGS, TRANSPORT, getFurniture, getGoods, hours, minutes, misfit } from '../../../catalog'
+import { FURNITURE, PAPER_BAGS, TRANSPORT, getFurniture, getGoods, hours, isBuilt, minutes, misfit } from '../../../catalog'
 import type { CatalogId } from '../../../shared/basics'
 import type { OrderLine } from '../../../shared/commands'
 import type { CartLine, CartPage, Lacking } from '../../../shared/pages/cart'
@@ -21,7 +21,7 @@ function inLines(crates: readonly CatalogId[]): OrderLine[] {
 }
 
 /** Gli arredi che stanno in sala, come sono scritti nel catalogo: il primo adatto dice che cosa manca (ME-24). Per le buste è una cassa. */
-const TO_DISPLAY = FURNITURE.filter(({ phase, category, keeps }) => phase <= BUILT_PHASE && keeps !== null && category !== 'stockroom')
+const TO_DISPLAY = FURNITURE.filter((model) => isBuilt(model) && model.keeps !== null && model.category !== 'stockroom')
   .toSorted((a, b) => Number(a.code) - Number(b.code))
 function lackingIn(shop: FakeShop, products: readonly CatalogId[]): Lacking[] {
   const models = [...new Set([...shop.pieces.values()].map(({ look }) => look.model))].filter((model) => !isRack(model)).map(getFurniture)

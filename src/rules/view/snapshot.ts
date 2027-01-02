@@ -1,11 +1,10 @@
 // Lo stato completo per la vista (docs/tecnica/formati.md, 5): quando si apre una partita, dopo un salto, e quando lei lo chiede.
-import { PRODUCTS } from '../../catalog'
+import { PRODUCTS, isBuilt } from '../../catalog'
 import type { Snapshot } from '../../shared/snapshot'
 import { beside } from '../beside'
 import { peopleAt } from '../checkout/line'
 import { crateLooks } from '../goods/last-bags'
 import { aboard } from '../goods/truck'
-import { isBuilt } from '../growth/open'
 import { priceOf } from '../money/prices'
 import { NO_ICON, iconsOf } from '../notices/icons'
 import { ownerOf } from '../people/owner'
@@ -29,7 +28,7 @@ export function snapshot(state: State): Omit<Snapshot, 'step' | 'pace'> {
     balance: state.money.balance,
     structure: structureOf(state),
     furniture: state.furniture.map((piece) => ({ slot: furniture.of(piece.id), now: furnitureLook(piece, peopleAt(state, piece.id)), ...(icons.get(piece.id) ?? NO_ICON) })),
-    prices: Object.fromEntries(PRODUCTS.filter(({ id }) => isBuilt(id)).map(({ id }) => [id, priceOf(state, id)])),
+    prices: Object.fromEntries(PRODUCTS.filter(isBuilt).map(({ id }) => [id, priceOf(state, id)])),
     dock: crateLooks(state),
     cargo: aboard(state),
     people: state.people.map((person) => ({ who: people.of(person.id), person: personLook(state, person), holds: holdingOf(state, person), face: faceOf(person), hurry: false })),

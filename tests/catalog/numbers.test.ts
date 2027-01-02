@@ -187,9 +187,8 @@ test('i numeri di CO-14: i terreni in vendita sono grandi come dice struttura.cs
 
 test('i numeri di SO-01 e SV-21: un intero sono mille parti, e nella fase 1 si compra ciò che è della fase 1', () => {
   assert.equal(catalog.WHOLE, 1000)
-  assert.equal(catalog.BUILT_PHASE, 1)
-  const phases = new Set([...catalog.FURNITURE, ...catalog.PRODUCTS, ...catalog.STRUCTURE].map(({ phase }) => phase))
-  assert.ok(phases.has(1) && phases.size > 1, 'se il catalogo avesse una fase sola, BUILT_PHASE non servirebbe')
+  const all = [...catalog.FURNITURE, ...catalog.PRODUCTS, ...catalog.SUPPLIES, ...catalog.STRUCTURE]
+  assert.ok(all.filter(({ phase }) => phase === 1).every(catalog.isBuilt) && all.some((entry) => !catalog.isBuilt(entry)), 'se fosse già tutto costruito, `isBuilt` non servirebbe')
 })
 
 test('i numeri di SV-01, SV-05 e SV-06: gli XP di uno scontrino e di ogni livello, e i punti dei premi', () => {

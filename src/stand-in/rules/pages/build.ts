@@ -1,5 +1,5 @@
 // «Costruisci»: l'elenco (SC-74), e il preventivo di un arredo solo, per la sua pagina e per la barra della posa (SC-40, SC-75).
-import { BUILT_PHASE, DAY, FURNITURE, NOT_SOLD_YET, getStructure, hours, minutes } from '../../../catalog'
+import { DAY, FURNITURE, NOT_SOLD_YET, getStructure, hours, isBuilt, minutes } from '../../../catalog'
 import type { CatalogId, Cents, Time } from '../../../shared/basics'
 import type { FurnitureModel } from '../../../shared/catalog'
 import type { PageRequest } from '../../../shared/pages'
@@ -8,7 +8,7 @@ import { DELIVERY, type FakeShop } from '../shop'
 import type { FakePage } from './index'
 
 /** Ciò che si può già comprare, nell'ordine del catalogo: nella fase 1 sono otto arredi (SC-73). */
-const FOR_SALE = FURNITURE.filter(({ id, phase }) => phase <= BUILT_PHASE && !NOT_SOLD_YET.includes(id)).sort((a, b) => Number(a.code) - Number(b.code))
+const FOR_SALE = FURNITURE.filter((model) => isBuilt(model) && !NOT_SOLD_YET.includes(model.id)).sort((a, b) => Number(a.code) - Number(b.code))
 /** I pezzi di muro della fase 1 (CO-127). */
 const WALLS: readonly CatalogId[] = ['structure-wall', 'structure-wall-with-window', 'structure-wall-with-large-window', 'structure-window', 'structure-door']
 export const isWall = (of: PageRequest['of']): of is CatalogId => WALLS.some((piece) => piece === of)
