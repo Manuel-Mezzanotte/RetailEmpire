@@ -261,15 +261,15 @@ def fresh_milk():
 
 
 def lactose_free_milk():
-    """Latte senza lattosio: la stessa bottiglia, viola, con il bicchiere e il cuore al posto della mucca."""
-    p = Page(119, 142, '#7a49ad')
-    p.use('malgabella', (59.5, 40), .84, ink=WHITE, rock='#b99ad9')
+    """Latte senza lattosio: la stessa bottiglia, verde chiaro, con il bicchiere e il cuore al posto della mucca."""
+    p = Page(119, 142, '#1b5533')
+    p.use('malgabella', (59.5, 40), .84, ink='second', rock='#6fae3c')
     p.fill(WHITE, [rect(23.5, 47.5, 72, 26, 11)])
-    p.full('main', 29, 51, 61, 19, 'center', 'narrow')
-    meadow(p, 121, '#d9c6f0', '#b99ad9', '#a582cf', '#8f66c0')
-    p.put(P.heart('#ff8fb0'), (81, 101), 1.15, 10)
-    p.put(P.glass('#a582cf'), (54, 134), 1.2)
-    p.text('1 L', '#4b2a75', 84, 128, 14, 7.5)
+    p.full('second', 29, 51, 61, 19, 'center', 'narrow')
+    meadow(p, 121, '#5da53c', '#3f8f38', '#7fbf45', '#62a63a')
+    p.put(P.heart('#e8456b'), (81, 101), 1.15, 10)
+    p.put(P.glass('#3f8f38'), (54, 134), 1.2)
+    p.text('1 L', WHITE, 84, 128, 14, 7.5)
     return p
 
 

@@ -96,13 +96,16 @@ def soda(p, paper, wave, edge):
 
 
 def orange_soda():
-    """Aranciata: il colore dell'arancia, con il frutto intero e la fetta."""
+    """Aranciata: il colore dell'arancia, e un'etichetta crema con il frutto, la sua foglia e la fetta."""
     p = plastic('#2c8340', '#f79a33', '#ffd08a', '#e07f1e', '#ffdcaa')
-    soda(p, '#1f58b5', '#ffd75e', '#17448c')
+    band(p, '#fff3da', '#2c8340')
     with p.inside([rect(-1, 83, 143, 98)]):
+        p.fill('#ffd9a0', [free('M-1 158C22 150 46 150 70 156C96 163 120 163 143 153V184H-1Z')])
         for x in (54, 124.5):
-            p.put(F.orange(), (x, 166), .88)
-            p.put(F.citrus(), (x + 30, 168), .94, 12)
+            p.put(F.orange(), (x, 163.5), .86)
+            p.put(F.citrus(), (x + 30, 166), .94, 12)
+    p.use('spumarola', (68, 107.6), .80, ink=WHITE, edge='#d9540f', foam='main')
+    p.name('#1b5533', 32, 120.4, 77, 11.4)
     return p
 
 
