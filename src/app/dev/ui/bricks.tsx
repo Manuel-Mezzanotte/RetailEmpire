@@ -98,7 +98,7 @@ export function Choosing() {
         all={[{ id: 'all', name: 'Tutto', icon: Package }, { id: 'shelves', name: 'Scaffali', picture: <Cutout model="wall-shelf-large" /> }, { id: 'fridges', name: 'Frigoriferi', picture: <Cutout model="fridge-single-door" /> }, { id: 'checkouts', name: 'Casse', picture: <Cutout model="checkout-compact" />, why: 'Con il prossimo livello' }]}
       />
       <div className="flex gap-6">
-        <Tabs size="tall" label="Reparti" chosen={group} onChoose={setGroup} all={[{ id: 'pantry', name: 'Dispensa', picture: <Cutout model="penne" /> }, { id: 'cold', name: 'Banco frigo', picture: <Cutout model="fresh-milk" /> }]} />
+        <Tabs size="stack" label="Reparti" chosen={group} onChoose={setGroup} all={[{ id: 'pantry', name: 'Dispensa', picture: <Cutout model="penne" /> }, { id: 'cold', name: 'Banco frigo', picture: <Cutout model="fresh-milk" /> }]} />
         <Tabs size="list" className="w-65" label="Voci" chosen={voice} onChoose={setVoice} all={[{ id: 'goods', name: 'Merci', icon: Warehouse }, { id: 'money', name: 'Conti', icon: Wallet }]} />
       </div>
     </Group>

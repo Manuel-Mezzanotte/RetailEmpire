@@ -9,6 +9,8 @@ const TONES = {
   gain: 'bg-picture-gain', loss: 'bg-picture-loss', missed: 'bg-picture-missed',
   /** Dietro il proprietario, e dentro una tessera scelta. */
   you: 'bg-picture-you', white: 'bg-white',
+  /** Dentro un tasto scelto, fatto d'immagine: il giallo chiaro delle tavole. */
+  chosen: 'bg-picture-chosen',
   /** Una parete e il pavimento, dietro chi ci sta in piedi. */
   floor: 'bg-[linear-gradient(180deg,#dfeaf2_0_73%,#c9d8e3_73%)]',
 } as const

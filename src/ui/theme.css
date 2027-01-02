@@ -52,6 +52,7 @@
   --color-picture-loss: #fadfe0;
   --color-picture-missed: #e8e2fb;
   --color-picture-you: #ecede7;
+  --color-picture-chosen: #fff3c9;
 
   /* Blu: il pulsante principale, uno solo per finestra (AS-28). `main-low` è in fondo alla sfumatura, `main-edge` il suo spessore. */
   --color-main: #3d96f5;

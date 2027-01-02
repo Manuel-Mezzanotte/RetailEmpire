@@ -23,7 +23,7 @@ import { Tablet } from '../parts/tablet'
 import { TopBar } from '../parts/top-bar'
 import type { Waiting } from '../parts/waiting'
 import { SettingsSection, SettingsTabs } from '../settings/section'
-import { BuildSection, BuildTabs } from '../tablet/build-section'
+import { BuildSection, BuildSearch } from '../tablet/build-section'
 import { ProductTabs } from '../tablet/products/product-tabs'
 import { ToCart } from '../tablet/products/to-cart'
 import { ProductsSection } from '../tablet/products/products-section'
@@ -109,7 +109,7 @@ export function ShopView({ shop, gamePage, accountPage, notices: given = NONE, o
               bar={bar} onPause={pause} open={open.section} name={sections.buttons[open.section]}
               sections={SECTIONS.map(({ id, icon }) => ({ id, icon, name: sections.buttons[id], waiting: waiting[id] }))}
               onSection={(section) => controls.openTablet(section)} onClose={() => controls.close()} news={<NewLevel inTablet reached={reached} />} first={open.section === 'products' && <ToCart className="top-10 left-4" />}
-              pages={{ build: <BuildTabs />, products: <ProductTabs />, finance: <FinanceTabs />, settings: <SettingsTabs account={!!accountPage} />, manual: null }[open.section]}
+              pages={{ build: <BuildSearch />, products: <ProductTabs />, finance: <FinanceTabs />, settings: <SettingsTabs account={!!accountPage} />, manual: null }[open.section]}
             >
               <PageGuard key={open.section}>{{ build: <BuildSection />, products: <ProductsSection />, finance: <FinanceSection />, settings: <SettingsSection game={gamePage} account={accountPage} />, manual: <ManualSection /> }[open.section]}</PageGuard>
             </Tablet>

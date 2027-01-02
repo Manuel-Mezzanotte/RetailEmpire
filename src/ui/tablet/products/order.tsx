@@ -46,7 +46,7 @@ export function Order({ page }: { readonly page: 'order' | 'sent' }) {
       <header className="flex shrink-0 items-center gap-3">
         <Back />
         <Tabs
-          size="tall" label={words.groups} chosen={page === 'sent' ? SENT : searching ? null : open ?? null}
+          size="stack" label={words.groups} chosen={page === 'sent' ? SENT : searching ? null : open ?? null}
           all={[
             ...groups.map((id) => ({ id, name: groupName(id, language), picture: <Cutout model={pictureOf(id, items)} /> })),
             { id: SENT, name: buttons.sent, picture: <Photo of="truck" />, count: sent },

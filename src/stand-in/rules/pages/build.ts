@@ -29,7 +29,7 @@ const listOf = (balance: Cents): Lists => ({ items: FOR_SALE.map((model) => item
 function quoteOf(id: CatalogId, balance: Cents, delivery: Time, short: Quote['short'] = null): Lists | null {
   const model = FOR_SALE.find((other) => other.id === id)
   if (!model) return null
-  const goes = model.customers !== 'none' ? 'sales' : model.category === 'stockroom' ? 'backGround' : 'inside'
+  const goes = model.stands === 'outdoor' || model.stands === 'yard' ? 'outside' : model.customers !== 'none' ? 'sales' : model.category === 'stockroom' ? 'backGround' : 'inside'
   return { items: [], walls: [], quote: { ...itemOf(model, balance), after: balance < model.price ? null : balance - model.price, delivery, building: minutes(model.buildMinutes), goes, short }, wall: null }
 }
 

@@ -8,6 +8,8 @@ import { theProduct } from './endings'
 
 const { count, fullMoney, money, hour, weekday, duration } = format.it
 const DAY = 1_440_000
+/** Il nome di un prodotto in mezzo a una frase: «di latte fresco». */
+const inside = (id: CatalogId): string => nameOf(id).it.replace(/^\p{Lu}(?=\p{Ll})/u, (first) => first.toLowerCase())
 /** Il giorno di un arrivo, se non è oggi: «martedì». */
 const otherDay = (at: Time, now: Time): string | null => {
   const [then, today] = [at, now].map((time) => Math.floor(time / DAY) + 1)
@@ -36,11 +38,14 @@ export const tablet = {
       all: 'Tutto',
       shelving: 'Scaffali',
       refrigeration: 'Frigoriferi',
+      produce: 'Banchi',
       checkouts: 'Casse',
+      customerServices: 'Servizi',
       stockroom: 'Magazzino',
+      decor: 'Decorazioni',
+      outdoor: 'Esterni',
       structures: 'Strutture',
       categories: 'Categorie',
-      // torna con la fase 2, quando gli arredi saranno tanti (../../ui/tablet/search.ts)
       search: 'Cerca un arredo',
       // al posto di «Compra»: sotto c’è la cifra
       missing: ({ missing }: { missing: Cents }) => plural(missing / 100, 'ti manca', 'ti mancano'),
@@ -53,13 +58,27 @@ export const tablet = {
       tints: ({ tints }: { tints: number }) => `${count(tints)} colori`,
       // quanti ne tiene, accanto alle misure (SC-74): su un ripiano ce ne sta uno
       products: ({ products }: { products: number }) => plural(products, 'un prodotto', `fino a ${count(products)} prodotti`),
-      // sull’immagine: quanti pezzi al massimo, su tutti i ripiani (SC-74)
-      upTo: ({ units }: { units: number }) => `fino a ${unitCount(units)}`,
-      // quanto contiene (SC-75), con un prodotto che ci va: «5 ripiani · Latte fresco 8 l’uno»
-      shelf: ({ product, units }: { product: CatalogId; units: number }) => `1 ripiano · ${nameOf(product).it} ${count(units)}`,
-      shelves: ({ shelves, product, units }: { shelves: number; product: CatalogId; units: number }) => `${count(shelves)} ripiani · ${nameOf(product).it} ${count(units)} l’uno`,
-      modules: ({ shelves, product, units }: { shelves: number; product: CatalogId; units: number }) => `${count(shelves)} moduli · ${nameOf(product).it} ${count(units)} l’uno`,
+      // la pagina di un arredo (SC-75): una tessera per cosa, con la cifra grande e sotto che cos’è. Quanto contiene, con un prodotto che ci va
+      pieces: ({ units }: { units: number }) => unitCount(units),
+      perShelf: ({ product, shelves }: { product: CatalogId; shelves: number }) => `di ${inside(product)}${shelves > 1 ? ' per ripiano' : ''}`,
+      perModule: ({ product }: { product: CatalogId }) => `di ${inside(product)} per modulo`,
       bags: ({ units }: { units: number }) => plural(units, '1 busta', `${count(units)} buste`),
+      forBags: 'per chi paga',
+      // ciò che dà a chi fa la spesa (CL-65)
+      basket: ({ units }: { units: number }) => `Fino a ${unitCount(units)}`,
+      inBasket: 'in ogni cestino',
+      cart: 'Ci sta tutto',
+      inCart: 'anche le angurie',
+      // quando arriva
+      trip: ({ building }: { building: Time }) => (building > 0 ? `di viaggio, poi ${duration(building)}` : 'di viaggio, poi si usa subito'),
+      atOnce: 'Subito',
+      noTrip: 'appena l’hai pagato',
+      // dove va (CO-45)
+      goes: { sales: 'In sala', back: 'Nel retro', backGround: 'Nel retro', outside: 'Fuori', inside: 'Dentro', dockWall: 'Allo scarico' },
+      there: { sales: 'dove girano i clienti', back: 'dove i clienti non entrano', backGround: 'al piano terra', outside: 'va nel piazzale', inside: 'in sala o nel retro', dockWall: 'contro il muro del retro' },
+      // sotto il prezzo
+      after: ({ after }: { after: Cents }) => `dopo restano ${money(after)}`,
+      missingAll: ({ missing }: { missing: Cents }) => `${plural(missing / 100, 'ti manca', 'ti mancano')} ${money(missing)}`,
     },
   },
   products: {

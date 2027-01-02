@@ -6,10 +6,10 @@ import type { CatalogId, Id } from '@/shared/basics'
 import type { OrderLine } from '@/shared/commands'
 import type { Point } from './parts/scroller'
 
-/** Una categoria di Costruisci (SC-73), con il nome che ha nel catalogo; `all` è «Tutto», cioè tutti gli arredi, e `structures` i pezzi di muro. */
+/** Una categoria di Costruisci (SC-73), con il nome che ha nel catalogo; `all` è «Tutto», cioè tutti gli arredi, e `structures` i pezzi di muro. In `decor` ci sono anche le luci. */
 export type BuildCategory = 'all' | (typeof BUILD_CATEGORIES)[number]
-/** Quelle con un nome, dall'alto. */
-export const BUILD_CATEGORIES = ['shelving', 'refrigeration', 'checkouts', 'stockroom', 'structures'] as const
+/** Quelle con un nome, da sinistra. */
+export const BUILD_CATEGORIES = ['shelving', 'refrigeration', 'produce', 'checkouts', 'customerServices', 'stockroom', 'decor', 'outdoor', 'structures'] as const
 /** Una pagina di «Prodotti». `cart` e `sent` stanno dentro «Ordina», al posto dei riquadri (SC-78, SC-79); `racks` è «Magazzino», scaffale per scaffale (SC-81); `of`: quella di un prodotto (SC-84). */
 export type ProductsPage = 'order' | 'cart' | 'sent' | 'stockroom' | 'racks' | 'prices' | { readonly of: CatalogId }
 
