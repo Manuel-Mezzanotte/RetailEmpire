@@ -1,6 +1,6 @@
 {
   "blender": "5.3.1",
-  "packs": {"hash": "aa2f1ca2", "bytes": 570884},
+  "packs": {"hash": "d3d81f38", "bytes": 626347},
   "files": {
     "building": {"hash": "a8ac6c12", "bytes": 136076, "triangles": [1282, 470], "zones": ["in_wall", "in_band", "in_trim", "in_skirting", "out_wall", "out_band", "out_trim", "out_skirting", "frame", "handle", "plate", "glass"], "points": ["wall_near", "wall_far", "partition_near", "partition_far", "wall-corner_near", "wall-corner_far", "partition-corner_near", "partition-corner_far", "wall-with-window_near", "wall-with-window_far", "wall-with-large-window_near", "wall-with-large-window_far", "window_near", "window_far", "door_near", "door_far", "interior-door_near", "interior-door_far", "door-leaf_near", "door-leaf_far", "interior-door-leaf_near", "interior-door-leaf_far"]},
     "furniture/001": {"hash": "9c92a8f7", "bytes": 48128, "triangles": [978, 122], "zones": ["structure", "shelves", "edges", "back", "foot"], "points": ["board_1_1", "board_1_2", "board_1_3", "board_1_4", "price_1", "take_1", "staff_1"]},
