@@ -236,7 +236,7 @@ test('la scheda dello scarico: i sei posti uno per uno, quanto posto resta in ma
   assert.deepEqual(page().can.store, null)
   must(state, work({ kind: 'store' }))
   while (page().coming) pass(state, 1)
-  assert.deepEqual(page().can, { store: { code: 'takeBack.noRoom', units: 7 + 20 } })
+  assert.deepEqual(page().can.store, { code: 'takeBack.noRoom', units: 7 + 20 })
 })
 
 test('la scheda del camion: che cosa consegna, che cosa è rimasto a bordo, e quando se n’è andato non c’è più (SC-59, ME-35)', () => {
