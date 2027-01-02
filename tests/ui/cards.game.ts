@@ -223,11 +223,12 @@ test('SC-172: se la finestra è bassa scorrono i ripiani e non i pulsanti: quell
     await openCard(page, 'Frigorifero a due porte 1', 8, 2)
     await resize(page, SMALLEST)
     const scrolling = card(page).locator('.scrolls'), scrolled = (): Promise<number> => scrolling.evaluate((node) => node.scrollTop)
-    // dalla pagina del latte si torna al frigo, già sul quinto ripiano, che dall'inizio non si vedrebbe tutto
-    await button(page, /^Latte fresco \d/).click()
-    await tablet(page, 'Prodotti').getByRole('button', { name: /quinto ripiano a sinistra/ }).click()
-    await card(page).locator('li[value="5"] button[aria-pressed="true"]').waitFor()
-    const its = await whereStill(shelf(page, 5)), view = await where(scrolling)
+    // dalla pagina della panna si torna al frigo, già sul suo ripiano, l'ultimo: dall'inizio non si vedrebbe tutto
+    await shelf(page, 10).getByRole('button').click()
+    await button(page, /^Panna \d/).click()
+    await tablet(page, 'Prodotti').getByRole('button', { name: /^Frigorifero a due porte 1/ }).click()
+    await card(page).locator('li[value="10"] button[aria-pressed="true"]').waitFor()
+    const its = await whereStill(shelf(page, 10)), view = await where(scrolling)
     assert.ok(await scrolled() > 0 && its.y >= view.y && its.y + its.height <= view.y + view.height + 2, JSON.stringify({ its, view }))
     // i pulsanti restano in vista, tutti
     assert.ok((await where(button(page, 'Vendi'))).y > view.y + view.height)
@@ -455,7 +456,7 @@ test('SC-61: «Che cosa ci metti?» prende il posto della scheda: i prodotti ada
     assert.deepEqual([await card(page).count(), await page.getByRole('dialog').count(), after.x, after.y, after.width], [1, 0, before.x, before.y, before.width])
     assert.equal(await card(page).getByText('0/25').count(), 0)
     assert.deepEqual(await lines(card(page)), [
-      'Frigorifero a due porte 1', 'Burro, terzo ripiano a destra', 'Che cosa ci metti?',
+      'Frigorifero a due porte 1', 'Burro, terzo ripiano a destra', 'Che cosa ci metti?', 'Banco frigo',
       'Latte fresco', 'fino a 8', 'Latte senza lattosio', 'fino a 8', 'Yogurt', 'fino a 20', 'Burro', 'fino a 25', 'Panna', 'fino a 20', 'Mozzarella', 'fino a 20', 'Ricotta', '12 in arrivo', 'Uova', 'fino a 8', 'Budino', 'fino a 20',
       'Pasta fresca', 'ne hai 12', '12', 'Nessun prodotto', 'Non adatti qui',
     ])
@@ -469,7 +470,9 @@ test('SC-61: «Che cosa ci metti?» prende il posto della scheda: i prodotti ada
     // i motivi si leggono solo se li si vuole sapere (ME-102)
     await button(page, 'Non adatti qui').click()
     const all = await lines(card(page)), first = all.indexOf('Non adatti qui') + 1
-    assert.deepEqual(all.slice(first, first + 2), ['Spaghetti', 'Qui non si può mettere: Spaghetti'])
+    assert.deepEqual(all.slice(first, first + 2), ['Spaghetti', 'non va al freddo'])
+    // chi legge ad alta voce sente il motivo intero
+    assert.equal(await list(page).getByText('Qui non si può mettere: Spaghetti').count(), 1)
     // di una cosa che va in un altro posto si può solo leggere: non è un pulsante
     assert.equal(await card(page).getByRole('button', { name: /^Spaghetti/ }).count(), 0)
   }, 'show=full')
@@ -483,6 +486,29 @@ test('SC-61: «Che cosa ci metti?» prende il posto della scheda: i prodotti ada
     assert.equal((await lines(card(page)))[1], 'Che cosa ci metti?')
     assert.equal(await button(page, 'Nessun prodotto').count(), 0)
   }, FRIDGE)
+})
+
+test('SC-61, SC-09: «Che cosa ci metti?» è diviso per reparto, nell’ordine del catalogo; la ricerca trova anche ciò che lì non va, con il motivo, e la scheda resta alta uguale', async () => {
+  await inShop(async (page) => {
+    await openCard(page, 'Frigorifero a due porte 1', 8, 2)
+    await shelf(page, 8).getByRole('button').click()
+    await button(page, 'Cambia prodotto').click()
+    await list(page).waitFor()
+    assert.deepEqual(await list(page).getByRole('heading').allInnerTexts(), ['Che cosa ci metti?', 'Banco frigo'])
+    const before = await whereStill(card(page)), names = async (): Promise<string[]> => (await list(page).getByRole('listitem').allInnerTexts()).map((text) => text.split('\n')[0]), all = await names()
+    const search = list(page).getByRole('searchbox', { name: 'Cerca un prodotto' })
+    await search.fill('  PA ')
+    assert.deepEqual([await names(), await list(page).getByRole('heading').allInnerTexts()], [['Panna', 'Pasta fresca', 'Spaghetti'], ['Che cosa ci metti?', 'Non adatti qui']])
+    assert.deepEqual(await whereStill(card(page)), before)
+    await search.fill('zzz')
+    await list(page).getByText('Non c’è niente con questo nome.').waitFor()
+    await button(page, 'Cancella ciò che cerchi').click()
+    assert.deepEqual(await names(), all)
+    // ciò che si è trovato si sceglie come sempre: con un clic
+    await search.fill('ricotta')
+    await list(page).getByRole('button', { name: /^Ricotta/ }).click()
+    await list(page).waitFor({ state: 'detached' })
+  }, 'show=full')
 })
 
 test('SC-61: un prodotto scelto vale subito, senza conferma, e si torna alla scheda; i pezzi di prima restano finché non si vendono, e si legge che cosa verrà dopo', async () => {

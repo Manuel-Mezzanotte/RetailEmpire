@@ -81,6 +81,7 @@ export const cards: typeof italian = {
       waiting: ({ units, arriving }) => (!units ? `${count(arriving)} on the way` : `you have ${count(units)}${arriving ? `, ${count(arriving)} more on the way` : ''}`),
       have: ({ units }) => `you have ${count(units)}`,
       unfit: 'Not suitable here',
+      goes: { cold: 'needs a fridge', frozen: 'needs a freezer', bin: 'goes in a bin', shelf: 'goes on a shelf', notCold: 'not in a fridge', notFrozen: 'not in a freezer', tooBig: 'doesn’t fit', elsewhere: 'goes elsewhere' },
     },
   },
   wall: {
