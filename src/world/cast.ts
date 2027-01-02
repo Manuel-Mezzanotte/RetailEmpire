@@ -571,7 +571,7 @@ export class Cast {
   private lead(one: Person, seconds: number, near: boolean): void {
     const { motion } = this.play, { acting, time } = this, { row, passer, mates, cart } = one, floor = motion.floor(row), stop = motion.stop(row)
     const lead: Lead = {
-      x: motion.x[row], z: motion.z[row], yaw: motion.yaw[row], drags: cart !== null && motion.cart(row) === 'behind',
+      x: motion.x[row], z: motion.z[row], yaw: motion.yaw[row], drags: cart !== null && motion.cart(row) === 'behind', cart: cart && { x: cart.x, z: cart.z, turn: cart.turn, long: (LONG * cart.size) / 2, wide: WIDE * cart.size - 0.04, sweep: cart.sweep },
       rests: stop && { x: stop.x + passer.placeX, z: stop.z + passer.placeZ, yaw: stop.yaw, line: !STANDS.has(stop.action) || stop.action === ACTION.wait },
     }
     const others = (): readonly Point[] => this.near(one, floor), fresh = !one.party
@@ -617,7 +617,7 @@ export class Cast {
   /**
    * Il carrello segue chi cammina, davanti o dietro; chi si ferma lo lascia dov'è, anche se si volta.
    */
-  private roll({ cart, row, carried, gesture }: Person, seconds: number): void {
+  private roll({ cart, row, carried, gesture, party }: Person, seconds: number): void {
     const { motion } = this.play, lends = gesture?.lends
     if (!cart) { carried.into = null; return }
     const x = motion.x[row], z = motion.z[row]
@@ -629,7 +629,7 @@ export class Cast {
       return
     }
     const to = motion.carting(row, ROAD_AHEAD), here = cellAt(x, z, motion.floor(row)), free = (atX: number, atZ: number): boolean => this.fits(here, atX, atZ, true)
-    if (to) cart.goes({ x, z, way: to.way, ...this.bending(to, cart, here.floor) }, seconds, free)
+    if (to) cart.goes({ x, z, way: to.way, ...this.bending(to, cart, here.floor), company: party?.mates }, seconds, free)
     else {
       // chi sta davanti a un ripiano lo tiene fuori anche dalle persone ferme lì accanto; in fila ognuno ha le sue caselle
       const lines = motion.cart(row) === 'behind', others = lines ? [] : [...this.all.values()].filter((other) => other.row !== row && other.settled && motion.still(other.row) && motion.floor(other.row) === here.floor).map((other) => this.groundOf(other.row))
