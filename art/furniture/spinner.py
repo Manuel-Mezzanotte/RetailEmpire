@@ -17,7 +17,11 @@ def spinner(m, item):
     m.define_zone('leaves', '#4f9a3a', rough=0.6)
     m.define_zone('foot', '#7d8a8e', rough=0.8)
     w, half, stem = item.width, item.depth / 2, 0.310            # stem: dove sta il tronco
-    m.box((0, 0, 0.045), (w, item.depth, 0.090), 'foot', ch=S.soft)
+    if m.lod:                                                   # vuoto sotto la pedana: pieno, avrebbe gli angoli al buio, e con loro tutto il bordo
+        square = lambda x, y0, y1: [(-x, y0), (x, y0), (x, y1), (-x, y1)]
+        m.prism(square(w / 2, -half, half), 'z', 0, 0.090, 'foot', ch=0, skip=('lo',), holes=[square(w / 2 - 0.060, 0.080 - half, half - 0.060)])
+    else:
+        m.box((0, 0, 0.045), (w, item.depth, 0.090), 'foot', ch=S.soft)
     m.box((0, 0.010, 0.115), (w - 0.10, item.depth - 0.12, 0.060), 'structure', ch=S.bevel, skip=('-z',))
 
     rings, low, high = 1 if m.lod else 8, 0.130, 1.500

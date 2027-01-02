@@ -233,7 +233,8 @@ def combo(m, item):
     m.box((0, 0, (rim - 0.01 + sky) / 2), (w - 0.10, 0.060, sky - rim + 0.01), 'inner', ch=0, skip=('-x', '+x', '-z', '+z'), cuts=(steps(-x1, x1), (), (0.84, 1.10, 1.25, 1.50, 1.66)))
     m.box((0, 0, low + 0.015), (w - 0.094, -2 * face - 0.012, 0.060), 'panels', ch=S.soft, skip=('-x', '+x'))
     m.box((0, 0, sky + 0.016), (w - 0.094, -2 * face, 0.012), 'inner', ch=0, skip=('-x', '+x', '-y', '+y'), cuts=(steps(-x1, x1), (-0.4, 0, 0.4), ()))
-    m.box((0, 0, h - 0.0995), (w - 4 * LESS, -2 * face - 0.060, 0.191), 'panels', ch=S.soft, skip=('-z', '-y', '+y'), cuts=([c + o for c in (-w / 4, w / 4) for o in (-0.42, -0.29, 0.29, 0.42)], (-0.42, -0.29, 0.29, 0.42), ()))
+    under = 0.156 if m.lod else 0.060                           # da lontano finisce appena sotto le fasce: più in là i suoi angoli sarebbero al buio, e con loro tutto il tetto
+    m.box((0, 0, h - 0.0995), (w - 4 * LESS, -2 * face - under, 0.191), 'panels', ch=S.soft, skip=('-z', '-y', '+y'), cuts=([c + o for c in (-w / 4, w / 4) for o in (-0.42, -0.29, 0.29, 0.42)], (-0.42, -0.29, 0.29, 0.42), ()))
     for k in range(2):
         fan(m, ((2 * k - 1) * w / 4, 0, h - 0.004))
 
