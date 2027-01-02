@@ -29,6 +29,7 @@ test('le righe del terminale diventano i comandi dei formati', () => {
     'shelf.assign furniture=3 shelves=1,2 product=niente': { do: 'shelf.assign', furniture: 3, shelves: [1, 2], product: null },
     'shelf.assign furniture=3 shelves=1 product=paper-bags': { do: 'shelf.assign', furniture: 3, shelves: [1], product: 'paper-bags' },
     'price.set product=spaghetti price=1,5': { do: 'price.set', product: 'spaghetti', price: 150 },
+    'stock.limits product=spaghetti min=20 max=80': { do: 'stock.limits', product: 'spaghetti', min: 20, max: 80 },
     'owner.go to=12,11': { do: 'owner.go', to: { col: 60, row: 77, floor: 0 } },
     'owner.work restock furniture=3 shelves=1': { do: 'owner.work', work: { kind: 'restock', furniture: 3, shelves: [1] } },
     'owner.work store': { do: 'owner.work', work: { kind: 'store' } },

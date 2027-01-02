@@ -10,6 +10,7 @@ import { nextOpening } from './hours'
 import { cartOf } from './pages/cart'
 import { whyNotOpen, whyNotSkip } from './pages/opening'
 import { emptied, saleOf, whyNotMove } from './pages/sale'
+import { whyNotLimits } from './reorder'
 import { OWNER, isCheckout, isRack, named, type FakeShop, type Piece } from './shop'
 import { beginSkip } from './skip'
 import { Stores } from './stores'
@@ -41,6 +42,7 @@ export function answer(shop: FakeShop, command: Command): Reply {
     case 'furniture.sell': return sell(shop, command)
     case 'goods.order': return order(shop, command)
     case 'shelf.assign': return assign(shop, command)
+    case 'stock.limits': return limit(shop, command)
     case 'owner.go': {
       if (!shop.wayFor(shop.person(OWNER), command.to)) return no({ code: 'walk.noWay' })
       shop.list = []
@@ -141,6 +143,14 @@ function order(shop: FakeShop, { lines, cost }: Of<'goods.order'>): Reply {
   shop.byHand = true
   shop.earn(-total)
   return { ok: true, made: shop.send(goods.map(({ product, units }) => ({ product, units })), shop.nextArrival) }
+}
+
+/** Il minimo e il massimo di un prodotto (ME-68): valgono da subito, e non muovono merce. */
+function limit(shop: FakeShop, { product, min, max }: Of<'stock.limits'>): Reply {
+  const why = whyNotLimits(shop, product, { min, max })
+  if (why) return no(why)
+  shop.limits.set(product, { min, max })
+  return DONE
 }
 
 /** L'etichetta cambia subito; i pezzi che c'erano restano, e la merce nuova la porta una persona (ME-47, ME-50). */

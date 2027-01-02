@@ -1,5 +1,5 @@
-// Il decimo giorno, alle 10:30: il negozio ha venduto tutti i giorni, e il proprietario è sempre rimasto alla cassa. È la partita dei soldi
-// (SO-29, SO-34): giorni da girare, i primi due con i soli totali, ogni reparto, e ciò che piano piano è finito.
+// Il decimo giorno, alle 10:30: il negozio ha venduto tutti i giorni in cui era aperto, e il proprietario è sempre rimasto alla cassa. È la partita
+// dei soldi (SO-29, SO-34): giorni da girare, i primi due con i soli totali, due senza un movimento, ogni reparto, e ciò che piano piano è finito.
 import { START_TIME, TRANSPORT, getFurniture, getGoods, minutes } from '../catalog'
 import { lot } from '../shared/basics'
 import { furnished } from './furnished'
@@ -13,10 +13,12 @@ const MILK = getGoods('fresh-milk'), EGGS = getGoods('eggs')
 const priceOf = ({ crate, cost }: typeof MILK): number => crate * cost + TRANSPORT.crate
 /** Il numero della cassa e dello scaffale delle penne: li danno le regole, uno dopo l'altro. */
 const CHECKOUT = 54, PENNE = 62
+/** La domenica e il lunedì, dopo il primo, resta chiuso: nel Conto sono due colonne a zero, e nel registro non ci sono. */
+const HOURS: Move['command'] = { do: 'shop.hours', week: Array.from({ length: 7 }, (_, day) => (day === 0 || day === 6 ? [] : [{ from: 480, to: 1_200 }])) }
 
 export const tenthDay: ReadyGame = {
   name: 'tenth-day',
-  start: { shop: 'Bottega di prova', symbol: 0, main: 27, second: 24, avatar: 0, difficulty: 'normal', seed: 11, game: 'ready-tenth-day' },
+  start: { shop: 'Bottega di prova', symbol: 0, main: 27, second: 24, avatar: 0, difficulty: 'normal', seed: 50, game: 'ready-tenth-day' },
   moves: [
     ...furnished(1_500_000, [
       ['checkout-compact', 9, 9, 1, ['paper-bags', 500]],
@@ -32,8 +34,10 @@ export const tenthDay: ReadyGame = {
       ['storage-rack-small', 16, 2, 2],
     ]),
     on(1, 7, { do: 'shop.open' }),
+    on(1, 7, { do: 'owner.work', work: { kind: 'serve', station: CHECKOUT } }),
+    on(2, 7, HOURS),
     // «Servi» finisce quando il negozio chiude (PA-34): ogni mattina va premuto di nuovo
-    ...Array.from({ length: 9 }, (_, day) => on(day + 1, 7, { do: 'owner.work', work: { kind: 'serve', station: CHECKOUT } })),
+    ...[2, 3, 4, 5, 6, 9].map((day) => on(day, 7, { do: 'owner.work', work: { kind: 'serve', station: CHECKOUT } })),
     // il giorno prima si ordinano latte e uova: il latte resta allo scarico, le uova stamattina vanno nel frigo e si vendono. Poi si vende lo
     // scaffale delle penne, vuoto, e se ne compra uno
     on(9, 10, { do: 'goods.order', lines: [{ product: MILK.id, crates: 2 }, { product: EGGS.id, crates: 2 }], cost: 2 * (priceOf(MILK) + priceOf(EGGS)) + TRANSPORT.order }),

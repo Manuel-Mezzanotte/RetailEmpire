@@ -520,6 +520,7 @@ Aprono il gioco in un momento preciso: `npm run dev`, poi `/dev/ready/first-frid
 | `first-bags` | Lunedì, ore 09:30: una cassa ancora senza buste, e allo scarico un collo di buste e uno di riso. Nel retro uno scaffale vuoto, dove ci sta tutto | 1 |
 | `first-delivery` | Lunedì, ore 11:00: quattro colli allo scarico, tre scaffali vuoti nel retro, e un camion che sta entrando. Il latte non ha posto, perché vuole un arredo freddo | 1 |
 | `first-line` | Lunedì, ore 08:34: il negozio è aperto, tre clienti in fila e nessuno alla cassa. Nella cassa 100 buste, altre 100 nel retro. È la partita del primo scontrino | 1 |
+| `tenth-day` | Mercoledì della seconda settimana, giorno 10, ore 10:30: nove giorni di conti, con la domenica e il lunedì chiusi, un ordine, un arredo venduto e uno comprato. È la partita dei soldi | 1 |
 | `full-plan` | I 26 arredi di CO-E7, pieni; nelle casse le buste. Nella fase 1 al posto dei due 037, che arrivano nella 2, ci sono due scaffali 002, rivolti anche loro a nord. Alla fine della fase anche una vetrata, una finestra e due pareti dipinte | 1 |
 | `neighbourhood` | Mercoledì della seconda settimana, giorno 10, ore 10:00: un negozietto che ha venduto tutti i giorni, con cestini e carrelli, e un gruppo di ogni profilo in sala, tranne i tecnologici, che non trovano niente (CL-21), e gli abituali | 2 |
 | `two-checkouts` | Lunedì, ore 10:32: due casse servite insieme da due cassieri, con dieci persone in fila a ognuna, e dei carrelli. Il proprietario è libero | 2 |

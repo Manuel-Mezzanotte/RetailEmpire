@@ -140,8 +140,7 @@ test('SC-35: a puntatore fermo su uno scaffale o su una cassa, il numero accanto
   const { state, ids } = furnishedShop(8, ...FULL, ['checkout-compact', 8, 9, 1, ['paper-bags', 60]]), till = ids[5]
   await playing(state, async (page) => {
     const { twins } = await watched(page, state), label = page.locator('.pointer-events-none.absolute.w-max')
-    await twins.card(piece(state, till))
-    await twins.gives('«Servi»', () => card(page).getByRole('button', { name: 'Servi', exact: true }).click(), { do: 'owner.work', work: { kind: 'serve', station: till } })
+    // nessuno serve: chi si mette in fila è ancora lì quando ci si ferma a leggere. Servito, con gente così rada, se ne andrebbe dopo due minuti
     await twins.nothingOpen()
     await twins.gives('«Apri ora»', async () => { await button(page, 'Chiuso').click(); await button(page, 'Apri ora').click() }, { do: 'shop.open' })
     await twins.nothingOpen()

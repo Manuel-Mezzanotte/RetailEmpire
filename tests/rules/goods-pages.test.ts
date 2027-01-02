@@ -22,13 +22,14 @@ import type { ProductPage } from '../../src/shared/pages/product'
 import type { StockroomPage } from '../../src/shared/pages/stockroom'
 import type { TruckPage } from '../../src/shared/pages/truck'
 import { EXAMPLES, PAGES } from '../../src/stand-in/rules/pages'
+import { known } from '../shared/not-filled'
 import { assign, buyFrom, label as assignFirst, restockProduct, work } from './errands'
 import { E, S, put } from './placing'
 import { payAll } from './sales'
 import { at, must, newShop, order, pass } from './shop'
 import { atDock, onTheWay, toDock, toHand, toShelf } from './stock'
 
-const FAKE = { ...PAGES, ...EXAMPLES }
+const FAKE = known({ ...PAGES, ...EXAMPLES })
 const read = <Page extends PageBase>(state: State, request: PageRequest): Page => readPage(state, request) as Page
 /** Senza l'istante, che dipende dalla partita. */
 const still = (page: PageBase | null): unknown => ({ ...page, at: 0 })

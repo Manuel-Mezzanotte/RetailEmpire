@@ -4,12 +4,12 @@ import { getFurniture, getGoods, getStructure, holds } from '../../catalog'
 import type { Cell, Edge, Place, Tint, Time } from '../../shared/basics'
 import { COLUMNS, ROWS, cellNumber } from '../../shared/basics'
 import type { PaintSpot } from '../../shared/commands'
-import type { Change, FurnitureLook } from '../../shared/frame'
+import type { Change, FurnitureLook, Holding, PersonLook } from '../../shared/frame'
 import { ACTION, TRUCK } from '../../shared/frame'
 import type { Reason } from '../../shared/reasons'
 import { TINTS } from '../../shared/tints'
 import type { Thing } from '../../shared/world'
-import { format, furnitureName, sayCard, type Language } from '../../text'
+import { format, furnitureName, sayCard, visit, type Language } from '../../text'
 import type { Painter, Scene } from '../../world'
 import {
   Camera, UNPAINTED, cellAt, cellsOf, circleAt, edgeLine, edgeNear, fromGround, landsOf, onGrid, pieceAt, slotPicture, standing,
@@ -30,6 +30,10 @@ const DOING: Readonly<Record<number, string>> = {
   [ACTION.pay]: 'paga', [ACTION.miss]: 'non trova',
 }
 const TROUBLE = { unserved: 'non servita', empty: 'vuoto', build: 'da montare' }
+const HOLDS: Readonly<Record<string, string>> = { basket: 'cestino ', cart: 'carrello ', bag: 'busta ' }
+/** Un cestino sta al fianco, un carrello davanti; in metri, con chi lo porta in mezzo e davanti verso +z. */
+const BASKET = { x: 0.24, z: -0.06, wide: 0.24, deep: 0.34 }, CART = { x: -0.28, z: 0.34, wide: 0.56, deep: 0.86 }
+const COMPANION = '#b9c9d2', BOX = '#f4f6f7', FILLED = '#d98b2b', PAID = '#c9a06a'
 /** Quanto resta su un incasso, in secondi. */
 const RECEIPT = 1.4
 const FONT = 'system-ui, sans-serif'
@@ -398,6 +402,40 @@ export class FlatMap implements Painter {
     ink.stroke()
   }
 
+  /** «Famiglia di 3», «Studentessa»: con il numero, è ciò che serve per ritrovare nelle regole chi si vede. Chi lavora qui non ne ha bisogno. */
+  private nameOf({ kind, profile, woman, companions }: PersonLook, language: Language): string {
+    if (kind !== 'customer' || !profile) return ''
+    const { words } = visit[language]
+    return profile === 'family' && companions > 0 ? words.family({ people: companions + 1 }) : (woman ? words.profilesHer : words.profiles)[profile]
+  }
+
+  /** Chi è con lui, un passo indietro, e il cestino o il carrello: più scuro quanto più è pieno (formati.md, 4). */
+  private drawCarried({ person: { kind, companions }, holds }: { readonly person: PersonLook; readonly holds: Holding | null }, x: number, z: number, yaw: number): void {
+    const { ink } = this
+    ink.save()
+    ink.translate(x, z)
+    // da qui davanti è verso +z
+    ink.rotate(-yaw)
+    ink.strokeStyle = DARK
+    ink.lineWidth = 1.5 * this.point
+    ink.fillStyle = COMPANION
+    for (let one = 0; kind === 'customer' && one < companions; one++) {
+      ink.beginPath()
+      ink.arc(one % 2 ? 0.34 : -0.34, -0.34 - 0.4 * Math.floor(one / 2), 0.17, 0, Math.PI * 2)
+      ink.fill()
+      ink.stroke()
+    }
+    const box = holds?.what === 'cart' ? CART : holds?.what === 'basket' ? BASKET : null
+    if (holds && box) {
+      ink.fillStyle = BOX
+      ink.fillRect(box.x, box.z, box.wide, box.deep)
+      ink.fillStyle = holds.paid ? PAID : FILLED
+      ink.fillRect(box.x, box.z, box.wide, (box.deep * holds.fill) / 3)
+      ink.strokeRect(box.x, box.z, box.wide, box.deep)
+    }
+    ink.restore()
+  }
+
   private drawPeople(scene: Scene): void {
     const { ink } = this, { shop, motion, rows, clock: time } = scene.play, floor = this.camera.view.floor
     const truck = rows.get(TRUCK)
@@ -416,6 +454,7 @@ export class FlatMap implements Painter {
       const row = rows.get(shown.who)
       if (row === undefined || motion.floor(row) !== floor) continue
       const x = motion.x[row], z = motion.z[row], yaw = motion.yaw[row], owner = shown.person.kind === 'owner'
+      this.drawCarried(shown, x, z, yaw)
       ink.fillStyle = owner ? OWNER : shown.person.kind === 'employee' ? '#e39b1c' : FACES[shown.face]
       ink.strokeStyle = DARK
       ink.lineWidth = 1.5 * this.point
@@ -429,8 +468,8 @@ export class FlatMap implements Painter {
       ink.arc(x + Math.sin(yaw) * 0.3, z + Math.cos(yaw) * 0.3, 0.09, 0, Math.PI * 2)
       ink.fill()
       this.write(owner ? 'TU' : String(shown.person.id), x, z, { size: 10, bold: true, color: owner ? DARK : LIGHT })
-      const doing = DOING[motion.action(row)], held = shown.holds, carries = !held ? '' : held.what === 'crate' ? 'collo' : `${held.products?.length ?? 0} pz${held.paid ? ' pagati' : ''}`
-      const says = [doing && `${doing}${motion.shelf(row) ? ` ${motion.shelf(row)}` : ''}${motion.action(row) === ACTION.build ? ` ${Math.round(motion.part(row, time.time) * 100)}%` : ''}`, carries].filter(Boolean).join(' · ')
+      const doing = DOING[motion.action(row)], held = shown.holds, carries = !held ? '' : held.what === 'crate' ? 'collo' : `${HOLDS[held.what] ?? ''}${held.products?.length ?? 0} pz${held.paid ? ' pagati' : ''}`
+      const says = [this.nameOf(shown.person, scene.settings.language), doing && `${doing}${motion.shelf(row) ? ` ${motion.shelf(row)}` : ''}${motion.action(row) === ACTION.build ? ` ${Math.round(motion.part(row, time.time) * 100)}%` : ''}`, carries].filter(Boolean).join(' · ')
       if (says) this.write(says, x, z, { size: 9, down: 0.3 * this.camera.scale + 8, behind: 'rgba(255, 255, 255, .82)' })
     }
   }

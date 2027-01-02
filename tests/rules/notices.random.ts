@@ -17,7 +17,7 @@ import { clock, newShop } from './shop'
 import { soldBefore, toShelf } from './stock'
 import { Viewer } from './viewer'
 
-const GAMES = 12, STEPS = 4_000
+const GAMES = 20, STEPS = 4_000
 /** In più, delle partite che cominciano con due casse e le buste in una sola: nelle altre ci si arriva di rado, e con i tempi di oggi quasi mai. */
 const TWO_CHECKOUTS = 2
 const HOUR = 60_000
@@ -98,6 +98,11 @@ function orderBags(state: State): object {
   return reply.why.code === 'order.noRoom' ? { then: 'makeRoom' } : reply.why.code === 'money.short' ? { then: 'tooPoor', missing: 700 - state.money.balance } : assert.fail(reply.why.code)
 }
 
+const lineAt = (state: State, till: Id) => state.lines.find(({ checkout }) => checkout === till)?.people ?? []
+/** Una cassa con le buste e qualcuno che aspetta, se nessuno ci sta servendo né ci sta andando: chi sta già pagando non aspetta (PA-65, CL-160). */
+const isLeft = (state: State, { id, shelves }: State['furniture'][number]): boolean => shelves[0].units > 0
+  && lineAt(state, id).some(({ who }) => !state.people.some(({ gesture }) => gesture?.kind === 'scan' && gesture.customer === who)) && !state.tasks.slice(0, 1).some(({ work }) => work.kind === 'serve' && work.station === id)
+
 type Trouble = readonly [code: Notice['code'], about: Notice['about'], data: object]
 function troubles(state: State): Trouble[] {
   const named = ({ id, model, number }: State['furniture'][number]) => ({ id, model, number }), shown = displays(state), full = stuck(state), held = cratesIn(aboard(state))
@@ -116,6 +121,7 @@ function troubles(state: State): Trouble[] {
   return [
     ...tills.filter(({ shelves }) => shelves[0].units <= 50).map((piece): Trouble => ['checkout.bags', piece.id, { furniture: named(piece), units: piece.shelves[0].units, ...bagsFor(piece) }]),
     ...(state.shop.started && shown.every(({ shelves }) => shelves.every(({ units }) => units === 0)) && (shown.length > 0 || state.shop.state === 'open') && empty(state).every((product) => ['restock', 'order'].includes(String(Object(remedy(state, product)).then))) ? [['shop.nothingToSell', null, {}] as const] : []),
+    ...tills.filter((piece) => isLeft(state, piece)).map((piece): Trouble => ['checkout.unserved', piece.id, { furniture: named(piece), waiting: lineAt(state, piece.id).length }]),
     ...missing(state).map((product): Trouble => ['product.missing', product, remedy(state, product)]),
     ...(full > 0 ? [['stockroom.full', null, { crates: full }] as const] : []),
     ...(held > 0 ? [['truck.holding', null, { crates: held }] as const] : []),
@@ -124,12 +130,14 @@ function troubles(state: State): Trouble[] {
 }
 /** Dei finiti, quelli di cui c'è l'avviso: di ciò che non si può più ordinare non manca niente, il ripiano aspetta un altro prodotto (decisione 83). */
 const missing = (state: State): CatalogId[] => finished(state).filter((product) => !NOT_SOLD_YET.includes(product) || Object(remedy(state, product)).then !== 'order')
-/** Le icone: la scatola vuota con il primo ripiano finito, o sulla cassa senza buste; la chiave su ogni pacco. */
+/** Le icone: la scatola vuota con il primo ripiano finito, o sulla cassa senza buste; la chiave su ogni pacco; e la cassa con chi aspetta e nessuno che serve. */
 function icons(state: State): [Id, string, number | undefined][] {
   const gone = finished(state)
-  return known(state).flatMap(({ id, model, state: stage, shelves }): [Id, string, number | undefined][] => {
+  return known(state).flatMap((piece): [Id, string, number | undefined][] => {
+    const { id, model, state: stage, shelves } = piece
     if (stage === 'parcel') return [[id, 'build', undefined]]
     if (stage !== 'ready' || model === RACK) return []
+    if (model === CHECKOUT && isLeft(state, piece)) return [[id, 'unserved', undefined]]
     const empty = model === CHECKOUT ? (shelves[0].units === 0 ? 0 : -1) : shelves.findIndex(({ label }) => label !== null && gone.includes(label))
     return empty < 0 ? [] : [[id, 'empty', empty + 1]]
   })
@@ -196,7 +204,7 @@ test('a caso: gli avvisi aperti sono ciò che non va, le icone cambiano nello st
     count('arredi montati', all.filter(({ code }) => code === 'furniture.ready').length)
   }
   context.diagnostic(JSON.stringify(seen))
-  for (const what of ['servi all’altra', 'checkout.bags', 'shop.nothingToSell', 'product.missing', 'stockroom.full', 'truck.holding', 'parcel.arrived', 'icone', 'tornati dopo un’ora', 'colli in magazzino', 'colli allo scarico', 'arredi montati',
+  for (const what of ['servi all’altra', 'checkout.unserved', 'checkout.bags', 'shop.nothingToSell', 'product.missing', 'stockroom.full', 'truck.holding', 'parcel.arrived', 'icone', 'tornati dopo un’ora', 'colli in magazzino', 'colli allo scarico', 'arredi montati',
     'product.missing, ci sta già andando', 'checkout.bags, ci sta già andando', 'colli promessi', 'ancora sul camion']) {
     assert.ok(seen[what] > 10, `«${what}» è successo troppo poco: ${JSON.stringify(seen)}`)
   }

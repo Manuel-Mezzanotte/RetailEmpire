@@ -11,6 +11,7 @@ import { manual as manualEn, manualPage as manualPageEn } from './en/manual'
 import { parts as partsEn } from './en/parts'
 import { saves as savesEn } from './en/saves'
 import { tablet as tabletEn } from './en/tablet'
+import { visit as visitEn } from './en/visit'
 import type { Language } from './format'
 import { bars as barsIt } from './it/bars'
 import { bell as bellIt } from './it/bell'
@@ -22,6 +23,7 @@ import { manual as manualIt, manualPage as manualPageIt } from './it/manual'
 import { parts as partsIt } from './it/parts'
 import { saves as savesIt } from './it/saves'
 import { tablet as tabletIt } from './it/tablet'
+import { visit as visitIt } from './it/visit'
 import type { ManualEntry } from './sentences'
 
 export { format, plural, type Format, type Language } from './format'
@@ -29,6 +31,7 @@ export { furnitureName } from './names'
 export { sayNotice } from './notices'
 export { sayReason, type SpokenReason } from './reasons'
 export { sayCard } from './saying'
+export { sayArticle, sayDoing, sayThought, sayVisitor, type DoingLines } from './visit'
 export { endingOf } from './it/endings'
 export type { ManualEntry, NoticeLines } from './sentences'
 
@@ -40,6 +43,8 @@ export const bell = { it: bellIt, en: bellEn }
 export const tablet = { it: tabletIt, en: tabletEn }
 export const finance = { it: financeIt, en: financeEn }
 export const cards = { it: cardsIt, en: cardsEn }
+/** La visita di un cliente; le frasi intere le danno `sayVisitor`, `sayDoing`, `sayArticle` e `sayThought`. */
+export const visit = { it: visitIt, en: visitEn }
 /** Ciò che i pezzi comuni dell'interfaccia dicono da soli. */
 export const parts = { it: partsIt, en: partsEn }
 /** Le lingue del gioco, ognuna con il suo nome scritto a modo suo. */

@@ -22,6 +22,7 @@ export type Command = Readonly<
   | { do: 'goods.order'; lines: readonly OrderLine[]; cost: Cents }            // ME-22
   | { do: 'shelf.assign'; furniture: Id; shelves: readonly number[]; product: CatalogId | null }
   | { do: 'price.set'; product: CatalogId; price: Cents }                      // SO-02
+  | { do: 'stock.limits'; product: CatalogId; min: number; max: number }       // ME-68: quanti pezzi tenere in magazzino
   // il proprietario
   | { do: 'owner.go'; to: Cell }                                               // PA-31; se è occupata, si va lì accanto (regole.md, 8)
   | { do: 'owner.work'; work: OwnerWork }                                      // SC-58: se è occupato va in fondo alla lista (PA-32)

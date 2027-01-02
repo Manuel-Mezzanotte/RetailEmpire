@@ -32,6 +32,8 @@ type Use = 'sales' | 'back' | 'dock' | null
 const uses = new Map(START_PLAN.rooms.flatMap((room) => cellsIn(room).map((cell) => [cellNumber(cell), room.use] as const)))
 const roomAt = (cell: Cell): Use => uses.get(cellNumber(cell)) ?? null
 const indoors = (use: Use): boolean => use === 'sales' || use === 'back'
+/** È già dentro l'edificio. */
+export const isInside = (cell: Cell): boolean => indoors(roomAt(cell))
 
 const edgeKey = ({ col, row, side }: Edge): string => `${col} ${row} ${side}`
 const along = (edge: Edge, by: number): Edge => (edge.side === 'north' ? { ...edge, col: edge.col + by } : { ...edge, row: edge.row + by })

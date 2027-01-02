@@ -4,6 +4,7 @@ import { nameOf } from '../../catalog'
 import type { CatalogId, Cents, Size, Time } from '../../shared/basics'
 import { format, plural, thePercent } from '../format'
 import type { Topic } from '../sentences'
+import { theProduct } from './endings'
 
 const { count, fullMoney, money, hour, weekday, duration } = format.it
 const DAY = 1_440_000
@@ -88,8 +89,15 @@ export const tablet = {
       fill: 'Metti un prodotto',
       choose: 'Scegli che cosa',
       leaveFree: 'Lascia libero',
+      // ciò che serve, a colli interi ma detto in pezzi: lo mette nel carrello (SC-80)
+      orderUnits: ({ units }: { units: number }) => `Ordina ${count(units)}`,
+      // un prodotto senza un modulo: apre gli scaffali del retro, e ogni modulo libero ha «Metti qui» (SC-224)
+      assignModule: 'Assegna un modulo',
+      putHere: 'Metti qui',
     },
     info: {
+      // accanto ai moduli liberi (SC-224)
+      modules: 'I prodotti senza un modulo usano a turno quelli liberi. Lasciane liberi circa metà.',
       room: 'La merce in viaggio conta come già arrivata.',
     },
     words: {
@@ -187,6 +195,25 @@ export const tablet = {
       noShelf: 'Non ha un ripiano in sala.',
       noCheckout: 'Non c’è ancora una cassa.',
       oldShelf: 'non si rifornisce più',
+      // la scorta (SC-80, SC-84): i prodotti da riordinare in cima, e sotto gli altri
+      toReorder: 'Da riordinare',
+      stored: 'In magazzino',
+      minimumOf: ({ min }: { min: number }) => `minimo ${count(min)}`,
+      // il numero sul pulsante «Prodotti», per chi legge ad alta voce (SC-33)
+      reorderCount: ({ products }: { products: number }) => `${plural(products, '1 prodotto', `${count(products)} prodotti`)} da riordinare`,
+      freeModules: ({ modules }: { modules: number }) => (modules === 0 ? 'Nessun modulo libero' : plural(modules, '1 modulo libero', `${count(modules)} moduli liberi`)),
+      reserve: 'Scorta',
+      outOf: ({ space }: { space: number }) => `su ${count(space)}`,
+      minimum: 'Minimo',
+      maximum: 'Massimo',
+      lessMinimum: 'Abbassa il minimo',
+      moreMinimum: 'Alza il minimo',
+      lessMaximum: 'Abbassa il massimo',
+      moreMaximum: 'Alza il massimo',
+      // al posto di minimo e massimo (SC-224), e mentre se ne sceglie uno
+      noModule: 'Nessun modulo',
+      whereToPut: ({ product }: { product: CatalogId }) => `Dove mettiamo ${theProduct(product)}?`,
+      fitHere: ({ units }: { units: number }) => plural(units, 'ce ne sta 1', `ce ne stanno ${count(units)}`),
     },
   },
 } satisfies Topic

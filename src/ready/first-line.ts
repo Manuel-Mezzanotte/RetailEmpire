@@ -9,7 +9,7 @@ const after = (time: number, command: Move['command']): Move => ({ at: START_TIM
 
 export const firstLine: ReadyGame = {
   name: 'first-line',
-  start: { shop: 'Bottega di prova', symbol: 0, main: 27, second: 24, avatar: 0, difficulty: 'normal', seed: 824, game: 'ready-first-line' },
+  start: { shop: 'Bottega di prova', symbol: 0, main: 27, second: 24, avatar: 0, difficulty: 'normal', seed: 1459, game: 'ready-first-line' },
   moves: [
     ...furnished(250_000, [
       ['checkout-compact', 9, 9, 1, ['paper-bags', 100]],

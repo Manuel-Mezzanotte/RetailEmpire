@@ -2,7 +2,7 @@
 // memoria vera del browser: la risposta che si perde e la scheda che muore, un altro account, ciò che si elimina, le partite di formati vecchi.
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
 import { gunzipSync, gzipSync } from 'node:zlib'
@@ -229,11 +229,14 @@ test('PA-12, PA-125: eliminato l’account con una copia che aspetta, chi gioca 
 })
 
 test('salvataggi, 3: una partita di ogni formato già uscito si apre dal menu, si gioca, si salva con il formato di adesso e si riapre', async () => {
-  for (let format = 1; format <= FORMAT; format++) {
+  // le partite di un formato si mettono da parte quando non cambia più: finché quello di adesso non c'è, l'ultimo è il più alto che si trova
+  const folder = path.resolve(import.meta.dirname, '../../saves'), last = Math.max(0, ...readdirSync(folder).map((file) => Number(/^first-day\.format-(\d+)\.json$/.exec(file)?.[1] ?? 0)))
+  assert.ok(last >= FORMAT - 1, `l’ultima partita messa da parte è di formato ${last}, e il gioco scrive il ${FORMAT}`)
+  for (let format = 1; format <= last; format++) {
     await withNewGame(async (page) => {
       await createGame(page, 'Via Roma')
       // quelle messe da parte vengono dalle partite pronte, e al posto del codice hanno un nome: il sito non lo prenderebbe
-      const game = randomUUID(), text = readFileSync(path.resolve(import.meta.dirname, `../../saves/first-day.format-${format}.json`), 'utf8').replaceAll('ready-first-day', game)
+      const game = randomUUID(), text = readFileSync(path.join(folder, `first-day.format-${format}.json`), 'utf8').replaceAll('ready-first-day', game)
       await saveElsewhere(page, 1, { shop: 'La vecchia', format, file: new Uint8Array(gzipSync(text)) })
       page.on('dialog', (dialog) => { dialog.accept().catch(() => {}) })
       await page.reload()

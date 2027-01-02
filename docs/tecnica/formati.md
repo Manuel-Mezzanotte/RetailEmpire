@@ -100,6 +100,7 @@ export type Command =
   | { do: 'goods.order'; lines: readonly OrderLine[]; cost: Cents }            // ME-22
   | { do: 'shelf.assign'; furniture: Id; shelves: readonly number[]; product: CatalogId | null }
   | { do: 'price.set'; product: CatalogId; price: Cents }                      // SO-02
+  | { do: 'stock.limits'; product: CatalogId; min: number; max: number }       // ME-68: quanti pezzi tenere in magazzino
   // il proprietario
   | { do: 'owner.go'; to: Cell }                                               // PA-31; se è occupata, si va lì accanto (regole.md, 8)
   | { do: 'owner.work'; work: OwnerWork }                                      // SC-58: se è occupato va in fondo alla lista (PA-32)
@@ -208,6 +209,7 @@ export type Reason = { [C in keyof Reasons]: { code: C } & Reasons[C] }[keyof Re
 | `name.malformed` | `is`: `empty`, `short`, `long`, `noLetters` | PA-19. Con `empty` e `short` chi scrive non ha ancora finito |
 | `name.notOnSign` | `signs`: i caratteri che sull'insegna non ci sono, ognuno una volta, al massimo cinque | PA-19 |
 | `price.range` | `min`, `max` | SO-04 |
+| `stock.range` | `which`: `min` o `max`; `from` e `to`, fin dove può andare | ME-69: il massimo da un collo a quanto ci sta nei suoi moduli, il minimo da 0 al massimo meno un collo. Si guarda prima il massimo. Senza un modulo il comando risponde `impossible` (ME-105) |
 
 Un esempio, con la sua frase: `{ "ok": false, "why": { "code": "place.closesWay", "to": { "id": 1042, "model": "checkout-compact", "number": 1 }, "others": 3 } }` diventa «Chiude la strada verso: Cassa 1 e altri 3».
 
@@ -552,6 +554,7 @@ export interface ShelfCard {
 | `crates` | Quanti colli servono (ME-71). Da 1 in su il prodotto è «Da riordinare»; 0 vuol dire che basta |
 
 - **`stock` non c'è** se il prodotto non ha né un modulo né un ripiano, e per le buste di carta 💡. *Perché le buste:* ME-67 parla di prodotti, e le buste sono un materiale (ME-111); che stanno finendo lo dice già il loro avviso.
+- **Nemmeno un prodotto che oggi non si può ordinare ha `stock`:** quello che si compra più avanti, e di cui resta la merce vecchia (decisione 83). Vale per le regole vere e per quelle finte. Niente barra, niente minimo e massimo, niente «Da riordinare», e non conta in `toReorder`; quanti pezzi restano lo dicono ancora `stockroom`, `dock` e `displayed`. Quando l'albero lo apre, `stock` compare da solo. *Perché:* «Da riordinare» chiederebbe una cosa che il tablet non lascia fare.
 - **In `stockroom`** ciò che è da riordinare sta in cima (SC-80), anche se nel retro non ce n'è nemmeno un pezzo. `freeModules` sono i moduli liberi, e c'è solo se c'è almeno uno scaffale.
 - **In `bar`** `toReorder` dice quanti prodotti sono da riordinare, con o senza un modulo (SC-33, SC-224). Se non ce n'è nessuno il campo non c'è, e il pulsante non ha un numero.
 - **La scheda `customer`** ha `visit`, con tutte le voci di CL-129: nome, chi è, quante visite, soddisfazione, pazienza, che cosa fa, quanto ha con sé, come porta la spesa, la lista e i pensieri. `goods` e `total` restano quelli della fase 1.
@@ -910,7 +913,11 @@ export interface Zone {
 // src/shared/dress.ts
 export interface Wardrobe {
   readonly edition: number
-  readonly items: readonly { id: string; part: string; shape: string; colors: readonly string[]; since: number; for?: readonly string[] }[]
+  readonly items: readonly {
+    id: string; part: string; shape: string; colors: readonly string[]; since: number
+    for?: readonly string[]                                                // solo per loro, e loro in quella parte scelgono solo fra queste
+    not?: readonly string[]                                                // a chi non va mai: un profilo, `child`, `woman`, `man`
+  }[]
   readonly never: readonly { shapes: readonly [string, string]; since: number }[]
   readonly share: Readonly<Record<'hat' | 'glasses', PerMille>>            // quanti li hanno
   readonly outfits: Readonly<Record<string, readonly string[]>>            // i vestiti completi della fase 1: 'owner-0', 'customer-3'; e i campioni dei profili: 'senior-1'
