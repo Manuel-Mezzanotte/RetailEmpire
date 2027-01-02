@@ -8,6 +8,7 @@ import { Vector3 } from 'three'
 import { ROOT } from '../../scripts/models/catalog'
 import { posed, worn } from '../../scripts/models/gestures'
 import { bounds, corner, cross, minus, readGlb, type Model, type Shape, type Vec3 } from '../../scripts/models/glb'
+import { checkHems } from '../../scripts/models/hems'
 import { checkHair, outermost } from '../../scripts/models/rules'
 import { checkSun, SUN, sunThrough } from '../../scripts/models/sun'
 import faces from '../../src/shared/symbols/faces.json'
@@ -179,4 +180,19 @@ test('M32: un orlo, una manica o un cappello aperto in basso si trova, e si sa q
   }
   for (const piece of ['pants_skirt', 'pants_shorts', 'pants_jeans', 'hat_cap', 'bag'])
     assert.ok(checkSun(opened(piece)).some(({ rule, text }) => rule === 'M32' && text.startsWith(`${piece}_near: il sole ci passa attraverso`)), piece)
+})
+
+test('M33: a chi si accuccia, cammina o porta qualcosa la gamba esce dall’orlo di gonna e cappotto, mai dalla stoffa', () => {
+  assert.deepEqual(checkHems(people), [])
+})
+
+test('M33: una gonna o un cappotto che restano appesi al bacino si trovano, e si sa quale', () => {
+  /** Il capo di quando le cosce lo bucavano: la stoffa non le segue. */
+  const stiff = (piece: string): Model => {
+    const near = shape(piece, 'near'), cloth = (i: number): boolean => people.zones[Math.round(near.data[i * 4])].name !== 'skin' && (near.bones?.[i].includes('thigh') ?? false)
+    assert.ok(near.bones?.some((_, i) => cloth(i)), piece)
+    return { ...people, shapes: new Map([...people.shapes, [`${piece}_near`, { ...near, bones: near.bones?.map((names, i) => (cloth(i) ? 'hips' : names)), shares: near.shares?.map((share, i) => (cloth(i) ? 1 : share)) }]]) }
+  }
+  for (const piece of ['pants_skirt', 'top_coat'])
+    assert.ok(checkHems(stiff(piece), ['near']).some(({ rule, text }) => rule === 'M33' && text.startsWith(`${piece}_near: la gamba`)), piece)
 })

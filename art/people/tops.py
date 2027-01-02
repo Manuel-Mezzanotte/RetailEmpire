@@ -4,7 +4,7 @@ import math
 import numpy as np
 from mathutils import Vector
 
-from people.piece import Piece, around, blend, path
+from people.piece import Piece, around, blend, hanging, path
 from people.skeleton import FRONT, REST, SIDES, UP, along
 from people.soft import Soft, curve, ease, relax
 from style import people as S
@@ -306,13 +306,9 @@ COAT = [(0.350, 0.226, 0.204, 0.000), (0.450, 0.210, 0.188, 0.000), (0.555, 0.19
         (0.975, 0.124, 0.124, 0.010), (1.036, 0.113, 0.109, 0.012), (1.085, 0.098, 0.101, 0.012)]
 
 
-def hem_bones(q):
-    """La stoffa sotto i fianchi: come quella di una gonna segue un po' la gamba dalla sua parte, di più davanti."""
-    if q[2] > 0.60:
-        return trunk_bones(q[2])
-    ahead = -q[1] / math.hypot(q[0], q[1])
-    share = (0.45 + (0.43 if ahead > 0 else 0.12) * ahead) * (0.62 + 0.38 * float(ease(0.0, 0.07, abs(q[0]))))
-    return blend('hips', 'thigh_l' if q[0] > 0 else 'thigh_r', share * float(ease(0.600, 0.420, q[2])))
+def coat_bones(q):
+    """Fino alla cintura segue il busto; da lì in giù la stoffa pende dai fianchi."""
+    return trunk_bones(q[2]) if q[2] > 0.60 else hanging(q)
 
 
 def coat(lod):
@@ -320,7 +316,7 @@ def coat(lod):
     p = Piece('top_coat', lod)
     p.hangs = True
     rows = [0.352, 0.600, 'arm', 0.832, 0.956, 1.036] if lod else [0.352, 0.470, 0.590, 0.700, 'arm', 0.824, 0.888, 0.956, 1.036]
-    skin = trunk(p, lod, COAT, rows, (0.064, 0.066, 0.069), push=0.008, follow=hem_bones)
+    skin = trunk(p, lod, COAT, rows, (0.064, 0.066, 0.069), push=0.008, follow=coat_bones)
     # la cintura: un anello in vita
     n = 6 if lod else 12
     hits = [skin.exit((0, 0, z), (S.torso_round * math.cos(a), math.sin(a), 0))[0] for z in (0.628, 0.668) for a in (2 * math.pi * k / n for k in range(n))]
@@ -331,7 +327,7 @@ def coat(lod):
         ribbon(p, skin, [((x * 0.012, 0, 0.795), FRONT), ((x * 0.046, 0, 0.885), FRONT), ((x * 0.084, 0, 0.985), FRONT)], 0.034, 0.013, 'second', 2 if lod else 4)
     if not lod:
         for x in (-1, 1):
-            button(p, skin, (x * 0.052, 0.535), 0.014, 0.013, 'third')
+            button(p, skin, (x * 0.052, 0.535), 0.014, 0.013, 'third', coat_bones)
     roll(p, lod, 'third')
     return p
 
@@ -404,13 +400,13 @@ def flat_pocket(p, skin, x, z, wide, tall, zone):
     patch(p, skin, grid, 0.006, zone, lambda q: trunk_bones(q[2]))
 
 
-def button(p, skin, at, size, thick, zone):
-    """Un bottone, sopra l'abbottonatura."""
+def button(p, skin, at, size, thick, zone, follow=trunk_bones_at):
+    """Un bottone, sopra l'abbottonatura. Si muove tutto insieme, con il punto su cui sta."""
     x, z = at
     q = skin.exit((x, 0, z), FRONT)[0]
     way = Vector(skin.slope(q)[0])
     rings = [around(Vector(q) + way * t, way, (1, 0, 0), size, size, 5) for t in (0.0, thick)]
-    p.loft(rings, zone, lambda _: trunk_bones(z), ends=(None, 'flat'), core=q, smooth=30)
+    p.loft(rings, zone, lambda _: follow(q), ends=(None, 'flat'), core=q, smooth=30)
 
 
 # ---------------------------------------------------------------- colli
