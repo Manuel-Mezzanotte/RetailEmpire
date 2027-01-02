@@ -20,5 +20,6 @@
   "shake": { "seconds": 1, "phase": 1, "times": "once" },
   "build": { "seconds": 1.6, "phase": 1, "times": "loop" },
   "push": { "seconds": 0.6, "phase": 2, "times": "loop", "footDown": [0.08, 0.3], "stride": 1.5 },
-  "push_idle": { "seconds": 3.2, "phase": 2, "times": "loop" }
+  "push_idle": { "seconds": 3.2, "phase": 2, "times": "loop" },
+  "run": { "seconds": 0.5, "phase": 2, "times": "loop", "footDown": [0.06, 0.22], "stride": 2.5 }
 }

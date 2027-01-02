@@ -43,7 +43,7 @@ const closet = new Map(PARTS.map((part) => { const all = items.filter((item) => 
 
 /** Un bambino (AS-86): alto due terzi di un adulto, con la testa un quinto più grande (decisione 105). In una famiglia lo sono dal terzo in poi. */
 const CHILD = { tall: 670, head: 1_200 }
-const isChild = ({ kind, profile }: PersonLook, member: number): boolean => kind === 'customer' && profile === 'family' && member >= 2
+export const isChild = ({ kind, profile }: PersonLook, member: number): boolean => kind === 'customer' && profile === 'family' && member >= 2
 /** La testa di un anziano sta più avanti di tanti millimetri: con il dorso tondo del cardigan lo fa sembrare un po' curvo. */
 const STOOPS = 40
 /** La più bassa e la più alta, su mille: la media è il modello. */

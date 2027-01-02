@@ -4,8 +4,8 @@ import type { Group, WebGLRenderer } from 'three'
 import { getFurniture } from '../catalog'
 import { cellNumber } from '../shared/basics'
 import type { CatalogId, Cell, Slot } from '../shared/basics'
-import { dress, head, tall } from '../shared/dress'
-import type { Change } from '../shared/frame'
+import { dress, head, isChild, tall } from '../shared/dress'
+import type { Change, PersonLook } from '../shared/frame'
 import { ACTION, NONE, NO_SHELF, TRUCK } from '../shared/frame'
 import type { Motion as Entry } from '../shared/motions'
 import type { SoundName } from '../shared/sounds'
@@ -15,7 +15,7 @@ import { broughtBy, drawSymbol } from './bag'
 import type { Brings, Hands, Spot } from './carried'
 import { Carried } from './carried'
 import { BASIN, Cart, LONG, ROAD_AHEAD, WIDE } from './cart'
-import type { Items } from './clothes'
+import type { Items, Mood } from './clothes'
 import { FACE_LAYERS, drawFaces, faceOf, headOf, outfitOf, stoutOf } from './clothes'
 import { Doors } from './doors'
 import { Feet } from './feet'
@@ -23,16 +23,18 @@ import type { Furniture } from './furniture'
 import { companyOf } from './furniture'
 import type { Goods } from './goods'
 import { sizeInHand, sizeOf } from './goods'
-import { cellAt, onGrid } from './grid'
+import { cellAt, landOf, onGrid } from './grid'
 import { Layers } from './layers'
 import type { Recipe } from './materials'
 import { Wardrobe } from './materials'
 import type { Board, PeopleModel } from './model'
-import { smooth, turnBetween } from './motion'
+import { STRIDE, smooth, turnBetween } from './motion'
 import type { Source } from './noises'
 import { Palette } from './palette'
+import type { Free as Clear, Lead, Point } from './party'
+import { Party } from './party'
 import type { Look, Outfit } from './people'
-import { PERSON_COLORS, People } from './people'
+import { MOST as MOST_PEOPLE, PERSON_COLORS, People } from './people'
 import type { Playback } from './playback'
 import { APPEARS } from './playback'
 import type { At, Edge, Passer } from './passing'
@@ -44,6 +46,10 @@ import type { Stock } from './stock'
 const FACE = 256
 /** Sopra questa velocità, in metri al secondo, chi si sta fermando finisce il passo; sopra l'altra si corre. */
 const WALKS = 0.6, RUNS = 3.5
+/** Un bambino corre appena va più svelto di così, in metri al secondo, e poi cammina sotto l'altra: così non cambia di continuo (AS-86). */
+const CHILD_RUNS = 1.3, CHILD_WALKS = 0.9
+/** Fin dove si guarda chi c'è già, per trovare posto a chi è insieme, in metri; e ogni quanti si guarda se la strada è libera. */
+const AROUND = 3, LOOKS_EVERY = 0.25
 /** Finito un gesto, il numero delle regole può arrivare un attimo dopo: fin lì l'anticipo resta. */
 const PATIENCE = 0.3
 /** La mano prende un pezzo fra 5 e 12 centimetri dalla base. */
@@ -89,6 +95,7 @@ const LEADS = 0.15
 /** La chiave di chi monta: acciaio, e il manico arancione. Ce l'ha in mano solo mentre lavora. */
 const WRENCH: Outfit['wears'][number] = { part: 'more', shape: 'wrench', colors: ['#c6ced3', '#ff9433'] }
 
+export interface Standing { readonly row: number; readonly size: number; readonly x: number; readonly z: number }
 /** Un movimento, e lo stesso a un'altra altezza da mescolare. Senza nome la persona resta com'è. */
 interface Move { readonly name: string | null; readonly other: string | null; readonly share: number }
 interface Gesture {
@@ -139,7 +146,13 @@ interface Person {
   /** Il suo carrello, che ha un posto suo (7.5); e chi passa accanto lo vede così, quando nessuno lo spinge. */
   cart: Cart | null
   readonly parked: Passer
+  /** Chi è con lui. Le regole non li muovono: gli vanno dietro. */
+  readonly mates: readonly Mate[]
+  party: Party | null
 }
+
+/** Chi fa la spesa con un altro (AS-82): il suo posto lo decide `party`, e cresce e sparisce con chi guida. */
+interface Mate { readonly row: number; readonly items: Items; readonly tall: number; readonly look: Look; readonly child: boolean; runs: boolean }
 
 /** I gesti che si fanno sul posto. */
 const LOOPS: Readonly<Record<number, string | undefined>> = { [ACTION.build]: 'build', [ACTION.scan]: 'scan', [ACTION.pay]: 'pay', [ACTION.miss]: 'shake' }
@@ -169,6 +182,8 @@ export class Cast {
   private readonly feet: Feet
   private readonly doors = new Doors()
   private readonly all = new Map<number, Person>()
+  /** Dove finisce il lotto e comincia il marciapiede: la z, in metri. */
+  private street = 0
 
   constructor(gl: WebGLRenderer, level: Level, model: PeopleModel, private readonly play: Playback, private readonly furniture: Furniture, private readonly goods: Goods, private readonly stock: Stock, private readonly hear: (name: SoundName, at: Source) => void) {
     this.wardrobe = new Wardrobe(level, this.palette)
@@ -189,17 +204,20 @@ export class Cast {
   get group(): Group { return this.people.group }
   /** Come una persona si mette al suo posto, e la sua forma intera: per il contorno (6.3). */
   get recipe(): Recipe { return this.people.recipe }
-  figure(row: number, near: boolean): ReturnType<People['figure']> { return this.people.figure(row, near) }
-  /** Chi si vede adesso: la sua riga, quanto è cresciuto, e il punto del pavimento sotto il suo corpo. */
-  get standing(): readonly { readonly row: number; readonly size: number; readonly x: number; readonly z: number }[] {
-    return [...this.all.values()].map(({ row, look }) => { const [x, z] = this.groundOf(row); return { row, size: look.height, x, z } })
-  }
+  figure(row: number, near: boolean): ReturnType<People['figure']> { return this.people.figure(this.together(row), near) }
+  /** Le righe di chi fa la spesa insieme: chi guida per primo. */
+  together(row: number): readonly number[] { return [row, ...(this.all.get(row)?.mates ?? []).map((mate) => mate.row)] }
+  /** Chi muovono le regole: la sua riga, quanto è cresciuto, e il punto del pavimento sotto il suo corpo. */
+  get standing(): readonly Standing[] { return this.standingOf([...this.all.values()]) }
+  /** Chi si vede adesso: anche chi fa la spesa con un altro. */
+  get shown(): readonly Standing[] { return this.standingOf([...this.all.values()].flatMap((one) => [one, ...one.mates])) }
+  private standingOf(all: readonly Pick<Person, 'row' | 'look'>[]): readonly Standing[] { return all.map(({ row, look }) => { const [x, z] = this.groundOf(row); return { row, size: look.height, x, z } }) }
   /** Dove stanno adesso i cestini e i carrelli, e di chi sono. */
   get brought(): readonly { readonly row: number; readonly what: 'basket' | 'cart'; readonly at: Spot }[] {
     return [...this.all.values()].flatMap((one) => { const at = besideOf(one); return at ? [{ row: one.row, what: one.cart ? 'cart' : 'basket', at }] : [] })
   }
   /** Durante un gesto si fa un passo avanti, o uno indietro: ciò che segue una persona va dove va il suo corpo. */
-  groundOf(row: number): readonly [x: number, z: number] { return this.all.has(row) ? this.people.ground(row, this.play.motion, this.acting) : [this.play.motion.x[row], this.play.motion.z[row]] }
+  groundOf(row: number): readonly [x: number, z: number] { return this.people.has(row) ? this.people.ground(row, this.play.motion, this.acting) : [this.play.motion.x[row], this.play.motion.z[row]] }
 
   private get time(): number { return this.play.clock.time }
   private find(who: Slot | undefined): Person | undefined {
@@ -211,7 +229,7 @@ export class Cast {
   changed(change: Change): void {
     if (change.is === 'enter') this.enter(change.who, this.time)
     else if (change.is === 'leave') for (const one of this.all.values()) { if (one.who === change.who && one.until === Infinity) one.until = this.play.goneAt(one.row) }
-    else if (change.is === 'mood') { const one = this.find(change.who); if (one) one.look.face = faceOf(one.items, change.face) }
+    else if (change.is === 'mood') { const one = this.find(change.who); for (const { look, items } of one ? [one, ...one.mates] : []) look.face = faceOf(items, change.face) }
     else if (change.is === 'hands') { const one = this.find(change.who); if (one) this.hold(one) }
     else if (change.is === 'shelf' || change.is === 'dock') { const one = this.find(change.by); if (one) this.counted(one) }
     else if (change.is === 'colors') { for (const one of this.all.values()) if (one.carried.brings) this.dress(one) }
@@ -224,7 +242,7 @@ export class Cast {
     if (before) this.leave(before)
     const { person, face } = shown, items = dress(person), look: Look = { height: 1, stout: stoutOf(items), face: faceOf(items, face), ...headOf(head(person)) }
     const hands: Hands = { crate: () => this.crateAt(one), piece: (product) => this.pieceAt(one, product), basket: () => this.people.hanging(row, 'basket', this.play.motion, this.acting), stands: () => [this.play.motion.x[row], this.play.motion.z[row]], faces: () => this.play.motion.restYaw(row), body: () => this.groundOf(row) }
-    const one: Person = { who, row, items, tall: tall(person) / 1000, look, since, until: Infinity, gesture: null, aside: STILL, settled: null, passer: passerAt(this.play.motion.x[row], this.play.motion.z[row]), cart: null, parked: { ...passerAt(0, 0), half: WIDE, gives: 0, busy: true }, waits: null, returns: false, carried: new Carried(this.goods), hands }
+    const one: Person = { who, row, items, tall: tall(person) / 1000, look, since, until: Infinity, gesture: null, aside: STILL, settled: null, passer: passerAt(this.play.motion.x[row], this.play.motion.z[row]), cart: null, parked: { ...passerAt(0, 0), half: WIDE, gives: 0, busy: true }, waits: null, returns: false, carried: new Carried(this.goods), hands, mates: this.bring(person, face), party: null }
     this.all.set(row, one)
     // chi è più basso fa passi più corti
     this.play.motion.height[row] = one.tall
@@ -237,8 +255,25 @@ export class Cast {
   private leave(one: Person): void {
     this.stock.settle(one.who)
     one.carried.drop()
-    this.people.undress(one.row)
+    for (const { row } of [one, ...one.mates]) this.people.undress(row)
+    for (const { row } of one.mates) this.play.motion.remove(row)
     this.all.delete(one.row)
+  }
+  /** Chi è con lui (AS-82): ognuno ha la sua riga, i suoi vestiti e la sua altezza. Se le righe delle persone sono finite non si vede. */
+  private bring(person: PersonLook, face: Mood): readonly Mate[] {
+    const { motion } = this.play, mates: Mate[] = []
+    for (let member = 1; member <= person.companions; member++) {
+      const row = motion.add(), its = tall(person, member) / 1000, items = dress(person, member)
+      if (row >= MOST_PEOPLE) { motion.remove(row); break }
+      const look: Look = { height: 0, stout: stoutOf(items), face: faceOf(items, face), ...headOf(head(person, member)) }
+      motion.height[row] = its
+      this.people.dress(row, outfitOf(items), look)
+      this.acting.forget(row)
+      this.feet.forget(row)
+      this.people.twist(row, 0, 0)
+      mates.push({ row, items, tall: its, look, child: isChild(person, member), runs: false })
+    }
+    return mates
   }
 
   /** Il vestito, e ciò che porta: la busta di chi ha pagato, il cestino o il carrello di chi compra, la chiave di chi monta. */
@@ -467,7 +502,9 @@ export class Cast {
       if (time >= one.until) this.leave(one)
     }
     if (seconds > 0) this.meet(seconds)
+    this.street = landOf(this.play.shop.structure.lots).maxZ
     for (const one of this.all.values()) this.act(one, seconds, near)
+    for (const one of this.all.values()) if (one.mates.length) this.lead(one, seconds, near)
     this.doors.update(seconds, (slot, part, much) => this.furniture.open(slot, part, much))
     this.people.update(this.play.motion, this.acting, this.feet)
     this.people.show(near)
@@ -516,6 +553,53 @@ export class Cast {
     }
     if (near) this.feet.update(row, motion, acting, look.height, walks ? motionOf('walk')?.footDown ?? null : null, seconds)
     else this.feet.forget(row)
+  }
+  /** Chi è con lui gli va dietro (AS-82): gli adulti camminano, i bambini corrono per tenere il passo (AS-86). Fermi respirano, ognuno per conto suo. */
+  private lead(one: Person, seconds: number, near: boolean): void {
+    const { motion } = this.play, { acting, time } = this, { row, passer, mates, cart } = one, floor = motion.floor(row), stop = motion.stop(row)
+    const lead: Lead = {
+      x: motion.x[row], z: motion.z[row], yaw: motion.yaw[row], drags: cart !== null && motion.cart(row) === 'behind',
+      rests: stop && { x: stop.x + passer.placeX, z: stop.z + passer.placeZ, yaw: stop.yaw, line: !STANDS.has(stop.action) || stop.action === ACTION.wait },
+    }
+    const others = (): readonly Point[] => this.near(one, floor), fresh = !one.party
+    one.party ??= new Party(mates.length, lead, this.clear(floor), others)
+    one.party.update(lead, seconds, others)
+    one.party.mates.forEach((mate, i) => {
+      const { row: its, child, look, tall: whole } = mates[i]
+      look.height = (whole * one.look.height) / one.tall
+      if (child && mate.speed > CHILD_RUNS) mates[i].runs = true
+      else if (mate.speed < CHILD_WALKS) mates[i].runs = false
+      const walks = mate.speed > WALKS, name = acting.has(...movementFor(walks ? (mates[i].runs ? ACTION.run : ACTION.walk) : ACTION.idle, 'nothing')), entry = motionOf(name)
+      if (fresh || seconds > 0) motion.follows(its, mate, floor, fresh ? 0 : seconds, entry?.stride ?? STRIDE)
+      else motion.holds(its)
+      acting.play(its, name, walks ? motion.step[its] : (time / (entry?.seconds ?? 1) + its * 0.37) % 1, seconds)
+      if (near) this.feet.update(its, motion, acting, look.height, walks ? entry?.footDown ?? null : null, seconds)
+      else this.feet.forget(its)
+    })
+  }
+  /** Dove stanno gli altri lì intorno, e i loro carrelli: chi si ferma si sceglie un posto libero. */
+  private near(one: Person, floor: number): readonly Point[] {
+    const { motion } = this.play, x = motion.restX(one.row), z = motion.restZ(one.row), points: Point[] = []
+    for (const other of this.all.values()) {
+      if (motion.floor(other.row) !== floor) continue
+      if (other !== one) { const [itsX, itsZ] = this.place(other); points.push({ x: itsX, z: itsZ }, ...(other.party?.places ?? [])) }
+      const { cart } = other, long = cart ? (LONG * cart.size) / 4 : 0
+      if (cart) for (const side of [-long, long]) points.push({ x: cart.x + Math.sin(cart.turn) * side, z: cart.z + Math.cos(cart.turn) * side })
+    }
+    return points.filter((point) => Math.hypot(point.x - x, point.z - z) < AROUND)
+  }
+  /** Da un punto a un altro si va dritti: nessun muro e nessun arredo tocca il corpo. Davanti al lotto, sul marciapiede, non c'è niente. */
+  private clear(floor: number): Clear {
+    return (from, to) => {
+      const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / LOOKS_EVERY))
+      let here = cellAt(from.x, from.z, floor)
+      for (let i = 1; i <= steps; i++) {
+        const x = from.x + ((to.x - from.x) * i) / steps, z = from.z + ((to.z - from.z) * i) / steps, next = cellAt(x, z, floor)
+        if (z + BODY < this.street && here.row <= this.street && !this.fits(here, x, z)) return false
+        here = next
+      }
+      return true
+    }
   }
   /**
    * Il carrello segue chi cammina, davanti o dietro; chi si ferma lo lascia dov'è, anche se si volta.
@@ -672,6 +756,8 @@ export class Cast {
   }
 
   dispose(): void {
+    // la riga di chi è con un altro l'ha presa questo elenco: il movimento può continuare senza di lui
+    for (const { mates } of this.all.values()) for (const { row } of mates) this.play.motion.remove(row)
     this.people.dispose()
     this.faces.dispose()
     this.wardrobe.dispose()

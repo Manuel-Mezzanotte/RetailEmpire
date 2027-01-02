@@ -226,10 +226,17 @@ test('SC-35: una persona si prende con comodo, in 64 centimetri da ogni lato la 
 })
 
 test('SC-35: una persona si prende dove la si vede, anche mentre fa un passo verso lo scaffale', () => {
-  const shop = withPeople([], { groundOf: () => [x + 0.4, z] }), { x, z } = shop
+  const shop = withPeople([], { groundOf: () => [x + 0.4, z], together: (row) => [row] }), { x, z } = shop
   shop.look(7, 6)
   assert.deepEqual([0.1, 0.4, 0.7].map((away) => shop.at(x + away, 1, z)), [{ person: 900 }, { person: 900 }, { person: 900 }])
   assert.ok(!('person' in (shop.at(x - 0.2, 1, z) ?? {})), 'dove stava prima non c’è più nessuno')
+})
+
+test('AS-82: cliccare uno qualsiasi di una famiglia prende chi guida la spesa', () => {
+  const shop = withPeople([], { groundOf: (row) => [row === 77 ? x - 1 : x, z], together: (row) => [row, 77] }), { x, z } = shop
+  shop.look(7, 6)
+  assert.deepEqual([-1, 0].map((away) => shop.at(x + away, 0.6, z)), [{ person: 900 }, { person: 900 }])
+  assert.ok(!('person' in (shop.at(x - 2, 0.6, z) ?? {})))
 })
 
 test('negozio-3d, 6.2: chi sta dietro un arredo non si prende attraverso; chi ci sta davanti sì', () => {

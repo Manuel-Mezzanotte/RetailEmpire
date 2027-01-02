@@ -98,10 +98,10 @@ def carry_idle(t):
 
 
 # ---------------------------------------------------------------- camminare
-def step(t, half, stance):
+def step(t, half, g):
     """La caviglia, dall'istante in cui il piede tocca terra: quanto è spostata da quando si sta fermi, e quanto va giù la punta.
     A terra la suola va indietro a velocità costante: se il corpo avanza, non scivola. In aria non scende mai sotto il pavimento."""
-    g = S.gait
+    stance = g['stance']
     if t < stance:
         k = t / stance
         pitch = smooth(0.55, 1.0, k) * g['push'] - (1 - smooth(0, 0.18, k)) * 16
@@ -114,13 +114,12 @@ def step(t, half, stance):
     return Vector((0, y, max(up, rolled(pitch).z + 0.05 * math.sin(math.pi * k)))), pitch
 
 
-def stride(t, lean, yaw):
+def stride(t, lean, yaw, name='walk', g=S.gait):
     """Due passi: il sinistro tocca terra a 0, il destro a metà. Sotto mezzo ciclo di appoggio c'è un attimo in cui sono alzati tutti e due."""
-    g = S.gait
-    stance, half = g['stance'], MOTIONS['walk']['stride'] * g['stance'] / 2
+    stance, half = g['stance'], MOTIONS[name]['stride'] * g['stance'] / 2
     feet = {}
     for s, late in (('l', 0.0), ('r', 0.5)):
-        at, pitch = step((t + late) % 1.0, half, stance)
+        at, pitch = step((t + late) % 1.0, half, g)
         feet[s] = REST[f'foot_{s}'] + Vector((-0.012 if s == 'l' else 0.012, 0, 0)) + at, pitch
     beat = math.cos(2 * TAU * (t - stance / 2))                      # 1 a metà di ogni appoggio
     down = g['down'] - g['bounce'] * beat * (1 if stance > 0.5 else -1)
@@ -128,12 +127,17 @@ def stride(t, lean, yaw):
     return beat, stand(at, feet, down=down, out=4, lean=lean, yaw=yaw * math.cos(TAU * t), roll=2.0 * math.sin(TAU * t), nod=-1.5 - 1.0 * beat)
 
 
-def walk(t):
-    g, (_, p) = S.gait, stride(t, S.gait['lean'], S.gait['yaw'])
+def walk(t, name='walk', g=S.gait):
+    _, p = stride(t, g['lean'], g['yaw'], name, g)
     for s, x in SIDES:
         w = -x * math.cos(TAU * (t - 0.02))                          # il braccio va con la gamba opposta
         p.hang(s, forward=g['swing'] * w + 2, bend=g['elbow'] + 12 * max(0.0, w), out=11 - 3 * abs(w))
     return p
+
+
+def run(t):
+    """Come camminare, con passi lunghi: poco a terra, le ginocchia alte e i gomiti piegati."""
+    return walk(t, 'run', S.sprint)
 
 
 def carry(t):
@@ -469,7 +473,7 @@ def shake(t):
 
 
 CLIPS = {'idle': idle, 'walk': walk, 'carry': carry, 'carry_idle': carry_idle, 'build': build, 'scan': scan, 'pay': pay, 'shake': shake, 'push': push,
-         'push_idle': push_idle}
+         'push_idle': push_idle, 'run': run}
 for level in REACH:
     CLIPS[f'take_{level}'] = lambda t, level=level: take(t, level)
     CLIPS[f'lift_{level}'] = lambda t, level=level: lift(t, level)

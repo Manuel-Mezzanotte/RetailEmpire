@@ -24,8 +24,11 @@ export interface Around {
   readonly roof: Pick<Roof, 'under'>
   /** Le insegne del piano che si guarda. */
   readonly front: { readonly sign: Pick<ShopFront['sign'], 'shape' | 'spots' | 'wide'> }
-  /** Dove si vede il corpo di una persona, che durante un gesto non sta in mezzo alla sua casella. `null` finché il file delle persone non c'è. */
-  readonly cast: Pick<Cast, 'groundOf'> | null
+  /**
+   * Dove si vede il corpo di una persona, che durante un gesto non sta in mezzo alla sua casella, e chi è con lei: un clic su uno qualsiasi vale
+   * per tutto il gruppo. `null` finché il file delle persone non c'è.
+   */
+  readonly cast: Pick<Cast, 'groundOf' | 'together'> | null
 }
 
 const upright = (half: number, high: number) => ({ minX: -half, maxX: half, minY: 0, maxY: high, minZ: -half, maxZ: half })
@@ -74,8 +77,10 @@ function firstOf(gaze: Gaze, floor: number, { play: { shop, motion, rows }, furn
   if (!walking) for (const { who, person } of shop.people.values()) {
     const row = rows.get(who)
     if (row === undefined || motion.floor(row) !== floor) continue
-    const [x, z] = cast?.groundOf(row) ?? [motion.x[row], motion.z[row]]
-    stand(x, z, PERSON, person.kind === 'owner' ? { owner: true } : { person: person.id })
+    for (const one of cast?.together(row) ?? [row]) {
+      const [x, z] = cast?.groundOf(one) ?? [motion.x[one], motion.z[one]]
+      stand(x, z, PERSON, person.kind === 'owner' ? { owner: true } : { person: person.id })
+    }
   }
   shop.dockCells.forEach((cell, i) => { if (shop.dock[i] && cell.floor === floor) stand(cell.col - 0.5, cell.row - 0.5, CRATE, { dock: true }) })
   // l'insegna è appesa al muro: chi deve camminare lì va accanto al suo muro
