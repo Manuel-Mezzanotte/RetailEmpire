@@ -28,10 +28,6 @@ const PLAN: readonly Furnished[] = [
   ['gondola-low', 4, 8, 2, ['cereal', 12], ['coffee', 40]],
   ['corner-shelf-outer', 6, 8, 2, ['crackers', 36]],
   ['display-shelf-low', 7, 8, 2, ['lemonade', 12], ['tomato-puree', 20]],
-  ['meat-display-case', 11, 2, 2, ['steak', 15], ['ground-beef', 14], ['chicken', 9], ['sausages', 15], ['burger-patties', 12]],
-  ['fish-display-case', 11, 6, 2, ['salmon', 8], ['sea-bream', 8], ['sea-bass', 8], ['mussels', 8], ['squid', 8]],
-  ['produce-stand-4', 12, 9, 2, ['apples', 33], ['lettuce', 16], ['carrots', 24], ['bananas', 20]],
-  ['produce-stand-2', 11, 9, 2, ['oranges', 20], ['tomatoes', 33]],
 ]
 
 export const newShelves: ReadyGame = {
