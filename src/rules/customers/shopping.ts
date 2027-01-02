@@ -39,8 +39,8 @@ export function goShopping(state: State, person: PersonState): void {
   thinkOfRoom(state, visit)
   const aim = visit.aim = aimOf(state, person)
   if (!aim) return seekNothing(state, person)
-  // intanto un suo articolo un ripiano ce l'ha: non è più uno che non trova niente
-  if (visit.swap === null) visit.browse = null
+  // intanto un suo articolo un ripiano ce l'ha: non è più uno che non trova niente. Un acquisto d'impulso non era nella lista, e non cambia niente
+  if (visit.swap === null && aim.product !== visit.impulse) visit.browse = null
   const places = placesFor(state, aim)
   // è arrivato: prende, chiunque ci sia lì davanti (CL-60, CL-78)
   if (places.includes(person.cell)) {
@@ -151,7 +151,7 @@ function finishList(state: State, person: PersonState): void {
   if (visit.taken.length > 0) return goToCheckout(state, person)
   giveUp(state, visit)
   goHome(state, person)
-  if (wentForNothing(visit)) tellNothing(state)
+  if (wentForNothing(visit)) tellNothing(state, visit)
 }
 
 // ---------------------------------------------------------------- alla fine di un gesto

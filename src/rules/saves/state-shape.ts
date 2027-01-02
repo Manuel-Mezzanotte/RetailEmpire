@@ -64,7 +64,7 @@ const thought = either(
 const spree = {
   swaps: list(object<SwapState>({ product, instead: product })), impulse: maybe(product),
   lacked: list(object<LackState>({ product, units: whole, price: whole, at: whole, shelf: here })),
-  browse: maybe(object<BrowseState>({ at: whole, sold: list(product), seen: list(object({ furniture: whole, shelf: whole })) })),
+  browse: maybe(object<BrowseState>({ at: whole, sold: list(product), seen: list(object({ furniture: whole, shelf: whole })), gaveUp: maybe(whole) })),
   thoughts: list(object<ThoughtState>({ at: whole, thought })), group: whole, day: whole, taken: lines, moment: maybe(either(shelfMoment, priceMoment)),
   list: list(object<ArticleState>({ product, units: whole, matters: oneOf('essential', 'normal', 'optional'), went: maybe(oneOf('taken', 'similar', 'missing', 'price', 'without', 'noRoom')) })),
 }

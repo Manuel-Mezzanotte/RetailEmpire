@@ -208,8 +208,8 @@ export interface ArticleState {
 }
 export interface ThoughtState { readonly at: Time; readonly thought: Thought }
 export interface SwapState { readonly product: CatalogId; readonly instead: CatalogId }
-/** `sold`: che cosa si vendeva quando se n'è accorto, la fotografia di questa causa (CL-99). `seen`: i ripiani che ha già guardato. */
-export interface BrowseState { readonly at: Time; readonly sold: readonly CatalogId[]; readonly seen: Pick<Browsing, 'furniture' | 'shelf'>[] }
+/** `sold`: che cosa si vendeva quando se n'è accorto, la fotografia di questa causa (CL-99). `seen`: i ripiani che ha già guardato. `gaveUp`: quando si è arreso, e se ne va senza niente. */
+export interface BrowseState { readonly at: Time; readonly sold: readonly CatalogId[]; readonly seen: Pick<Browsing, 'furniture' | 'shelf'>[]; gaveUp: Time | null }
 /** Quanti pezzi, e quanto costava uno (CL-55). `shelf`: davanti a quale ripiano se n'è accorto; `null` se non ne aveva uno. */
 export interface LackState { readonly product: CatalogId; readonly units: number; readonly price: Cents; readonly at: Time; readonly shelf: ShelfMoment['shelf'] }
 /** Per quale articolo. Lì davanti non prenota niente: ci sta chiunque arriva (CL-60). */

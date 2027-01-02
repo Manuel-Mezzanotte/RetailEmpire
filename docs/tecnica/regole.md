@@ -444,7 +444,7 @@ Su tre piante e tre semi, con corsie da una casella e senza uscita comprese:
 
 💡 **Chi lascia tutto** e ha già preso qualcosa, nel giro 1 paga quello: la spesa lasciata a terra arriva con CL-101.
 
-**Il giro di chi non trova niente** (CL-147) sta in `customers/browse.ts`: tre ripiani, prima uno per arredo 💡, e poi gli articoli mancano tutti insieme. In `browse` ci sono i ripiani visti e che cosa si vendeva, che è la sua fotografia (CL-99). 💡 Sulla sua scheda la causa è «Niente di ciò che cercava»; nel conto del giorno, che non ha ancora quella riga, conta come «Prodotto mancante» del primo articolo.
+**Il giro di chi non trova niente** (CL-147) sta in `customers/browse.ts`: tre ripiani, prima uno per arredo 💡, e poi gli articoli mancano tutti insieme. In `browse` ci sono i ripiani visti, che cosa si vendeva, che è la sua fotografia (CL-99), e `gaveUp`, quando si è arreso: l'avviso del giorno conta da lì, perché un giro può passare la mezzanotte. 💡 Chi intanto prende qualcosa d'impulso finisce il giro lo stesso, e paga quella: non è una rinuncia. 💡 Sulla sua scheda la causa è «Niente di ciò che cercava»; nel conto del giorno, che non ha ancora quella riga, conta come «Prodotto mancante» del primo articolo.
 
 **Chi esce senza comprare** si conta nel conto del giorno, per causa e prodotto (`customers/cause.ts`): quanti sono, quanto valevano le loro liste ai prezzi di quel momento (CL-55), e la fotografia dell'ultimo (CL-99), una sola per causa. 💡 *Perché una:* a dire che cosa non va basta la più recente, e in un giorno storto sarebbero più di cento. L'elenco delle visite arriva nella fase 2.
 

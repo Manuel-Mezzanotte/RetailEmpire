@@ -177,7 +177,8 @@ function fullGame(): State {
     { group: 5, day: 1, party: { ...party, people: 1, paid: 3_000 }, list: [], taken: [], aim: null, ...still, moment: price, leaving: true },
     { group: 6, day: 1, party: null, list: [], taken: [], aim: null, ...still, moment: null, leaving: true },
     // uno che non trova niente di ciò che cercava, e ha già guardato un ripiano
-    { group: 10, day: 1, party, list, taken: [], aim: null, ...still, browse: { at: 5_000, sold: ['rice'], seen: [{ furniture: state.furniture[60].id, shelf: 1 }] }, moment: null, leaving: false },
+    { group: 10, day: 1, party, list, taken: [], aim: null, ...still, browse: { at: 5_000, sold: ['rice'], seen: [{ furniture: state.furniture[60].id, shelf: 1 }], gaveUp: null }, moment: null, leaving: false },
+    { group: 11, day: 1, party, list, taken: [], aim: null, ...still, browse: { at: 5_000, sold: ['rice'], seen: [], gaveUp: 6_000 }, moment: null, leaving: true },
     { group: 7, day: 1, party: { ...party, entered: null }, list: [], taken: [], aim: null, ...still, moment: null, leaving: true },
   ]
   for (const visit of visits) {
@@ -188,7 +189,7 @@ function fullGame(): State {
   // ciò che resta delle visite finite: di chi ha comprato, e di chi è uscito senza niente (CL-132)
   state.groups.push({ id: 8, wardrobe: 1, visits: 3, first: 1, last: 1, days: 1, spent: 600, departments: [{ department: 'dept-pantry', units: 2 }], recent: ['rice'] })
   state.history.visits.push({ ...past, paid: 3_000, entered: 2_000, id: state.nextId++, look: 5, wardrobe: 1, group: 8, day: 1, left: 4_000, list, taken, swaps: [{ product: 'salt', instead: 'sugar' }], impulse: 'chocolate', lacked: [lack, { ...lack, product: 'salt', shelf: null }], moment: null })
-  for (const moment of [shelf, noShelf, price]) state.history.visits.push({ ...past, entered: 2_000, id: state.nextId++, look: 5, wardrobe: 1, group: 9, day: 1, left: 4_000, list, taken: [], moment })
+  for (const moment of [shelf, noShelf, price]) state.history.visits.push({ ...past, entered: 2_000, id: state.nextId++, look: 5, wardrobe: 1, group: 9, day: 1, left: 4_000, list, taken: [], moment, browse: moment === shelf ? null : { at: 2_000, sold: ['rice'], seen: [], gaveUp: moment === noShelf ? 3_000 : null } })
   return state
 }
 /** Un rifornimento, dal clic in poi: le penne sono un po' allo scarico e un po' in magazzino, e poi c'è il riso. */
