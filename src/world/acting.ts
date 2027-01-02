@@ -197,10 +197,12 @@ export class Acting {
 }
 
 /** Che cosa ha in mano, per scegliere il movimento. */
-export type Load = 'nothing' | 'both-hands'
+export type Load = 'nothing' | 'both-hands' | 'cart'
 /** Il movimento di chi cammina o sta fermo; i gesti dipendono dall'arredo, e li sceglie chi lo conosce. */
 export function movementFor(action: number, load: Load): readonly string[] {
   const walks = action === ACTION.walk || action === ACTION.run
+  // dove manca `push` si cammina e si sta fermi come gli altri
+  if (load === 'cart') return walks ? ['push', 'walk'] : ['push_idle', 'idle']
   if (load === 'both-hands') return walks ? ['carry', 'walk'] : ['carry_idle', 'idle']
   return walks ? action === ACTION.run ? ['run', 'walk'] : ['walk'] : ['idle']
 }

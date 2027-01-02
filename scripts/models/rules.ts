@@ -32,7 +32,7 @@ export function furnitureLimit(row: Row): Limit {
   return { near: 4500, far: 600, packed: 28 * 1024 }
 }
 export function shapeLimit(row: Row): Limit {
-  if (row.gruppo === 'fresco') return { near: 240, far: 60, packed: 4 * 1024 }
+  if (row.gruppo === 'fresco') return { near: 400, far: 60, packed: 6 * 1024 }
   if (row.gruppo === 'oggetto') return Number(row.larga_cm) * Number(row.profonda_cm) > 1600 ? { near: 1500, far: 200, packed: 12 * 1024 } : { near: 400, far: 80, packed: 6 * 1024 }
   return { near: 180, far: 60, packed: 4 * 1024 }
 }

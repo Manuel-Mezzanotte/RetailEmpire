@@ -11,6 +11,9 @@ interface Asked {
   readonly question: string
   /** L'indirizzo, quando c'è. Se arriva una domanda più nuova sulla stessa cosa, vale la risposta di quella. */
   readonly ready: PromiseWithResolvers<string>
+  /** Chi la aspetta: `true` se la sta guardando, `false` se la prepara prima che serva. Arrivata la risposta non c'è più nessuno. */
+  readonly askers: Map<symbol, boolean>
+  answered: boolean
 }
 /** Un'immagine già letta dal browser. Finché la si tiene, metterla in pagina è immediato. */
 interface Picture { readonly src: string }
@@ -21,7 +24,7 @@ const TOGETHER = 2
 export function createAddressBook(make: (what: Portrait, how: PortraitStyle) => Promise<Blob>, open: (image: Blob) => Promise<Picture> = openPicture): Studio {
   /** Di ogni cosa la domanda più nuova, e l'immagine che si sta mostrando. */
   const newest = new Map<string, Asked>(), shown = new Map<string, Picture>()
-  /** Le cose che aspettano, in ordine d'arrivo, e quelle che si stanno disegnando. */
+  /** Le cose che aspettano, in ordine d'arrivo, e quelle che si stanno disegnando. Passa prima ciò che qualcuno sta guardando. */
   const waiting = new Set<string>(), drawing = new Set<string>()
   let closed = false
 
@@ -42,6 +45,8 @@ export function createAddressBook(make: (what: Portrait, how: PortraitStyle) => 
   const answer = async (thing: string, asked: Asked): Promise<string> => {
     const picture = await paint(thing, asked), latest = newest.get(thing)
     if (latest === asked) {
+      asked.answered = true
+      asked.askers.clear()
       free(shown.get(thing))
       shown.set(thing, picture)
       return picture.src
@@ -51,24 +56,38 @@ export function createAddressBook(make: (what: Portrait, how: PortraitStyle) => 
     free(picture)
     return latest?.ready.promise ?? new Promise(() => {})
   }
+  const next = (): string | undefined => {
+    // finché una cosa si disegna, le domande nuove su di lei aspettano: poi se ne disegna una sola, l'ultima
+    const ready = [...waiting].filter((thing) => !drawing.has(thing))
+    return ready.find((thing) => [...newest.get(thing)?.askers.values() ?? []].includes(true)) ?? ready[0]
+  }
   const work = (): void => {
-    for (const thing of waiting) {
-      const asked = newest.get(thing)
-      // finché una cosa si disegna, le domande nuove su di lei aspettano: poi se ne disegna una sola, l'ultima
-      if (!asked || drawing.size >= TOGETHER || drawing.has(thing)) continue
+    while (drawing.size < TOGETHER) {
+      const thing = next(), asked = thing !== undefined && newest.get(thing)
+      if (!asked) return
       waiting.delete(thing)
       drawing.add(thing)
       asked.ready.resolve(answer(thing, asked))
     }
   }
+  /** Uno di quelli che la aspettavano non la vuole più. Se era l'ultimo, e non è cominciata, lascia il posto a chi viene dopo. */
+  const leave = (thing: string, asker: symbol): void => {
+    const asked = newest.get(thing)
+    if (asked?.askers.delete(asker) && !asked.askers.size && waiting.delete(thing)) newest.delete(thing)
+  }
   return {
     draw(what, how) {
       // l'insegna è una cosa sola, comunque si chiami il negozio; un arredo ne ha due, il riquadro e l'immagine grande
       const thing = 'model' in what ? `model ${what.model}${how.large ? ' large' : ''}` : 'crate' in what ? `crate ${what.crate}` : 'front', question = JSON.stringify([what, how.language, how.main, how.second])
-      const before = newest.get(thing)
-      if (before?.question === question) return before.ready.promise
-      const asked: Asked = { what, how, question, ready: Promise.withResolvers<string>() }
-      if (closed) return asked.ready.promise
+      if (closed || how.signal?.aborted) return new Promise(() => {})
+      const before = newest.get(thing), same = before?.question === question
+      // chi aspettava con la domanda di prima avrà la risposta di questa: se l'ultimo arrivato ci ripensa, si disegna lo stesso
+      const asked: Asked = same ? before : { what, how, question, ready: Promise.withResolvers<string>(), askers: new Map(before?.askers), answered: false }
+      if (asked.answered) return asked.ready.promise
+      const asker = Symbol(thing)
+      asked.askers.set(asker, !how.ahead)
+      how.signal?.addEventListener('abort', () => leave(thing, asker), { once: true })
+      if (same) return asked.ready.promise
       newest.set(thing, asked)
       if (waiting.has(thing)) before?.ready.resolve(asked.ready.promise)
       waiting.add(thing)
@@ -80,6 +99,7 @@ export function createAddressBook(make: (what: Portrait, how: PortraitStyle) => 
       for (const picture of shown.values()) free(picture)
       shown.clear()
       newest.clear()
+      waiting.clear()
     },
   }
 }

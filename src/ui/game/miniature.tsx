@@ -2,7 +2,7 @@
 
 import { cn } from 'cn'
 import { BrickWall, Package, ShoppingBag, Store, type LucideIcon } from 'lucide-react'
-import { createContext, use, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { createContext, use, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { FURNITURE, PAPER_BAGS, STRUCTURE } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
 import { useLanguage } from '../language'
@@ -47,23 +47,101 @@ const Waiting = ({ of, className }: { readonly of: LucideIcon; readonly classNam
   <span aria-hidden data-waiting className={cn('grid place-items-center text-foreground opacity-60 transition-opacity delay-150 duration-200 starting:opacity-0 *:size-[min(32px,50cqmin)]', className ?? 'absolute')}><Icon of={of} size={32} /></span>
 )
 
+/** Quante schermate prima di vedersi si chiede un'immagine: chi scorre la trova già al suo posto. */
+const EARLY = 1
+/** Dove sta un riquadro: si vede, manca meno di una schermata, o di più. */
+type Where = 'seen' | 'near' | 'far'
+type Tell = (where: Where) => void
+interface Box { seen: boolean; near: boolean; readonly told: Set<Tell> }
+interface Watcher { readonly boxes: Map<Element, Box>; readonly observers: readonly IntersectionObserver[] }
+
+/** Per tutto ciò che scorre insieme ne basta uno. */
+const watchers = new WeakMap<Element, Watcher>()
+const whereIs = ({ seen, near }: Box): Where => (seen ? 'seen' : near ? 'near' : 'far')
+
+/** Ciò che fa scorrere un riquadro, in su o di lato; se niente, la pagina. */
+function scrollerOf(box: Element): Element {
+  for (let at = box.parentElement; at; at = at.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(at)
+    if (/auto|scroll/.test(overflowX + overflowY)) return at
+  }
+  return document.documentElement
+}
+function watcherOf(scroller: Element): Watcher {
+  const known = watchers.get(scroller)
+  if (known) return known
+  const boxes = new Map<Element, Box>(), root = scroller === document.documentElement ? null : scroller
+  // prima chi si vede, poi chi sta per arrivare: chiedono in quest'ordine
+  const observers = (['seen', 'near'] as const).map((which) => new IntersectionObserver((changed) => {
+    for (const { target, isIntersecting } of changed) {
+      const box = boxes.get(target)
+      if (!box) continue
+      box[which] = isIntersecting
+      for (const tell of box.told) tell(whereIs(box))
+    }
+  }, { root, rootMargin: which === 'near' ? `${EARLY * 100}%` : '0px' }))
+  const watcher = { boxes, observers }
+  watchers.set(scroller, watcher)
+  return watcher
+}
+
+/** Dice dove sta un riquadro, subito e ogni volta che cambia. Restituisce ciò che smette. */
+function follow(element: Element, tell: Tell): () => void {
+  const scroller = scrollerOf(element), { boxes, observers } = watcherOf(scroller), box = boxes.get(element) ?? { seen: false, near: false, told: new Set<Tell>() }
+  boxes.set(element, box)
+  box.told.add(tell)
+  for (const observer of observers) observer.observe(element)
+  // gli osservatori rispondono al fotogramma dopo, e un'immagine già pronta si deve vedere dal primo
+  const { top, bottom, left, right } = element.getBoundingClientRect(), view = scroller === document.documentElement ? new DOMRect(0, 0, innerWidth, innerHeight) : scroller.getBoundingClientRect()
+  box.seen ||= bottom > view.top && top < view.bottom && right > view.left && left < view.right
+  tell(whereIs(box))
+  return () => {
+    box.told.delete(tell)
+    if (box.told.size || boxes.get(element) !== box) return
+    boxes.delete(element)
+    for (const observer of observers) observer.unobserve(element)
+  }
+}
+
 /**
  * Un arredo o un prodotto, ritagliato al vivo, nei colori del negozio: sta dentro un `Picture`. Si chiede allo studio ogni volta che si
- * mostra: a tenerlo da parte ci pensa lui (docs/tecnica/negozio-3d.md, 4.6). Il nome sta sempre scritto accanto, quindi chi legge ad alta
- * voce qui non sente niente.
+ * mostra, e solo quando sta per vedersi: a tenerlo da parte ci pensa lui (docs/tecnica/negozio-3d.md, 4.6). Il nome sta sempre scritto
+ * accanto, quindi chi legge ad alta voce qui non sente niente.
  */
 export function Cutout({ model, crate = false, large, className, instead }: CutoutProps) {
   const shop = use(ShopContext), from = use(PicturesFrom) ?? shop
   if (!from) throw new Error('una miniatura sta sopra il negozio, dentro ShopView, o sotto PicturesFrom')
-  const { studio, company: { main, second } } = from, language = useLanguage(), [picture, setPicture] = useState<CutOut | null>(null)
+  const { studio, company: { main, second } } = from, language = useLanguage(), [picture, setPicture] = useState<CutOut | null>(null), place = useRef<HTMLElement>(null)
   useEffect(() => {
-    let here = true
-    // cambiati i colori del negozio l'indirizzo di prima non c'è più: chi lo stava ritagliando non lo aspetta più nessuno
-    studio.draw(crate ? { crate: model } : { model }, { language, main, second, large }).then(cutOut).then((ready) => { if (here) setPicture(ready) }).catch((error: unknown) => { if (here) report(error) })
-    return () => { here = false }
+    const box = place.current?.parentElement
+    if (!box) return
+    let now: Where = 'far', asked: AbortController | null = null
+    const ask = (signal: AbortSignal, ahead: boolean): void => {
+      studio.draw(crate ? { crate: model } : { model }, { language, main, second, large, ahead: ahead || undefined, signal }).then(cutOut).then((ready) => {
+        if (signal.aborted) return
+        stop()
+        setPicture(ready)
+      // cambiati i colori del negozio l'indirizzo di prima non c'è più: chi lo stava ritagliando non lo aspetta più nessuno
+      }).catch((error: unknown) => { if (!signal.aborted) report(error) })
+    }
+    const stop = follow(box, (where) => {
+      if (where === now) return
+      const before = asked
+      now = where
+      asked = where === 'far' ? null : new AbortController()
+      if (asked) ask(asked.signal, where === 'near')
+      // dopo la nuova, così chi si vede tiene il posto che aveva; uscito prima che fosse pronta, lo lascia
+      before?.abort()
+    })
+    return () => {
+      stop()
+      asked?.abort()
+    }
   }, [studio, model, crate, large, language, main, second])
-  if (!picture) return instead ?? <Waiting of={iconOf(model, crate)} className={className} />
-  const tilted = !className && !crate && TILTED.includes(model)
+  return <>{picture ? <Ready picture={picture} tilted={!className && !crate && TILTED.includes(model)} className={className} /> : instead ?? <Waiting of={iconOf(model, crate)} className={className} />}<i hidden ref={place} /></>
+}
+
+function Ready({ picture, tilted, className }: { readonly picture: CutOut; readonly tilted: boolean; readonly className?: string }) {
   const style: CSSProperties = { backgroundImage: `url("${picture.src}")`, aspectRatio: picture.ratio, ...(className ? {} : { width: widthIn(picture.ratio, tilted), rotate: tilted ? `${ANGLE}deg` : undefined }) }
   return <span aria-hidden style={style} className={cn('block bg-contain bg-center bg-no-repeat', className ?? 'absolute')} />
 }

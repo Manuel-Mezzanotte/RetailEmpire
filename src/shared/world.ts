@@ -28,9 +28,13 @@ export interface World {
   picture(): Promise<Uint8Array<ArrayBuffer> | null>                       // l'immagine dello slot (PA-87); null se non riesce
 }
 
+/** Ciò che serve di un `AbortSignal`: è della pagina, e nei formati comuni la pagina non c'è. */
+export interface TakenBack { readonly aborted: boolean; addEventListener(type: 'abort', listener: () => void, how: { readonly once: true }): void }
 /** Le miniature. Va anche senza una partita aperta: serve a «Nuova partita» (SC-22) e ai riquadri del tablet (SC-74, SC-77). */
 export interface Studio {
-  draw(what: Portrait, how: { readonly language: 'it' | 'en'; readonly main: Tint; readonly second: Tint; readonly large?: true }): Promise<string>   // un indirizzo per <img>. large: l'immagine grande della pagina di un arredo
+  // un indirizzo per <img>. large: l'immagine grande della pagina di un arredo. ahead: si prepara prima che serva, e passa dopo ciò che qualcuno guarda.
+  // signal: chi l'ha chiesta può ritirarla; se non è ancora cominciata lascia il posto, e non arriva nessuna risposta
+  draw(what: Portrait, how: { readonly language: 'it' | 'en'; readonly main: Tint; readonly second: Tint; readonly large?: true; readonly ahead?: true; readonly signal?: TakenBack }): Promise<string>
   close(): void
 }
 export type Portrait = Readonly<{ model: CatalogId } | { crate: CatalogId } | { front: string; symbol: number; avatar: 0 | 1 }>   // un arredo, un prodotto, un pezzo di muro; il collo chiuso di un prodotto, con la sua etichetta; o l'insegna di SC-22 con il suo nome

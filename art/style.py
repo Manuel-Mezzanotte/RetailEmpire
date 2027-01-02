@@ -24,7 +24,7 @@ class fixtures:
     pack = 0.004        # smusso di una confezione piatta
     carton = 0.010      # smusso di un collo di cartone
     tape = 0.050        # quanto è largo il nastro di un collo
-    board = 0.007       # quanto è spesso il cartone di un collo aperto
+    card = 0.007        # quanto è spesso il cartone di un collo aperto
     flaps = 0.074       # quanto sporge al massimo una falda aperta: accanto può esserci un muro
     # le forme tonde: (raggio, quota), in parti della mezza larghezza e dell'altezza
     bottle = {'base': [(0.90, 0), (1.0, 0.020)], 'label': (0.10, 0.62), 'neck': [(0.90, 0.71), (0.62, 0.80), (0.42, 0.87)],
@@ -56,6 +56,11 @@ class people:
     torso_square, torso_round, shoulder_blend = 2.25, 1.15, 0.055
     slope = (0.060, 0.995, 0.046)                           # la spalla: da dove parte, vicino al collo, e quanto è grossa lì
     hem = (0.555, 0.612)                                    # il bordo in vita
+    # Ciò che pende dai fianchi, gonna e cappotto: di quanto segue la coscia dalla sua parte, a ogni quota, girando dal davanti (0 gradi) al dietro
+    # (180). Davanti sale con la coscia quasi del tutto, dietro resta appeso: a chi si accuccia il ginocchio esce dall'orlo, non dalla stoffa (M33).
+    hang_turns = (0, 45, 75, 100, 135, 180)
+    hang = [(0.340, (0.80, 0.85, 0.85, 0.65, 0.50, 0.30)), (0.475, (0.70, 0.75, 0.75, 0.60, 0.20, 0.10)),
+            (0.580, (0.15, 0.15, 0.05, 0, 0, 0)), (0.640, (0, 0, 0, 0, 0, 0))]
     torso_near = [0.555, 0.612, 0.668, 0.742, 'arm', 0.824, 0.888, 0.956, 1.036]
     torso_far = [0.555, 0.612, 0.730, 'arm', 0.832, 0.956, 1.036]
     cut = (0.166, 0.892)                                    # dove la manica si attacca: il piano e il suo centro
@@ -106,3 +111,17 @@ class people:
     near, aside, shy = (-0.16, -0.06), (-0.155, 0.450), 8.0   # dove ci si sporge per la maniglia; dove ci si mette mentre l'anta gira, e di quanti gradi si tira indietro la schiena
     tug, off = 0.060, 1.00                                  # per quanto la si tira, in parti del gesto; a che velocità la mano se ne stacca, in metri al secondo
     gait = dict(stance=0.30, lift=0.120, push=20, trail=24, lean=5, yaw=8, swing=32, elbow=24, down=0.030, bounce=0.022)
+    # gli oggetti dei profili (gear.py). Lo zaino: le sue fette (quota, larghezza, spessore), quanto si stacca dalla schiena, la tasca (da, a, larga, spessa)
+    backpack = dict(rows=[(0.596, 0.216, 0.100), (0.622, 0.270, 0.136), (0.710, 0.288, 0.148), (0.810, 0.284, 0.142), (0.880, 0.262, 0.122), (0.920, 0.218, 0.092), (0.938, 0.130, 0.046)], off=-0.006, pocket=(0.618, 0.752, 0.200, 0.046), strap=0.021)
+    # la tracolla: il suo centro sulla schiena, larga alta e spessa, di quanto è storta; la borsetta; la macchina fotografica
+    satchel = dict(at=(-0.002, 0.606), size=(0.232, 0.180, 0.080), roll=5, strap=0.019)
+    purse = dict(at=(0.028, 0.668), size=(0.168, 0.126, 0.054), strap=0.0135)
+    camera = dict(high=0.800, size=(0.150, 0.086, 0.046), lens=(0.036, 0.050), strap=0.0135)
+    # il cestino: il bordo e il fondo (largo, lungo), quant'è alto, quanto pende sotto il palmo e quanto sta in fuori, perché la gamba lo scosta; di
+    # quanto lo scosta di più quella di una persona molto robusta; il disco
+    basket = dict(rim=(0.226, 0.400), base=(0.178, 0.345), high=0.175, strap=0.145, out=0.136, aside=0.034, disc=0.062)
+    # il carrello, già davanti a chi lo spinge: il manico (quanto davanti, quanto alto, metà larghezza, raggio); la vasca, dietro e davanti (dove, metà
+    # larghezza, quota), sul bordo e sul fondo; le ruote (di lato, dove, raggio, spesse)
+    cart = dict(handle=(-0.350, 0.750, 0.235, 0.019), rim=((-0.470, 0.245, 0.715), (-1.130, 0.205, 0.690)), base=((-0.540, 0.200, 0.410), (-1.070, 0.168, 0.440)),
+                wheels=((0.222, -0.560), (0.180, -1.060), 0.056, 0.030), disc=0.082)
+    hands = 0.150                                           # dove si appoggiano le mani sul manico, dal centro

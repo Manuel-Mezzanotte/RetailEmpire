@@ -1,6 +1,6 @@
 // Le forme di riserva: ciò che si vede quando un modello manca (docs/tecnica/negozio-3d.md, 4.1). Arredi grigi con il codice, confezioni
 // e colli come scatole con la loro etichetta, muri lisci. Il gioco non si ferma, e si capisce lo stesso che cosa c'è.
-import { getFurniture, getShape } from '../catalog'
+import { getFurniture, getGoods, getShape, measuresOf } from '../catalog'
 import type { CatalogId } from '../shared/basics'
 import type { Zone } from '../shared/models'
 import type { Form, Model, Pack } from './model'
@@ -24,7 +24,7 @@ export function plainFurniture(id: CatalogId): Model {
 const CRATES: Readonly<Record<string, readonly [number, number, number]>> = { 'crate-small': [0.32, 0.22, 0.24], 'crate-medium': [0.4, 0.28, 0.3], 'crate-large': [0.48, 0.36, 0.38] }
 const CARDBOARD = '#c99a62', TAPE = '#b98a54'
 
-/** Una confezione o un collo. `key`: come in index.json, `shapes/shape-bottle`. */
+/** Una confezione o un collo. `key`: come in index.json, `shapes/shape-bottle`; con il nome di un prodotto in fondo, `shapes/shape-cabinet--nightstands`, è grande come lui. */
 export function plainShape(key: string): Model {
   const id = key.replace('shapes/', '')
   // la scatola di un arredo da montare: di cartone e senza scritte
@@ -39,7 +39,8 @@ export function plainShape(key: string): Model {
       })),
     ]))
   }
-  const [width, depth, height] = getShape(id).measures.map((size) => size / 1000), zones = [zone('body', 'main', 0.45), zone('cap', 'second', 0.45), zone(LABEL, 'main', 0.45)]
+  const [shape, product] = id.split('--') as [string, string?], measures = product ? measuresOf(getGoods(product)) : getShape(shape).measures
+  const [width, depth, height] = measures.map((size) => size / 1000), zones = [zone('body', 'main', 0.45), zone('cap', 'second', 0.45), zone(LABEL, 'main', 0.45)]
   // ciò che è alto e stretto ha un collo con il tappo; il resto è una scatola
   const neck = height > width * 2 ? height * 0.24 : 0
   return model(zones, one([

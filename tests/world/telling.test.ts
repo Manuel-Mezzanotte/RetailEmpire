@@ -49,8 +49,9 @@ test('AS-97: chi trova il ripiano vuoto, o un prezzo troppo alto, si ferma, lo g
   const swings = (turns: readonly number[]): number => { let side = 0, times = 0; for (const turn of turns) { const now = turn > 8 ? 1 : turn < -8 ? -1 : side; if (side && now !== side) times++; side = now } return times }
   for (const { who, turns, at, toShelf, after, again } of shook) {
     assert.ok(swings(turns) >= 3 && spread(turns) > 35, `il cliente ${who} gira la testa ${swings(turns)} volte, di ${spread(turns).toFixed(0)} gradi`)
+    // nel primo mezzo secondo prende ancora il suo posto fra chi c'è già (7.7);
     // da lì può mancargli anche un'altra cosa della lista: allora la scuote di nuovo, ma per un altro ripiano
-    assert.ok(spread(at.slice(20)) < 0.02 && toShelf < 50 && !again, `il cliente ${who} si sposta di ${spread(at.slice(20)).toFixed(2)} metri, ha il ripiano a ${toShelf.toFixed(0)} gradi, e poi fa ${after}`)
+    assert.ok(spread(at.slice(30)) < 0.02 && toShelf < 50 && !again, `il cliente ${who} si sposta di ${spread(at.slice(30)).toFixed(2)} metri, ha il ripiano a ${toShelf.toFixed(0)} gradi, e poi fa ${after}`)
   }
   for (const { who, turns, toShelf } of looked) assert.ok(swings(turns) < 2 && toShelf < 50, `il cliente ${who} gira la testa ${swings(turns)} volte, e ha il ripiano a ${toShelf.toFixed(0)} gradi`)
 })

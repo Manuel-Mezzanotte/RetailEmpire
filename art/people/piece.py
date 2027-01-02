@@ -10,15 +10,19 @@ from mathutils.bvhtree import BVHTree
 
 from kit import hemisphere
 from people.soft import curve, ease
+from style import people as S
 
 # Le zone di people.glb. `skin` e `face` prendono il colore della pelle, `first`, `second` e `third` i colori della voce
-# del guardaroba, nell'ordine in cui sono scritti; sul viso il gioco disegna l'espressione.
+# del guardaroba, nell'ordine in cui sono scritti; sul viso il gioco disegna l'espressione. Le ultime tre le usa solo la spesa.
 ZONES = [
     {'name': 'skin', 'start': '#eec5a3', 'rough': 0.55, 'metal': 0.0, 'glow': 0.0},
     {'name': 'face', 'start': '#eec5a3', 'rough': 0.55, 'metal': 0.0, 'glow': 0.0},
     {'name': 'first', 'start': '#2f4a75', 'rough': 0.8, 'metal': 0.0, 'glow': 0.0},
     {'name': 'second', 'start': '#22385b', 'rough': 0.8, 'metal': 0.0, 'glow': 0.0},
     {'name': 'third', 'start': '#f4f5f2', 'rough': 0.75, 'metal': 0.0, 'glow': 0.0},
+    {'name': 'fourth', 'start': '#2f6fb5', 'rough': 0.75, 'metal': 0.0, 'glow': 0.0},
+    {'name': 'fifth', 'start': '#f7f3e8', 'rough': 0.75, 'metal': 0.0, 'glow': 0.0},
+    {'name': 'sixth', 'start': '#c9803c', 'rough': 0.75, 'metal': 0.0, 'glow': 0.0},
 ]
 INDEX = {z['name']: i for i, z in enumerate(ZONES)}
 
@@ -27,6 +31,16 @@ def blend(a, b, t):
     """Fra due ossa: 0 tutto il primo, 1 tutto il secondo."""
     t = float(t)
     return {a: 1.0} if t < 0.02 else {b: 1.0} if t > 0.98 else {a: 1 - t, b: t}
+
+
+def hanging(q):
+    """Le ossa della stoffa che pende dai fianchi: il bacino, e sempre di più la coscia dalla sua parte (`hang` dello stile). Proprio in mezzo,
+    dove conta di più la coscia, le segue tutte e due: fra due gambe che camminano la stoffa resta a metà."""
+    turn = math.degrees(math.atan2(abs(q[0]), -q[1]))
+    share = np.interp(q[2], [z for z, _ in S.hang], [np.interp(turn, S.hang_turns, row) for _, row in S.hang])
+    if abs(q[0]) < 0.01 and share > 0.5:
+        return blend('thigh_l', 'thigh_r', 0.5)
+    return blend('hips', 'thigh_l' if q[0] > 0 else 'thigh_r', share)
 
 
 def around(at, way, side, a, b, n, square=2.0, first=0.0):
@@ -69,6 +83,7 @@ class Piece:
 
     def __init__(self, name, lod=0):
         self.name, self.lod, self.hangs = name, lod, False           # hangs: la stoffa è un tubo solo attorno al corpo, e si allarga con lui (una gonna)
+        self.aside = None                                            # per ciò che pende da una mano: di quanto lo scosta una persona molto robusta, punto per punto
         self.v, self.n, self.uv, self.zone, self.spare, self.weights, self.faces = [], [], [], [], [], [], []
 
     def shell(self, points, faces, zone, weights, uv=None, spare=None, skin=None, core=None, smooth=62):

@@ -68,6 +68,51 @@ test('negozio-3d, 4.6: se ne disegnano due alla volta, e le altre aspettano in f
   assert.equal(new Set(await Promise.all(asked)).size, models.length)
 })
 
+test('negozio-3d, 4.6: ciò che qualcuno guarda passa davanti a ciò che si prepara per dopo; a parità, prima chi ha chiesto prima', SOON, async () => {
+  const { book, drawing, drawn } = studio(), ask = (model: string, ahead?: true): void => { book.draw({ model }, { ...HOW, ahead }).catch(assert.fail) }
+  for (const model of ['rice', 'salt', 'flour', 'sugar', 'eggs']) ask(model, true)
+  ask('wall-shelf-small')
+  ask('gondola-small')
+  // lo zucchero si stava già preparando, e adesso qualcuno lo guarda: l'aveva chiesto prima degli scaffali
+  ask('sugar')
+  for (let i = 0; i < 7; i++) await drawn(i)
+  assert.deepEqual(drawing.map(({ name }) => name), ['rice', 'salt', 'sugar', 'wall-shelf-small', 'gondola-small', 'flour', 'eggs'])
+})
+
+test('negozio-3d, 4.6: una domanda ritirata lascia il posto, e non si disegna; se la aspetta anche un altro si disegna lo stesso', SOON, async () => {
+  const { book, drawing, settle, drawn } = studio(), told: string[] = [], away = new AbortController(), names = (): string[] => drawing.map(({ name }) => name)
+  const ask = (model: string, signal?: AbortSignal): void => { book.draw({ model }, { ...HOW, signal }).then(() => told.push(model), assert.fail) }
+  for (const model of ['rice', 'salt', 'flour', 'sugar', 'eggs']) ask(model, away.signal)
+  ask('sugar')
+  away.abort()
+  ask('butter', away.signal)
+  ask('cream')
+  for (let i = 0; i < 4; i++) await drawn(i)
+  // riso e sale erano già cominciati: si finiscono, e chi li richiede li trova pronti
+  assert.deepEqual(names(), ['rice', 'salt', 'sugar', 'cream'])
+  ask('rice')
+  await settle()
+  assert.equal(drawing.length, 4)
+  // chi ci ripensa la richiede come se fosse la prima volta
+  ask('flour')
+  await drawn(4)
+  assert.deepEqual([names().slice(4), told.at(-1)], [['flour'], 'flour'])
+})
+
+test('negozio-3d, 4.6: cambiati i colori mentre una cosa si disegna, se nessuno la vuole più non si ridisegna', SOON, async () => {
+  const { book, drawing, alive, drawn } = studio(), what = { model: 'wall-shelf-small' }
+  for (const how of [HOW, { ...HOW, main: 3 }]) {
+    const away = new AbortController()
+    book.draw(what, { ...how, signal: away.signal }).catch(assert.fail)
+    away.abort()
+  }
+  await drawn()
+  assert.deepEqual([drawing.length, alive.size], [1, 0], 'quella con i colori di prima non la vede nessuno')
+  const again = book.draw(what, { ...HOW, main: 3 })
+  await drawn()
+  assert.deepEqual([...alive], [await again])
+})
+
 test('formati, 11: il riquadro e l’immagine grande dello stesso arredo restano tutti e due', SOON, async () => {
   const { book, drawing, alive, drawn } = studio(), what = { model: 'wall-shelf-small' }
   const tile = book.draw(what, HOW), large = book.draw(what, { ...HOW, large: true })

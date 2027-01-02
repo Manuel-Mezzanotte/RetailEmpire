@@ -67,6 +67,18 @@ export class Series {
     }
     for (const { geometry } of [this.near, this.far]) (geometry as InstancedBufferGeometry).instanceCount = this.count
   }
+  /** Quante copie ha adesso. */
+  get size(): number { return this.count }
+  /** Scrive in due elenchi, dal posto `from`, la scatola di ogni copia: lo stesso posto, e le tre misure se la forma è grande `box`. */
+  boxes(spots: Float32Array, sizes: Float32Array, from: number, [width, depth, height]: readonly [number, number, number]): void {
+    const { array } = this.sizes
+    spots.set((this.spots.array as Float32Array).subarray(0, this.count * 4), from * 4)
+    for (let i = 0, at = from * 4; i < this.count * 4; i += 4, at += 4) {
+      sizes[at] = array[i] * width
+      sizes[at + 1] = array[i + 1] * height
+      sizes[at + 2] = array[i + 2] * depth
+    }
+  }
   show(near: boolean): void {
     this.near.visible = near && this.count > 0
     this.far.visible = !near && this.count > 0
@@ -95,7 +107,8 @@ export class Series {
   }
 }
 
-function formOf(shape: Shape | null): InstancedBufferGeometry {
+/** Una forma, come la vuole la scheda grafica, ancora senza copie. */
+export function formOf(shape: Shape | null): InstancedBufferGeometry {
   const geometry = new InstancedBufferGeometry()
   geometry.instanceCount = 0
   if (!shape) return geometry
