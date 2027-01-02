@@ -10,11 +10,16 @@ import { Customer } from '../parts/portrait'
 import { Tile } from '../parts/tile'
 import { Frame, useCardPage } from './frame'
 import { FullName } from './full-name'
+import { VisitCard } from './visit-card'
 
-/** La scheda di un cliente (SC-65): nella fase 1 solo il suo inventario. Resta su di lui anche se si muove (SC-36), e si chiude quando esce dal lotto. */
+/**
+ * La scheda di un cliente (SC-65). Resta su di lui anche se si muove (SC-36), e si chiude quando esce dal lotto. Chi era già nel lotto in una
+ * partita della fase 1 non ha una visita da raccontare: di lui si legge solo l'inventario.
+ */
 export function CustomerCard({ of }: { readonly of: Id }) {
   const page = useCardPage<CustomerPage>({ page: 'customer', of }), { words } = useTexts(cards).customer
-  return page && <Frame of={{ person: of }} name={words.name}><Inventory page={page} /></Frame>
+  if (!page) return null
+  return page.visit ? <VisitCard page={page} visit={page.visit} /> : <Frame of={{ person: of }} name={words.name}><Inventory page={page} /></Frame>
 }
 
 /** Una fila di tessere è alta così anche se non ha preso niente: con il primo prodotto la scheda non salta. */

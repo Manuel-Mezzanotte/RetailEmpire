@@ -10,7 +10,7 @@
 
 | Pezzo | Quando | Una riga |
 |---|---|---|
-| `Card` | Una finestrella sopra il negozio. Dentro ha sei colonne: di suo una tessera le prende tutte | `<Card name="Scarico" onFind={…} onClose={…} bottom={<Choices wide … />}>` |
+| `Card` | Una finestrella sopra il negozio. Dentro ha sei colonne: di suo una tessera le prende tutte. `about`: una riga piccola sotto il nome. `still`: le tessere stanno ferme una sotto l'altra, e scorre solo lo `Scroller` messo fra loro | `<Card name="Scarico" onFind={…} onClose={…} bottom={<Choices wide … />}>` |
 | `Card width` | `notices` è larga 470, `opening` 560, senza 432 | `<Card width="opening" beside={<span>Aperto 12 ore</span>} …>` |
 | `Card head` | Al posto della riga del titolo, ✕ compresa: il cartello «Chiuso» degli orari, «‹ Settimana». `name` resta, e si sente e basta | `<Card width="opening" name={…} head={<Sign … />}>` |
 | `Tablet` | La pagina grande, con la tenda. Nell'angolo c'è l'icona del gioco, la busta-corona. Le pagine o le categorie vanno in `pages`; senza, si legge il nome | `<Tablet pages={<Tabs … />} …>` |
@@ -62,10 +62,10 @@ Due tessere affiancate in una `Card`: `className="col-span-3"`; tre: `"col-span-
 | `Miniature`, `Cutout` con `crate` | Il collo chiuso di quel prodotto, con la sua etichetta: la finestrella dello scarico | `<Miniature model="rice" crate className="h-20.5" />` |
 | `Cutout` | La stessa immagine da sola, dentro un `Picture` o su una mensola | `<Cutout model="rice" className="h-11" />` |
 | `Picture` | Il riquadro. `tone`: `plain`, `gain`, `loss`, `missed`, `you`, `white` sopra il giallo, `floor` (parete e pavimento) dietro chi sta in piedi. **Vuole un'altezza** | `<Picture tone="you" className="h-24">…</Picture>` |
-| `Photo` | Le foto del negozio: `truck`, `openTruck` (ritagliato: si vede intero, come `checkout`, `door` e `shelf`), `crates`, `stockroom`, `line`, `sign`, `floor`, `owner`. `owner` è il proprietario scelto: lo dice `Avatar`, una volta sola, intorno al negozio | `<Picture className="h-24"><Photo of="truck" /></Picture>` |
+| `Photo` | Le foto del negozio: `truck`, `openTruck` (ritagliato: si vede intero, come `checkout`, `door` e `shelf`), `crates`, `stockroom`, `line`, `sign`, `floor`, `owner`, `basket` e `cart` (il cestino e il carrello pieni, ritagliati). `owner` è il proprietario scelto: lo dice `Avatar`, una volta sola, intorno al negozio | `<Picture className="h-24"><Photo of="truck" /></Picture>` |
 | `Customer`, `Owner` | Un cliente dalla vita in su, con il `look` che arriva dalle regole; il proprietario in piedi, `idle`, `carry` o `scan`. Sono immagini pronte in `public/people`: non fanno disegnare niente al negozio. **Vogliono un posto e un'altezza** | `<Picture className="h-33"><Customer look={15} className="bottom-0 aspect-square h-[108%]" /></Picture>` |
 | `Shelf` | La mensola magenta sotto un prodotto | `<Picture><Shelf /><Cutout … /></Picture>` |
-| `FillBar` | Quanto è pieno; `plain` per tutto ciò che non è merce | `<FillBar value={11} of={20} />` |
+| `FillBar` | Quanto è pieno; `plain` per tutto ciò che non è merce; `well`, `so` e `badly` per come sta una persona | `<FillBar value={11} of={20} />` |
 | `Amount` | Una cifra di soldi con segno e colore; lo zero è normale | `<Amount cents={11780} />` |
 | `PriceTag`, `Badge` | Il prezzo di vendita; un numero accanto a un nome | `<PriceTag>1,30 €</PriceTag>` |
 | `NoticeMark` | Il segno di un avviso; `corner` lo mette nell'angolo | `<NoticeMark level="urgent" corner />` |

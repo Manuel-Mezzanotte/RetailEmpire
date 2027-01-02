@@ -7,7 +7,7 @@ import { ProductName } from '../game/names'
 import { useLanguage } from '../language'
 
 /** Da quante lettere un nome si scrive più stretto: qui ha posto quanto mezza scheda, o un terzo. */
-const LONG = 12
+export const LONG = 12
 /**
  * Il nome di un prodotto nella sua tessera, in grassetto: si clicca (SC-13) e si legge intero, se serve su due righe. Il pulsante è alto
  * almeno 32 (SC-171), ma la riga resta alta com'è scritta.

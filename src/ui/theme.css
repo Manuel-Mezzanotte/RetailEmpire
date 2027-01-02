@@ -97,6 +97,13 @@
   --color-fill: #eab35f;
   --color-fill-low: #d18f35;
   --color-fill-empty: #d5e1ea;
+  /* Come sta un cliente, nelle sue due barre: bene, così così, male. */
+  --color-mood-well: #3cc48b;
+  --color-mood-well-low: #1fa36c;
+  --color-mood-so: #ffb54a;
+  --color-mood-so-low: #e2861b;
+  --color-mood-badly: #ee6a72;
+  --color-mood-badly-low: #cf2f3b;
   --color-hours: #0c8752;
   --color-hours-low: #0a7346;
   --color-hours-edge: #07532f;

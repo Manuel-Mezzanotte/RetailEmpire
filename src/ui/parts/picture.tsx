@@ -41,6 +41,7 @@ const PHOTOS = {
   floor: { file: 'floor', at: '50% 50%' },
   owner: { file: 'owner', at: '50% 34%' },
   checkout: { file: 'checkout', whole: 'inset-[6%]' }, door: { file: 'door', whole: 'inset-[6%]' }, shelf: { file: 'shelf', whole: 'inset-[6%]' },
+  basket: { file: 'basket', whole: 'inset-0' }, cart: { file: 'cart', whole: 'inset-0' },
 } as const
 export type PhotoName = keyof typeof PHOTOS
 
