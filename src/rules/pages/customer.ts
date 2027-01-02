@@ -30,9 +30,9 @@ function visitNow(state: State, person: PersonState, visit: VisitState): Visit |
   const items = list.map(({ product: sought, units, went }): ListItem => {
     // di un simile si legge quello che ha preso (CL-52)
     const product = visit.swaps.find((swap) => swap.product === sought)?.instead ?? sought
-    return { product, units, went: went ?? 'toTake', cost: costOf(product, taken) }
+    return { product, units, went: went ?? 'toTake', ...gotOf(product, units, taken) }
   })
-  const extra = impulse && { product: impulse, units: 1, went: isBought(visit, impulse) ? 'taken' : 'toTake', cost: costOf(impulse, taken), extra: true } as const
+  const extra = impulse && { product: impulse, units: 1, went: isBought(visit, impulse) ? 'taken' : 'toTake', ...gotOf(impulse, 1, taken), extra: true } as const
   return {
     ...whoIs(state.seed, group), profile: homeOf(group).profile, regular: false, companions: party.people - 1, travel: party.travel,
     visits: (findById(state.groups, group)?.visits ?? 0) + 1,
@@ -52,10 +52,11 @@ function wayFrom(state: State, { list }: VisitState, thought: Thought): GoTo {
     default: return {}
   }
 }
-/** Quanto gli costano i pezzi che ne ha preso, al prezzo che ha visto (CL-64). */
-function costOf(product: CatalogId, taken: VisitState['taken']): number | null {
-  const mine = taken.filter((one) => one.product === product)
-  return mine.length > 0 ? mine.reduce((sum, { units, price }) => sum + units * price, 0) : null
+/** I pezzi che ne ha preso: quanto gli costano, al prezzo che ha visto (CL-64), e quanti sono, se sul ripiano ce n'erano meno di quanti ne voleva (CL-63). */
+function gotOf(product: CatalogId, wanted: number, taken: VisitState['taken']): Pick<ListItem, 'took' | 'cost'> {
+  const mine = taken.filter((one) => one.product === product), took = mine.reduce((sum, { units }) => sum + units, 0)
+  if (took === 0) return { cost: null }
+  return { ...(took < wanted && { took }), cost: mine.reduce((sum, { units, price }) => sum + units * price, 0) }
 }
 
 function doingNow(state: State, person: PersonState, visit: VisitState): Doing {

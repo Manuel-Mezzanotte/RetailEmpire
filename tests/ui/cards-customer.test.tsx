@@ -38,6 +38,11 @@ test('SC-65, CL-129: l’articolo che sta cercando si legge una volta sola, e ci
   assert.deepEqual(read(card(full, { list, doing: { is: 'toCheckout', full: true } })).slice(-9), ['1', 'Uova', 'mancano', '1', 'Riso', '2,20 €', '1', 'Sale', 'non ci sta'])
 })
 
+test('SC-65, CL-63: di un articolo preso solo in parte si legge «1 su 8», con i soldi dei pezzi presi; di uno preso tutto resta il numero', () => {
+  const list = [{ product: 'lemon-lime-soda', units: 8, took: 1, went: 'taken', cost: 130 }, { product: 'rice', units: 2, went: 'taken', cost: 440 }, { product: 'fresh-milk', units: 3, took: 2, went: 'similar', cost: 320 }] as const
+  assert.deepEqual(read(card(PAGES.customer.full, { list, doing: { is: 'toCheckout', full: false } })).slice(-9), ['2 su 3', 'Latte fresco', 'un simile', '1 su 8', 'Gassosa', '1,30 €', '2', 'Riso', '4,40 €'])
+})
+
 test('formati.md, 6: soddisfazione, pazienza e pensieri che le regole non contano ancora non si vedono, nemmeno vuoti', () => {
   const { full } = PAGES.customer, bars = (page: ReactNode): number => html(page).split('role="meter"').length - 1
   assert.equal(bars(card(full)), 2)
