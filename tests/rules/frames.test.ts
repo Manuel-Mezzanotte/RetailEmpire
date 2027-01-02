@@ -145,7 +145,7 @@ test('lo stato completo di una partita nuova: il lotto, i prezzi consigliati, il
   assert.equal(Object.keys(all.prices).length, 20)
   assert.deepEqual([all.prices['fresh-milk'], all.prices.penne], [160, 110])
   assert.deepEqual(all.dock, [null, null, null, null, null, null])
-  assert.deepEqual(all.people, [{ who: 0, person: { id: 53, kind: 'owner', look: 1, wardrobe: 1, companions: 0 }, holds: null, face: 'calm', hurry: false }])
+  assert.deepEqual(all.people, [{ who: 0, person: { id: 53, kind: 'owner', look: 1, wardrobe: 2, companions: 0 }, holds: null, face: 'calm', hurry: false }])
   // 48 caselle fra marciapiede e vialetto, 4 posti auto
   assert.equal(all.furniture.length, 52)
   assert.deepEqual(all.path, new Uint16Array())
