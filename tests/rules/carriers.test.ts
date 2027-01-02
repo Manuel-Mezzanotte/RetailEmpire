@@ -67,7 +67,7 @@ test('CL-65, CL-66, CL-67, CL-68, CL-E4: a mano quattro pezzi, cestino fino a do
 })
 
 // la parola del catalogo che cambia qualcosa è una sola, «ingombrante», e arriva con chi li compra (CL-71)
-test('mani e cestini si contano a pezzi, anche quando il catalogo dice che uno solo vuole un cestino o un carrello', () => {
+test('CA-23: mani e cestini si contano a pezzi, anche quando il catalogo dice che uno solo vuole un cestino o un carrello', () => {
   for (const carried of ['basket', 'cart'] as const) {
     const { id } = PRODUCTS.find((one) => one.carried === carried)!
     for (const [units, carrier] of [[4, null], [5, 'basket'], [12, 'basket'], [13, 'cart']] as const) assert.equal(comesFor(shop(CARTS, BASKETS).state, [[id, units]]).visit!.party!.errand, carrier, `${id} × ${units}`)

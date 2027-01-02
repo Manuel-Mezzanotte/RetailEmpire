@@ -11,14 +11,14 @@ Qui c'è solo ciò che non è scritto altrove. Che cosa si costruisce in ogni gi
 Le 245 regole `fase 2` sono in [fase-2-regole.csv](fase-2-regole.csv), una per riga, con le stesse colonne della fase 1 ([fase-1.md](fase-1.md), 1). Le legge `npm run rules:missing -- --phase 2`.
 
 - **Chi risponde di una regola è uno solo.** Le cinque che avevano due padroni: CO-16 e CO-81 al Negozio 3D, CO-126 e CA-17 alle Regole, CO-92 a Sito e tablet. *Perché:* chi la costruisce per intero scrive la prova; l'altro sta in `anche`.
-- **Tre non danno lavoro:** SO-11, SO-78 e SO-80 parlano di quanto si guadagna, e in questa fase non si misura. Portano `nessuno`.
-- **Se una regola parla di una cosa che arriva in un giro dopo, quella parte segue l'altra.** CL-114 finisce nel giro 2, ma la riga sul parcheggio si prova nel 3, quando ci sono le auto.
+- **Quattro non danno lavoro,** e portano `nessuno`. SO-11, SO-78 e SO-80 parlano di quanto si guadagna, e in questa fase non si misura. CL-19 dice quanti gruppi arrivano, ma i suoi numeri vengono da un programma fatto prima del gioco: danno un’idea della grandezza, e nessuna prova li controlla ([4-clienti.md](../progetto/4-clienti.md), in fondo).
+- **Se una regola parla di una cosa che arriva in un giro dopo, quella parte segue l'altra.** CL-114 finisce nel giro 2, ma la riga sul parcheggio si prova nel 3, quando ci sono le auto. CA-17 parla di tre arredi: il 117 arriva con le casse nel giro 2, il 271 con il piazzale nel 3, e lì la regola finisce; il 135 è della fase 4. Di CA-23 la parte di questa fase, contare a pezzi, è fatta nel giro 1; «ingombrante» arriva con CL-71, nella fase 4.
 
 Fra due codici uniti da «…» ci sono tutte le regole `fase 2` che stanno in mezzo.
 
 | Giro | Chi | Quante | Regole |
 |---|---|---|---|
-| 1 | Regole | 53 | PA-25; ME-67…71, 105, 106; CL-01…09, 18, 19, 21, 41…70, 79, 129, 132, 145…147; SO-09, 10, 32, 33, 77; SV-03; CA-17, 23 |
+| 1 | Regole | 51 | PA-25; ME-67…71, 105, 106; CL-01…09, 18, 21, 41…70, 79, 129, 132, 145…147; SO-09, 10, 32, 33, 77; SV-03; CA-23 |
 | 1 | Modelli | 1 | AS-84 |
 | 1 | Negozio 3D | 2 | AS-82, 86 |
 | 1 | Sito e tablet | 4 | PA-24; SC-33, 65, 224 |
@@ -26,7 +26,7 @@ Fra due codici uniti da «…» ci sono tutte le regole `fase 2` che stanno in m
 | 2 | Modelli | 2 | AS-36, 146 |
 | 2 | Negozio 3D | 3 | CO-16; AS-98, 104 |
 | 2 | Sito e tablet | 10 | SC-46, 47, 49, 63, 66, 163, 195, 209, 216; CA-19 |
-| 3 | Regole | 54 | CO-82…85, 88, 129; CL-10, 11, 20, 22…37, 83, 100, 105…113, 116…119, 121…128, 133…137; SV-04…126; CA-18 |
+| 3 | Regole | 55 | CO-82…85, 88, 129; CL-10, 11, 20, 22…37, 83, 100, 105…113, 116…119, 121…128, 133…137; SV-04…126; CA-17, 18 |
 | 3 | Modelli | 1 | AS-69 |
 | 3 | Negozio 3D | 7 | CO-81; AS-61…66 |
 | 3 | Sito e tablet | 13 | CL-120; SC-94…142, 205, 210…214 |

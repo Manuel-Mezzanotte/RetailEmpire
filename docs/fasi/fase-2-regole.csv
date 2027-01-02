@@ -17,7 +17,7 @@ CL-07;1;Regole;
 CL-08;1;Regole;
 CL-09;1;Regole;
 CL-18;1;Regole;
-CL-19;1;Regole;
+CL-19;nessuno;nessuno;
 CL-21;1;Regole;
 CL-41;1;Regole;
 CL-42;1;Regole;
@@ -50,7 +50,7 @@ SO-32;1;Regole;Sito e tablet
 SO-33;1;Regole;Sito e tablet
 SO-77;1;Regole;
 SV-03;1;Regole;
-CA-17;1;Regole;Modelli,Negozio 3D,Sito e tablet
+CA-17;3;Regole;Modelli,Negozio 3D,Sito e tablet
 CA-23;1;Regole;Modelli
 AS-84;1;Modelli;Negozio 3D
 AS-82;1;Negozio 3D;Modelli,Regole
