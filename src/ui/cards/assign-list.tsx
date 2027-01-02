@@ -53,7 +53,7 @@ export function AssignList({ page, from, onDone }: AssignListProps) {
       </div>
       <SearchField label={goods.search} value={search} onChange={setSearch} className="w-full" />
       {/* scorre solo l'elenco, e la scheda è alta quanto può (`CardPlace`): cercando resta com'è. `--told` è la riga che dice quali ripiani */}
-      <div className={cn('flex h-[calc(100vh-272px-var(--under)-var(--told))] [--under:0px] max-[1369px]:[--under:64px] low:h-[calc(100vh-256px-var(--under)-var(--told))]', from.shelves.length > 1 ? '[--told:26px]' : '[--told:0px]')}>
+      <div className={cn('flex h-[calc(100vh-272px-var(--under)-var(--told))] [--under:0px] max-[1400px]:[--under:64px] low:h-[calc(100vh-256px-var(--under)-var(--told))]', from.shelves.length > 1 ? '[--told:26px]' : '[--told:0px]')}>
         {/* un'altra ricerca è un altro elenco: comincia dall'alto */}
         <Scroller key={search.trim()}>
           {isSearch(search) ? (

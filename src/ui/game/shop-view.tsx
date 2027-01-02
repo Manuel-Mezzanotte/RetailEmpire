@@ -123,7 +123,7 @@ export function ShopView({ shop, gamePage, accountPage, notices: given = NONE, o
           </div>
         )}
         {/* come la scheda: in una finestra stretta finisce sopra i pulsanti in basso (SC-28) */}
-        {open.is === 'opening' && <div className="pointer-events-none absolute top-15 right-3.5 bottom-4 flex flex-col items-end low:top-13 max-[1369px]:bottom-20"><PageGuard><OpeningWindow show={open.show} skipping={skipping} /></PageGuard></div>}
+        {open.is === 'opening' && <div className="pointer-events-none absolute top-15 right-3.5 bottom-4 flex flex-col items-end low:top-13 max-[1400px]:bottom-20"><PageGuard><OpeningWindow show={open.show} skipping={skipping} /></PageGuard></div>}
         {/* sopra la scheda e il tablet: il rifiuto di un pulsante si legge lì (SC-39). Ciò che si dice nel negozio, con il tablet aperto, non si legge */}
         {beside && (!tablet || (beside.is === 'refusal' && beside.above)) && <Beside words={beside} open={open} />}
       </div>
@@ -170,7 +170,7 @@ function CardPlace({ children }: { readonly children: ReactNode }) {
     }
   }, [controls])
   return (
-    <div className="pointer-events-none absolute top-15 right-3.5 bottom-4 low:top-13 max-[1369px]:bottom-20">
+    <div className="pointer-events-none absolute top-15 right-3.5 bottom-4 low:top-13 max-[1400px]:bottom-20">
       <div ref={place} className="flex max-h-full *:pointer-events-auto">{children}</div>
     </div>
   )

@@ -127,8 +127,8 @@ interface BuildTileProps {
 }
 /** Una tessera del catalogo (SC-74). */
 function BuildTile({ model, picture, name, about, price, isShort = false, children, onOpen }: BuildTileProps) {
-  // nella finestra larga ci sta anche «Scaffale industriale piccolo» scritto normale
-  const title = <ShortName most={25} className="min-[1400px]:[font-family:inherit]">{name}</ShortName>
+  // nella finestra larga ci sta anche «Scaffale industriale piccolo» scritto normale, ma non «Scaffale a ripiani indipendenti»
+  const title = <ShortName most={23} className={name.length > 28 ? undefined : 'min-[1400px]:[font-family:inherit]'}>{name}</ShortName>
   return (
     <li data-model={model} className="tile grid grid-rows-[140px_auto_auto_44px] gap-1.75 p-2 pb-3 leading-[1.15] middling:grid-rows-[112px_auto_auto_44px] low:grid-rows-[96px_auto_auto_44px]">
       <div className={cn('grid *:h-full', isShort && '[&_[data-picture]>span]:opacity-75')}>{picture}</div>

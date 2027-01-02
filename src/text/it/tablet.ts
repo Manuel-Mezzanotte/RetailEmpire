@@ -76,7 +76,7 @@ export const tablet = {
       // quando arriva
       trip: ({ building }: { building: Time }) => (building > 0 ? `di viaggio, poi ${duration(building)}` : 'di viaggio, poi si usa subito'),
       atOnce: 'Subito',
-      noTrip: 'appena l’hai pagato',
+      noTrip: 'appena hai pagato',
       // quanto è bello il negozio con lui (CL-34)
       appeal: ({ points }: { points: number }) => `Ambiente +${count(points)}`,
       nicer: 'il negozio è più bello',

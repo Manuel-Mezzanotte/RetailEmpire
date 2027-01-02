@@ -43,7 +43,8 @@ export function Reserve({ product, stock }: { readonly product: CatalogId; reado
       <Picture className="h-full">{rack && <Cutout model={rack} />}</Picture>
       <div className="grid min-w-0 gap-3.25 pt-1 short:gap-2 short:pt-0.5 low:gap-1.25 low:pt-0">
         <h3 className="strong text-lg leading-[1.15]">{words.reserve}</h3>
-        <p className="flex items-center gap-4 leading-none whitespace-nowrap">
+        {/* le due tacche sporgono un punto sopra e uno sotto la barra */}
+        <p className="-my-px flex items-center gap-4 py-px leading-none whitespace-nowrap">
           <FillBar value={have} of={space} marks={module ? [min, max] : undefined} className="h-4 flex-1 low:h-3.25" />
           <span className="text-muted-foreground tabular-nums"><b className="strong text-xl leading-none text-foreground">{count(have)}</b> {words.outOf({ space })}</span>
         </p>
