@@ -139,6 +139,39 @@ test('AS-89: sulla porta e in ogni curva il carrello volta dalla parte corta, co
   }
 })
 
+test('AS-100: un carrello si muove solo con le mani sul manico, quando esce dalla fila e quando ci torna', async () => {
+  const library = new Library(diskModels(), () => {})
+  await library.want({ furniture: [], shapes: [], building: false, people: true })
+  assert.ok(library.people)
+  for (const [game, seconds] of [['new-shelves', 40], ['everything', 42]] as const) {
+    const shop = await runningShop(0, new RealShop(game)), { motion } = shop.play, bodies = bodiesOf(shop.cast, library.people)
+    const was = new Map<number, readonly [x: number, z: number]>(), near = new Map<number, number>(), alone = new Map<number, number>(), rows = new Set<number>()
+    let longest = 0, looked = 0
+    shop.run(seconds, () => {
+      for (const { row, what, at: { x, z, turn, scale } } of shop.cast.brought) {
+        if (what !== 'cart' || scale < 0.9) continue
+        // alla fila si fa un gesto senza ripiano; poi si guarda ancora per un secondo e mezzo
+        if (motion.action(row) === ACTION.take && motion.shelf(row) === NO_SHELF) { near.set(row, 1.5); rows.add(row) }
+        const before = was.get(row), left = near.get(row) ?? 0
+        was.set(row, [x, z])
+        near.set(row, left - FRAME)
+        if (!before || left <= 0) continue
+        looked++
+        const moves = Math.hypot(x - before[0], z - before[1]) / FRAME > 0.3, [sin, cos] = [Math.sin(turn), Math.cos(turn)]
+        const free = (['hand_l', 'hand_r'] as const).some((bone) => {
+          const [handX, , handZ] = bodies.point(row, bone, [0, 0, 0]), dx = handX - x, dz = handZ - z
+          return Math.hypot(dx * sin + dz * cos + (LONG * scale) / 2, Math.max(0, Math.abs(dx * cos - dz * sin) - 0.25)) > 0.2
+        })
+        alone.set(row, moves && free ? (alone.get(row) ?? 0) + FRAME : 0)
+        longest = Math.max(longest, alone.get(row) ?? 0)
+      }
+      for (const row of was.keys()) if (!shop.cast.brought.some((one) => one.row === row)) was.delete(row)
+    })
+    assert.ok(rows.size > 0 && looked > 100, `${game}: ${rows.size} carrelli, ${looked} fotogrammi`)
+    assert.ok(longest < 0.2, `${game}: un carrello va da solo per ${longest.toFixed(2)} secondi`)
+  }
+})
+
 test('AS-89: chi prende da un ripiano posa il cestino a terra, non ci finisce dentro con le gambe, e lo riprende quando ha finito', async () => {
   const library = new Library(diskModels(), () => {})
   await library.want({ furniture: [], shapes: [], building: false, people: true })

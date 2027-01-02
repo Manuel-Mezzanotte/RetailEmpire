@@ -15,7 +15,7 @@ import { broughtBy, drawSymbol } from './bag'
 import type { Brings, Hands, Spot } from './carried'
 import { Carried } from './carried'
 import type { Going } from './cart'
-import { BASIN, Cart, LONG, ROAD_AHEAD, WIDE } from './cart'
+import { BASIN, Cart, LONG, MIDDLE, ROAD_AHEAD, WIDE } from './cart'
 import type { Items, Mood } from './clothes'
 import { FACE_LAYERS, drawFaces, faceOf, headOf, outfitOf, stoutOf } from './clothes'
 import { Doors } from './doors'
@@ -29,7 +29,7 @@ import { Layers } from './layers'
 import type { Recipe } from './materials'
 import { Wardrobe } from './materials'
 import type { Board, PeopleModel } from './model'
-import type { Motion } from './motion'
+import type { Motion, Stop } from './motion'
 import { STRIDE, smooth, turnBetween } from './motion'
 import type { Source } from './noises'
 import { Palette } from './palette'
@@ -40,7 +40,7 @@ import { MOST as MOST_PEOPLE, PERSON_COLORS, People } from './people'
 import type { Playback } from './playback'
 import { APPEARS } from './playback'
 import type { At, Edge, Passer } from './passing'
-import { BESIDE, HALF, MOST as ASIDE_MOST, SOON, makeRoom, passerAt, placeAmong, stayOut, stepAside } from './passing'
+import { BESIDE, FASTEST, HALF, MOST as ASIDE_MOST, SOON, makeRoom, passerAt, placeAmong, stayOut, stepAside } from './passing'
 import type { Level } from './quality'
 import type { Stock } from './stock'
 
@@ -84,6 +84,10 @@ const FLIES = [0.25, 0.4] as const, AT_LEAST = 0.2
 const HALF_CRATE: Place = [0.26, 0.19], HIGH_CRATE = 0.38
 /** Un cestino a terra sta almeno così lontano, in metri, da un altro che prende lì accanto. */
 const BASKET_AIR = 0.48
+/** Chi prende un carrello arriva al manico in così poco, in secondi, e poi fa un passo indietro di tanti metri per tirarlo fuori. */
+const GRABS = 0.12, BACKS = 0.45
+/** E ci va svelto come camminando, in metri al secondo. */
+const TO_HANDLE = 3.2
 /** Ciò che si fa stando in un posto dove ci può essere già qualcuno. In cassa no: lì ognuno ha il suo. */
 const STANDS: ReadonlySet<number> = new Set([ACTION.take, ACTION.stock, ACTION.miss, ACTION.idle, ACTION.wait, ACTION.build, ACTION.crate])
 /** I gesti che muovono della merce. */
@@ -117,7 +121,8 @@ interface Gesture {
   /** E dove posa il cestino chi prende da un ripiano (7.5): la mano che non prende va indietro, e lo porterebbe nelle gambe. */
   readonly basket: Spot | null
   /** Prende o riporta un cestino o un carrello: dove sta nel portacestini o nella fila, e dov'era quando ha cominciato. */
-  readonly lends: { readonly what: 'basket' | 'cart'; readonly at: Spot; readonly from: Spot | null } | null
+  /** `side`: da che parte l'aveva. `grips`: si ferma proprio dietro il manico. */
+  readonly lends: { readonly what: 'basket' | 'cart'; readonly at: Spot; readonly from: Spot | null; readonly side: number; readonly grips: boolean } | null
   /** L'anta che apre: 0, nessuna. */
   readonly door: number
   /** Quante prese hanno già toccato, o per chi compra quanti pezzi sono partiti; e per quante ciò che si posa è già partito. */
@@ -139,6 +144,8 @@ interface Person {
   readonly passer: Passer
   /** Dove si ferma, o si è fermato, avendo già il suo posto fra chi c'era; `null` mentre non si sa. */
   settled: At | null
+  /** Da che parte guarda il carrello che sta per prendere o per riportare, se gli sta dietro il manico. */
+  behind: number | null
   /** Il gesto è finito: fin quando si aspetta il numero delle regole. */
   waits: number | null
   /** Il collo che aveva appena preso sta tornando al suo posto, e lì non si vede ancora. */
@@ -173,6 +180,8 @@ const edgeOf = ({ z, depth, back, lean = 0 }: Board): number => (back ? -z : z) 
 const sideOf = (x: number, z: number): number => (Math.abs(x) > Math.abs(z) ? (x > 0 ? 1 : 3) : z > 0 ? 2 : 0)
 
 /** Dove sta il suo cestino, o il suo carrello. */
+/** Dove sta chi ha le mani sul manico di un carrello fermo lì; `size`: quanto è alto chi lo prende. */
+const gripOf = ({ x, z, turn }: Spot, size: number): At => [x - Math.sin(turn) * MIDDLE * size, z - Math.cos(turn) * MIDDLE * size]
 const besideOf = ({ carried: { basket }, cart, look }: Person): Spot | null => basket ?? (cart && { x: cart.x, y: 0, z: cart.z, turn: cart.turn, scale: look.height })
 
 export class Cast {
@@ -246,7 +255,7 @@ export class Cast {
     if (before) this.leave(before)
     const { person, face } = shown, items = dress(person), look: Look = { height: 1, stout: stoutOf(items), face: faceOf(items, face), ...headOf(head(person)) }
     const hands: Hands = { crate: () => this.crateAt(one), piece: (product) => this.pieceAt(one, product), basket: () => this.people.hanging(row, 'basket', this.play.motion, this.acting), stands: () => [this.play.motion.x[row], this.play.motion.z[row]], faces: () => this.play.motion.restYaw(row), body: () => this.groundOf(row) }
-    const one: Person = { who, row, items, tall: tall(person) / 1000, look, since, until: Infinity, gesture: null, aside: STILL, settled: null, passer: passerAt(this.play.motion.x[row], this.play.motion.z[row]), cart: null, parked: { ...passerAt(0, 0), half: WIDE, gives: 0, busy: true }, waits: null, returns: false, carried: new Carried(this.goods), hands, mates: this.bring(person, face), party: null }
+    const one: Person = { who, row, items, tall: tall(person) / 1000, look, since, until: Infinity, gesture: null, aside: STILL, settled: null, behind: null, passer: passerAt(this.play.motion.x[row], this.play.motion.z[row]), cart: null, parked: { ...passerAt(0, 0), half: WIDE, gives: 0, busy: true }, waits: null, returns: false, carried: new Carried(this.goods), hands, mates: this.bring(person, face), party: null }
     this.all.set(row, one)
     // chi è più basso fa passi più corti
     this.play.motion.height[row] = one.tall
@@ -397,17 +406,37 @@ export class Cast {
       return this.shiftTo(one, { ...to, x: to.x - Math.sin(yaw) * inside, z: to.z - Math.cos(yaw) * inside }, yaw, moves[i], its.touch ?? 1, STEP_IN, 'palm')
     })
     const hinge = turns ? (leaf && leaf.amount < 0 ? -1 : 1) : 0, basket = one.carried.brings?.what === 'basket' && shelf !== NO_SHELF ? { ...this.floorBy(one, yaw, hinge, true)[0], scale: one.tall } : null
-    return { start, end, action, slot, shelf, units, product, puts, crates, motion: its, times, moves, shifts, yaw, floor: this.floorBy(one, yaw, hinge), basket, lends: this.lendsTo(one, slot, shelf), door, gone: 0, let: 0 }
+    const lends = this.lendsTo(one, slot, shelf), gesture = { start, end, action, slot, shelf, units, product, puts, crates, motion: its, times, moves, shifts, yaw, floor: this.floorBy(one, yaw, hinge), basket, lends, door, gone: 0, let: 0 }
+    // un carrello non si prende con una mano: gli si sta dietro, girati come lui, con tutte e due sul manico
+    return lends?.what === 'cart' ? { ...gesture, moves: [{ name: null, other: null, share: 0 }], yaw: lends.grips ? lends.at.turn : yaw } : gesture
   }
   /** Il cestino o il carrello più vicino a chi lo prende o lo riporta, se è ciò che sta facendo. */
   private lendsTo(one: Person, slot: Slot, shelf: number): Gesture['lends'] {
-    const kept = shelf === NO_SHELF ? this.furniture.get(slot) : undefined, what = kept && getFurniture(kept.look.model).data.lends, [x, z] = this.place(one)
+    const [x, z] = this.place(one), found = shelf === NO_SHELF ? this.lendSpot(slot, x, z) : null
+    if (!found) return null
+    const grip = gripOf(found.at, one.tall), from = besideOf(one), { motion } = this.play
+    return { ...found, from, side: from ? Math.atan2(from.x - motion.x[one.row], from.z - motion.z[one.row]) : 0, grips: found.what === 'cart' && Math.hypot(grip[0] - x, grip[1] - z) < 0.1 }
+  }
+  private lendSpot(slot: Slot, x: number, z: number): Pick<NonNullable<Gesture['lends']>, 'what' | 'at'> | null {
+    const kept = this.furniture.get(slot), what = kept && getFurniture(kept.look.model).data.lends
     if (!kept || !what) return null
     const { at } = kept, cos = Math.cos(at.turn), sin = Math.sin(at.turn), far = (spot: Spot): number => Math.hypot(spot.x - x, spot.z - z)
     const spots = (kept.model.lends ?? []).map((lend): Spot => ({ x: at.x + lend.x * cos + lend.z * sin, y: lend.y, z: at.z - lend.x * sin + lend.z * cos, turn: at.turn + lend.turn, scale: 1 }))
     // di due cestini uno sopra l'altro, quello in alto
     const nearest = spots.sort((a, b) => far(a) - far(b) || b.y - a.y).at(0)
-    return nearest ? { what, at: nearest, from: besideOf(one) } : null
+    return nearest ? { what, at: nearest } : null
+  }
+  /** Chi prende o riporta un carrello si ferma dietro il suo manico, se lì c'è posto: di quanto si sposta dalla sua casella. */
+  private gripping(one: Person, { x, z, floor, furniture }: Stop, others: readonly At[]): At | null {
+    const found = this.lendSpot(furniture, x, z)
+    if (found?.what !== 'cart') return null
+    // chi è basso ci arriva più vicino, e toccherebbe la fila: sta un dito più indietro
+    const here = cellAt(x, z, floor), back = [0, 0.04, 0.08].find((more) => this.fits(here, ...gripOf(found.at, one.tall + more / MIDDLE)))
+    if (back === undefined) return null
+    const [toX, toZ] = gripOf(found.at, one.tall + back / MIDDLE)
+    if (others.some(([itsX, itsZ]) => Math.hypot(itsX - toX, itsZ - toZ) < HALF * 2)) return null
+    one.behind = found.at.turn
+    return [toX - x, toZ - z]
   }
   /** Quale dei suoi colli gli serve adesso. Chi riporta della merce in magazzino la mette in uno che apre lì accanto. */
   private unpack({ carried }: Person, { action, product, units, puts, crates, floor, start }: Gesture): void {
@@ -463,6 +492,11 @@ export class Cast {
   }
   /** Il collo è di nuovo al suo posto, e lì si rivede. */
   private comesBack(one: Person): void { one.returns = false; this.stock.settle(one.who) }
+  /** Con il carrello in mano fa un passo indietro, e lo tira fuori dalla fila. */
+  private backsOut({ row, passer }: Person, { turn }: Spot): void {
+    const { motion } = this.play, x = motion.restX(row), z = motion.restZ(row), toX = passer.placeX - Math.sin(turn) * BACKS, toZ = passer.placeZ - Math.cos(turn) * BACKS
+    if (this.fits(cellAt(x + passer.placeX, z + passer.placeZ, motion.floor(row)), x + toX, z + toZ)) [passer.placeX, passer.placeZ] = [toX, toZ]
+  }
   /** Ciò che le mani hanno già toccato, dopo `passed` secondi. */
   private anticipate(one: Person, gesture: Gesture, passed: number): void {
     const { action, slot, shelf, units, product, puts, crates, motion, times, start, lends } = gesture, { carried, hands } = one
@@ -472,6 +506,7 @@ export class Cast {
       if (puts) carried.unload(this.time)
       else if (!before) carried.borrow(lends.what, lends.at, this.time)
       this.brings(one, before)
+      if (!puts && lends.grips) this.backsOut(one, lends.at)
     }
     if (!units || !shelf || !product) return
     const here = (): number => this.stock.now(slot, shelf)?.units ?? 0
@@ -560,7 +595,7 @@ export class Cast {
     this.roll(one, seconds)
 
     if (!gesture || !this.perform(one, gesture, seconds)) {
-      const name = acting.has(...movementFor(walks ? (motion.speed[row] > RUNS ? ACTION.run : ACTION.walk) : action, one.carried.loaded ? 'both-hands' : one.cart?.inHands(motion.x[row], motion.z[row], motion.yaw[row]) ? 'cart' : 'nothing'))
+      const name = acting.has(...movementFor(walks ? (motion.speed[row] > RUNS ? ACTION.run : ACTION.walk) : action, one.carried.loaded ? 'both-hands' : one.cart?.inHands(motion.x[row], motion.z[row], motion.yaw[row]) || this.grabs(one) ? 'cart' : 'nothing'))
       // fermi si respira, ognuno per conto suo
       acting.play(row, name, walks ? motion.step[row] : (time / (motionOf(name)?.seconds ?? 1) + row * 0.37) % 1, seconds)
     }
@@ -569,10 +604,10 @@ export class Cast {
   }
   /** Chi è con lui gli va dietro (AS-82): gli adulti camminano, i bambini corrono per tenere il passo (AS-86). Fermi respirano, ognuno per conto suo. */
   private lead(one: Person, seconds: number, near: boolean): void {
-    const { motion } = this.play, { acting, time } = this, { row, passer, mates, cart } = one, floor = motion.floor(row), stop = motion.stop(row)
+    const { motion } = this.play, { acting, time } = this, { row, passer, mates, cart, gesture } = one, floor = motion.floor(row), stop = motion.stop(row)
     const lead: Lead = {
       x: motion.x[row], z: motion.z[row], yaw: motion.yaw[row], drags: cart !== null && motion.cart(row) === 'behind', cart: cart && { x: cart.x, z: cart.z, turn: cart.turn, long: (LONG * cart.size) / 2, wide: WIDE * cart.size - 0.04, sweep: cart.sweep },
-      rests: stop && { x: stop.x + passer.placeX, z: stop.z + passer.placeZ, yaw: stop.yaw, line: !STANDS.has(stop.action) || stop.action === ACTION.wait },
+      rests: stop && { x: stop.x + passer.placeX, z: stop.z + passer.placeZ, yaw: one.behind ?? stop.yaw, line: !STANDS.has(stop.action) || stop.action === ACTION.wait, swings: one.behind !== null && (!cart || gesture?.puts === false) ? { x: stop.x, z: stop.z } : null },
     }
     const others = (): readonly Point[] => this.near(one, floor), fresh = !one.party
     one.party ??= new Party(mates.length, lead, this.clear(floor), others)
@@ -622,10 +657,13 @@ export class Cast {
     if (!cart) { carried.into = null; return }
     const x = motion.x[row], z = motion.z[row]
     if (gesture && lends?.what === 'cart') {
-      // chi lo prende lo trova nella fila; chi lo riporta ce lo rimette mentre allunga la mano
-      const part = gesture.puts ? smooth(this.passed(row, gesture) / touchAt(0, gesture.motion, gesture.times)) : 1, { at, from } = lends
-      const between = (a: number, b: number): number => a + (b - a) * part
-      cart.parks(from ? { x: between(from.x, at.x), z: between(from.z, at.z), turn: from.turn + turnBetween(from.turn, at.turn) * part } : at, x, z)
+      // chi lo prende lo trova nella fila, e lo tiene per il manico da quando si muove; chi lo riporta ce lo spinge dentro, e poi lo lascia
+      const passed = this.passed(row, gesture), touch = touchAt(0, gesture.motion, gesture.times), { at, from, side, grips } = lends, { puts, yaw } = gesture, turned = smooth(passed / touch)
+      // quanto è già nella fila, invece che davanti a lui
+      const part = puts ? (grips ? smooth((passed - touch) / GRABS + 1) : turned) : 1 - smooth((passed - touch) / (grips ? GRABS : Math.max(GRABS, gesture.end - gesture.start - touch)))
+      const angle = puts ? side + turnBetween(side, yaw) * turned : yaw, far = MIDDLE * cart.size, between = (a: number, b: number): number => a + (b - a) * part
+      const turn = puts && from ? from.turn + turnBetween(from.turn, at.turn) * turned : angle + turnBetween(angle, at.turn) * part
+      cart.holds({ x: between(x + Math.sin(angle) * far, at.x), z: between(z + Math.cos(angle) * far, at.z), turn }, x, z)
       return
     }
     const to = motion.carting(row, ROAD_AHEAD), here = cellAt(x, z, motion.floor(row)), free = (atX: number, atZ: number): boolean => this.fits(here, atX, atZ, true)
@@ -658,7 +696,10 @@ export class Cast {
     if (at ? settled?.[0] === at.x && settled[1] === at.z : !settled) return
     one.settled = at && [at.x, at.z]
     passer.placeX = passer.placeZ = 0
+    one.behind = null
+    // chi lascia il manico torna sulla sua strada altrettanto svelto
     if (!at) return
+    passer.pace = FASTEST
     const here = cellAt(at.x, at.z, at.floor), others: At[] = []
     for (const other of this.all.values()) {
       const its = other === one ? null : motion.stop(other.row)
@@ -666,7 +707,10 @@ export class Cast {
       if (at.action === ACTION.wait && !(its?.action === ACTION.wait && its.x === at.x && its.z === at.z)) continue
       if (its && its.floor === at.floor && (other.settled || !STANDS.has(its.action))) others.push([its.x + other.passer.placeX, its.z + other.passer.placeZ])
     }
-    [passer.placeX, passer.placeZ] = placeAmong(others, [at.x, at.z], at.yaw, [motion.x[row], motion.z[row]], (x, z) => this.fits(here, x, z))
+    const grip = at.action === ACTION.take ? this.gripping(one, at, others) : null
+    // il manico è dietro lo spigolo della fila, e il gesto comincia subito
+    if (grip) passer.pace = TO_HANDLE
+    ;[passer.placeX, passer.placeZ] = grip ?? placeAmong(others, [at.x, at.z], at.yaw, [motion.x[row], motion.z[row]], (x, z) => this.fits(here, x, z))
   }
   /** Chi si passa accanto si scosta (7.7). La velocità è quella della strada, senza gli spostamenti che si vedono e basta. */
   private meet(seconds: number): void {
@@ -732,9 +776,11 @@ export class Cast {
     const { passer } = one
     motion.lean(row, one.aside.x + now.x + passer.asideX, one.aside.z + now.z + passer.asideZ, rest.x + passer.toX + passer.placeX, rest.z + passer.toZ + passer.placeZ)
     // chi spinge guarda dove va il carrello: le mani restano sul manico anche in curva
-    const pushes = one.cart?.state === 'pushed' && motion.carting(row, ROAD_AHEAD) ? one.cart.from(motion.x[row], motion.z[row])[0] : null
-    motion.look(row, gesture?.yaw ?? pushes)
+    const holds = one.cart && one.cart.state !== 'pulled' && (gesture?.lends ? gesture.puts : motion.carting(row, ROAD_AHEAD)), pushes = holds ? one.cart?.from(motion.x[row], motion.z[row])[0] ?? null : null
+    motion.look(row, (gesture?.lends ? pushes : null) ?? gesture?.yaw ?? pushes)
   }
+  /** Sta per prendere un carrello: le mani vanno già al manico. */
+  private grabs({ row, gesture }: Person): boolean { return !!gesture?.lends?.grips && !gesture.puts && this.passed(row, gesture) > touchAt(0, gesture.motion, gesture.times) - GRABS * 2 }
   /** Da quanto dura un gesto, in secondi. */
   private passed(row: number, { start, end }: Gesture): number { return this.play.motion.part(row, this.time) * (end - start) }
 

@@ -27,6 +27,8 @@ type Place = readonly [turn: number, far: number, dislike: number]
 const round = (places: readonly Place[]): readonly Place[] => places.flatMap(([turn, far, dislike]): Place[] => (turn % 180 ? [[turn, far, dislike], [-turn, far, dislike]] : [[turn, far, dislike]]))
 const BY_SHELF = round([[140, 0.85, 0], [180, 0.9, 0.1], [110, 0.85, 0.15], [90, 0.8, 0.3], [150, 1.2, 0.35], [90, 1.15, 0.45], [180, 1.35, 0.5], [180, 0.6, 0.8], [90, 0.6, 0.8]])
 const IN_LINE = round([[90, 0.7, 0], [70, 0.85, 0.1], [115, 0.85, 0.1], [90, 1.05, 0.3], [50, 1, 0.5], [135, 1, 0.5], [180, 0.7, 0.9]])
+/** Chi tira fuori un carrello se lo gira intorno, e di solito va dalla parte opposta alla fila: gli altri lo aspettano accanto alla fila, più in là di dove arriva la punta. */
+const BY_CARTS = round([[41, 1.5, 0], [48, 1.65, 0.05], [35, 1.8, 0.1], [56, 1.45, 0.15], [65, 1.6, 0.25], [90, 1.5, 0.5], [120, 1.45, 0.7], [150, 1.5, 0.8], [180, 1.9, 0.8]])
 /** Due corpi più vicini di così si toccano; e quanto pesa, rispetto a fare qualche passo in più. */
 const ROOM = 0.52, CROWDS = 12, WALKS = 0.25
 /** Dove guarda chi aspetta: il punto che ha davanti chi guida, a tanti metri da lui. */
@@ -45,7 +47,7 @@ export interface Trolley extends Point { readonly turn: number; readonly long: n
 /** Chi guida: dove lo si vede, e dove sta per fermarsi, se si sa, guardando da che parte. */
 export interface Lead extends Point {
   readonly yaw: number
-  readonly rests: (Point & { readonly yaw: number; /** In fila, o alla cassa. */ readonly line: boolean }) | null
+  readonly rests: (Point & { readonly yaw: number; /** In fila, o alla cassa. */ readonly line: boolean; /** Sta per tirare un carrello fuori dalla sua fila, e per girarselo intorno: la casella lì davanti. */ readonly swings?: Point | null }) | null
   /** Si tira dietro il carrello. */
   readonly drags: boolean
   readonly cart?: Trolley | null
@@ -179,7 +181,7 @@ export class Party {
       this.trail.restart(lead)
     }
     this.trail.goes(lead)
-    if (rests && far(lead, rests) < SOON && !(this.rested && far(this.rested, rests) < EACH)) this.settle(rests, others())
+    if (rests && far(lead, rests) < SOON && !(this.rested && (rests.swings || far(this.rested, rests) < EACH))) this.settle(rests, others())
     if (seconds > SKIPS || moved > LOST) { if (!this.rested) this.settle({ x: lead.x, z: lead.z, yaw: lead.yaw, line: false }, others()); this.arrive(); return }
     const cart = lead.cart ? new Around(lead.cart) : null
     this.mates.forEach((mate, i) => {
@@ -232,10 +234,11 @@ export class Party {
     const taken = [...others, rests]
     this.mates.forEach((mate, i) => {
       let best: Point | null = null, least = Infinity
-      for (const [turn, away, dislike] of rests.line ? IN_LINE : BY_SHELF) {
+      for (const [turn, away, dislike] of rests.line ? IN_LINE : rests.swings ? BY_CARTS : BY_SHELF) {
         const angle = rests.yaw + (turn * Math.PI) / 180, spot = { x: rests.x + Math.sin(angle) * away, z: rests.z + Math.cos(angle) * away }
         const cost = dislike + far(mate, spot) * WALKS + taken.reduce((sum, one) => sum + Math.max(0, ROOM - far(one, spot)) * CROWDS, 0)
-        if (cost < least && this.free(rests, spot)) { best = spot; least = cost }
+        // accanto alla fila ci si va passando davanti, non dal manico: in mezzo c'è il suo spigolo
+        if (cost < least && this.free(rests.swings ?? rests, spot)) { best = spot; least = cost }
       }
       // in un buco dove non c'è posto per nessun altro restano sulla strada che li ha portati lì
       this.goals[i] = best ?? this.trail.back(BEHIND[Math.min(i, BEHIND.length - 1)] + 0.5) ?? { x: mate.x, z: mate.z }
@@ -243,7 +246,7 @@ export class Party {
     })
   }
   private step(mate: Mate, i: number, seconds: number, cart: Around | null, going: Point | null, aside: Point | null): void {
-    const inside = aside !== null || (cart?.holds(mate) ?? false), goal = aside ?? this.past(cart, mate, this.seen(mate, this.goals[i]), going, i, seconds), velocity = this.velocity[i], dx = goal.x - mate.x, dz = goal.z - mate.z, left = Math.hypot(dx, dz)
+    const inside = aside !== null || (cart?.holds(mate) ?? false), goal = aside ?? this.past(cart, mate, this.seen(mate, this.goals[i]), going, i, seconds), velocity = this.velocity[i], dx = goal.x - mate.x, dz = goal.z - mate.z, left = Math.max(1e-6, Math.hypot(dx, dz))
     if (left < THERE && mate.speed < STILL) { mate.x = goal.x; mate.z = goal.z; mate.speed = velocity.x = velocity.z = 0; return }
     const most = Math.max(inside ? LEAPS : LEAST, this.pace * HURRY) * (left > LOST ? 2 : 1), wanted = Math.min(most, Math.sqrt(2 * BRAKES * left), left / seconds)
     // il carrello intanto cammina: chi si toglie deve fare anche la sua strada

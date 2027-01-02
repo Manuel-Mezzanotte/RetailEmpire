@@ -36,7 +36,8 @@ const FACING = 0.05
 /** Due che camminano insieme, più vicini di così, chi viene incontro li passa dalla stessa parte: in mezzo non c'è posto. */
 const COMPANY = 1.3
 /** In quanto tempo ci si scosta: si guarda dove si sarà fra altrettanto. E mai più svelti di così, in metri al secondo. */
-const TAKES = 0.1, FASTEST = 1.8
+const TAKES = 0.1
+export const FASTEST = 1.8
 /** E chi spinge un carrello che sta toccando uno stipite, in tutto: un po' più svelto, perché il carrello non ci entri. */
 const PUSHED = 2.5
 /** Di quanto gira il petto verso l'altro, e la testa quando accompagna; e fin dove si volta a guardare chi è fermo: radianti. */
@@ -64,6 +65,8 @@ export interface Passer {
   yaw: number; laden: boolean
   /** Dove si disegna, rispetto al mezzo della sua casella, chi è fermo a un ripiano con altri (AS-145). */
   placeX: number; placeZ: number
+  /** Quanto svelto ci va al massimo, in metri al secondo. */
+  pace: number
   /** Quanto di quel posto si vede già, o ancora: ci va e ne torna piano, e chi gli passa accanto deve guardare dove lo si vede. */
   stoodX: number; stoodZ: number
   /** Di quanto si deve scostare da lì: lo scrive `makeRoom`. E di quanto è fuori dalla sua strada, in tutto. */
@@ -87,7 +90,7 @@ export interface Passer {
 /** Uno che non si è ancora scostato da nessuno, in quel punto. */
 export const passerAt = (x: number, z: number): Passer => ({
   x, z, speedX: 0, speedZ: 0, busy: false, gives: 1, half: HALF, ahead: 0, points: 0, narrow: false, yaw: 0, laden: false, toX: 0, toZ: 0, asideX: 0, asideZ: 0, wasX: 0, wasZ: 0, toChest: 0, toHead: 0, chest: 0, head: 0,
-  placeX: 0, placeZ: 0, stoodX: 0, stoodZ: 0, sideX: 0, sideZ: 0, mates: new Map(), meets: new Map(),
+  placeX: 0, placeZ: 0, pace: FASTEST, stoodX: 0, stoodZ: 0, sideX: 0, sideZ: 0, mates: new Map(), meets: new Map(),
 })
 
 /**
@@ -405,7 +408,7 @@ function face(one: Passer, other: Passer, near: number, side: number, x: number,
 export function stepAside(one: Passer, seconds: number): void {
   const near = 1 - Math.exp(-seconds / TAKES)
   const step = (fromX: number, fromZ: number, x: number, z: number): At => {
-    const at = Math.hypot(fromX, fromZ), to = Math.hypot(x, z), turn = half(Math.atan2(x, z) - Math.atan2(fromX, fromZ)), most = FASTEST * seconds
+    const at = Math.hypot(fromX, fromZ), to = Math.hypot(x, z), turn = half(Math.atan2(x, z) - Math.atan2(fromX, fromZ)), most = one.pace * seconds
     // chi è già di lato e volta l'angolo ci resta: lo scarto gira con lui. Tagliando dritto finirebbe addosso a chi sta sullo spigolo
     if (!one.narrow && Math.min(at, to) > ROUND && Math.abs(turn) < Math.PI * 0.6) {
       const far = Math.hypot(to - at, turn * Math.max(at, to)) * near, part = far > most ? (near * most) / far : near, angle = Math.atan2(fromX, fromZ) + turn * part, size = at + (to - at) * part

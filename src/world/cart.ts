@@ -8,7 +8,7 @@ const NEAR = 0.333, FAR = 1.142
 export const WIDE = 0.29
 /** Quanto è lungo; e quanto è lontano il suo mezzo da chi lo spinge. */
 export const LONG = FAR - NEAR
-const MIDDLE = (NEAR + FAR) / 2
+export const MIDDLE = (NEAR + FAR) / 2
 /** L'altezza a cui finisce la spesa nella vasca, in metri. */
 export const BASIN = 0.45
 /** Chi se lo tira dietro lo tiene un po' più lontano: camminando i talloni vanno indietro di 31 centimetri. */
@@ -91,12 +91,18 @@ export class Cart {
     this.sweep = 0
     this.hitch(x, z, -1)
   }
+  /** Lo tira fuori dalla fila, o ce lo rimette, con le mani sul manico: sta lì, e chi riparte lo sta già spingendo. */
+  holds(at: { readonly x: number; readonly z: number; readonly turn: number }, x: number, z: number): void {
+    this.parks(at, x, z)
+    this.state = 'pushed'
+    this.going = { way: this.from(x, z)[0], wants: 'ahead' }
+  }
   /** Da che parte sta il suo mezzo, visto da chi è lì; e quanto è lontano. */
   from(x: number, z: number): readonly [angle: number, far: number] { return [Math.atan2(this.x - x, this.z - z), Math.hypot(this.x - x, this.z - z)] }
   /** Chi sta lì, girato così, ha le mani sul manico. */
   inHands(x: number, z: number, yaw: number): boolean {
     const [angle, far] = this.from(x, z)
-    return this.state === 'pushed' && Math.abs(far - MIDDLE * this.size) < AT_HAND && Math.abs(turnBetween(angle, yaw)) < STRAIGHT
+    return this.state !== 'pulled' && Math.abs(far - MIDDLE * this.size) < AT_HAND && Math.abs(turnBetween(angle, yaw)) < STRAIGHT
   }
 
   /**
