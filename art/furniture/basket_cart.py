@@ -1,4 +1,4 @@
-"""Cestini e carrelli da prendere (kit-basket-cart): da 175 a 178 e 182. Sono gli stessi che portano i clienti (people/carried.py), vuoti e infilati."""
+"""Cestini e carrelli da prendere (kit-basket-cart): da 175 a 179 e 182. Sono gli stessi che portano i clienti (people/carried.py), vuoti e infilati."""
 import math
 
 from mathutils import Vector
@@ -8,7 +8,7 @@ from people.carried import decal, outline, rod, tub
 from people.piece import INDEX, Piece, around
 from style import fixtures as S, people as P
 
-READY = ['175', '176', '177', '178', '182']
+READY = ['175', '176', '177', '178', '179', '182']
 DARK, FRAME, PALE = '#2f3a3d', '#4b5558', '#e9ece8'      # gli stessi di src/world/bag.ts: manici dei cestini, telaio e vasca dei carrelli
 PITCH = 0.090                                   # di quanto sale ogni cestino infilato in un altro: le pareti si stringono, e qui si toccano appena
 HOLD = dict(weights=None)
@@ -202,7 +202,7 @@ def row(m, item):
     """Carrelli infilati uno nell'altro, in una o due file, con il manico verso destra: si prende l'ultimo. Dietro e in testa gira un tubo."""
     w, d, small = item.width, item.depth, 0.80 if item.height < 1.0 else 1.0
     lanes = [(c + 0.5) - d / 2 for c in range(item.depth)]
-    step, start = (0.285 if item.depth == 1 else 0.388) * small, 0.5 * CURB[0] + 0.075 - w / 2
+    step, start = (0.285 if item.depth == 1 else 0.430) * small, 0.5 * CURB[0] + 0.075 - w / 2
     count = 1 + int((w / 2 - 0.040 - start - (LONG[1] - LONG[0]) * small) / step + 1e-6)
     for y in lanes:
         for k in range(count):
@@ -239,7 +239,7 @@ def nested_cart(first, last, light):
         p.shell([low[0], low[-1], floor[-1], floor[0]], [(0, 1, 2, 3)], 'first', core=middle, **how)
     p.shell([v - down for v in edge] + edge, strip(sides), zone, core=hem, smooth=smooth, **how)
     p.shell(edge + inner, strip(sides), zone, core=hem, smooth=smooth, **how)
-    if not light:                                                       # il bordo è chiuso anche sotto
+    if not light or first or last:                                      # il bordo è chiuso anche sotto
         p.shell([v - down for v in top] + [v - down for v in edge], strip(sides), zone, core=lambda c: c + Vector((0, 0, 1)), **how)
     right, left, front = ((1, 0), (5, 4), (3, 2)) if n == 6 else ((2, 1), (6, 5), (4, 3))
     for (a, b), back in ((right, (0.79, 0.92)), (left, (0.08, 0.21))):
@@ -251,18 +251,18 @@ def nested_cart(first, last, light):
     if first:
         for u in (0.12, 0.37, 0.63, 0.88):
             decal(p, low[front[0]], low[front[1]], top[front[1]], top[front[0]], u, 0.45, (0.034, 0.120), 'third', how)
-    flat, thin = (None, None), 3 if light else 5
-    rod(p, [(-half, y, z), (half, y, z)], r, 'second', how, 5 if light else 8, flat if light and not last else ('flat', 'flat'))
+    flat, thin, arm = (None, None), 3 if light else 5, (0.013, 0.008, 0.035) if light and not last else (0.010, -0.004, 0.012)
+    rod(p, [(-half, y, z), (half, y, z)], r, 'second', how, 5 if light else 8)
     (xb, yb), (xf, yf), wheel, across = q['wheels']
     for x in (-1, 1):
-        rod(p, [(x * (half - 0.010), y - 0.004, z - 0.002), (x * (half - 0.004), rim[0][0] - 0.030, rim[0][2] - 0.012)], 0.0145, 'third', how, thin, flat)
+        rod(p, [(x * (half - arm[0]), y - 0.004, z - 0.002), (x * (half + arm[1]), rim[0][0] - 0.030, rim[0][2] - arm[2])], 0.0145, 'third', how, thin, flat)
         rod(p, [(x * (base[0][1] - 0.030), base[0][0] - 0.050, base[0][2] + 0.006), (x * (xb - 0.018), yb, 0.085)], 0.0145, 'third', how, thin, flat)
         if first:
             rod(p, [(x * (base[1][1] - 0.030), base[1][0] + 0.050, base[1][2] + 0.006), (x * (xf - 0.018), yf + 0.010, 0.085)], 0.0145, 'third', how, thin, flat)
             rod(p, [(x * (xb - 0.030), yb + 0.020, 0.118), (x * (xf - 0.030), yf - 0.010, 0.118)], 0.0145, 'third', how, thin)
         for cx, cy in ((xb, yb), (xf, yf)) if first else ((xb, yb),):
             at, m = Vector((x * cx, cy, wheel)), 5 if light else 9
-            p.loft([around(at + Vector((side * across / 2, 0, 0)), (1, 0, 0), (0, 0, 1), wheel, wheel, m, first=math.pi / m) for side in (-1, 1)], 'third', core=at, ends=('flat', 'flat'), smooth=40, **how)
+            p.loft([around(at + Vector((side * across / 2, 0, 0)), (1, 0, 0), (0, 0, 1), wheel, wheel, m, first=math.pi / m) for side in (-1, 1)], 'third', core=at, ends=('flat', 'flat'), smooth=80 if light else 40, **how)
             if not light:
                 p.loft([around(at + Vector((x * t, 0, 0)), (1, 0, 0), (0, 0, 1), 0.024, 0.024, 5) for t in (across / 2 - 0.002, across / 2 + 0.005)], 'first', core=at, ends=(None, 'flat'), smooth=40, **how)
     return p
