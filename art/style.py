@@ -59,7 +59,7 @@ class people:
     # Ciò che pende dai fianchi, gonna e cappotto: di quanto segue la coscia dalla sua parte, a ogni quota, girando dal davanti (0 gradi) al dietro
     # (180). Davanti sale con la coscia quasi del tutto, dietro resta appeso: a chi si accuccia il ginocchio esce dall'orlo, non dalla stoffa (M33).
     hang_turns = (0, 45, 75, 100, 135, 180)
-    hang = [(0.340, (0.80, 0.85, 0.85, 0.65, 0.50, 0.35)), (0.475, (0.70, 0.75, 0.75, 0.60, 0.20, 0.10)),
+    hang = [(0.340, (0.80, 0.85, 0.85, 0.65, 0.50, 0.30)), (0.475, (0.70, 0.75, 0.75, 0.60, 0.20, 0.10)),
             (0.580, (0.15, 0.15, 0.05, 0, 0, 0)), (0.640, (0, 0, 0, 0, 0, 0))]
     torso_near = [0.555, 0.612, 0.668, 0.742, 'arm', 0.824, 0.888, 0.956, 1.036]
     torso_far = [0.555, 0.612, 0.730, 'arm', 0.832, 0.956, 1.036]

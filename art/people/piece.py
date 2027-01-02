@@ -34,12 +34,12 @@ def blend(a, b, t):
 
 
 def hanging(q):
-    """Le ossa della stoffa che pende dai fianchi: il bacino, e sempre di più la coscia dalla sua parte (`hang` dello stile). Proprio in mezzo
-    segue il bacino, o dove conta di più tutte e due le cosce: fra due gambe che camminano la stoffa resta a metà."""
+    """Le ossa della stoffa che pende dai fianchi: il bacino, e sempre di più la coscia dalla sua parte (`hang` dello stile). Proprio in mezzo,
+    dove conta di più la coscia, le segue tutte e due: fra due gambe che camminano la stoffa resta a metà."""
     turn = math.degrees(math.atan2(abs(q[0]), -q[1]))
     share = np.interp(q[2], [z for z, _ in S.hang], [np.interp(turn, S.hang_turns, row) for _, row in S.hang])
-    if abs(q[0]) < 0.01:
-        return blend('thigh_l', 'thigh_r', 0.5) if share > 0.5 else {'hips': 1.0}
+    if abs(q[0]) < 0.01 and share > 0.5:
+        return blend('thigh_l', 'thigh_r', 0.5)
     return blend('hips', 'thigh_l' if q[0] > 0 else 'thigh_r', share)
 
 
