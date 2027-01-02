@@ -1,6 +1,7 @@
 // La scheda di un cliente (SC-65), con `of` = il suo id. Nella fase 1 dice solo il suo inventario: ciò che ha preso non si vede da nessuna
 // altra parte (AS-89). Dalla fase 2 c'è anche `visit`. Uscito dal lotto arriva `null`, e la scheda si chiude; dal giro 2 invece resta (SC-66).
 import type { CatalogId, Cents, Id, PerMille, Time } from '../basics'
+import type { PersonLook } from '../frame'
 import type { GoTo } from '../notices'
 import type { Goods, PageBase } from '../pages'
 import type { Carrier, CauseName, Profile, Thought, Travel } from '../visitors'
@@ -9,6 +10,7 @@ export interface CustomerPage extends PageBase {
   readonly page: 'customer'
   readonly id: Id
   readonly look: number                                        // com'è vestito (AS-81): il suo ritratto è quello di chi si è cliccato
+  readonly person?: PersonLook                                 // lo stesso che ha il negozio 3D: con questo il ritratto è la persona vera, con chi è venuto con lei. Manca finché le regole non lo danno: allora il ritratto è uno di quelli pronti
   readonly goods: readonly TakenGoods[]                        // nell'ordine in cui li ha presi; restano anche dopo che ha pagato
   readonly total: Cents                                        // «Nel carrello»: quanto spende finora, la somma di `cost`
   readonly visit?: Visit                                       // tutto il resto della scheda. Manca finché le regole non lo sanno: allora si vede quella della fase 1

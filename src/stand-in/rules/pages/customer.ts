@@ -22,7 +22,8 @@ type Row = readonly [product: CatalogId, units: number, went?: Went]
 function example(at: Time, look: number, list: readonly Row[], visit: Omit<Visit, 'list' | 'found' | 'wanted'>): CustomerPage {
   const rows = list.map(([product, units, went = 'taken']) => ({ product, units, went }))
   return {
-    page, at, id, look, ...inventory(rows.filter(({ went }) => isFound(went)).flatMap(({ product, units }) => Array.from({ length: units }, () => product))),
+    page, at, id, look, person: { id, kind: 'customer', look, wardrobe: 2, profile: visit.profile, woman: visit.woman, travel: visit.travel, companions: visit.companions },
+    ...inventory(rows.filter(({ went }) => isFound(went)).flatMap(({ product, units }) => Array.from({ length: units }, () => product))),
     visit: {
       ...visit, found: rows.filter(({ went }) => isFound(went)).length, wanted: rows.length,
       list: rows.map((row) => ({ ...row, cost: isFound(row.went) ? row.units * getProduct(row.product).price : null })),
@@ -53,7 +54,7 @@ export const customer: FakePage<CustomerPage> = {
     if (!person) return null
     // ciò che ha preso resta anche dopo che ha pagato
     const { who, look, visit, goods } = person
-    return { page, at: shop.now, id: look.id, look: look.look, ...inventory(visit?.taken ?? goods), ...(visit && { visit: visitNow(shop, who, visit) }) }
+    return { page, at: shop.now, id: look.id, look: look.look, person: look, ...inventory(visit?.taken ?? goods), ...(visit && { visit: visitNow(shop, who, visit) }) }
   },
 }
 
