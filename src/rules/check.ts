@@ -256,7 +256,7 @@ function* visitsAdd(state: State): Iterable<Problem> {
   const rising = (...times: readonly (Time | null)[]): boolean => times.filter((at) => at !== null).every((at, place, all) => at <= now && (place === 0 || all[place - 1] <= at))
   for (const { id, cell, from, visit } of people) if (visit?.party) {
     const { party: { came, entered, joined, paid, out }, leaving, taken } = visit
-    if (!rising(came, entered, joined, paid, out) || (paid !== null && (entered === null || !leaving || taken.length === 0))) yield { rule: 'CL-143', says: `il cliente ${id} è arrivato a ${came}, entrato a ${entered}, e ha pagato a ${paid}` }
+    if (!rising(came, entered, joined, paid, out) || (paid !== null && (entered === null || !leaving || taken.length === 0))) yield { rule: 'CL-143', says: `il cliente ${id} è arrivato a ${came}, entrato a ${entered}, in fila a ${joined}, ha pagato a ${paid} ed è uscito a ${out}` }
     if (roomIn(visit) < 0 || (!leaving && visit.list.some(({ went }) => went === 'noRoom') && [...sharesOf(visit).values()].includes(0))) yield { rule: 'CL-65', says: `il cliente ${id} ha ${sumOf(taken)} pezzi, e li porta con «${visit.party.carrier}»` }
     const odd = visit.thoughts.find((one, place, all) => !isTrueOf(visit, one.thought) || !rising(came, ...all.slice(0, place + 1).map(({ at }) => at)) || all.slice(0, place).some(({ thought }) => JSON.stringify(thought) === JSON.stringify(one.thought)))
     if (odd) yield { rule: 'CL-130', says: `il cliente ${id} a ${odd.at} pensa «${odd.thought.is}», e non è così` }

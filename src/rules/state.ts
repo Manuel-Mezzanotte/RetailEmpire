@@ -196,7 +196,7 @@ export interface PartyState {
   readonly came: Time
   entered: Time | null
   paid: Time | null
-  /** Quando si sono messi in fila la prima volta, e quando sono usciti dalla sala: servono alle ore del negozio (SO-77). */
+  /** Quando si sono messi in fila la prima volta, e quando sono usciti dalla sala l'ultima: servono alle ore del negozio (SO-77). */
   joined: Time | null
   out: Time | null
 }
