@@ -32,7 +32,7 @@ function along(cart: Cart, road: readonly Place[], free: (x: number, z: number) 
 }
 const anywhere = (): boolean => true
 
-test('AS-89, 7.5: il carrello sta davanti con le mani sul manico, in curva gira piano, e chi si ferma lo lascia dov’è', () => {
+test('AS-89: il carrello sta davanti con le mani sul manico, in curva gira piano, e chi si ferma lo lascia dov’è', () => {
   const cart = new Cart(0, 0, 0)
   let held = 0, all = 0
   const { fastest, spins } = along(cart, [[0, 0], [0, 4], [4, 4]], anywhere, () => 'ahead', (x, z) => { all++; if (cart.inHands(x, z, cart.from(x, z)[0])) held++ })
@@ -43,7 +43,7 @@ test('AS-89, 7.5: il carrello sta davanti con le mani sul manico, in curva gira 
   assert.deepEqual([cart.x, cart.z, cart.turn], [before.x, before.z, before.turn], 'chi si volta verso lo scaffale non lo gira con sé')
 })
 
-test('regole.md 9, 7.5: chi torna indietro in una corsia stretta si volta e se lo tira dietro; dove c’è posto lo gira intorno a sé', () => {
+test('regole.md 9: chi torna indietro in una corsia stretta si volta e se lo tira dietro; dove c’è posto lo gira intorno a sé', () => {
   for (const [free, state] of [[(x: number) => Math.abs(x) < 0.3, 'pulled'], [anywhere, 'pushed']] as const) {
     const cart = new Cart(0, 0, 0)
     let inside = 0, seen = ''
@@ -59,7 +59,7 @@ test('regole.md 9, 7.5: chi torna indietro in una corsia stretta si volta e se l
   }
 })
 
-test('CL-91, regole.md 9: in fila e alla cassa il carrello sta dietro, mai davanti', () => {
+test('CL-91: in fila e alla cassa il carrello sta dietro, mai davanti', () => {
   // gli ultimi due metri sono in fila
   for (const free of [anywhere, (x: number) => Math.abs(x) < 0.3]) {
     const cart = new Cart(0, 0, 0)
@@ -75,7 +75,7 @@ const depth = (exits: Uint8Array, x: number, z: number): number => {
   return onGrid(cell) && !exits[cellNumber(cell)] ? Math.min(west, 1 - west, north, 1 - north) : 0
 }
 
-test('AS-89, AS-145, 7.5: con le strade vere il carrello non entra negli arredi, non fa scatti e non sposta di scatto chi lo spinge', async () => {
+test('AS-89, AS-145: con le strade vere il carrello non entra negli arredi, non fa scatti e non sposta di scatto chi lo spinge', async () => {
   for (const [game, from] of [['full-plan', 0], ['neighbourhood', 60]] as const) {
     const shop = await runningShop(from, new LoadedShop(game, 'cart', from ? [] : [[0, { do: 'shop.open' }]])), { motion, plan } = shop.play, last = new Map<number, readonly [x: number, z: number, turn: number, personX: number, personZ: number]>()
     let looked = 0, into = 0, far = 0, fastest = 0, spins = 0, pushed = 0, deepest = 0
@@ -106,7 +106,7 @@ test('AS-89, AS-145, 7.5: con le strade vere il carrello non entra negli arredi,
   }
 })
 
-test('AS-89, 7.5: chi prende da un ripiano posa il cestino a terra, non ci finisce dentro con le gambe, e lo riprende quando ha finito', async () => {
+test('AS-89: chi prende da un ripiano posa il cestino a terra, non ci finisce dentro con le gambe, e lo riprende quando ha finito', async () => {
   const library = new Library(diskModels(), () => {})
   await library.want({ furniture: [], shapes: [], building: false, people: true })
   assert.ok(library.people)

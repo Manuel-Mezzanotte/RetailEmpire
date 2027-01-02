@@ -76,7 +76,7 @@ test('modelli, 8.3: il guardaroba è scritto giusto: ogni voce ha il suo codice,
   }
 })
 
-test('AS-82, modelli 8.3: in ventimila persone tirate a sorte nessuno resta senza un pezzo, e non esce mai una coppia vietata', () => {
+test('AS-82: in ventimila persone tirate a sorte nessuno resta senza un pezzo, e non esce mai una coppia vietata', () => {
   const never = new Set(wardrobe.never.flatMap(({ shapes: [one, other] }) => [`${one} ${other}`, `${other} ${one}`])), seen = new Set<string>()
   let people = 0
   for (const profile of [undefined, ...PROFILES]) for (let group = 0; group < 600; group++) for (let member = 0; member < 4; member++) {
@@ -137,7 +137,7 @@ test('AS-86: in una famiglia dal terzo in poi sono bambini, alti due terzi, con 
   assert.ok(tall(shopper(3, 'student'), 2) >= 920)
 })
 
-test('AS-82, modelli 8.2: gli adulti sono alti dal 92 al 108%, e solo un anziano tiene la testa più avanti', () => {
+test('AS-82: gli adulti sono alti dal 92 al 108%, e solo un anziano tiene la testa più avanti', () => {
   const all = GROUPS.map((group) => tall(shopper(group, 'worker')))
   assert.ok(Math.min(...all) >= 920 && Math.min(...all) < 925 && Math.max(...all) <= 1_080 && Math.max(...all) > 1_075)
   const middle = all.reduce((sum, one) => sum + one, 0) / all.length
