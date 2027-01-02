@@ -1,6 +1,6 @@
 // Ciò che viene prima di giocare: registrazione, accesso, menu, nuova partita, caricamento, impostazioni, avviso a tutto schermo.
 // Com'è fatto un file di testi, e quanto può essere lungo ognuno: ../sentences.ts.
-import { plural } from '../format'
+import { format, MINUTE } from '../format'
 import type { Topic } from '../sentences'
 
 export const entry = {
@@ -47,7 +47,7 @@ export const entry = {
       passwordSameAsName: 'Scegli una password diversa dal nome utente e dall’email.',
       passwordsDiffer: 'Le due password non sono uguali.',
       wrongCredentials: 'Nome utente, email o password non corretti.',
-      tooManyAttempts: ({ minutes }: { minutes: number }) => `Troppi tentativi. Riprova tra ${minutes} ${plural(minutes, 'minuto', 'minuti')}.`,
+      tooManyAttempts: ({ minutes }: { minutes: number }) => `Troppi tentativi. Riprova tra ${format.it.duration(minutes * MINUTE)}.`,
     },
   },
   /** Il menu (PA-14, SC-21). */

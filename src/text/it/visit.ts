@@ -1,11 +1,11 @@
 // La visita di un cliente: chi è, che cosa fa, com'è andata la sua lista, a che cosa pensa (SC-65, CL-129, CL-130).
 // Com'è fatto un file di testi, e quanto può essere lungo ognuno: ../sentences.ts. Le frasi intere le fa ../visit.ts.
 import type { CatalogId } from '../../shared/basics'
-import { format, plural } from '../format'
+import { format, MINUTE, plural } from '../format'
 import type { Topic } from '../sentences'
 import { theProduct } from './endings'
 
-const { count } = format.it
+const { count, duration } = format.it
 
 export const visit = {
   words: {
@@ -30,7 +30,7 @@ export const visit = {
     full: { hand: 'Ha le mani piene.', basket: 'Il cestino è pieno.', cart: 'Il carrello è pieno.' },
     done: 'Ha finito la spesa.',
     toCheckout: 'Va alla cassa',
-    inLine: ({ minutes }: { minutes: number }) => (minutes < 1 ? 'In fila' : `In fila da ${plural(minutes, '1 minuto', `${count(minutes)} minuti`)}`),
+    inLine: ({ minutes }: { minutes: number }) => (minutes < 1 ? 'In fila' : `In fila da ${duration(minutes * MINUTE)}`),
     paying: 'Sta pagando',
     goesOut: 'Esce con la spesa',
     // non ha niente con sé, e non è colpa di niente: il negozio chiudeva

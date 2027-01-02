@@ -1,5 +1,5 @@
 // Gli stessi testi di ../it/entry.ts, in inglese. Se qui ne manca uno il gioco non si costruisce.
-import { plural } from '../format'
+import { format, MINUTE } from '../format'
 import type { entry as italian } from '../it/entry'
 
 export const entry: typeof italian = {
@@ -42,7 +42,7 @@ export const entry: typeof italian = {
       passwordSameAsName: 'Choose a password that isn’t your username or email.',
       passwordsDiffer: 'The two passwords don’t match.',
       wrongCredentials: 'Incorrect username, email or password.',
-      tooManyAttempts: ({ minutes }) => `Too many attempts. Try again in ${minutes} ${plural(minutes, 'minute', 'minutes')}.`,
+      tooManyAttempts: ({ minutes }) => `Too many attempts. Try again in ${format.en.duration(minutes * MINUTE)}.`,
     },
   },
   menu: {
