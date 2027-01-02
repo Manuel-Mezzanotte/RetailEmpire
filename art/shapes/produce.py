@@ -417,6 +417,144 @@ def leafy(m, item):
     settle(m, item)
 
 
+def potatoes(m, item):
+    """Una patata: lunga e storta, opaca, coricata di traverso, con gli occhi scuri nella buccia."""
+    skin(m, skin=('main', .9), eye=('#8f6c44', .9))
+    m.lay = 'heap'
+    w, _, h = mm(item)
+    r, long, seg = h / 2, w * 1.12, 6 if m.lod else 14
+    lump = lambda a, t: 1 + .07 * math.sin(2 * a + 5 * t) + .05 * math.sin(3 * a - 9 * t + 1)
+    spot = lambda a, t, out=1: (r * out * size(t) * lump(a, t) * math.cos(a) + r * .22 * math.sin(3.2 * t), r * out * 1.08 * size(t) * lump(a, t) * math.sin(a), long * (t - .5))
+    size = lambda t: (max(0, 1 - abs(2 * t - 1) ** 2.6)) ** .5
+    faces = loft([[spot(math.tau * k / seg, t) for k in range(seg)] for t in ((.10, .5, .90) if m.lod else (.035, .13, .30, .50, .70, .87, .965))], 'skin', (spot(0, 0), spot(0, 1)))
+    for a, t in ((2.6, .24), (3.5, .40), (2.9, .62), (3.9, .76), (4.3, .55)):
+        faces.append(('eye', [spot(a + x * .17, t + y * .032, 1.02) for x, y in ((-1, 0), (0, 1), (1, 0), (0, -.6))][::-1]))
+    down = Matrix.Rotation(math.radians(45), 3, 'Z') @ Matrix.Rotation(math.radians(88), 3, 'Y')
+    soft(m, moved(faces, lambda p: down @ p))
+    settle(m, item)
+
+
+def onions(m, item):
+    """Una cipolla rossa: schiacciata, con le righe chiare dal fondo alla punta e il collo secco color paglia."""
+    skin(m, skin=('main', .25), line=('#a578cf', .25), neck=('#dbb46e', .7))
+    m.lay = 'heap'
+    w, _, h = mm(item)
+    k, seg = w / 2, 8 if m.lod else 21
+    plan = [(.34, 0), (1, .36), (.34, .76), (.16, 1)] if m.lod else [(.22, .02), (.62, .05), (.93, .20), (1, .38), (.88, .56), (.54, .70), (.25, .79), (.15, .88), (.23, 1)]
+    dry = 2 if m.lod else 6
+    zone = lambda band, q: 'neck' if band >= dry else 'line' if q % (4 if m.lod else 3) == 0 and band >= 0 else 'skin'
+    turn = lambda q: q / seg if m.lod else (q // 3 + (0, .20, .60)[q % 3]) / 7                # le righe chiare sono più strette
+    far = lambda i, q: 1.22 if i > dry and q % 3 == 1 else 1 if i <= dry or m.lod else .86
+    rings = [[(k * r * far(i, q) * math.cos(math.tau * turn(q)), k * r * far(i, q) * math.sin(math.tau * turn(q)), h * z) for q in range(seg)] for i, (r, z) in enumerate(plan)]
+    lean = Matrix.Rotation(math.radians(30), 3, 'X')
+    soft(m, moved(loft(rings, zone) + [('skin', rings[0][::-1]), ('neck', rings[-1])], lambda p: lean @ p))
+    settle(m, item)
+
+
+def bell_peppers(m, item):
+    """Un peperone in piedi: quattro spicchi gonfi con il solco più scuro in mezzo, più stretto in fondo, lucido, e il picciolo grosso nella conca."""
+    skin(m, skin=('main', .14), groove=('#1a6330', .2), stem=('#9cc24e', .5))
+    m.lay = 'heap'
+    w, _, h = mm(item)
+    k, seg, top = w / 2, 8 if m.lod else 20, h * (.84 if m.lod else .76)
+    fat = lambda q, deep: 1 - deep * ((1, 0)[q % 2] if m.lod else (1, .30, .02, .02, .30)[q % 5])
+    plan = [(.62, 0, .16), (1, .60, .16), (.62, .86, .16)] if m.lod else [(.40, .03, .30), (.68, 0, .24), (.84, .12, .22), (.93, .36, .19), (1, .62, .18), (.92, .80, .22), (.60, .87, .20), (.26, .78, 0)]
+    rings = [[(k * r * fat(q, deep) * math.cos(math.tau * q / seg), k * r * fat(q, deep) * math.sin(math.tau * q / seg), h * z) for q in range(seg)] for r, z, deep in plan]
+    faces = loft(rings, lambda band, q: 'groove' if band < len(plan) - 2 and (q % 4 in (0, 3) if m.lod else q % 5 in (0, 4) and band > 1) else 'skin') + [('skin', rings[0][::-1]), ('skin', rings[-1])]
+    faces += stalk([(0, 0, top), (w * .05, 0, h)], (w * .10, w * .08), 'stem') if m.lod else stalk([(0, 0, top), (0, 0, top + 4), (1, 0, h * .90), (w * .09, 2, h)], (w * .16, w * .12, w * .06, w * .08), 'stem', 6)
+    lean = Matrix.Rotation(math.radians(-9), 3, 'X')
+    soft(m, moved(faces, lambda p: lean @ p), 75)
+    settle(m, item)
+
+
+def eggplants(m, item):
+    """Una melanzana coricata: la pancia dietro, lucida, e davanti il cappuccio verde a punte con il suo gambo."""
+    skin(m, skin=('main', .1), deep=('#4d2a78', .1), cap=('#4f8f3a', .6))
+    m.lay = 'heap'
+    w, d, h = mm(item)
+    seg = 7 if m.lod else 16
+    ring = lambda r, t: [(r * w / 2 * math.cos(math.tau * (q + .5) / seg), d / 2 - t * d, h / 2 + r * h / 2 * math.sin(math.tau * (q + .5) / seg)) for q in range(seg)]
+    plan = [(.60, .05), (1, .32), (.30, .86)] if m.lod else [(.34, .01), (.72, .055), (.95, .17), (1, .32), (.90, .50), (.70, .68), (.56, .82)]
+    low = lambda band, q: 'deep' if math.sin(math.tau * (q + 1) / seg) < -.30 else 'skin'
+    faces = loft([ring(*p) for p in plan], low, ((0, d / 2, h / 2), None))
+    if m.lod:
+        cap = [ring(.78, .70), ring(.26, .97)]
+        faces += loft(cap, 'cap') + [('cap', cap[1])]
+    else:                                                                   # le punte del cappuccio tornano indietro sulla buccia
+        edge = [(x * k, y + push, h / 2 + (z - h / 2) * k) for q, (x, y, z) in enumerate(ring(.72, .78)) for k, push in ((1.0, d * .085) if q % 4 == 1 else (.93, d * .02) if q % 2 else (.90, -d * .012),)]
+        cap = [edge, ring(.60, .845), ring(.24, .885), ring(.18, .94), ring(.24, 1)]
+        faces += loft(cap, 'cap') + [('cap', cap[-1])]
+    soft(m, faces)
+    settle(m, item)
+
+
+def blade(root, tip, wide, zone, cup=.16, back=True):
+    """Una foglia larga a cucchiaio, dalla base alla punta, piegata sulla costa."""
+    root, tip = Vector(root), Vector(tip)
+    way = tip - root
+    side = way.cross(Vector((0, 0, 1))).normalized() * wide / 2
+    up = side.cross(way).normalized() * wide * cup
+    low, high = root + way * .40, root + way * .84
+    rib = [root, low - up * .6, high - up * .4, tip]
+    left, right = [low - side * .95 + up, high - side * .74 + up * .8], [low + side * .95 + up, high + side * .74 + up * .8]
+    top = [[rib[0], rib[1], left[0]], [rib[1], rib[2], left[1], left[0]], [rib[2], rib[3], left[1]], [rib[0], right[0], rib[1]], [rib[1], right[0], right[1], rib[2]], [rib[2], right[1], rib[3]]]
+    drop = up.normalized() * .9
+    return [(zone, [tuple(p) for p in f]) for f in top] + ([(zone, [tuple(p - drop) for p in f[::-1]]) for f in top] if back else [])
+
+
+def spinach(m, item):
+    """Un mazzo di spinaci legato: i gambi chiari raccolti verso chi guarda, e dietro le foglie scure a cucchiaio, aperte a ventaglio."""
+    skin(m, skin=('main', .7), leaf=('#3b9150', .7), stem=('#a5cc72', .5), tie=('#d8483e', .6))
+    m.lay = 'heap'
+    w, d, h = mm(item)
+    knot, n = Vector((0, -d * .24, h * .22)), 5 if m.lod else 8
+    ring = lambda y, k, z: [(w * k * math.sin(math.tau * q / n), y, z + w * k * .8 * math.cos(math.tau * q / n)) for q in range(n)]
+    bunch = [ring(-d * .5, .15, h * .17), ring(-d * .27, .075, h * .20), ring(-d * .20, .075, h * .21), ring(-d * .02, .16, h * .26)]
+    faces = loft(bunch[:1] + bunch[-1:] if m.lod else bunch, 'stem' if m.lod else lambda band, q: 'tie' if band == 1 else 'stem') + [('stem', bunch[0][::-1]), ('skin', bunch[-1])]
+    fan = [(-64, .05, 1, 0), (64, .05, 1, 1), (-38, .10, 1.06, 1), (38, .12, 1.06, 0), (0, .10, 1.1, 0), (-52, .42, .95, 1), (50, .40, .95, 0), (-22, .50, 1.06, 0), (20, .46, 1.08, 1), (-34, .86, .80, 0), (32, .88, .80, 0), (2, .98, .86, 1)]
+    for way, rise, far, light in [fan[k] for k in (0, 1, 7, 8, 11)] if m.lod else fan:
+        a = math.radians(way)
+        out = Vector((math.sin(a) * w * .58, math.cos(a) * d * .80, rise * h * .80)) * far
+        leaf_ = blade(knot + out * .22 + Vector((0, 0, 2)), knot + out, w * .44, 'leaf' if light else 'skin')
+        if m.lod:                                                           # da lontano un rombo piegato
+            root, tip, side = knot + out * .1, knot + out, Vector((math.cos(a), -math.sin(a), 0)) * w * .22
+            mid = knot + out * .62 + Vector((0, 0, h * .10))
+            top = [[root, mid + side, tip], [root, tip, mid - side]]
+            leaf_ = [('leaf' if light else 'skin', [tuple(p) for p in f]) for f in top] + [('leaf' if light else 'skin', [tuple(p - Vector((0, 0, 2))) for p in f[::-1]]) for f in top]
+        faces += leaf_
+    soft(m, faces, 60)
+    settle(m, item)
+
+
+def broccoli(m, item):
+    """Un broccolo coricato, con il gambo tagliato verso chi guarda: la testa è fatta di cimette, chiare e scure."""
+    skin(m, skin=('main', .85), light=('#4f9f4a', .85), stem=('#a9c977', .6), cut=('#dbe7b4', .7))
+    m.lay = 'heap'
+    r, seg = 60, 5 if m.lod else 9
+    plan = [(.36, -62), (.40, -8)] if m.lod else [(.34, -62), (.30, -30), (.46, -8)]
+    trunk = [spun(r * k, z, seg, .5) for k, z in plan]
+    faces = loft(trunk, 'stem') + [('cut', trunk[0][::-1])]
+    if m.lod:                                                               # da lontano la testa è una cupola sola, a spicchi chiari e scuri
+        dome = [spun(r * k, z, 8, shift, lambda q: 1 + .10 * (-1) ** q, lambda q: 5 * (-1) ** q) for k, z, shift in ((.55, -14, 0), (1.08, 14, 0), (.66, 48, .5))]
+        faces += loft(dome, lambda band, q: 'light' if (q + band) % 3 == 0 else 'skin', (None, (0, 0, 68))) + [('skin', dome[0][::-1])]
+    else:
+        faces += loft([spun(r * k, z, seg, 0) for k, z in ((.46, -12), (.90, 12), (.60, 48))], 'skin', (None, (0, 0, 60)))
+    rows = () if m.lod else ((1, 0, 54, 28, 0), (5, 37, 40, 27, .2), (9, 58, 12, 24, .5))
+    for n, far, z, size, shift in rows:
+        for q in range(n):
+            a = math.tau * (q + shift) / n
+            way = Vector((math.cos(a) * far, math.sin(a) * far, z + 6)).normalized() if far else Vector((0, 0, 1))
+            x = way.cross(Vector((0, 0, 1)) if far else Vector((0, 1, 0))).normalized()
+            y, at = way.cross(x), Vector((math.cos(a) * far, math.sin(a) * far, z))
+            around = lambda c, up: [tuple(at + (x * math.cos(math.tau * i / 6 + q) + y * math.sin(math.tau * i / 6 + q)) * size * c + way * size * up) for i in range(6)]
+            rims = [around(.92, -.25), around(.84, .42)]
+            tint = 'light' if (q + n) % 3 == 0 else 'skin'
+            faces += loft(rims, tint, (None, tuple(at + way * size * .92))) + ([(tint, rims[0][::-1])] if far > 41 else [])
+    down = Matrix.Rotation(math.radians(-62), 3, 'X')
+    soft(m, moved(faces, lambda p: down @ p), 75)
+    settle(m, item)
+
+
 def spindle(m, item, plan, cut, seg=10):
     """Un ortaggio lungo, coricato con il gambo verso chi guarda: la sagoma (raggio, a che punto) dal fondo al gambo, e poi il gambo."""
     m.lay = 'heap'
@@ -437,7 +575,7 @@ def long_produce(m, item):
 def carrots(m, item):
     """Una carota coricata: la punta dietro, le spalle larghe davanti e un mozzicone di ciuffo verde."""
     skin(m, skin=('main', .4), stem='#5f9a3c')
-    plan, cut = (((.30, .05), (.72, .45), (1, .88), (.5, .94)), ((.34, .94), (.30, 1))) if m.lod else (((.14, .015), (.34, .12), (.60, .36), (.82, .62), (.99, .83), (.90, .905), (.50, .935)), ((.50, .935), (.32, .94), (.40, .97), (.34, 1)))
+    plan, cut = (((.30, .05), (.72, .45), (1, .88), (.5, .94)), ((.5, .94), (.30, 1))) if m.lod else (((.14, .015), (.34, .12), (.60, .36), (.82, .62), (.99, .83), (.90, .905), (.50, .935)), ((.50, .935), (.32, .94), (.40, .97), (.34, 1)))
     soft(m, spindle(m, item, plan, cut))
     settle(m, item)
 
@@ -616,5 +754,5 @@ def lift(m, since, hinge, high, gape):
 
 
 # Chi ha un file suo, e non quello della sua forma: con una forma sola per tutti, mele, arance e pomodori sarebbero palline colorate.
-OWN = {'apples': apples, 'carrots': carrots, 'kiwis': kiwis, 'lemons': lemons, 'melons': melons, 'mussels': mussels, 'oranges': oranges, 'pears': pears,
-       'salmon': salmon, 'sea-bream': sea_bream, 'tomatoes': tomatoes}
+OWN = {'apples': apples, 'bell-peppers': bell_peppers, 'broccoli': broccoli, 'carrots': carrots, 'eggplants': eggplants, 'kiwis': kiwis, 'lemons': lemons, 'melons': melons,
+       'mussels': mussels, 'onions': onions, 'oranges': oranges, 'pears': pears, 'potatoes': potatoes, 'salmon': salmon, 'sea-bream': sea_bream, 'spinach': spinach, 'tomatoes': tomatoes}

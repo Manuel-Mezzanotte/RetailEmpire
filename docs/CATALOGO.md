@@ -213,7 +213,7 @@ In tutto i nomi sono 41: ante, base, bordi, carta, cartello numerato, cassette, 
 
 **CA-26 · Forma e colore.** 92 forme bastano per 290 voci: 40 confezioni, 16 freschi, 36 oggetti. Nello stesso reparto due prodotti non hanno mai la stessa forma e lo stesso colore. Lo stesso vale fra due reparti che si aprono con lo stesso nodo o che hanno un arredo consigliato in comune. `colore` è uno dei venti nomi di AS-24. *Perché: dalla corsia si riconosce la forma, da vicino il colore e il nome.* `fase 1 · guida 101, 103`
 
-**CA-27 · 💡 Le misure vere.** `forme.csv` dà le misure di ogni forma. Un prodotto più grande o più piccolo ha le sue nella parola `misure`: il tablet è la lastra del telefono, più grande. Le hanno 126 prodotti su 289. In 38 di questi cambiano anche le proporzioni, non solo la grandezza: per esempio tablet, comodini, poltrone e tappeti. `fase 1 · guida 103`
+**CA-27 · 💡 Le misure vere.** `forme.csv` dà le misure di ogni forma. Un prodotto più grande o più piccolo ha le sue nella parola `misure`: il tablet è la lastra del telefono, più grande. Le hanno 126 prodotti su 289. In 40 di questi cambiano anche le proporzioni, non solo la grandezza: per esempio tablet, comodini, poltrone e tappeti. `fase 1 · guida 103`
 
 **CA-28 · 💡 Richiesta, simili, impulso.** La colonna `richiesta` dice quanto spesso un prodotto finisce in lista (CL-45). Le parole `simili` e `impulso` dicono che cosa si prende al suo posto (CL-52) e che cosa si compra senza averci pensato (CL-56). Due prodotti con lo stesso valore di `simili` si sostituiscono a vicenda; il valore è l'`id` di uno di loro. `fase 1 · guida 37, 39, 51`
 
