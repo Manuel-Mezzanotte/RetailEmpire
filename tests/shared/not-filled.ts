@@ -5,7 +5,7 @@
 export const NOT_FILLED: Readonly<Record<string, readonly string[]>> = {
   bar: ['toReorder'], stockroom: ['freeModules', 'goods[].stock'], product: ['stock'], order: ['items[].stock'],
   // le regole vere la riempiono già, ma non per un passante della fase 1: in pages.test.ts il cliente è uno di quelli, e la visita la confronta visit-fields.test.ts
-  customer: ['visit'],
+  customer: ['visit', 'person'], checkout: ['people'],
 }
 /** Di una visita: si contano dal giro 2, e i pensieri nascono quando qualcuno li pensa. */
 export const NOT_IN_VISIT: readonly string[] = ['satisfaction', 'patience', 'thoughts']
