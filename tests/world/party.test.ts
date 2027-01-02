@@ -93,7 +93,7 @@ test('negozio-3d, 4.4: chi guida torna indietro verso di loro, e loro gli lascia
 })
 
 test('AS-82, AS-86: nel negozio vero una famiglia gira unita, non tocca mai un arredo o un muro, non salta e se ne va insieme', async () => {
-  for (const [game, seconds] of [['neighbourhood', 60], ['new-shelves', 45]] as const) {
+  for (const [game, seconds] of [['neighbourhood', 60], ['new-shelves', 45], ['everything', 20]] as const) {
     const shop = await runningShop(0, new RealShop(game)), { play, cast } = shop, { motion, plan: { exits } } = play, { maxZ } = landOf(play.shop.structure.lots)
     /** Da una casella alla sua vicina non si passa: fra le due c'è un muro, o lì un arredo. */
     const shut = (x: number, z: number): boolean => [[0, -BODY, 1], [BODY, 0, 2], [0, BODY, 4], [-BODY, 0, 8]].some(([dx, dz, side]) => {

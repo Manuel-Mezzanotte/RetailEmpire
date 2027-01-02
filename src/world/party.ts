@@ -178,9 +178,12 @@ export class Party {
     velocity.z += pushZ * part
     const to = { x: mate.x + velocity.x * seconds, z: mate.z + velocity.z * seconds }
     if (!this.free(mate, to)) {
-      // contro uno spigolo gli resta la parte che va verso la meta: quella è libera
-      velocity.x = (dx / left) * Math.min(wanted, mate.speed)
-      velocity.z = (dz / left) * Math.min(wanted, mate.speed)
+      // contro uno spigolo gli resta la parte che va verso la meta; se lo sfiora anche quella, prima si sposta di lato e poi va avanti
+      const pace = Math.min(wanted, mate.speed), along = (way: number): number => Math.sign(way) * Math.min(pace, Math.abs(way) / seconds)
+      const ways: readonly Point[] = [{ x: (dx / left) * pace, z: (dz / left) * pace }, { x: along(dx), z: 0 }, { x: 0, z: along(dz) }]
+      const way = ways.find(({ x, z }) => this.free(mate, { x: mate.x + x * seconds, z: mate.z + z * seconds })) ?? ways[0]
+      velocity.x = way.x
+      velocity.z = way.z
       to.x = mate.x + velocity.x * seconds
       to.z = mate.z + velocity.z * seconds
     }
