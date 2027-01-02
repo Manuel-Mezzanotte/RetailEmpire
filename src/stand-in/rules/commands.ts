@@ -158,7 +158,7 @@ function putWall(shop: FakeShop, { piece, at }: Of<'wall.put'>): Reply {
   if (why) return no(why)
   if ('code' in work) return no(work)
   shop.earn(work.back - work.price)
-  shop.rebuild({ ...shop.structure, edges: work.edges })
+  shop.rebuild(work.structure)
   return DONE
 }
 

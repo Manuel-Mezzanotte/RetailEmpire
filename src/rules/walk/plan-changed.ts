@@ -17,7 +17,7 @@ import { nearestCells } from './nearest'
 import { tellRoad, walkersOf } from './walk'
 
 /**
- * Quella ricavata si butta, e con lei le mappe delle strade. Chi è rimasto sotto o chiuso si sposta (CO-50); poi chi ha un incarico rifà
+ * Quella ricavata si butta, e con lei le mappe delle strade. Chi è rimasto sotto o chiuso si sposta (CO-50), e anche chi era dentro l'edificio e adesso è fuori, o il contrario; poi chi ha un incarico rifà
  * i conti, un cliente guarda se il suo ripiano è ancora lì (CL-138), e chi cammina e basta guarda la pianta nuova al prossimo passo (CO-53).
  * La strada disegnata cambia subito.
  */
@@ -28,7 +28,9 @@ export function planChanged(state: State): void {
   for (const person of state.people) {
     const walkers = walkersOf(person), canLeave = ways.get(walkers) ?? wayOut(planOf(state), walkers)
     ways.set(walkers, canLeave)
-    if (!canLeave(person.cell)) stepAside(state, person, before ?? planOf(state), canLeave)
+    // anche chi sta dove l'edificio è arrivato, o dove non c'è più: chi era fuori resta fuori, e chi era dentro dentro
+    const plan = planOf(state), was = before ?? plan
+    if (!canLeave(person.cell) || isInside(was, person.cell) !== isInside(plan, person.cell)) stepAside(state, person, was, canLeave)
   }
   for (const person of state.people) {
     if (taskOf(state, person)) thinkAgain(state, person)

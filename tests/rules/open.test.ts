@@ -6,7 +6,7 @@ import { newShop } from './shop'
 
 const bought = (entries: readonly { readonly id: string }[]) => { const state = newShop(); return entries.filter((entry) => canBuy(state, entry.id)).map(({ id }) => id) }
 
-test('SV-21: con il giro 1 della fase 2 si comprano ventisei arredi, sei reparti, le buste di carta e i pezzi di muro; il resto non è ancora costruito', () => {
+test('SV-21: con i giri 1 e 2 della fase 2 si comprano ventisei arredi, sei reparti, le buste di carta, i pezzi di muro che hanno il modello, caselle di edificio e terreni; il resto non è ancora costruito', () => {
   // gli otto della fase 1, dodici scaffali, e i sei arredi da cui si prendono cestini e carrelli. Posto auto (260) e marciapiede (272) ci sono già, e non si comprano ancora
   assert.deepEqual(bought(FURNITURE).map((id) => FURNITURE.find((entry) => entry.id === id)?.code).sort(), [
     '001', '002', '003', '004', '005', '006', '007', '008', '009', '010', '011', '012', '013', '014', '015', '016', '017', '108', '118', '124', '175', '176', '177', '178', '179', '182',
@@ -18,8 +18,8 @@ test('SV-21: con il giro 1 della fase 2 si comprano ventisei arredi, sei reparti
   assert.deepEqual(DEPARTMENTS.filter(isBuilt).map(({ id }) => id).sort(), [...many.keys()].sort())
   assert.deepEqual(bought(SUPPLIES), ['paper-bags'])
   const state = newShop()
-  for (const id of ['parking-space', 'sidewalk', 'structure-floor', 'structure-partition', 'structure-interior-door']) assert.equal(canBuy(state, id), false, id)
-  for (const id of ['structure-wall', 'structure-door']) assert.equal(canBuy(state, id), true, id)
+  for (const id of ['parking-space', 'sidewalk']) assert.equal(canBuy(state, id), false, id)
+  for (const id of ['structure-wall', 'structure-door', 'structure-floor', 'structure-partition', 'structure-interior-door', 'lot-small', 'lot-extra-large']) assert.equal(canBuy(state, id), true, id)
   // niente dei giri dopo, nemmeno un pezzo di muro: frutta, verdura, surgelati, carne, pesce, i loro banchi e le casse a nastro
   for (const id of ['apples', 'tomatoes', 'frozen-pizza', 'steak', 'salmon', 'checkout-belt-short', 'open-cooler-large', 'produce-scale', 'structure-automatic-door']) assert.equal(canBuy(state, id), false, id)
   for (const entry of [...FURNITURE, ...PRODUCTS, ...SUPPLIES, ...STRUCTURE]) if (entry.phase > 2) assert.equal(canBuy(state, entry.id), false, entry.id)

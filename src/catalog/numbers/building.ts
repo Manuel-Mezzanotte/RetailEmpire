@@ -62,9 +62,9 @@ export const EXTRA_CRATE: Cell = lot(20, 11)                              // ME-
 /** Le porzioni con cui l'edificio cresce o si rimpicciolisce: il lato, in caselle. */
 export const PORTIONS: readonly Portion[] = [1, 3, 6]                    // CO-23
 
-/** Ciò che c'è già nel lotto e non si compra ancora: posto auto, marciapiede, casella di edificio, divisorio, porta interna. Ognuno esce quando si costruisce la sua regola. */
-export const NOT_SOLD_YET: readonly CatalogId[] = [                     // CO-23, CO-38, CO-81
-  'parking-space', 'sidewalk', 'structure-floor', 'structure-partition', 'structure-interior-door',
+/** Ciò che c'è già nel lotto e non si compra ancora: posto auto e marciapiede. Ognuno esce quando si costruisce la sua regola. */
+export const NOT_SOLD_YET: readonly CatalogId[] = [                     // CO-81
+  'parking-space', 'sidewalk',
 ]
 
 /** Quanto ci mette ad arrivare un arredo, dal prezzo pagato: vale la prima riga che comincia da quel prezzo o da meno. */

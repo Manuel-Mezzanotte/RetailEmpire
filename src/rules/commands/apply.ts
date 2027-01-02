@@ -9,11 +9,12 @@ import { watch } from '../notices/watch'
 import { isPlain } from '../saves/plain'
 import { object, text, type Parts } from '../saves/shape'
 import type { State } from '../state'
+import { buildingGrow } from './building-grow'
+import { buildingShrink } from './building-shrink'
 import { furnitureBuy } from './furniture-buy'
 import { furnitureMove } from './furniture-move'
 import { furnitureSell } from './furniture-sell'
 import { goodsOrder } from './goods-order'
-import { priceSet } from './price-set'
 import { lotBuy } from './lot-buy'
 import { noticeRead } from './notice-read'
 import { ownerDrop } from './owner-drop'
@@ -22,7 +23,9 @@ import { ownerSort } from './owner-sort'
 import { ownerStop } from './owner-stop'
 import { ownerWork } from './owner-work'
 import { paint } from './paint'
+import { priceSet } from './price-set'
 import type { CommandName, CommandOf, Rule } from './rule'
+import { roomUse } from './room-use'
 import { shelfAssign } from './shelf-assign'
 import { shopClose } from './shop-close'
 import { shopColors } from './shop-colors'
@@ -40,7 +43,7 @@ import { wallRemove } from './wall-remove'
 const RULES: { readonly [Name in CommandName]?: Rule<Name> } = {
   'time.pause': timePause, 'time.skip': timeSkip, 'shop.open': shopOpen, 'shop.close': shopClose, 'shop.hours': shopHours, 'furniture.buy': furnitureBuy, 'furniture.move': furnitureMove, 'furniture.sell': furnitureSell,
   'shop.name': shopName, 'shop.colors': shopColors, paint, 'wall.put': wallPut, 'wall.move': wallMove, 'wall.remove': wallRemove,
-  'lot.buy': lotBuy,
+  'lot.buy': lotBuy, 'building.grow': buildingGrow, 'building.shrink': buildingShrink, 'room.use': roomUse,
   'goods.order': goodsOrder, 'price.set': priceSet, 'stock.limits': stockLimits, 'shelf.assign': shelfAssign, 'owner.go': ownerGo, 'owner.stop': ownerStop, 'owner.work': ownerWork,
   'owner.sort': ownerSort, 'owner.drop': ownerDrop, 'notice.read': noticeRead,
 }

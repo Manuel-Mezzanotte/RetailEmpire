@@ -34,11 +34,12 @@ import { come } from './visits'
 /** Le pagine finte, con quelle che per ora hanno solo gli esempi, senza i campi che le regole vere non riempiono ancora: sono in tests/shared/not-filled.ts. */
 const FAKE = known({ ...PAGES, ...EXAMPLES })
 /** Quelle che le regole non sanno ancora riempire: chi ne scrive una la toglie da qui e la aggiunge alla prova qui sotto. */
-const NOT_YET: readonly (keyof typeof FAKE)[] = ['rooms', 'room', 'replace', 'innerWall']
+const NOT_YET: readonly (keyof typeof FAKE)[] = ['replace']
 
 /** Un pulsante che non c'è. «Sostituisci» (CO-78) e i pezzi che vanno dentro (CO-127) le regole vere non li fanno ancora. */
 const HIDDEN = { code: 'impossible' } as const
-const outer = (page: BuildPage): BuildPage => ({ ...page, walls: page.walls.filter(({ where, piece }) => where === 'outer' && piece !== 'structure-automatic-door') })
+const sold = (page: BuildPage): BuildPage => ({ ...page, walls: page.walls.filter(({ piece }) => !WITHOUT_MODEL.includes(piece)) })
+const WITHOUT_MODEL = ['structure-automatic-door', 'structure-partition-with-window', 'structure-low-wall', 'structure-glass-partition', 'structure-interior-double-door']
 
 /** Una partita nuova con tanti soldi quanti ne servono. */
 function shopWithBalance(balance: number): State {
@@ -91,6 +92,15 @@ function nightShop(): State {
   return state
 }
 
+/** Due retri, e una cassa in sala: tolto un divisorio fra la sala e il primo retro, diventerebbero una sala sola (CO-27). */
+function divided(): State {
+  const state = newShop()
+  owned(state, ['checkout-compact', 9, 9, E])
+  must(state, { do: 'building.grow', portion: 1, at: lot(21, 3), room: 'back', cost: 2_500, value: 0 })
+  must(state, { do: 'wall.put', piece: 'structure-interior-door', at: { ...lot(21, 3), side: 'west' }, cost: 14_000, value: 0 })
+  return state
+}
+
 type Compared = readonly (readonly [aspect: keyof typeof FAKE, page: PageBase | null])[]
 test('ogni pagina vera ha gli stessi campi di quella finta', () => {
   const state = shopWithBalance(1_000_000)
@@ -120,7 +130,9 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
   pass(crowded, 1)
   const at = { ...lot(4, 12), side: 'north' } as const, bare = newShop()
   must(bare, { do: 'wall.put', piece: 'structure-window', at, cost: 15_000, value: 0 })
-  const building: Compared = [['wallQuote', read(bare, 'build', 'structure-window')], ['wall', readPage(bare, { page: 'wall', of: at })], ['sign', read(bare, 'sign')]]
+  must(bare, { do: 'building.grow', portion: 1, at: lot(1, 5), room: 'sales', cost: 2_500, value: 0 })
+  const building: Compared = [['wallQuote', read(bare, 'build', 'structure-window')], ['wall', readPage(bare, { page: 'wall', of: at })], ['sign', read(bare, 'sign')],
+    ['rooms', read(bare, 'rooms')], ['room', read(bare, 'room', 2)], ['innerWall', readPage(divided(), { page: 'wall', of: { ...lot(14, 2), side: 'west' } })]]
   const real: Compared = [
     ['bar', read(state, 'bar')], ['build', read(state, 'build')], ['quote', read(state, 'build', 'wall-shelf-small')],
     ['parcel', read(state, 'furniture', ghost)], ['furniture', read(state, 'furniture', fridge)], ['modules', read(state, 'furniture', rack)],
@@ -218,8 +230,8 @@ test('PA-23: la barra dice quale avatar si è scelto, uno o l’altro, e dopo de
 
 test('l’elenco di «Costruisci»: gli otto arredi in vendita, in ordine di catalogo, e per ognuno quanto manca (SC-73, SC-74)', () => {
   const sale = (balance: number) => read<BuildPage>(shopWithBalance(balance), 'build')
-  assert.deepEqual(still(sale(90_000)), still(outer(FAKE.build.full)))
-  assert.deepEqual(still(sale(0)), still({ ...outer(FAKE.build.empty), lots: 7 }), 'nell’esempio i terreni sono già tutti comprati')
+  assert.deepEqual(still(sale(90_000)), still(sold(FAKE.build.full)))
+  assert.deepEqual(still(sale(0)), still({ ...sold(FAKE.build.empty), lots: 7 }), 'nell’esempio i terreni sono già tutti comprati')
 })
 
 test('SO-15: il preventivo dice prezzo, saldo dopo, consegna, montaggio e dove va', () => {

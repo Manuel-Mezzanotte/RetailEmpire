@@ -164,12 +164,14 @@ export interface FurnitureLook extends Named {                                  
   readonly line?: number             // solo le casse: quanti sono in fila
   readonly shelves: readonly { readonly product: CatalogId | null; readonly units: number; readonly label?: CatalogId | null }[]   // label: il cartellino, se non è quello dei pezzi: già di un altro prodotto (ME-50), o null se è stato tolto (ME-49)
   readonly paint?: Readonly<Record<string, { readonly color: Tint; readonly finish: number }>>       // solo le parti dipinte a mano
+  readonly paid?: Cents              // solo ciò che sta sul piazzale, se si è comprato: quanto è costato. Ne torna l'80% togliendolo, o coprendolo con l'edificio (CO-35)
 }
 export interface DockCrate { readonly product: CatalogId; readonly units: number }
 export interface StructureLook {
   readonly rooms: readonly Uint16Array[]                                            // un piano l'uno, 10 320 caselle: 0 fuori, poi il numero della stanza
   readonly uses: readonly ('sales' | 'back' | 'dock')[]                             // l'uso di ogni stanza
   readonly edges: readonly { readonly edge: Edge; readonly piece: CatalogId; readonly opens: boolean; readonly back: Cents }[]   // muri, porte e vetrate: ogni pezzo una volta sola; back: quanto torna togliendolo (CO-35)
+  readonly bought?: readonly { readonly back: Cents; readonly cells: readonly number[] }[]   // le caselle di edificio comprate, con il loro numero: back, quanto torna di ognuna togliendola (CO-35). Le altre c'erano già, e rendono 0
   readonly floorTints: readonly Uint8Array[]                                        // un piano l'uno: la tinta di ogni casella; 255, il colore di partenza
   readonly wallTints: readonly { readonly edge: Edge; readonly tints: readonly [Tint | null, Tint | null] }[]   // solo i bordi dipinti; prima il lato a nord o a ovest
   readonly lots: readonly number[]                                                  // i terreni comprati (CO-14): 0 la partenza; 1 e 2 i piccoli, a ovest e a est; 3 e 4 i medi; 5 e 6 i grandi; 7 l'extra grande. I numeri li tiene LOTS, in src/catalog/numbers

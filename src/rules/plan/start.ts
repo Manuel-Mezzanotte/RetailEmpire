@@ -40,6 +40,7 @@ export function startingPlan(): PlanState {
     pieces: [...pieces.values()].sort((a, b) => edgeNumber(a.edge) - edgeNumber(b.edge)),
     crates: START_PLAN.crates.map(cellNumber),
     truckWay: toRuns(areaCells(START_PLAN.truckWay)),
+    bought: [],
     floorTints: [],
     wallTints: [],
   }

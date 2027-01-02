@@ -41,10 +41,10 @@ export function WallsBar({ open, grid }: { readonly open: WallInHand; readonly g
   )
 }
 
-/** Il posto per cinque c'è anche prima che arrivino: la barra non si allarga sotto il mouse. */
+/** Il posto per sette c'è anche prima che arrivino: la barra non si allarga sotto il mouse. */
 function Pieces({ chosen }: { readonly chosen: string }) {
   const { label } = useTexts(bars).walls.words, page = usePage<BuildPage>(useShop(), { page: 'build' })
-  return <ul aria-label={label} className="flex min-w-103 shrink-0 gap-2">{page?.walls.map((item) => <li key={item.piece}><Piece item={item} isChosen={item.piece === chosen} /></li>)}</ul>
+  return <ul aria-label={label} className="flex min-w-145 shrink-0 gap-2">{page?.walls.map((item) => <li key={item.piece}><Piece item={item} isChosen={item.piece === chosen} /></li>)}</ul>
 }
 
 /** Un pezzo si prende in mano anche con pochi soldi (SO-14): il prezzo lo dice già, in rosso, e perché non si può lo dice la sagoma. */

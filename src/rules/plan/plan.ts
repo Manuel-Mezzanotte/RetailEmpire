@@ -1,7 +1,7 @@
 // La pianta come serve a chi cammina e a chi posa (docs/tecnica/regole.md, 7): tabelle con una voce per casella, che dicono dove si può
 // stare e da che parte si esce. Si ricavano dall'edificio e dagli arredi, e non si salvano mai.
 import { BLOCK_ROWS, LOTS, getFurniture, getStructure, type Area } from '../../catalog'
-import { cellNumber, type CatalogId, type Facing, type Named, type Place } from '../../shared/basics'
+import { cellNumber, type CatalogId, type Cents, type Facing, type Named, type Place } from '../../shared/basics'
 import type { StructureLook } from '../../shared/frame'
 import { beside } from '../beside'
 import type { State } from '../state'
@@ -15,8 +15,8 @@ export type Walkers = 'customers' | 'squad' | 'carriers'
 const WHO: Readonly<Record<Walkers, number>> = { customers: 1, squad: 2, carriers: 1 << 2 }
 const NOBODY = 0, ALL_SQUAD = WHO.squad | WHO.carriers, EVERYONE = WHO.customers | ALL_SQUAD, ENTRANCE = WHO.customers | WHO.squad
 
-/** Un arredo, per quanto serve alla pianta: come si chiama in un messaggio, dove sta, a che punto è. */
-export interface Placed extends Named { readonly place: Place; readonly state: 'ghost' | 'parcel' | 'ready' }
+/** Un arredo, per quanto serve alla pianta: come si chiama in un messaggio, dove sta, a che punto è; e quanto si è pagato, se sta sul piazzale. */
+export interface Placed extends Named { readonly place: Place; readonly state: 'ghost' | 'parcel' | 'ready'; readonly paid?: Cents }
 /** Un pezzo di muro: un muro, una finestra, una vetrata, una porta. */
 export type WallPiece = StructureLook['edges'][number]
 /** Una porta: se è un ingresso (CO-13), e le caselle subito davanti e subito dietro, per tutta la sua larghezza (CO-48). */

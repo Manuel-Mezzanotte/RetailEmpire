@@ -28,7 +28,7 @@ function work(plan: Plan, piece: CatalogId, to: WallPlace, moving?: WallPlace): 
 }
 /** La pianta dopo il lavoro. */
 const after = (plan: Plan, ...does: Parameters<typeof work> extends [Plan, ...infer Rest] ? Rest : never): Plan =>
-  buildPlan({ ...plan.structure, edges: work(plan, ...does).edges }, plan.furniture)
+  buildPlan(work(plan, ...does).structure, plan.furniture)
 const pieceAt = (plan: Plan, place: WallPlace): CatalogId | undefined => plan.pieces.get(edgeNumber(edge(place)))?.piece
 const start = (): Plan => planOf(newShop())
 
@@ -231,7 +231,7 @@ test('CO-E15: quattro finestre e un ripensamento', () => {
   const click = (piece: CatalogId, col: number): WallWork => {
     const done = work(plan, piece, [col, 12, 'north'])
     spent += done.price - done.back
-    plan = buildPlan({ ...plan.structure, edges: done.edges }, plan.furniture)
+    plan = buildPlan(done.structure, plan.furniture)
     return done
   }
   for (const col of [2, 4, 6, 8]) click(LARGE, col)
@@ -250,7 +250,7 @@ test('CO-33: spostare un pezzo è gratis e lo porta com’è: si richiude il mur
   const moved = after(plan, GLASS, [2, 12, 'north'], [5, 12, 'north'])
   assert.deepEqual([2, 3, 4, 5].map((col) => pieceAt(moved, [col, 12, 'north'])), [GLASS, WALL, WALL, WALL])
   assert.equal(moved.pieces.get(edgeNumber(edge([2, 12, 'north'])))?.back, BACK[GLASS], 'a toglierla rende ancora l’80%')
-  assert.equal(work(plan, DOOR, [2, 5, 'west'], ENTRANCE).edges.at(-1)?.back, 0, 'e l’ingresso di partenza, pagato niente, rende ancora niente')
+  assert.equal(work(plan, DOOR, [2, 5, 'west'], ENTRANCE).structure.edges.at(-1)?.back, 0, 'e l’ingresso di partenza, pagato niente, rende ancora niente')
   // si prende da uno qualunque dei suoi bordi
   assert.equal(why(plan, LARGE, [7, 12, 'north'], 0, [3, 12, 'north']), null)
   // un muro pieno non si sposta, e ciò che non c'è più nemmeno
@@ -258,8 +258,8 @@ test('CO-33: spostare un pezzo è gratis e lo porta com’è: si richiude il mur
   assert.deepEqual(why(plan, GLASS, [8, 12, 'north'], 0, [9, 12, 'north']), { code: 'gone' })
 })
 
-test('un pezzo della fase 2, o un bordo che non è un bordo, il tablet non dovrebbe mai mandarlo', () => {
-  for (const piece of ['structure-partition', 'structure-interior-door', 'structure-low-wall', 'structure-glass-partition']) assert.deepEqual(why(start(), piece, [5, 5, 'north']), { code: 'impossible' })
+test('ciò che non è un pezzo di muro, o un bordo che non è un bordo, il tablet non dovrebbe mai mandarlo', () => {
+  for (const piece of ['structure-floor', 'structure-column', 'lot-small']) assert.deepEqual(why(start(), piece, [5, 5, 'north']), { code: 'impossible' })
   for (const bad of [{ ...edge([5, 12, 'north']), col: 53.5 }, { ...edge([5, 12, 'north']), side: 'south' }, { ...edge([5, 12, 'north']), floor: -1 }]) {
     assert.deepEqual(checkWall(start(), { piece: GLASS }, bad as Edge, RICH), { code: 'impossible' })
   }
@@ -313,8 +313,7 @@ test('la copia segue anche una vendita, uno spostamento e un lavoro sui muri; di
     { is: 'balance', at, now: 5 }, { is: 'furniture', at, slot: second.slot, now: { ...second.now, place: { ...lot(8, 8), facing: E }, built: 300 } }, { is: 'shop', at, state: 'open' },
   ] as const) applyToPlan(copy, change)
   assert.equal(copy.stand, before, 'le tabelle non si rifanno per niente')
-  const edges = work(copy, DOOR, [3, 12, 'north']).edges
-  applyToPlan(copy, { is: 'structure', at, structure: { ...copy.structure, edges } })
+  applyToPlan(copy, { is: 'structure', at, structure: work(copy, DOOR, [3, 12, 'north']).structure })
   assert.equal(copy.doors.filter(({ entrance }) => entrance).length, 2)
   assert.deepEqual(cellFrom(copy.doors.at(-1)?.cells[0] ?? 0), lot(3, 12))
 })

@@ -137,9 +137,10 @@ const areRuns = (runs: readonly number[]): boolean =>
 const isEdge = (edge: Edge, width = 1): boolean => edgesFrom(edge, width).every((one) => cellsAcross(one).some(isCell))
 
 /** L'edificio sta nella griglia: su questi numeri si costruisce la pianta. */
-function* buildingFits({ plan: { lots, rooms, pieces, crates, truckWay, floorTints, wallTints }, dock }: State): Iterable<Problem> {
+function* buildingFits({ plan: { lots, rooms, pieces, crates, truckWay, bought, floorTints, wallTints }, dock }: State): Iterable<Problem> {
   for (const [index, lot] of lots.entries()) if (LOTS[lot] === undefined || lot !== (index === 0 ? 0 : Math.max(lot, lots[index - 1] + 1))) yield { rule: 'CO-14', says: `il terreno ${lot} non c'è, o non è al suo posto: ${lots.join(', ')}` }
   for (const [index, { cells }] of rooms.entries()) if (!areRuns(cells)) yield { rule: 'CO-07', says: `la stanza ${index + 1} non sta nella griglia` }
+  for (const { paid, cells } of bought) if (!areRuns(cells)) yield { rule: 'CO-23', says: `le caselle pagate ${paid} non stanno nella griglia` }
   for (const { edge, piece } of pieces) if (!isEdge(edge, getStructure(piece).width ?? 1)) yield { rule: 'CO-29', says: `${piece} in (${edge.col}, ${edge.row}), piano ${edge.floor}, non sta nella griglia` }
   // uno in più ce n'è solo quando serve alle ultime buste (ME-113)
   if ((dock.length !== crates.length && dock.length !== crates.length + 1) || !crates.every(isCell)) yield { rule: 'ME-43', says: `i posti dello scarico sono ${dock.length}, nelle caselle ${crates.join(', ')}` }

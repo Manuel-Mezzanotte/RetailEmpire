@@ -9,12 +9,14 @@ import { canBuy } from '../growth/open'
 import { shortAfter } from '../money/advice'
 import { tooPoor } from '../placement/furniture'
 import { roomFor } from '../placement/rooms'
-import { OUTER, bestTrade } from '../placement/wall'
+import { INNER, OUTER, bestTrade } from '../placement/wall'
 import { planOf } from '../plan/plan'
 import { waitingFor } from '../plan/waiting'
 import type { State } from '../state'
 import { lotsFor } from './lots'
 
+/** I pezzi di muro, nell'ordine di CO-127: prima quelli dei muri esterni. */
+const PIECES: readonly CatalogId[] = [...OUTER, ...INNER], CELL: CatalogId = 'structure-floor'
 /** L'ordine del catalogo è quello dei suoi codici. */
 const IN_ORDER: readonly FurnitureModel[] = [...FURNITURE].sort((a, b) => Number(a.code) - Number(b.code))
 
@@ -22,9 +24,10 @@ export function build(state: State, { of }: PageRequest): BuildPage | null {
   const page = 'build', at = state.now
   if (of === undefined) {
     const items = IN_ORDER.filter(({ id }) => canBuy(state, id)).map((model) => itemOf(model, state.money.balance))
-    return { page, at, items, walls: OUTER.filter((piece) => canBuy(state, piece)).map((piece) => wallItemOf(state, piece)), quote: null, wall: null, lots: lotsFor(state).length }
+    const walls = PIECES.filter((piece) => canBuy(state, piece)).map((piece) => wallItemOf(state, piece)), cell = getStructure(CELL).price
+    return { page, at, items, walls, quote: null, wall: null, grow: { cell, can: { grow: tooPoor(cell, state.money.balance) } }, lots: lotsFor(state).length }
   }
-  const piece = OUTER.find((id) => id === of)
+  const piece = PIECES.find((id) => id === of)
   if (piece && canBuy(state, piece)) return { page, at, items: [], walls: [], quote: null, wall: wallQuoteOf(state, piece) }
   const model = IN_ORDER.find(({ id }) => id === of)
   return model && canBuy(state, model.id) ? { page, at, items: [], walls: [], quote: quoteOf(state, model), wall: null } : null
@@ -35,7 +38,7 @@ const itemOf = ({ id, price }: FurnitureModel, balance: Cents): BuildItem => ({ 
 /** Con pochi soldi conta anche ciò che torna: basta poterlo mettere al posto di un muro che c'è (SO-14). Se quello che si copre basta, prima del clic lo dice la sagoma (CO-128). */
 function wallItemOf(state: State, piece: CatalogId): WallItem {
   const { balance } = state.money, { price } = getStructure(piece)
-  return { piece, price, where: 'outer', can: { buy: tooPoor(price, balance) && tooPoor(price - bestTrade(planOf(state), piece), balance) } }
+  return { piece, price, where: OUTER.includes(piece) ? 'outer' : 'inner', can: { buy: tooPoor(price, balance) && tooPoor(price - bestTrade(planOf(state), piece), balance) } }
 }
 function wallQuoteOf(state: State, piece: CatalogId): WallQuote {
   const { balance } = state.money, item = wallItemOf(state, piece), after = leftAfter(balance, item.price)

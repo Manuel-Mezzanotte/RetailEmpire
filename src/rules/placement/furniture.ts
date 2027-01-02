@@ -71,7 +71,7 @@ const isPlace = ({ col, row, floor, facing }: Place): boolean =>
   [col, row, floor].every((value) => Number.isSafeInteger(value)) && floor >= 0 && FACINGS.includes(facing)
 
 /** Se tutte le caselle sono in un terreno comprato. Si guarda prima di numerarle: fuori dalla griglia un numero non ce l'hanno. */
-function isMine({ structure }: Plan, { at, width, depth }: Area): boolean {
+export function isMine({ structure }: Pick<Plan, 'structure'>, { at, width, depth }: Area): boolean {
   if (at.col < 1 || at.row < 1 || at.col + width - 1 > COLUMNS || at.row + depth - 1 > ROWS) return false
   const mine = structure.lots.map((number) => LOTS[number])
   return Array.from({ length: width * depth }, (_, i) => ({ col: at.col + (i % width), row: at.row + Math.floor(i / width) }))

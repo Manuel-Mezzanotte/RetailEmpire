@@ -26,6 +26,7 @@ import { isWithin } from './hours/week'
 import { boxesOf, moneyOf } from './money/days'
 import { rangeOf, tagOf } from './money/prices'
 import { isEvent, isOpen, subjectOf } from './notices/notices'
+import { arrange } from './placement/layout'
 import { FACINGS, cellBeside, edgeNumber, edgeOf, edgesFrom, fromRuns } from './plan/cells'
 import { buildPlan, planOf, roomUse } from './plan/plan'
 import { structureOf } from './plan/structure'
@@ -323,13 +324,18 @@ function* noticesClose({ notices, now }: State): Iterable<Problem> {
  * pezzo largo ha una tinta sola per lato (CO-115). Tutto si scrive in ordine di posto: se no lo stesso negozio avrebbe due impronte.
  */
 function* buildingHolds(state: State): Iterable<Problem> {
-  const { rooms, pieces, floorTints, wallTints } = state.plan, plan = planOf(state), under = pieces.map(({ edge, piece }) => edgesFrom(edge, getStructure(piece).width ?? 1).map(edgeNumber))
+  const { rooms, pieces, bought, floorTints, wallTints } = state.plan, plan = planOf(state), under = pieces.map(({ edge, piece }) => edgesFrom(edge, getStructure(piece).width ?? 1).map(edgeNumber))
   const walls = under.flat(), indoors = new Set<number>()
   if (new Set(walls).size !== walls.length) yield { rule: 'CO-128', says: 'due pezzi di muro sono sullo stesso bordo' }
   for (const { use, cells } of rooms) if (use !== 'dock') for (const cell of fromRuns(cells)) {
     indoors.add(cell)
     if (FACINGS.some((side) => plan.rooms[cellBeside(cell, side)] !== plan.rooms[cell] && !plan.pieces.has(edgeNumber(edgeOf(cell, side))))) yield { rule: 'CO-26', says: `alla casella ${cell} manca un muro` }
   }
+  // rifatte dai muri sono le stesse: nessuna è in due parti, e fra due non c'è un varco (CO-27)
+  const again = arrange(plan.structure).structure
+  if (again.uses.join() !== plan.structure.uses.join() || again.rooms.some((floor, index) => floor.some((room, cell) => room !== plan.structure.rooms[index][cell]))) yield { rule: 'CO-27', says: 'le stanze non sono quelle che fanno i muri' }
+  const paid = bought.flatMap(({ cells }) => fromRuns(cells))
+  if (paid.some((cell) => !indoors.has(cell)) || new Set(paid).size !== paid.length || bought.some((one, at) => one.paid <= 0 || (at > 0 && one.paid <= bought[at - 1].paid))) yield { rule: 'CO-35', says: 'le caselle comprate non sono dell’edificio, o non sono in ordine' }
   const tints = new Map(wallTints.map(({ edge, tints }) => [edgeNumber(edge), tints])), sides = (edge: number): string => (tints.get(edge) ?? [null, null]).join()
   if (floorTints.some(({ cell }) => !indoors.has(cell)) || ![...tints.keys()].every((edge) => plan.pieces.has(edge))) yield { rule: 'CO-113', says: 'è dipinto qualcosa che non c’è' }
   if (under.some(([first, ...rest]) => rest.some((edge) => sides(edge) !== sides(first)))) yield { rule: 'CO-115', says: 'un pezzo largo ha due tinte dalla stessa parte' }

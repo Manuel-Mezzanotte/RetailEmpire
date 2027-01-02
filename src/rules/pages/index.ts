@@ -19,6 +19,7 @@ import { orders } from './orders'
 import { owner } from './owner'
 import { prices } from './prices'
 import { product } from './product'
+import { room, rooms } from './rooms'
 import { sale } from './sale'
 import { sign } from './sign'
 import { skipped } from './skipped'
@@ -32,7 +33,7 @@ export type Page = (state: State, request: PageRequest) => PageBase | null
 /** Le pagine costruite. Di una cosa che ha un id si chiede sempre `furniture`: quale scheda è lo dice la risposta. */
 const PAGES: ReadonlyMap<string, Page> = new Map<string, Page>([
   ['account', account], ['assign', assign], ['bar', bar], ['build', build], ['cart', cart], ['customer', customer], ['dock', dock], ['furniture', furniture],
-  ['ledger', ledger], ['level', level], ['lots', lots], ['notices', notices], ['opening', opening], ['order', order], ['orders', orders], ['owner', owner], ['prices', prices],
+  ['ledger', ledger], ['level', level], ['lots', lots], ['rooms', rooms], ['room', room], ['notices', notices], ['opening', opening], ['order', order], ['orders', orders], ['owner', owner], ['prices', prices],
   ['product', product], ['sale', sale], ['sign', sign], ['skipped', skipped], ['stockroom', stockroom], ['tasks', tasks], ['truck', truck], ['wall', wall],
 ])
 

@@ -157,10 +157,9 @@ test('CO-33: spostare un pezzo del muro esterno è gratis, anche con il saldo so
   assert.equal(state.money.balance, balance + BACK[GLASS])
 })
 
-test('CO-33: i muri pieni e i pezzi interni non si spostano, e un pezzo che non c’è più nemmeno', () => {
+test('CO-33: i muri pieni non si spostano, e un pezzo che non c’è più nemmeno', () => {
   const state = newShop()
   assert.deepEqual(refused(state, moving([5, 12, 'north'], [6, 12, 'north'])), { code: 'impossible' })
-  assert.deepEqual(refused(state, moving([14, 4, 'west'], [14, 2, 'west'])), { code: 'impossible' })
   assert.deepEqual(refused(state, moving([5, 5, 'north'], [6, 12, 'north'])), { code: 'gone' })
   assert.deepEqual(refused(state, moving(ENTRANCE, ENTRANCE)), null, 'rimesso dov’è non cambia niente')
 })
@@ -187,10 +186,10 @@ test('CO-35: togliendo un pezzo torna l’80% di quanto si era pagato; per ciò 
   assert.equal(state.money.rows.length, length)
 })
 
-test('CO-80 e SC-45: un muro esterno pieno non si demolisce, e un pezzo interno nella fase 1 nemmeno; il motivo c’è già prima del clic', () => {
+test('CO-80 e SC-45: un muro esterno pieno non si demolisce, e nemmeno ciò che serve ancora; il motivo c’è già prima del clic', () => {
   const state = newShop(), cases: [WallPlace, Reason][] = [
     [[5, 12, 'north'], { code: 'wall.closesBuilding' }], [[14, 9, 'west'], { code: 'wall.closesBuilding' }],
-    [[14, 2, 'west'], { code: 'impossible' }], [[14, 4, 'west'], { code: 'impossible' }], [[5, 5, 'north'], { code: 'gone' }],
+    [[5, 5, 'north'], { code: 'gone' }],
     [ENTRANCE, { code: 'wall.lastEntrance' }], [PORTONE, { code: 'place.closesWay', to: 'dock', others: 0 }],
   ]
   for (const [at, why] of cases) {
@@ -199,7 +198,7 @@ test('CO-80 e SC-45: un muro esterno pieno non si demolisce, e un pezzo interno 
   }
 })
 
-test('CO-38: quanto costa ogni pezzo di muro della fase 1; divisori, muretti, pareti di vetro, porte interne e porta automatica non si comprano ancora', () => {
+test('CO-38: quanto costa ogni pezzo dei muri esterni; muretti, pareti di vetro, divisori con finestra, ingressi interni e porta automatica non si comprano ancora', () => {
   for (const [piece, price] of Object.entries(COST)) {
     const state = rich()
     if (piece === WALL) must(state, putting(GLASS, [4, 12, 'north'], COST[GLASS]))
@@ -207,9 +206,9 @@ test('CO-38: quanto costa ogni pezzo di muro della fase 1; divisori, muretti, pa
     must(state, putting(piece, [4, 12, 'north'], price, back))
     assert.equal(state.money.balance, balance - price + back, piece)
   }
-  for (const [piece, price] of [['structure-partition', 1_500], ['structure-low-wall', 1_000], ['structure-glass-partition', 3_500], ['structure-interior-door', 8_000], ['structure-automatic-door', 120_000]] as const) {
+  for (const [piece, price] of [['structure-low-wall', 4_000], ['structure-glass-partition', 12_000], ['structure-partition-with-window', 8_000], ['structure-interior-double-door', 30_000], ['structure-automatic-door', 120_000]] as const) {
     assert.deepEqual(refused(rich(), putting(piece, [4, 12, 'north'], price)), { code: 'impossible' }, piece)
-    assert.deepEqual(refused(rich(), putting(piece, [14, 3, 'west'], price)), { code: 'impossible' }, piece)
+    assert.deepEqual(refused(rich(), putting(piece, [14, 5, 'west'], price)), { code: 'impossible' }, piece)
   }
   // e ciò che non è un muro nemmeno
   for (const { id } of STRUCTURE.filter((one) => !(one.id in COST))) assert.equal(canBuy(newShop(), id) && refused(rich(), putting(id, [4, 12, 'north'], 0)) === null, false, id)

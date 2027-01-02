@@ -72,11 +72,14 @@ export interface PlanState {
   pieces: PieceState[]                   // muri, porte e vetrate, in ordine di bordo
   crates: number[]                       // le caselle dei sei posti dei colli
   truckWay: number[]                     // dove passa il camion (CO-87), a tratti come le stanze
+  bought: BoughtCells[]                  // le caselle di edificio comprate (CO-23), dal prezzo più basso: serve per ciò che torna (CO-35)
   floorTints: SpotTint[]                 // solo le caselle dipinte
   wallTints: WallTint[]                  // solo i bordi dipinti
 }
 /** `cells`: le caselle a tratti di riga, cioè la prima e quante, poi la prima e quante. Una stanza grande pesa così poche decine di numeri. */
 export interface RoomState { use: RoomUse; cells: number[] }
+/** Le caselle a tratti, e quanto si è pagata ognuna. */
+export interface BoughtCells { readonly paid: Cents; cells: number[] }
 export interface PieceState { readonly edge: Edge; piece: CatalogId; paid: Cents }
 export interface SpotTint { readonly cell: number; tint: Tint }
 /** `tints`: prima il lato a nord o a ovest, poi l'altro; `null` è il colore di partenza. */

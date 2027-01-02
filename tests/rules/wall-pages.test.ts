@@ -14,7 +14,9 @@ import { must, newShop, order } from './shop'
 import { BACK, COST, DOOR, GLASS, LARGE, SMALL, WALL } from './wall-prices'
 
 type WallPlace = readonly [col: number, row: number, side: 'north' | 'west']
-const HIDDEN = { code: 'impossible' }
+const HIDDEN = { code: 'impossible' }, PARTITION = 'structure-partition', INNER_DOOR = 'structure-interior-door'
+/** Nel negozio finto si vedono già, in quello vero arrivano con il loro modello. */
+const WITHOUT_MODEL = ['structure-automatic-door', 'structure-partition-with-window', 'structure-low-wall', 'structure-glass-partition', 'structure-interior-double-door']
 const edge = ([col, row, side]: WallPlace): Edge => ({ ...lot(col, row), side })
 const wall = (state: State, at: WallPlace): WallPage | null => readPage(state, { page: 'wall', of: edge(at) }) as WallPage | null
 const build = (state: State, of?: CatalogId): BuildPage => readPage(state, { page: 'build', ...(of ? { of } : {}) }) as BuildPage
@@ -24,17 +26,20 @@ const sign = (state: State): SignPage => readPage(state, { page: 'sign' }) as Si
 const put1 = (state: State, piece: CatalogId, at: WallPlace, cost: number, value = 0): void => { must(state, { do: 'wall.put', piece, at: edge(at), cost, value }) }
 const withBalance = (cents: number): State => { const state = newShop(); state.money.start = state.money.balance = cents; return state }
 
-test('CO-127: in «Strutture» ci sono i cinque pezzi della fase 1, nell’ordine della tabella, ai prezzi di CO-38', () => {
+test('CO-127: in «Strutture» ci sono i cinque pezzi dei muri esterni, poi divisorio e porta interna, nell’ordine della tabella, ai prezzi di CO-38', () => {
   const state = newShop(), before = fingerprint(state)
   const { walls, wall: held, quote, items } = build(state)
-  assert.deepEqual(walls.map(({ piece, price, can }) => [piece, price, can.buy]), [WALL, SMALL, LARGE, GLASS, DOOR].map((piece) => [piece, COST[piece], null]))
+  assert.deepEqual(walls.map(({ piece, price, where, can }) => [piece, price, where, can.buy]), [
+    ...[WALL, SMALL, LARGE, GLASS, DOOR].map((piece) => [piece, COST[piece], 'outer', null]), [PARTITION, 6_000, 'inner', null], [INNER_DOOR, 14_000, 'inner', null],
+  ])
   assert.deepEqual([held, quote, items.length], [null, null, 26])
   assert.equal(fingerprint(state), before)
   // con un pezzo in mano arriva solo lui, con quanto resta; con un arredo solo il suo preventivo
   assert.deepEqual(build(state, GLASS), { page: 'build', at: state.now, items: [], walls: [], quote: null, wall: { ...walls[3], after: 150_000 - COST[GLASS], short: null } })
   assert.deepEqual([build(state, 'wall-shelf-small').walls, build(state, 'wall-shelf-small').wall], [[], null])
-  // ciò che arriva con un'altra fase non c'è
-  for (const piece of ['structure-automatic-door', 'structure-partition']) assert.equal(build(state, piece), null)
+  assert.deepEqual(build(state, PARTITION).wall, { ...walls[5], after: 144_000, short: null })
+  // ciò che non ha ancora il suo modello non c'è
+  for (const piece of ['structure-automatic-door', 'structure-low-wall', 'structure-glass-partition', 'structure-partition-with-window', 'structure-interior-double-door']) assert.equal(build(state, piece), null)
 })
 
 test('SO-14: di ogni pezzo si legge quanto manca, contando ciò che torna dal muro che rende di più; il muro pieno è gratis e c’è sempre', () => {
@@ -91,12 +96,13 @@ test('SC-59, CO-128: sotto «Cambialo con» ci sono gli altri quattro pezzi, con
   }
 })
 
-test('SC-59: un pezzo che lì non ci sta non si propone; l’unico ingresso si vede con che cosa si cambierebbe, ma spento; dentro non si cambia niente', () => {
+test('SC-59: un pezzo che lì non ci sta non si propone; l’unico ingresso si vede con che cosa si cambierebbe, ma spento; dentro ci vanno solo i pezzi di dentro', () => {
   const state = newShop(), of = (at: WallPlace) => wall(state, at)!.swaps
   // l'ultimo tratto della facciata, prima dell'angolo: i pezzi larghi due uscirebbero dal muro
   assert.deepEqual(of([13, 12, 'north']).map(({ piece }) => piece), [SMALL, GLASS])
   assert.deepEqual(of([11, 12, 'north']).map(({ piece, can }) => [piece, can]), [WALL, SMALL, LARGE, GLASS].map((piece) => [piece, { code: 'wall.lastEntrance' }]))
-  for (const at of [[14, 5, 'west'], [14, 3, 'west']] as const) assert.deepEqual(of(at), [])
+  assert.deepEqual(of([14, 5, 'west']), [{ piece: INNER_DOOR, price: 14_000, back: 0, can: null }])
+  assert.deepEqual(of([14, 3, 'west']), [{ piece: PARTITION, price: 6_000, back: 0, can: null }])
 })
 
 test('SC-59: un pezzo largo ha la stessa scheda da tutti i suoi bordi; dove un muro non c’è la scheda non si apre', () => {
@@ -118,10 +124,13 @@ test('CO-127: lo stesso pezzo è un ingresso se dà sulla sala e un portone se d
   assert.deepEqual(look([2, 5, 'west']), [WALL, null, 'outside', 'sales'])
 })
 
-test('CO-33, CO-30 e SC-59: un muro pieno si cambia e basta, un divisorio e una porta interna si dipingono e basta', () => {
+test('CO-33, CO-30 e SC-59: un muro pieno si cambia e basta; dalla fase 2 un divisorio e una porta interna si cambiano, si spostano e si demoliscono', () => {
   const state = newShop(), can = (at: WallPlace) => wall(state, at)!.can
   assert.deepEqual(can([4, 12, 'north']), { change: null, move: HIDDEN, remove: { code: 'wall.closesBuilding' } })
-  for (const at of [[14, 5, 'west'], [14, 3, 'west']] as const) assert.deepEqual(can(at), { change: HIDDEN, move: HIDDEN, remove: HIDDEN })
+  // tolta la porta resta un divisorio; tolto il divisorio sala e retro sarebbero una stanza sola, e non c'è un altro retro per la merce né un'altra sala per i clienti
+  assert.deepEqual(can([14, 3, 'west']), { change: null, move: null, remove: null })
+  const dock = { code: 'place.closesWay', to: 'dock', others: 0 }
+  assert.deepEqual([can([14, 5, 'west']), wall(state, [14, 5, 'west'])!.joins], [{ change: null, move: null, remove: dock }, { sales: dock, back: { code: 'wall.lastEntrance' } }])
   // il portone si sposta, ma senza la merce non arriva più al retro
   assert.deepEqual(can([16, 7, 'north']), { change: null, move: null, remove: { code: 'place.closesWay', to: 'dock', others: 0 } })
 })
@@ -168,7 +177,7 @@ test('SC-64 e PA-19: mentre si scrive un nome la scheda dell’insegna dice perc
 })
 
 test('SC-73: l’esempio finto di «Costruisci» ha gli stessi pezzi di muro di quello vero', () => {
-  for (const [cents, example] of [[90_000, PAGES.build.full], [0, PAGES.build.empty]] as const) assert.deepEqual(build(withBalance(cents)).walls, example.walls.filter(({ where, piece }) => where === 'outer' && piece !== 'structure-automatic-door'))
+  for (const [cents, example] of [[90_000, PAGES.build.full], [0, PAGES.build.empty]] as const) assert.deepEqual(build(withBalance(cents)).walls, example.walls.filter(({ piece }) => !WITHOUT_MODEL.includes(piece)))
   for (const [cents, example] of [[80_000, PAGES.wallQuote.full], [6_000, PAGES.wallQuote.empty]] as const) {
     const state = withBalance(cents)
     assert.deepEqual(build(state, example.wall!.piece), { ...example, at: state.now })

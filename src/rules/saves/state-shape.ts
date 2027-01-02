@@ -10,7 +10,7 @@ import { CARRIERS, TRAVELS, type Thought } from '../../shared/visitors'
 import type {
   AimState, ArticleState, Awake, BrowseState, Browsing, Building, Carried, CauseTotal, DayAccount, DeliveryState, DepartmentCount, FurnitureState, GoodsCount, GroupState, GrowthState, Handling,
   HistoryState, HourState, InLine, KindTotal, LackState, LateState, LedgerRow, Lending, LimitState, Line, LineState, Missing, MoneyState, NoticeCode, NoticeState, OnShelf, Part, PartyState, PastVisit, Paying, PersonState, PhotoState, Picking,
-  PieceState, PlanState, PriceState, RoomState, SalesState, Scanning, ShelfState, ShopState, SoldState, SpotTint, Stack, State, Stay, SwapState, TaskState, ThoughtState, Trip, TruckState, VisitState, VisitsState, WallTint,
+  BoughtCells, PieceState, PlanState, PriceState, RoomState, SalesState, Scanning, ShelfState, ShopState, SoldState, SpotTint, Stack, State, Stay, SwapState, TaskState, ThoughtState, Trip, TruckState, VisitState, VisitsState, WallTint,
 } from '../state'
 import { byCode, either, flag, list, maybe, measure, named, none, object, oneOf, pair, such, text, whole, type Shape } from './shape'
 import { edge, facing, place, product, work } from './shared-shapes'
@@ -142,6 +142,7 @@ export const GAME: Shape<State> = object<State>({
     rooms: list(object<RoomState>({ use: oneOf('sales', 'back', 'dock'), cells: list(whole) })),
     pieces: list(object<PieceState>({ edge, piece: named(STRUCTURE), paid: whole })),
     crates: list(whole), truckWay: list(whole),
+    bought: list(object<BoughtCells>({ paid: whole, cells: list(whole) })),
     floorTints: list(object<SpotTint>({ cell: whole, tint: whole })),
     wallTints: list(object<WallTint>({ edge, tints: pair(maybe(whole)) })),
   }),

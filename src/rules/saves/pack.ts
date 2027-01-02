@@ -12,6 +12,7 @@ import { withLists } from './from-3-to-4-lists'
 import { withCrates } from './from-4-to-5-crates'
 import { withMoneyOfTheDay } from './from-4-to-5-money'
 import { withGroups } from './from-5-to-6-groups'
+import { withBoughtCells } from './from-6-to-7-building'
 import type { Plain } from './plain'
 import { GAME, PAGE } from './state-shape'
 
@@ -24,7 +25,7 @@ export interface SavedGame extends Folded { readonly format: number; readonly ga
  * Le conversioni, una per passo: la prima porta il formato 1 al 2, e così via. Ognuna riceve lo stato vecchio, già aperto, e dà il nuovo,
  * senza guardare il catalogo di oggi. Prima di aggiungerne una si lancia `npm run saves:freeze`.
  */
-const CONVERSIONS: readonly ((old: Plain) => Plain)[] = [withPrices, withMoments, withLists, (old) => withMoneyOfTheDay(withCrates(old)), withGroups]
+const CONVERSIONS: readonly ((old: Plain) => Plain)[] = [withPrices, withMoments, withLists, (old) => withMoneyOfTheDay(withCrates(old)), withGroups, withBoughtCells]
 /** Cresce di uno ogni volta che cambia la forma dello stato. */
 export const FORMAT = CONVERSIONS.length + 1
 

@@ -8,7 +8,7 @@ import type { State } from '../state'
 import { FLOOR_CELLS, fromRuns } from './cells'
 
 /** I pezzi da cui si passa (CO-29): tutti gli altri fermano chiunque. */
-const DOORS: readonly CatalogId[] = ['structure-door', 'structure-automatic-door', 'structure-interior-door']
+const DOORS: readonly CatalogId[] = ['structure-door', 'structure-automatic-door', 'structure-interior-door', 'structure-interior-double-door']
 export const isDoor = (piece: CatalogId): boolean => DOORS.includes(piece)
 
 /** Quanto torna togliendo un pezzo: l'80% di quanto è costato (CO-35). */
@@ -32,6 +32,7 @@ export function structureOf(state: State): StructureLook {
     floorTints,
     wallTints: plan.wallTints,
     lots: [...plan.lots],
+    ...(plan.bought.length > 0 ? { bought: plan.bought.map(({ paid, cells: its }) => ({ back: backFor(paid), cells: fromRuns(its) })) } : {}),
     dockCells: plan.crates.map(cellFrom),
     truckPath: fromRuns(plan.truckWay).map(cellFrom),
   }
