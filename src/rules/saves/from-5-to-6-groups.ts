@@ -9,6 +9,9 @@
 //
 // I giorni di apertura non si contavano. Qui sono i giorni finiti in cui si sa che qualcuno è venuto: ha pagato, ha rinunciato, o è uscito
 // perché si chiudeva. Chi ha giocato una settimana ha già passato i primi sette giorni (CL-40, CL-146); chi ha giocato due giorni no.
+//
+// L'olio si torna a ordinare (SV-21). Chi lo ha su un ripiano in sala si trova aperta la sua famiglia, come se ce lo avesse messo oggi: se no nessuno
+// lo cercherebbe più, perché una famiglia la apre solo un cartellino messo dopo (CL-38). Non è una novità da leggere.
 import type { Plain } from './plain'
 
 export function withGroups(old: Plain): Plain {
@@ -16,6 +19,7 @@ export function withGroups(old: Plain): Plain {
   const isOpen = shop.state === 'open', nextOrder = old.nextOrder as number
   return {
     ...old,
+    growth: withOil(old.growth as Plain, old.furniture as readonly Piece[], days[days.length - 1].day),
     nextOrder: isOpen ? nextOrder + 1 : nextOrder,
     people: (old.people as readonly Plain[]).map(({ visit, ...person }) => ({ ...person, visit: visit === null ? null : asPassing(visit as Plain) })),
     visits: {
@@ -28,6 +32,14 @@ export function withGroups(old: Plain): Plain {
     history: { ...history, visits: [] },
   }
 }
-interface Account { readonly receipts: number; readonly causes: readonly unknown[]; readonly closing: number }
+/** I due scaffali del retro che si compravano nella fase 1: lì l'olio non è in vendita. */
+const RACKS = ['storage-rack-small', 'cold-storage-rack']
+interface Piece { readonly model: string; readonly shelves: readonly { readonly label: string | null; readonly product: string | null }[] }
+function withOil(growth: Plain, furniture: readonly Piece[], today: number): Plain {
+  const families = growth.families as readonly { readonly node: string }[], isOil = (what: string | null): boolean => what === 'olive-oil'
+  const isOnSale = furniture.some(({ model, shelves }) => !RACKS.includes(model) && shelves.some(({ label, product }) => isOil(label) || isOil(product)))
+  return isOnSale && !families.some(({ node }) => node === 'node-breakfast') ? { ...growth, families: [...families, { node: 'node-breakfast', since: today }] } : growth
+}
+interface Account { readonly day: number; readonly receipts: number; readonly causes: readonly unknown[]; readonly closing: number }
 const hadCustomers = ({ receipts, causes, closing }: Account): boolean => receipts + causes.length + closing > 0
 const asPassing = (visit: Plain): Plain => ({ ...visit, party: null, swap: null, swaps: [], impulse: null, lacked: [], browse: null, list: (visit.list as readonly Plain[]).map((article) => ({ ...article, matters: 'normal' })) })

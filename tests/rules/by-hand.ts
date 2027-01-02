@@ -56,14 +56,14 @@ export const MODELS: Readonly<Record<CatalogId, Model>> = {
 }
 interface Product { readonly keeps: 'normal' | 'cold'; readonly size: number; readonly crate: number; readonly cost: number; readonly form: 'shelves' | 'fridges' | 'both' | 'checkout' }
 /**
- * I venti prodotti della fase 1, da docs/catalogo/prodotti.csv: ingombro, pezzi in un collo, costo di un pezzo in centesimi. `form` dice dove
+ * I venti prodotti della fase 1 e le buste, da docs/catalogo/prodotti.csv: ingombro, pezzi in un collo, costo di un pezzo in centesimi. `form` dice dove
  * va la sua forma (forme.csv, gli arredi 001, 002, 005, 016 e 017): un pacco di riso non sta in frigo, un vasetto non sta su uno scaffale.
  */
 export const PRODUCTS: Readonly<Record<CatalogId, Product>> = {
   spaghetti: { keeps: 'normal', size: 1, crate: 20, cost: 100, form: 'shelves' }, penne: { keeps: 'normal', size: 1, crate: 24, cost: 50, form: 'shelves' },
   rice: { keeps: 'normal', size: 1, crate: 10, cost: 200, form: 'shelves' }, flour: { keeps: 'normal', size: 1, crate: 12, cost: 55, form: 'shelves' },
   sugar: { keeps: 'normal', size: 1, crate: 12, cost: 70, form: 'shelves' }, salt: { keeps: 'normal', size: 0.8, crate: 20, cost: 40, form: 'both' },
-  vinegar: { keeps: 'normal', size: 1.25, crate: 12, cost: 80, form: 'both' },
+  'olive-oil': { keeps: 'normal', size: 1.5, crate: 12, cost: 320, form: 'both' }, vinegar: { keeps: 'normal', size: 1.25, crate: 12, cost: 80, form: 'both' },
   polenta: { keeps: 'normal', size: 1, crate: 12, cost: 110, form: 'shelves' }, couscous: { keeps: 'normal', size: 1, crate: 12, cost: 125, form: 'shelves' },
   'fresh-milk': { keeps: 'cold', size: 1.25, crate: 24, cost: 60, form: 'both' }, 'lactose-free-milk': { keeps: 'cold', size: 1.25, crate: 12, cost: 95, form: 'both' },
   yogurt: { keeps: 'cold', size: 0.5, crate: 20, cost: 55, form: 'fridges' }, butter: { keeps: 'cold', size: 0.4, crate: 20, cost: 165, form: 'both' },

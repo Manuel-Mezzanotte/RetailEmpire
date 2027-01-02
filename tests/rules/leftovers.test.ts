@@ -1,10 +1,10 @@
-// L'olio d'oliva si vendeva dalla partenza, e adesso si compra più avanti (decisione 83). Una partita cominciata prima può averne ancora in
-// magazzino o su un ripiano: si apre, si vende fino all'ultima bottiglia, e non se ne ordina altro.
+// La merce rimasta: un prodotto costruito che non si può più ordinare (ME-24, decisione 83). Si vende fino all'ultimo pezzo, e non se ne ordina altro.
+// Dal giro 1 della fase 2 l'olio si compra di nuovo (SV-21), e finché non c'è l'albero nessun prodotto è chiuso: qui si finge che lo sia ancora lui.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
-import { getProduct } from '../../src/catalog'
+import { NOT_SOLD_YET, getProduct } from '../../src/catalog'
 import { advance, pack, readPage, snapshot, unpack, type SavedGame, type State } from '../../src/rules'
 import { whereIs } from '../../src/rules/goods/count'
 import { openFamily } from '../../src/rules/growth/open'
@@ -20,7 +20,8 @@ import { must, newShop, order, pass, sound } from './shop'
 import { onTheWay, toDock, toShelf } from './stock'
 import { sala, shopper } from './visits'
 
-const OIL = 'olive-oil', HOUR = 60_000, DAY = 24 * HOUR
+const OIL = 'olive-oil', HOUR = 60_000, DAY = 24 * HOUR;
+(NOT_SOLD_YET as string[]).push(OIL)
 const left = (state: State): number => Object.values(whereIs(state)(OIL)).reduce((sum, units) => sum + units, 0)
 /** Quanti ne sono finiti su uno scontrino, da sempre: il registro tiene solo gli ultimi giorni. */
 const sold = (state: State): number => state.history.goods.find(({ product }) => product === OIL)?.billed ?? 0
