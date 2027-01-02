@@ -17,7 +17,8 @@ const QUALITIES = ['high', 'medium', 'low'] as const
  * preme M. La barra spaziatrice ferma il tempo, L cambia lingua; con `still` si parte fermi. Con `game` c'è una partita pronta con le regole
  * vere. Con `brush` si dipinge: `walls` le pareti, `floor` il pavimento, `dropper` è il contagocce; `tint` è il numero della tinta, `whole`
  * prende tutta la stanza, Invio applica ed Esc lascia perdere. `remove=col,riga,lato` è «Demolisci» su quel bordo, contando dal lotto. `do` è l'elenco dei suoi ordini: `[[0,{"do":"owner.work",…}]]`, ognuno dopo tanti secondi.
- * Con `people`, accanto a `game`, al posto delle persone della partita ci sono quelle scritte lì, ferme o in cammino: `[{"profile":"student","look":0,"x":57,"z":72,"turn":0,"holds":"basket","fill":2}]`.
+ * Con `people`, accanto a `game`, al posto delle persone della partita ci sono quelle scritte lì, ferme, in cammino o che prendono qualcosa: `[{"profile":"student","look":0,"x":57,"z":72,"turn":0,"holds":"basket","fill":2}]`.
+ * Chi prende: `"takes":{"furniture":69,"shelf":1,"units":9,"since":2}`, con il numero dell'arredo nella partita.
  */
 export function StylePage() {
   const canvas = useRef<HTMLCanvasElement>(null)
