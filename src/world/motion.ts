@@ -81,6 +81,7 @@ export class Motion {
     this.height[row] = height
     this.length[row] = 0
     this.head[row] = 0
+    this.floors[row * PLACES] = 0
     this.speed[row] = 0
     this.way[row] = 0
     this.placed[row] = 0
@@ -192,6 +193,25 @@ export class Motion {
     this.z[row] = this.roadZ[row] + this.off[row * 4 + 1]
   }
 
+  /**
+   * Una riga senza tratti, di chi va dietro a un altro (AS-86): in questo fotogramma arriva lì, e da ferma guarda da quella parte. `stride`:
+   * quanta strada fa un ciclo dei suoi passi. Con zero secondi ci compare.
+   */
+  follows(row: number, { x, z, yaw }: { readonly x: number; readonly z: number; readonly yaw: number }, floor: number, seconds: number, stride = STRIDE): void {
+    const dx = x - this.roadX[row], dz = z - this.roadZ[row], way = Math.hypot(dx, dz)
+    this.floors[this.current(row)] = floor
+    this.roadX[row] = x
+    this.roadZ[row] = z
+    this.show(row)
+    this.look(row, yaw)
+    if (seconds <= 0) { this.yaw[row] = yaw; this.speed[row] = this.way[row] = 0; return }
+    this.speed[row] = way / seconds
+    const most = TURN * seconds
+    this.yaw[row] += Math.max(-most, Math.min(most, turnBetween(this.yaw[row], this.speed[row] > STANDING_SPEED ? Math.atan2(dx, dz) : yaw)))
+    this.way[row] = way / (stride * this.height[row])
+    this.step[row] = (this.step[row] + this.way[row]) % 1
+  }
+
   /** È già in fondo al suo tratto, fermo e girato da quella parte: alla ripresa non torna indietro. */
   private arrive(row: number, at: number): void {
     const x = this.to[at * 2], z = this.to[at * 2 + 1]
@@ -255,7 +275,7 @@ export class Motion {
   furniture(row: number): number { return this.length[row] ? this.furnitures[this.current(row)] : NONE }
   /** Il ripiano, da 1, o `NO_SHELF`. */
   shelf(row: number): number { return this.length[row] ? this.shelves[this.current(row)] : NO_SHELF }
-  floor(row: number): number { return this.length[row] ? this.floors[this.current(row)] : 0 }
+  floor(row: number): number { return this.floors[this.current(row)] }
   units(row: number): number { return this.length[row] ? this.pieces[this.current(row)] : 0 }
   /** Se la merce che muove la posa; se no la prende. */
   puts(row: number): boolean { return this.length[row] > 0 && this.lays[this.current(row)] === 1 }

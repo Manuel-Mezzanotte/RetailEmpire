@@ -166,7 +166,7 @@ test('negozio-3d, 6.3: il contorno di una persona mette ogni punto dove lo mette
   const { all, model, put } = await crowd()
   put(3, EVERYTHING)
   for (const near of [true, false]) {
-    const shape = all.figure(3, near)?.shape(), order = ['body', 'hair_quiff', 'top_hoodie', 'pants_jeans', 'shoes_low', 'hat_trial', 'glasses_trial']
+    const shape = all.figure([3], near)?.shape(), order = ['body', 'hair_quiff', 'top_hoodie', 'pants_jeans', 'shoes_low', 'hat_trial', 'glasses_trial']
     assert.ok(shape)
     const parts = shape.getAttribute('aPart').array
     let first = 0

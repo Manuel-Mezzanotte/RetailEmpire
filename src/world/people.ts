@@ -216,6 +216,7 @@ export class People {
   }
   undress(row: number): void { if (this.dressed.delete(row)) this.stale = true }
   get rows(): Iterable<number> { return this.dressed.keys() }
+  has(row: number): boolean { return this.dressed.has(row) }
 
   /** Di quanto sono girati il petto, e la testa, rispetto a dove guarda il corpo: radianti. */
   twist(row: number, chest: number, head: number): void {
@@ -319,18 +320,16 @@ export class People {
     return series
   }
 
-  /** Una persona con tutto ciò che ha addosso, in una forma sola che la segue: per il suo contorno (6.3). `same`: finché è lo stesso, la forma va bene. */
-  figure(row: number, near: boolean): { readonly same: readonly unknown[]; readonly shape: () => InstancedBufferGeometry } | null {
-    const dressed = this.dressed.get(row)
-    if (!dressed) return null
-    const { outfit } = dressed, { pieces, bones } = this.model
-    return {
-      same: [outfit, row, near],
-      shape: () => together([{ shape: 'body', part: null, apart: false }, ...outfit.wears].flatMap(({ shape, part, apart }) => {
+  /** Delle persone con tutto ciò che hanno addosso, in una forma sola che le segue: per il loro contorno (6.3). `same`: finché è lo stesso, la forma va bene. */
+  figure(rows: readonly number[], near: boolean): { readonly same: readonly unknown[]; readonly shape: () => InstancedBufferGeometry } | null {
+    const all = rows.flatMap((row) => { const outfit = this.dressed.get(row)?.outfit; return outfit ? [{ row, outfit }] : [] }), { pieces, bones } = this.model
+    return all.length ? {
+      same: [near, ...all.flatMap(({ row, outfit }) => [row, outfit])],
+      shape: () => together(all.flatMap(({ row, outfit }) => [{ shape: 'body', part: null, apart: false }, ...outfit.wears].flatMap(({ shape, part, apart }) => {
         const wear = pieces.get(shape)?.[near ? 'near' : 'far']
         return wear ? [{ wear, joints: jointsOf(wear, bones), column: columnOf(part), row: apart ? MOST + row : row }] : []
-      })),
-    }
+      }))),
+    } : null
   }
 
   /** Dove sta adesso sul pavimento: ci stanno la sua macchia e il suo anello, e lì la si clicca. */
