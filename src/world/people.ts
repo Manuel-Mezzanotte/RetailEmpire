@@ -25,8 +25,11 @@ const COLUMNS = 5
  * mentre prende (docs/tecnica/negozio-3d.md, 7.5). La riga `MOST + n` è della persona `n`, e ne usa i colori. I pezzi sono nelle stesse serie.
  */
 const ROWS = MOST * 2
-/** La loro ombra sta già dentro quella della testa, delle gambe, del cestino o del carrello: disegnarla costerebbe una chiamata a pezzo per niente. */
-const SHADED = /^(glasses|shoes|basket_|cart_)/
+/**
+ * La loro ombra sta già dentro quella della testa, del cestino o del carrello: disegnarla costerebbe una chiamata a pezzo per niente. Le scarpe
+ * no: senza la loro, chi prende da un ripiano sembra sollevato da terra.
+ */
+const SHADED = /^(glasses|basket_|cart_)/
 /** Dove sta, fra i numeri di una persona, di quanto è girato il petto; subito dopo c'è la testa. */
 const CHEST_AT = 17
 /**

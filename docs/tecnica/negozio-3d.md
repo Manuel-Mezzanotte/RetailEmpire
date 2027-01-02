@@ -416,7 +416,7 @@ La luce del cielo è più forte dove mancano i riflessi, altrimenti Media e Bass
 
 **Nella fase 1 è sempre giorno** e il sole sta fermo (AS-60). Dalla fase 2 gira piano (AS-62) e non scende mai sotto i 34 gradi: così un'ombra è lunga al massimo una volta e mezza l'oggetto.
 
-**La mappa delle ombre contiene solo forme semplificate**, in quattro chiamate: gli arredi nella forma da lontano, la merce come scatole, una sagoma unica per tutte le persone, i carrelli. ✅ Nessuno nota la differenza, e il costo delle persone è 0,4 ms. ✅ **Costruito finora:** la merce in una chiamata sola (`shade.ts`), e delle persone un'ombra per pezzo, tranne occhiali, scarpe e la spesa nel cestino o nel carrello: la loro sta già dentro quella di testa, gambe, cestino e carrello. ✅ La sagoma unica resta da fare se le chiamate si avvicinano di nuovo al limite (9).
+**La mappa delle ombre contiene solo forme semplificate**, in quattro chiamate: gli arredi nella forma da lontano, la merce come scatole, una sagoma unica per tutte le persone, i carrelli. ✅ Nessuno nota la differenza, e il costo delle persone è 0,4 ms. ✅ **Costruito finora:** la merce in una chiamata sola (`shade.ts`), e delle persone un'ombra per pezzo, tranne occhiali e la spesa nel cestino o nel carrello: la loro sta già dentro quella di testa, cestino e carrello. ✅ Le scarpe la tengono: senza, chi prende da un ripiano sembra sollevato da terra. La sagoma unica resta da fare se le chiamate si avvicinano di nuovo al limite (9).
 
 **Il `bias` si dice in metri**, e il gioco lo divide per la profondità della mappa. ✅ *Perché:* tre.js lo vuole come parte della profondità, e la nostra cresce con i terreni comprati. Con −0,0005 fisso erano da 3 a 6 cm: ai piedi di ogni cosa restava una riga di luce, e sembrava sollevata da terra.
 
@@ -836,20 +836,21 @@ Limite, e fra parentesi la misura di oggi nel punto peggiore ✅:
 
   | Scena | ms: Alta, Media, Bassa | Chiamate: Alta, Media, Bassa | Triangoli: Alta, Media, Bassa | Memoria della scheda |
   |---|---|---|---|---|
-  | `full-plan`, 54 clienti con le regole vere | 3,5 · 1,6 · 0,6 | 107 · 75 · 70 | 0,46 · 0,30 · 0,10 M | 161 · 59 · 25 MB |
+  | `full-plan`, 54 clienti con le regole vere | 3,5 · 1,7 · 0,6 | 110 · 75 · 70 | 0,48 · 0,30 · 0,10 M | 161 · 59 · 25 MB |
   | 50, clienti finti | 3,7 · 2,1 · 1,6 | 115 · 85 · 74 | 0,75 · 0,60 · 0,23 M | 162 · 60 · 26 MB |
   | 400, clienti finti | 6,9 · 3,5 · 2,9 | 185 · 143 · 136 | 3,3 · 2,2 · 0,7 M | 171 · 67 · 29 MB |
 
+  - Le due scene finte in Alta hanno circa 3 chiamate in più di così: le ho misurate mentre le scarpe non facevano ombra.
   - La scena «50» in Media, da vicino, passa il limite dei triangoli: 0,60 M su 0,5. ❓ Non si sa se lo passava già prima: non la misura nessuna unione.
 - **Il limite delle chiamate di `full-plan` vale per tutta la fase 2:** 180 in Alta, 130 in Media e Bassa. 💡 Si arriva lì così, se tutto si vede insieme:
 
   | | Alta | Media |
   |---|---|---|
-  | Oggi, con 32 pezzi di persona e 19 forme di merce | 107 | 75 |
+  | Oggi, con 32 pezzi di persona e 19 forme di merce | 110 | 75 |
   | Gli 11 pezzi che oggi mancano: busta, cestino, carrello, spesa, gilet, chiave | +16 | +11 |
   | Le altre 29 forme di merce della fase 2 | +29 | +29 |
   | Una dozzina di arredi di tipo nuovo (stima) | +24 | +12 |
-  | Totale | 176 | 127 |
+  | Totale | 179 | 127 |
 
   *Perché non resta 130 anche in Alta:* fermerebbe le unioni nel giro 1, quando il tempo sta ancora a metà del suo limite. Chi gioca sente i millesimi, e quelli restano 6, 4 e 3. Le scene finte tengono i limiti della tabella sopra.
 - **Le chiamate erano 110,** poi 130: nella fase 1 ogni forma di merce ne costava una per sé e una per la sua ombra.
