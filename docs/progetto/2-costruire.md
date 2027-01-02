@@ -617,7 +617,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 
 **CO-E15 · Quattro finestre e un ripensamento.** Nel lotto di partenza, a ovest dell'ingresso, il muro sud della sala ha nove bordi pieni (colonne 2–10). Quattro clic con la finestra grande ne coprono otto, da 2 a 9: 800 €. Una vetrata sulla colonna 2 prende il posto della prima finestra: si pagano 150 €, ne tornano 160 e sulla colonna 3 il muro è di nuovo pieno. In tutto sono 790 €.
 
-**CO-E16 · Il camion sull'asfalto.** Nel lotto di partenza si toglie il passaggio iniziale: restano 48 caselle di asfalto e il camion arriva ancora allo scarico. Un lampione in (21, 18) è verde: il camion entra dalle caselle libere accanto, a ovest. In (22, 12) è rosso: «Il camion non arriva più allo scarico».
+**CO-E16 · Il camion sull'asfalto.** Nel lotto di partenza si toglie il passaggio iniziale: restano 48 caselle di asfalto e il camion arriva ancora allo scarico. Un lampione in (20, 18) è verde: il camion passa accanto, sulle stesse quattro colonne di prima. In (21, 18) è rosso: *perché* per girargli intorno dovrebbe spostarsi di lato di quattro caselle, cioè fare due svolte strette, e ne può fare una sola (CO-86). Anche in (22, 12) è rosso: «Il camion non arriva più allo scarico».
 
 **CO-E17 · Una cassa, non due.** Si parte con 1.500 € e un clic compra una cassa da 600 €: restano 900 € e in mano non c'è niente, quindi un altro clic non compra. Tenendo premuto Maiusc ne resta in mano un'altra, con «Ne compri un altro: 600 €, restano 300 €». Comprata anche quella, la terza è rossa: «Ti mancano 300 €».
 

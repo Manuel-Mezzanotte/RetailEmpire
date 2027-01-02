@@ -14,6 +14,7 @@ import { furnitureMove } from './furniture-move'
 import { furnitureSell } from './furniture-sell'
 import { goodsOrder } from './goods-order'
 import { priceSet } from './price-set'
+import { lotBuy } from './lot-buy'
 import { noticeRead } from './notice-read'
 import { ownerDrop } from './owner-drop'
 import { ownerGo } from './owner-go'
@@ -39,6 +40,7 @@ import { wallRemove } from './wall-remove'
 const RULES: { readonly [Name in CommandName]?: Rule<Name> } = {
   'time.pause': timePause, 'time.skip': timeSkip, 'shop.open': shopOpen, 'shop.close': shopClose, 'shop.hours': shopHours, 'furniture.buy': furnitureBuy, 'furniture.move': furnitureMove, 'furniture.sell': furnitureSell,
   'shop.name': shopName, 'shop.colors': shopColors, paint, 'wall.put': wallPut, 'wall.move': wallMove, 'wall.remove': wallRemove,
+  'lot.buy': lotBuy,
   'goods.order': goodsOrder, 'price.set': priceSet, 'stock.limits': stockLimits, 'shelf.assign': shelfAssign, 'owner.go': ownerGo, 'owner.stop': ownerStop, 'owner.work': ownerWork,
   'owner.sort': ownerSort, 'owner.drop': ownerDrop, 'notice.read': noticeRead,
 }

@@ -26,6 +26,10 @@ export function changeWalls(state: State, { covers, price, edges }: WallWork, ma
     return old?.piece === piece ? old : { edge: plain(edge), piece, paid: 0 }
   }).sort((a, b) => edgeNumber(a.edge) - edgeNumber(b.edge))
   if (made) oneTintFor(state, made.edge, getStructure(made.piece).width ?? 1)
+  structureChanged(state)
+}
+/** L'edificio o i terreni sono cambiati: la pianta si rifà, chi è di troppo si sposta (CO-50), e la vista li riceve interi. */
+export function structureChanged(state: State): void {
   planChanged(state)
   tell(state, { is: 'structure', at: state.now, structure: structureOf(state) })
 }

@@ -138,7 +138,7 @@ const isEdge = (edge: Edge, width = 1): boolean => edgesFrom(edge, width).every(
 
 /** L'edificio sta nella griglia: su questi numeri si costruisce la pianta. */
 function* buildingFits({ plan: { lots, rooms, pieces, crates, truckWay, floorTints, wallTints }, dock }: State): Iterable<Problem> {
-  for (const lot of lots) if (LOTS[lot] === undefined) yield { rule: 'CO-14', says: `il terreno ${lot} non c'è` }
+  for (const [index, lot] of lots.entries()) if (LOTS[lot] === undefined || lot !== (index === 0 ? 0 : Math.max(lot, lots[index - 1] + 1))) yield { rule: 'CO-14', says: `il terreno ${lot} non c'è, o non è al suo posto: ${lots.join(', ')}` }
   for (const [index, { cells }] of rooms.entries()) if (!areRuns(cells)) yield { rule: 'CO-07', says: `la stanza ${index + 1} non sta nella griglia` }
   for (const { edge, piece } of pieces) if (!isEdge(edge, getStructure(piece).width ?? 1)) yield { rule: 'CO-29', says: `${piece} in (${edge.col}, ${edge.row}), piano ${edge.floor}, non sta nella griglia` }
   // uno in più ce n'è solo quando serve alle ultime buste (ME-113)

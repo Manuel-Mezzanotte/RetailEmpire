@@ -14,6 +14,8 @@ const ARRIVED: ReadonlySet<CatalogId> = new Set([
   'dept-canned-goods', 'dept-breakfast', 'dept-snacks', 'dept-drinks',
   'wall-shelf-tall', 'display-shelf-low', 'gondola-large', 'gondola-low', 'corner-shelf-inner', 'corner-shelf-outer',
   'end-cap', 'pegboard-panel', 'basket-shelf', 'slanted-shelf', 'heavy-duty-shelf', 'split-shelf',
+  // fase 2, giro 2: i terreni intorno (CO-14), che il negozio 3D sa già disegnare
+  'lot-small', 'lot-medium', 'lot-large', 'lot-extra-large',
   'basket-stand-small', 'rolling-basket-stack', 'cart-row', 'kids-cart-row', 'cart-row-large', 'basket-stand-large',
 ])
 

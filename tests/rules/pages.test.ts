@@ -34,7 +34,7 @@ import { come } from './visits'
 /** Le pagine finte, con quelle che per ora hanno solo gli esempi, senza i campi che le regole vere non riempiono ancora: sono in tests/shared/not-filled.ts. */
 const FAKE = known({ ...PAGES, ...EXAMPLES })
 /** Quelle che le regole non sanno ancora riempire: chi ne scrive una la toglie da qui e la aggiunge alla prova qui sotto. */
-const NOT_YET: readonly (keyof typeof FAKE)[] = ['lots', 'rooms', 'room', 'replace', 'innerWall']
+const NOT_YET: readonly (keyof typeof FAKE)[] = ['rooms', 'room', 'replace', 'innerWall']
 
 /** Un pulsante che non c'è. «Sostituisci» (CO-78) e i pezzi che vanno dentro (CO-127) le regole vere non li fanno ancora. */
 const HIDDEN = { code: 'impossible' } as const
@@ -124,7 +124,7 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
   const real: Compared = [
     ['bar', read(state, 'bar')], ['build', read(state, 'build')], ['quote', read(state, 'build', 'wall-shelf-small')],
     ['parcel', read(state, 'furniture', ghost)], ['furniture', read(state, 'furniture', fridge)], ['modules', read(state, 'furniture', rack)],
-    ['owner', read(state, 'owner')], ['order', read(state, 'order')], ['cart', readPage(state, { page: 'cart', cart })], ['orders', read(state, 'orders')],
+    ['owner', read(state, 'owner')], ['lots', read(state, 'lots')], ['order', read(state, 'order')], ['cart', readPage(state, { page: 'cart', cart })], ['orders', read(state, 'orders')],
     ['stockroom', read(state, 'stockroom')], ['opening', read(state, 'opening')], ['dock', read(state, 'dock')], ['truck', read(state, 'truck')], ['notices', read(state, 'notices')],
     ['assign', readPage(state, { page: 'assign', of: fridge, shelves: [1] })], ['product', read(state, 'product', 'fresh-milk')], ['sale', read(state, 'sale', fridge)],
     ['customer', read(state, 'customer', come(state, { taken: [line('fresh-milk', 1)] }).id)],
@@ -219,7 +219,7 @@ test('PA-23: la barra dice quale avatar si è scelto, uno o l’altro, e dopo de
 test('l’elenco di «Costruisci»: gli otto arredi in vendita, in ordine di catalogo, e per ognuno quanto manca (SC-73, SC-74)', () => {
   const sale = (balance: number) => read<BuildPage>(shopWithBalance(balance), 'build')
   assert.deepEqual(still(sale(90_000)), still(outer(FAKE.build.full)))
-  assert.deepEqual(still(sale(0)), still(outer(FAKE.build.empty)))
+  assert.deepEqual(still(sale(0)), still({ ...outer(FAKE.build.empty), lots: 7 }), 'nell’esempio i terreni sono già tutti comprati')
 })
 
 test('SO-15: il preventivo dice prezzo, saldo dopo, consegna, montaggio e dove va', () => {

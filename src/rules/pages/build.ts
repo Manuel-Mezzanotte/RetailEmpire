@@ -13,6 +13,7 @@ import { OUTER, bestTrade } from '../placement/wall'
 import { planOf } from '../plan/plan'
 import { waitingFor } from '../plan/waiting'
 import type { State } from '../state'
+import { lotsFor } from './lots'
 
 /** L'ordine del catalogo è quello dei suoi codici. */
 const IN_ORDER: readonly FurnitureModel[] = [...FURNITURE].sort((a, b) => Number(a.code) - Number(b.code))
@@ -21,7 +22,7 @@ export function build(state: State, { of }: PageRequest): BuildPage | null {
   const page = 'build', at = state.now
   if (of === undefined) {
     const items = IN_ORDER.filter(({ id }) => canBuy(state, id)).map((model) => itemOf(model, state.money.balance))
-    return { page, at, items, walls: OUTER.filter((piece) => canBuy(state, piece)).map((piece) => wallItemOf(state, piece)), quote: null, wall: null }
+    return { page, at, items, walls: OUTER.filter((piece) => canBuy(state, piece)).map((piece) => wallItemOf(state, piece)), quote: null, wall: null, lots: lotsFor(state).length }
   }
   const piece = OUTER.find((id) => id === of)
   if (piece && canBuy(state, piece)) return { page, at, items: [], walls: [], quote: null, wall: wallQuoteOf(state, piece) }
