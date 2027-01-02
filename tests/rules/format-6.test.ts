@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
+import { WARDROBE } from '../../src/catalog'
 import { advance, apply, check, fingerprint, pack, unpack, type SavedGame, type State } from '../../src/rules'
 import { closeNow, openNow } from '../../src/rules/hours/opening'
 import { rows } from '../../src/rules/saves/columns'
@@ -64,6 +65,29 @@ test('salvataggi, 3 e PA-94: ogni partita vecchia, aperta, va avanti un giorno e
     for (const one of [state, again]) advance(one, one.now + DAY / 2)
     assert.equal(fingerprint(again), fingerprint(state), `${file}, mezza giornata dopo`)
   }
+})
+
+test('salvataggi, 3 e AS-82: chi c’era tiene il guardaroba con cui è nato, e un gruppo che nasce dopo prende quello di adesso, e lo tiene anche quando torna', () => {
+  let returned = 0
+  for (const { file, saved, before } of games) {
+    const state = unpack(saved), born = new Map(before.people.map(({ id, wardrobe }) => [id, wardrobe]))
+    const same = (): void => { for (const { id, wardrobe } of state.people) assert.equal(wardrobe, born.get(id) ?? WARDROBE, `${file}: ${id}`) }
+    same()
+    // la fase 1 ne aveva uno solo
+    assert.deepEqual([...new Set(born.values())], [1], file)
+    for (const end = state.now + DAY; state.now < end;) { advance(state, state.now + HOUR); same() }
+    assert.ok(state.groups.every(({ wardrobe }) => wardrobe === WARDROBE) && state.history.visits.every(({ wardrobe }) => wardrobe === WARDROBE), file)
+    // e se un giorno ce ne sarà uno più nuovo, chi si conosce già torna vestito come prima
+    const again = unpack(JSON.parse(JSON.stringify(pack({ ...state, groups: state.groups.map((group) => ({ ...group, wardrobe: 77 })) } as State))) as SavedGame), known = new Set(again.groups.map(({ id }) => id))
+    for (const end = again.now + 2 * DAY; again.now < end;) {
+      advance(again, again.now + HOUR / 4)
+      for (const { id, wardrobe, visit } of again.people) if (visit?.party && !state.people.some((one) => one.id === id)) {
+        assert.equal(wardrobe, known.has(visit.group) ? 77 : WARDROBE, `${file}: il gruppo ${visit.group}`)
+        if (known.has(visit.group)) returned++
+      }
+    }
+  }
+  assert.ok(returned > 5, `è tornato solo ${returned} volte qualcuno che si conosceva`)
 })
 
 /** Com'era scritta nel formato 5. */
