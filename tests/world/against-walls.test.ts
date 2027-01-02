@@ -58,7 +58,7 @@ function gap(body: Box, walls: readonly { box: Box }[], way: number): number | n
 function trial(structure: StructureLook): (look: FurnitureLook) => { body: Box; goods: Box[] } {
   const palette = new Palette(), wardrobe = new Wardrobe(LEVELS.high, palette), labels = { texture: null } as unknown as Layers
   const furniture = new Furniture(library, palette, wardrobe, () => ({ main: '#00836b', second: '#f08019' }))
-  const goods = new Goods((key) => library.shape(key), palette, wardrobe, { packs: labels, crates: labels }, () => ({ main: '#ffffff', second: '#000000', layer: 0 }), false)
+  const goods = new Goods((key) => library.shape(key), palette, wardrobe, { packs: labels, crates: labels }, () => ({ main: '#ffffff', second: '#000000', layer: 0 }), LEVELS.medium)
   furniture.between(structure)
   return (look) => {
     furniture.put(1, look)

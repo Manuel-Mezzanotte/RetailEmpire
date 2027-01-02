@@ -27,7 +27,7 @@ const gl = { initTexture: () => {}, copyTextureToTexture: () => {} } as unknown 
 function till(company: { now: Company }) {
   const palette = new Palette(), wardrobe = new Wardrobe(LEVELS.low, palette), prints = new Prints(gl, LEVELS.low, (key) => library.shape(key), library.sheets)
   const all = new Furniture(library, palette, wardrobe, () => company.now)
-  const goods = new Goods((key) => library.shape(key), palette, wardrobe, prints, (product, crate) => inShop(prints.look(product), product, crate, company.now), true)
+  const goods = new Goods((key) => library.shape(key), palette, wardrobe, prints, (product, crate) => inShop(prints.look(product), product, crate, company.now), LEVELS.low)
   all.put(1, furniture(1, 'checkout-compact', 1, [9, 9, 2]))
   const kept = all.get(1) ?? assert.fail('manca la cassa')
   goods.put(1, 1, kept.at, kept.model, 'paper-bags', 500, getFurniture('checkout-compact'))
@@ -88,7 +88,7 @@ test('AS-99: un collo aperto a terra mostra i pezzi che contiene, tutti dentro l
   const library = new Library(diskModels(), () => {}), palette = new Palette()
   await library.want({ shapes: ['rice', 'spaghetti', 'paper-bags', 'fresh-milk'].flatMap((product) => [shapeKey(product), `shapes/${crateFor(product)}`, `shapes/${crateFor(product)}${OPEN}`]) })
   for (const product of ['rice', 'spaghetti', 'paper-bags', 'fresh-milk']) {
-    const goods = new Goods((key) => library.shape(key), palette, new Wardrobe(LEVELS.high, palette), { packs: { texture: null }, crates: { texture: null } } as never, () => ({ main: '#ffffff', second: '#000000', layer: 0 }), true)
+    const goods = new Goods((key) => library.shape(key), palette, new Wardrobe(LEVELS.high, palette), { packs: { texture: null }, crates: { texture: null } } as never, () => ({ main: '#ffffff', second: '#000000', layer: 0 }), LEVELS.high)
     // ciò che si disegna in un fotogramma: prima il collo, poi quello che contiene
     const loose = goods.carry({ product, crate: true, x: 5, y: 0, z: 7, turn: 0.3, scale: 1 }), inner = goods as unknown as { copy(...all: unknown[]): Copy }, copy = inner.copy.bind(goods), added: Copy[] = []
     inner.copy = (...all) => { const one = copy(...all); added.push(one); return one }

@@ -38,7 +38,7 @@ const storedIn = (rack: FurnitureModel): readonly GoodsModel[] => everything.fil
 /** Un negozio in cui c'è solo la merce. Tutto sta fermo in mezzo, girato verso sud: i posti sono quelli del modello. */
 function trial() {
   const palette = new Palette(), labels = { texture: null } as unknown as Layers
-  const goods = new Goods((key) => library.shape(key), palette, new Wardrobe(LEVELS.high, palette), { packs: labels, crates: labels }, (product, crate) => ({ main: '#ffffff', second: '#000000', layer: everything.findIndex(({ id }) => id === product) + (crate ? 1000 : 0) }), true)
+  const goods = new Goods((key) => library.shape(key), palette, new Wardrobe(LEVELS.high, palette), { packs: labels, crates: labels }, (product, crate) => ({ main: '#ffffff', second: '#000000', layer: everything.findIndex(({ id }) => id === product) + (crate ? 1000 : 0) }), LEVELS.high)
   const at = { x: 0, z: 0, turn: 0, width: 1, depth: 1 }
   return {
     goods,

@@ -215,7 +215,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-36 · 💡 Freschi sfusi e oggetti non hanno scritte.** Su una mela, su un pesce o su un divano non c'è scritto niente: il nome sta sul cartellino. `fase 2 · guida 103`
 
-**AS-146 · 💡 I freschi fanno gola.** Nelle loro vetrine la merce si vede tutta, anche dall'alto. La carne e, dalla fase 3, salumi e formaggi sono confezioni in file ordinate, con l'etichetta sopra e la pellicola che brilla un poco. Il pesce sta sul ghiaccio. Dalla fase 4 pane e dolci sono interi, in una luce calda. *Perché: il cliente si serve da solo, quindi la voglia gliela fa venire la vetrina.* `fase 2 · guida 20 e 21 · dec. 35`
+**AS-146 · 💡 I freschi fanno gola.** Nelle loro vetrine la merce si vede tutta, anche dall'alto. La carne e, dalla fase 3, salumi e formaggi sono confezioni in file ordinate, con l'etichetta sopra e la pellicola che brilla un poco. Il pesce sta sul ghiaccio, una fila un po' sopra l'altra come le tegole; frutta e verdura sfuse stanno a mucchio, e i cestini coprono prima tutto il fondo. Dalla fase 4 pane e dolci sono interi, in una luce calda. *Perché: il cliente si serve da solo, quindi la voglia gliela fa venire la vetrina.* `fase 2 · guida 20 e 21 · dec. 35 e 106`
 
 **AS-37 · 💡 Il cartellino del prezzo.** È bianco, con le cifre scure e una riga del colore del prodotto; dalla fase 2 nella riga c'è anche il nome. Ce n'è uno per ogni ripiano assegnato. `fase 1 · guida 20 e 24`
 
@@ -343,7 +343,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-68 · 💡 Intorno al lotto.** I terreni ancora da comprare sono prato (CO-126), con qualche albero e qualche cespuglio, radi. Gli alberi stanno ad almeno 6 metri dal lotto, i cespugli ad almeno 2; cinque, bassi, sono subito dietro il negozio. Quando un terreno si compra spariscono con la loro ombra, e così quelli che si ritrovano troppo vicini. *Perché: girando la vista la chioma di un albero coprirebbe il negozio, un cespuglio no. E dietro il negozio, la prima cosa che si vede aprendo il gioco, non deve esserci solo un prato vuoto.* Più in là ci sono altro prato, alberi e qualche casa semplice, in colori spenti. Il cielo si vede poco, perché si guarda in basso: conta il colore che dà alla luce. `fase 1 · guida 101`
 
-**AS-69 · 💡 Le automobili.** Hanno quattro forme e otto colori sobri. Un gruppo arriva sempre con la stessa. `fase 2 · guida 101`
+**AS-69 · 💡 Le automobili.** Hanno quattro forme, corte e tonde come giocattoli, e otto colori vivi. Un gruppo arriva sempre con la stessa. *Perché: accanto a persone e mobili dello stile «Giocattolo» un'auto dal colore spento sembrava di un altro gioco.* `fase 2 · guida 101 · dec. 106`
 
 **AS-70 · 💡 Prima della fase 4 fuori è sempre primavera.** Il calendario conta già le stagioni (PA-51), ma prato e alberi restano verdi. `fase 1 · piano`
 
@@ -401,7 +401,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-83 · Niente sopra le teste.** Né nomi, né icone, né barre. Per sapere chi è una persona la si clicca (CL-129). `fase 1 · guida 44`
 
-**AS-84 · 💡 Un indizio per ogni profilo.** La certezza la dà la scheda, ma da vicino si indovina. `fase 2 · guida 38`
+**AS-84 · 💡 Un indizio per ogni profilo.** La certezza la dà la scheda, ma da vicino si indovina. `fase 2 · guida 38 · dec. 105`
 
 | Profilo | Che cosa si nota |
 |---|---|
@@ -414,7 +414,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Appassionato di tecnologia | Cuffie grandi, dalla fase 4: prima non viene (CL-21) |
 | Cliente abituale | I suoi abiti: che torna spesso lo dice la sua scheda |
 
-**AS-86 · 💡 I bambini.** In una famiglia di tre o quattro, dalla terza persona in poi sono bambini, alti circa due terzi di un adulto. Stanno accanto agli adulti, correndo per tenere il passo, e non prendono niente. Cliccandoli si apre la scheda della famiglia. Quanto è grande la testa, da 1,0 a 1,2 volte quella di un adulto in proporzione, lo sceglie Manuel fra tre misure, nella sosta all'inizio della fase. `fase 2 · guida 45 e 47`
+**AS-86 · 💡 I bambini.** In una famiglia di tre o quattro, dalla terza persona in poi sono bambini, alti circa due terzi di un adulto. Stanno accanto agli adulti, correndo per tenere il passo, e non prendono niente. Cliccandoli si apre la scheda della famiglia. In proporzione al corpo la testa è 1,2 volte quella di un adulto 👤. *Perché: con la testa di un adulto, da lontano, sembrano adulti piccoli.* `fase 2 · guida 45 e 47 · dec. 105`
 
 **AS-87 · 💡 La faccia dice come va.** Vale per la soddisfazione dei clienti (CL-114) e per l'umore della squadra (SQ-78). Sono cinque visi per tre umori: quindici espressioni. Le sopracciglia scendono verso il naso solo nella faccia scontenta: altrimenti sembrano tutti arrabbiati. Nella fase 1 sorride chi ha trovato tutto, è scontento chi va via senza niente. `fase 1 · guida 76 e 104`
 
@@ -758,5 +758,5 @@ Lo fanno i programmi in `art/`, dopo che Manuel ha riconfermato il nome (decisio
 | 104 | AS-75, da AS-79 a AS-82, AS-87, AS-100, AS-E5, AS-E7. Le quantità del guardaroba e gli abbinamenti vietati sono in `modelli.md`, 8.2 e 8.3; il cambio di mansione è in SQ-117 |
 | 105 | AS-96, AS-99, AS-100. La scelta e il percorso sono nel cap. 4; chi decide quando il pezzo passa di mano è in `DECISIONI.md` |
 | Altre | 3, 8, 10, 13, 14, 17, 20, 21, 24, 37, 38, 40, 41, 42, 45, 46, 47, 54, 58, 70, 71, 73, 76, 78, 79, 80, 84, 95 e 107: regole singole, con la pagina scritta accanto |
-| Decisioni | 17 AS-09, AS-15; 18 AS-32; 20 AS-120, AS-128; 21 AS-133; 33 AS-03, da AS-11 a AS-13; 35 AS-146; 39 AS-95, AS-141; 45 AS-34; 47 AS-26, AS-54, AS-142; 48 AS-50; 52 AS-147; 54 AS-95; 61 AS-12, AS-81; 62 AS-12; 66 AS-90, AS-103, AS-149; 82 AS-110; 85 AS-27, AS-28, AS-48, AS-134, AS-139; 91 da AS-130 a AS-134; 92 AS-109, AS-110, AS-112, AS-119; 93 AS-111, AS-112; 94 AS-89; 103 AS-110, AS-119 |
+| Decisioni | 17 AS-09, AS-15; 18 AS-32; 20 AS-120, AS-128; 21 AS-133; 33 AS-03, da AS-11 a AS-13; 35 AS-146; 39 AS-95, AS-141; 45 AS-34; 47 AS-26, AS-54, AS-142; 48 AS-50; 52 AS-147; 54 AS-95; 61 AS-12, AS-81; 62 AS-12; 66 AS-90, AS-103, AS-149; 82 AS-110; 85 AS-27, AS-28, AS-48, AS-134, AS-139; 91 da AS-130 a AS-134; 92 AS-109, AS-110, AS-112, AS-119; 93 AS-111, AS-112; 94 AS-89; 103 AS-110, AS-119; 105 AS-84, AS-86, AS-89; 106 AS-69, AS-146 |
 | Dal piano | AS-14, AS-60, AS-61, AS-63, AS-70, AS-108, AS-129 |

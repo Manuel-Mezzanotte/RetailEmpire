@@ -32,7 +32,7 @@ const PARKED: Driving = { x: 70, z: 75.5, turn: Math.PI, rolled: 0, steer: 0, op
 /** Il camion fermo allo scarico e la sua merce, senza scheda grafica. */
 function parked(first: readonly CatalogId[]) {
   const palette = new Palette(), wardrobe = new Wardrobe(LEVELS.high, palette), labels = { texture: null } as unknown as Layers
-  const goods = new Goods((key) => library.shape(key), palette, wardrobe, { packs: labels, crates: labels }, (product) => ({ main: '#ffffff', second: '#000000', layer: SOLD.indexOf(product) }), true)
+  const goods = new Goods((key) => library.shape(key), palette, wardrobe, { packs: labels, crates: labels }, (product) => ({ main: '#ffffff', second: '#000000', layer: SOLD.indexOf(product) }), LEVELS.high)
   const { hold } = new Truck(library.vehicles, palette, wardrobe), cargo = new Cargo(goods, crates(first))
   return {
     goods, cargo, hold: hold ?? assert.fail('il camion non ha un piano per la merce'),

@@ -1,6 +1,6 @@
 // Un modello come lo usa il disegno (docs/tecnica/modelli.md, 3): solo numeri, niente three.js e niente pagina. Così si prova in Node,
 // e le scatole di `src/stand-in/world` ne danno uno uguale senza passare da Blender.
-import type { Zone } from '../shared/models'
+import type { FreshLay, Zone } from '../shared/models'
 
 /** Una forma. Ogni vertice porta posto, normale e i quattro numeri di modelli.md, 3.4. */
 export interface Shape {
@@ -54,6 +54,8 @@ export interface Model {
   readonly takes: readonly Stand[]
   /** Solo le confezioni: un pezzo può stare sopra un altro. */
   readonly stacks: boolean
+  /** Solo i freschi: come stanno sul ripiano, a mucchio, a tegole o a strati. */
+  readonly lay?: FreshLay
 }
 
 export const EMPTY: Form = { opaque: null, glass: null }

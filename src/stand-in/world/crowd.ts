@@ -7,6 +7,7 @@ import type { Change, Frame, FurnitureLook, Holding, Segment, StructureLook } fr
 import { ACTION, NONE, NO_SHELF, SEGMENT_BYTES, writeSegment } from '../../shared/frame'
 import type { Reply } from '../../shared/reasons'
 import type { Snapshot } from '../../shared/snapshot'
+import { PROFILES } from '../../shared/visitors'
 import type { AnyShop } from './real-shop'
 
 /** Quanto è grande una scena: clienti, arredi, forme diverse fra le confezioni. */
@@ -214,7 +215,7 @@ export class Crowd implements AnyShop {
       now: this.now, paused: this.paused, shop: { name: 'Scena di carico', symbol: 0, main: 24, second: 25, sign: 'structure-store-sign', state: 'open' }, balance: 0, structure: this.structure,
       furniture: this.pieces.map(({ slot, look }) => ({ slot, now: look, icon: null })), prices: Object.fromEntries([...products].map((id) => [id, 199])),
       dock: START_PLAN.crates.map(() => ({ product: 'rice', units: getGoods('rice').crate })), cargo: [],
-      people: this.walkers.map(({ who, look, holds: held }) => ({ who, person: { id: 100_000 + who, kind: 'customer', look, wardrobe: 1, companions: 0 }, holds: held, face: 'calm', hurry: false })),
+      people: this.walkers.map(({ who, look, holds: held }) => ({ who, person: { id: 100_000 + who, kind: 'customer', look, profile: PROFILES[who % PROFILES.length], wardrobe: 2, companions: 0 }, holds: held, face: 'calm', hurry: false })),
       vehicles: [], ground: [], segments: this.write(this.walkers.map(({ doing }) => doing)), count: this.walkers.length, path: new Uint16Array(),
     }
   }

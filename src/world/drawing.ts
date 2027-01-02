@@ -109,7 +109,7 @@ export class Drawing implements Painter {
     renderer.setLevel(level)
     const company = (): ReturnType<typeof companyOf> => companyOf(shop), shapeOf = (key: string): ReturnType<Library['shape']> => library.shape(key)
     const furniture = new Furniture(library, palette, wardrobe, company), prints = new Prints(renderer.gl, level, shapeOf, library.sheets)
-    const goods = new Goods(shapeOf, palette, wardrobe, prints, (product, crate) => inShop(prints.look(product), product, crate, company()), level.always)
+    const goods = new Goods(shapeOf, palette, wardrobe, prints, (product, crate) => inShop(prints.look(product), product, crate, company()), level)
     const stock = new Stock((slot, shelf) => shop.shelf(slot, shelf), (slot, shelf, { product, units }, arrives) => {
       const kept = furniture.get(slot)
       if (slot === NONE) goods.lay(shelf, shop.dockCells[shelf - 1], { product, units }, arrives)

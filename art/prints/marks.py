@@ -76,3 +76,94 @@ def sfoglianna(ink='#a3271f', wood='#d99a55', light='#f2c48a', dark='#a9672c'):
     name, _ = word('Sfoglianna', .19, .08, -26, 'round', None, .09, 12)
     pin = [(dark, [rect(-37, 5.4, 74, 3.8, 1.9)]), (wood, [rect(-26, 3.2, 52, 8.4, 2.4)]), (light, [rect(-24, 4.2, 48, 1.9, .9)])]
     return pin + [(ink, move(name, k=11))]
+
+
+# ---------------------------------------------------------------- fase 2
+def solcampo(ink='#ffffff', sun='#f5c518', field='#a4d35e', shade='#2c8340'):
+    """Solcampo: il sole che si alza sui solchi del campo. Largo circa 66; l'origine è al centro, sulla riga di base del nome."""
+    name, _ = word('Solcampo', .25, .15, -14, 'round', None, .09)
+    rays = [[(math.sin(a) * 15.4, -14 - math.cos(a) * 15.4), ((math.sin(a) * 19.6, -14 - math.cos(a) * 19.6),)] for a in (math.radians(-72 + 24 * k) for k in range(7))]
+    return [(sun, [free('M-12.6 -13C-12.6 -20.6 -7 -26.4 0 -26.4C7 -26.4 12.6 -20.6 12.6 -13Z')]), (sun, rays, 2.2), (shade, [free('M-30 -10.6C-16 -16.4 16 -16.4 30 -10.6C16 -13 -16 -13 -30 -10.6Z')]),
+            (field, [free('M-27 -9.6C-14 -14.4 14 -14.4 27 -9.6C14 -11.6 -14 -11.6 -27 -9.6Z')]), (ink, move(arched(move(name, k=11.4), 190), (0, 2.6)))]
+
+
+def capolampo(ink='#ffffff', tower='#ffffff', stripe='#cf2e2b', light='#f5c518'):
+    """Capolampo: il faro sul capo, con il suo raggio. Largo circa 74; l'origine è al centro, sulla riga di base del nome."""
+    name, _ = word('CAPOLAMPO', .2, .09, -10, 'flat', (.3, .05), .1)
+    beams = [free('M3 -29.4L34 -37V-22Z'), free('M-3 -29.4L-34 -37V-22Z')]
+    return [(light, beams), (tower, [free('M-5 -12L-3.2 -26H3.2L5 -12Z'), rect(-4.4, -27.4, 8.8, 1.8, .6)]), (stripe, [free('M-4.5 -15.6L-4 -19.4H4L4.5 -15.6Z')]),
+            (light, [rect(-2.4, -31.4, 4.8, 4, .5)]), (stripe, [free('M-3.6 -31.4C-3 -34.6 3 -34.6 3.6 -31.4Z')]), (ink, move(name, k=10))]
+
+
+def moranda(ink='#5b2f8a', berry='#7a49ad', light='#b99ad9', green='#5f9a3c'):
+    """Moranda: due more con le foglie sopra il nome. Largo circa 62; l'origine è al centro, sulla riga di base del nome."""
+    name, _ = word('Moranda', .22, .09, -24, 'round', None, .09, 8)
+    out = P.leaf(13, 7.6, green, '#c9e29a', -70, (-2, -17)) + P.leaf(13, 7.6, green, '#c9e29a', 70, (2, -17))
+    for x, y, k in ((-4.8, -15.6, 1), (5, -16.4, .9)):
+        spots = [(x + k * 2.9 * (c - (n - 1) / 2), y + k * 2.5 * (r - 1.5)) for r, n in enumerate((2, 3, 3, 2)) for c in range(n)]
+        out += [P.dots(ink, spots, 2.1 * k), P.dots(berry, spots, 1.6 * k), P.dots(light, [(a - .5, b - .6) for a, b in spots], .5 * k)]
+    return out + [(ink, move(name, k=11))]
+
+
+def bontalba(ink='#1f58b5', sun='#f5862b', rays='#ffd75e'):
+    """Bontalba: il nome grosso e tondo, con il sole del mattino dietro. Largo circa 92; l'origine è al centro, sulla riga di base del nome."""
+    name, _ = word('Bontalba', .3, .2, -10, 'round', None, .07)
+    spikes = [free(f'M{math.sin(a - .09) * 20:.2f} {-4 - math.cos(a - .09) * 20:.2f}L{math.sin(a) * 33:.2f} {-4 - math.cos(a) * 33:.2f}L{math.sin(a + .09) * 20:.2f} {-4 - math.cos(a + .09) * 20:.2f}Z') for a in (math.radians(-80 + 20 * k) for k in range(9))]
+    name = move(name, k=15.4)
+    return [(rays, spikes), (sun, [free('M-21 -6C-21 -18 -12 -25.6 0 -25.6C12 -25.6 21 -18 21 -6Z')]), (WHITE, name, 5, 'chiuse'), (ink, name)]
+
+
+def crocandella(ink='#cf2e2b', edge='#ffffff'):
+    """Crocandella: lettere grosse e inclinate, con il bordo. Largo circa 120; l'origine è al centro, sulla riga di base del nome."""
+    name, _ = word('Crocandella', .29, .2, -12, 'round', None, .07, 9)
+    name = arched(move(name, k=17.6), 330)
+    return [(edge, name, 5.4, 'chiuse'), (ink, name)]
+
+
+def bracevera(ink='#ffffff', flame='#f5862b', core='#ffd75e'):
+    """Bracevera: una fiamma al posto del camino, sopra il nome. Largo circa 104; l'origine è al centro, sulla riga di base del nome."""
+    name, _ = word('BRACEVERA', .23, .1, -8, 'flat', (.26, .06), .1)
+    fire = lambda k: move([free('M0 0C-7 0 -11 -4.6 -10 -10.4C-9.4 -14 -6.6 -15.6 -6.4 -20C-3.4 -18.6 -2 -16 -2 -13C.6 -16 2 -21 .6 -26C6.4 -22.6 11.4 -15 10.6 -8.4C10 -3 6 0 0 0Z')], k=k)
+    return [(flame, move(fire(1), (0, -14.4))), (core, move(fire(.52), (.4, -14.6))), (ink, [[(s * 15, -18), ((s * 46, -18),)] for s in (-1, 1)], 1.2), (ink, move(name, k=12.4))]
+
+
+def pratofranco(ink='#ffffff', grass='#a4d35e', horn='#f7ebc8'):
+    """Pratofranco: la testa di un manzo fra l'erba alta. Largo circa 78; l'origine è al centro, sulla riga di base del nome."""
+    name, _ = word('Pratofranco', .2, .1, -16, 'round', None, .09)
+    blades = [free(f'M{x - 1.1} -11.6Q{x + lean * .3} {-11.6 - tall * .6} {x + lean} {-11.6 - tall}Q{x + 1 + lean * .2} {-11.6 - tall * .5} {x + 1.1} -11.6Z')
+              for x, lean, tall in ((-28, -3, 6), (-24, 2, 8), (-20, -2, 9.4), (-16, 2, 7.4), (-12, -1, 9), (12, 1, 9), (16, -2, 7.4), (20, 2, 9.4), (24, -2, 8), (28, 3, 6))]
+    head = free('M0 -28C3.6 -28 5.6 -26.4 6.4 -24.4L10.6 -24.8C9.8 -21.6 7.6 -20.4 5.6 -20.4C5 -16.4 4.4 -14 3.6 -12.6C2.4 -10.8 -2.4 -10.8 -3.6 -12.6C-4.4 -14 -5 -16.4 -5.6 -20.4C-7.6 -20.4 -9.8 -21.6 -10.6 -24.8L-6.4 -24.4C-5.6 -26.4 -3.6 -28 0 -28Z')
+    horns = [free('M4 -27C7.6 -27 10 -28.6 10.4 -32.4C12.6 -28.6 10.4 -24.8 6.2 -25Z'), free('M-4 -27C-7.6 -27 -10 -28.6 -10.4 -32.4C-12.6 -28.6 -10.4 -24.8 -6.2 -25Z')]
+    return [(grass, blades), (horn, horns), (ink, [head]), (ink, move(name, k=10.6))]
+
+
+def fontelieve(ink='#1f4f8f', wave='#4aaee6', light='#ffffff'):
+    """Fontelieve: la sorgente che esce dalla roccia e diventa un filo d'acqua sotto il nome. Largo circa 80; l'origine è al centro, sulla riga di base del nome."""
+    name, _ = word('Fontelieve', .19, .09, -22, 'round', None, .09, 9)
+    flow = free('M-36 7C-26 2.6 -14 2.4 -4 5C8 8 22 8.4 38 3.4C26 11.4 8 12 -6 8.6C-16 6.2 -26 5.6 -36 7Z')
+    drop = free('M0 -28C3 -22.6 6 -19.6 6 -15.4C6 -12 3.4 -9.8 0 -9.8C-3.4 -9.8 -6 -12 -6 -15.4C-6 -19.6 -3 -22.6 0 -28Z')
+    return [(wave, [flow]), (wave, move([drop], (0, -3), .8)), (light, [free('M-2.8 -16.2C-2.8 -18 -1.8 -19.4 -.9 -20.8C-1.4 -18 -1.6 -16.4 -1.2 -14.6C-2.2 -14.4 -2.8 -15.2 -2.8 -16.2Z')]), (ink, move(name, k=10.8))]
+
+
+def spumarola(ink='#ffffff', edge='#8a1f30', foam='#ffffff'):
+    """Spumarola: lettere gonfie come la schiuma, con le bollicine che salgono. Largo circa 86; l'origine è al centro, sulla riga di base del nome."""
+    name, _ = word('Spumarola', .3, .2, -14, 'round', None, .06, 11)
+    name = move(arched(move(name, k=13.4), 240), (0, 2), 1, -6)
+    return [(edge, name, 4.6, 'chiuse'), (ink, name), P.dots(foam, [(33, -19.6), (40, -14)], 2.1), P.dots(foam, [(37.6, -23.4), (27.6, -22.4), (43.6, -20)], 1.3)]
+
+
+def orsalta(ink='#4a2412', bear='#4a2412', snout='#e9cf96', peak='#ffffff'):
+    """Orsalta: la testa dell'orso davanti alla cima, sopra il nome. Largo circa 58; l'origine è al centro, sulla riga di base del nome."""
+    name, _ = word('ORSALTA', .22, .1, -10, 'flat', (.3, .05), .09)
+    head = [circle(0, -20.4, 8.6, 8), circle(-7, -27, 3.3), circle(7, -27, 3.3)]
+    return [(peak, [free('M-26 -13.4L-11 -31L-4 -24L4 -34L14 -23.6L18 -27L27 -13.4Z')]), (bear, head), (snout, [circle(0, -17.6, 4.4, 3.5), circle(-7, -27, 1.5), circle(7, -27, 1.5)]),
+            (bear, [circle(0, -19.4, 1.8, 1.3)]), (snout, [circle(-3.6, -22.6, .95), circle(3.6, -22.6, .95)]), (ink, move(arched(move(name, k=10.6), 150), (0, 1.8)))]
+
+
+def serravento(ink='#5b1530', line='#c4932a', hill='#8a1f30'):
+    """Tenuta Serravento: la collina con i cipressi piegati dal vento. Largo circa 58; l'origine è al centro, sulla riga di base del nome."""
+    name, _ = word('SERRAVENTO', .15, .055, -8, 'flat', (.34, .045), .12)
+    top, _ = word('TENUTA', .16, .07, -8, 'flat', (.3, .05), .34)
+    trees = [free(f'M{x - 1.2 * k:.2f} {y}C{x - 2.4 * k:.2f} {y - 5 * k:.2f} {x - .2 * k:.2f} {y - 9 * k:.2f} {x + 2.4 * k:.2f} {y - 13 * k:.2f}C{x + 2.8 * k:.2f} {y - 8 * k:.2f} {x + 2.6 * k:.2f} {y - 4 * k:.2f} {x + 1.2 * k:.2f} {y}Z') for x, y, k in ((-9, -23.4, .8), (-3.4, -25, 1), (2.6, -25.2, .84), (8, -24.4, .66))]
+    return [(hill, trees + [free('M-22 -19C-12 -26.6 8 -27.4 22 -20.6C10 -22.6 -8 -23 -22 -19Z')]), (line, [free('M-20 -16.6C-8 -20.4 8 -20 20 -17.4')], .7),
+            (ink, move(top, (0, -10.4), 3.2)), (line, [[(s * 14, -12), ((s * 24, -12),)] for s in (-1, 1)], .6), (ink, move(name, k=8.2))]

@@ -2,6 +2,7 @@
 // subito. In cinque minuti ne arrivano quasi trenta, e qualcuno torna a casa senza latte.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { tall } from '../../src/shared/dress'
 import { RealShop } from '../../src/stand-in/world'
 import { runningShop } from './running'
 
@@ -10,11 +11,13 @@ const EDGE = 84
 
 test('negozio-3d, 7.6: chi arriva e chi se ne va a piedi compare e sparisce sul marciapiede, crescendo e rimpicciolendosi, e non salta mai', async () => {
   const shop = await runningShop(0, new RealShop('first-fridge', [[0, { do: 'shop.open' }]])), { motion, rows, shop: play } = shop.play, owner = rows.get(play.owner()?.who ?? -1)
-  const seen = new Map<number, { x: number; z: number; size: number; least: number; since: number }>(), came: number[] = [], went: number[] = []
+  const heights = new Map<number, number>(), seen = new Map<number, { x: number; z: number; size: number; least: number; since: number }>(), came: number[] = [], went: number[] = []
   let now = 0
   shop.run(300, () => {
     now += 1 / 60
-    const standing = shop.cast.standing.filter(({ row }) => row !== owner)
+    // quanto è cresciuto, qualunque sia la sua altezza
+    for (const [who, { person }] of play.people) { const row = rows.get(who); if (row !== undefined) heights.set(row, tall(person) / 1_000) }
+    const standing = shop.cast.standing.filter(({ row }) => row !== owner).map((one) => ({ ...one, size: one.size / (heights.get(one.row) ?? 1) }))
     for (const { row, size } of standing) {
       // la strada che fa, senza contare di quanto si scosta per chi gli passa accanto (7.7)
       const x = motion.x[row] - motion.asideX(row), z = motion.z[row] - motion.asideZ(row), one = seen.get(row)

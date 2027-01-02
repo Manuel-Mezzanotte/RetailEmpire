@@ -893,10 +893,13 @@ export interface ModelIndex {
   readonly files: Readonly<Record<string, ModelFile>>                      // 'furniture/017', 'shapes/shape-bottle', 'shapes/crate-small'
   readonly products: Readonly<Record<CatalogId, string>>                   // solo i prodotti con un file su misura
 }
+/** A mucchio, a tegole, a strati (negozio-3d.md, 4.2). */
+export type FreshLay = 'heap' | 'tiles' | 'layers'
 export interface ModelFile {
   readonly hash: string; readonly bytes: number; readonly triangles: readonly [near: number, far: number]
   readonly zones: readonly string[]; readonly points: readonly string[]
   readonly stacks?: true                                                   // solo le forme: un pezzo può stare sopra un altro
+  readonly lay?: FreshLay                                                  // solo i freschi e la carne: come stanno sul ripiano
 }
 /** paint-names.json: la chiave è il nome italiano del catalogo. */
 export type PaintNames = Readonly<Record<string, { readonly name: string; readonly start: string }>>
@@ -917,11 +920,12 @@ export interface Wardrobe {
   }[]
   readonly never: readonly { shapes: readonly [string, string]; since: number }[]
   readonly share: Readonly<Record<'hat' | 'glasses', PerMille>>            // quanti li hanno
-  readonly outfits: Readonly<Record<string, readonly string[]>>            // i vestiti completi della fase 1: 'owner-0', 'customer-3'
+  readonly outfits: Readonly<Record<string, readonly string[]>>            // i vestiti completi della fase 1: 'owner-0', 'customer-3'; e i campioni dei profili: 'senior-1'
   readonly uniforms?: Readonly<Record<CatalogId, readonly string[]>>       // dalla fase 3: i pezzi di ogni ruolo
 }
 export type Dress = (person: PersonLook, member?: number) => readonly Wardrobe['items'][number][]   // member: il posto nel gruppo
-export type Tall = (person: PersonLook, member?: number) => PerMille       // l'altezza: da 920 a 1.080
+export type Tall = (person: PersonLook, member?: number) => PerMille       // l'altezza: da 920 a 1.080; un bambino 670
+export type Head = (person: PersonLook, member?: number) => { readonly size: PerMille; readonly ahead: number }   // quanto è grande la testa, e di quanti millimetri sta più avanti (AS-84, AS-86)
 ```
 
 ```json
@@ -996,7 +1000,9 @@ export interface World {
 
 /** Le miniature. Va anche senza una partita aperta: serve a «Nuova partita» (SC-22) e ai riquadri del tablet (SC-74, SC-77). */
 export interface Studio {
-  draw(what: Portrait, how: { language: 'it' | 'en'; main: Tint; second: Tint; large?: true }): Promise<string>   // un indirizzo per <img>. large: l'immagine grande della pagina di un arredo
+  // un indirizzo per <img>. large: l'immagine grande della pagina di un arredo. ahead: si prepara prima che serva, e passa dopo ciò che qualcuno guarda.
+  // signal: l'`AbortSignal` di chi l'ha chiesta. Se la ritira e non è ancora cominciata lascia il posto, e non arriva nessuna risposta
+  draw(what: Portrait, how: { language: 'it' | 'en'; main: Tint; second: Tint; large?: true; ahead?: true; signal?: TakenBack }): Promise<string>
   close(): void
 }
 export type Portrait = { model: CatalogId } | { crate: CatalogId } | { front: string; symbol: number; avatar: 0 | 1 }   // un arredo, un prodotto, un pezzo di muro; il collo chiuso di un prodotto, con la sua etichetta; o l'insegna di SC-22 con il suo nome

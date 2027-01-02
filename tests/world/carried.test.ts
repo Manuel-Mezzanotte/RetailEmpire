@@ -5,6 +5,7 @@ import { PRODUCTS } from '../../src/catalog'
 import type { CatalogId } from '../../src/shared/basics'
 import { ACTION } from '../../src/shared/frame'
 import { BAG } from '../../src/world/bag'
+import { movementFor } from '../../src/world/acting'
 import type { Hands, Spot } from '../../src/world/carried'
 import { Carried } from '../../src/world/carried'
 import type { Loose } from '../../src/world/goods'
@@ -15,7 +16,7 @@ import { runningShop } from './running'
 const FRAME = 1 / 60, RICE: CatalogId = 'rice', FLOUR: CatalogId = 'flour'
 const spot = (x: number, scale = 1): Spot => ({ x, y: 1, z: 0, turn: 0, scale })
 /** Il collo fra le braccia sta a 5, a terra a 6; la mano a 10. Chi li ha è lontano: qui nessuno gli gira intorno. */
-const HANDS: Hands = { crate: () => spot(5), piece: () => spot(10, 1.4), stands: () => [5, -100], faces: () => 0, body: () => [5, 100] }, FLOOR = spot(6)
+const HANDS: Hands = { crate: () => spot(5), piece: () => spot(10, 1.4), basket: () => spot(5), stands: () => [5, -100], faces: () => 0, body: () => [5, 100] }, FLOOR = spot(6)
 function person(): { carried: Carried; loose: Set<Loose>; at: (time: number) => Loose[] } {
   const loose = new Set<Loose>(), carried = new Carried({ carry: (one) => { loose.add(one); return one }, drop: (one) => { loose.delete(one) }, crateHigh: () => 0.3 })
   return { carried, loose, at: (time) => { carried.update(time, HANDS); return [...loose] } }
@@ -119,7 +120,7 @@ test('ME-51, AS-99: un pezzo tolto dal ripiano passa per la mano e finisce nel c
 
 test('AS-99: anche un pezzo gira intorno a chi lavora, fra il collo che ha dietro e la mano che ha davanti', () => {
   // lui sta in 0, 0; la mano destra è avanti a 70 centimetri, il collo a terra dietro di lui, da una parte o dall'altra
-  const hand: Spot = { x: -0.1, y: 0.9, z: 0.7, turn: 0, scale: 1 }, hands: Hands = { crate: () => hand, piece: () => hand, stands: () => [0, 0], faces: () => 0, body: () => [0, 0] }
+  const hand: Spot = { x: -0.1, y: 0.9, z: 0.7, turn: 0, scale: 1 }, hands: Hands = { crate: () => hand, piece: () => hand, basket: () => hand, stands: () => [0, 0], faces: () => 0, body: () => [0, 0] }
   for (const [x, z] of [[0.4, -0.4], [-0.4, -0.4], [0.52, -0.56], [-0.52, -0.68]]) for (const stows of [false, true]) {
     const { carried, loose } = person(), shelf = { ...hand, z: 1 }
     carried.open(RICE, 5, [{ x, y: 0, z, turn: 0, scale: 1 }], 0)
@@ -148,6 +149,27 @@ test('decisione 64: ciò che un cliente ha preso non si disegna, nemmeno riapren
   carried.hold({ what: 'bag', products: [RICE, FLOUR], fill: 1 }, 1)
   assert.equal(at(1).length, 0)
   assert.equal(carried.bag, true, 'dopo la cassa c’è la busta')
+})
+
+test('AS-89: chi compra porta il cestino o il carrello, e quanto è pieno; è un’altra cosa solo quando cambia davvero', () => {
+  const { carried, at } = person()
+  carried.hold({ what: 'basket', products: [], fill: 0 }, 0)
+  const empty = carried.brings
+  assert.deepEqual(empty, { what: 'basket', fill: 0 })
+  carried.hold({ what: 'basket', products: [RICE], fill: 0 }, 1)
+  assert.equal(carried.brings, empty, 'con un pezzo in più ma la stessa altezza non si rifà il vestito')
+  carried.hold({ what: 'basket', products: [RICE, FLOUR], fill: 1 }, 2)
+  assert.deepEqual(carried.brings, { what: 'basket', fill: 1 })
+  assert.equal(at(2).length, 0, 'la spesa è un mucchio dentro il cestino, non merce in mano')
+  assert.equal(carried.loaded, false, 'chi ha il cestino cammina come gli altri')
+  carried.hold({ what: 'cart', products: [RICE, FLOUR], fill: 3 }, 3)
+  assert.deepEqual(carried.brings, { what: 'cart', fill: 3 })
+  carried.hold({ what: 'bag', products: [RICE, FLOUR], fill: 1 }, 4)
+  assert.deepEqual([carried.brings, carried.bag], [{ what: 'bag', fill: 0 }, true])
+  carried.hold(null, 5)
+  assert.equal(carried.brings, null)
+  // chi ha il carrello lo spinge; finché il file non ha quei movimenti, cammina
+  assert.deepEqual([movementFor(ACTION.walk, 'cart'), movementFor(ACTION.idle, 'cart')], [['push', 'walk'], ['push_idle', 'idle']])
 })
 
 test('negozio-3d, 4.2: le buste hanno le misure del loro mazzetto, e il loro collo è la scatola piccola', () => {
@@ -189,7 +211,7 @@ test('negozio-3d, 7.6: se il gesto si interrompe il pezzo è di nuovo sul ripian
 
 test('AS-99: da terra alle braccia, e viceversa, il collo gira intorno a chi lo porta: non gli passa attraverso', () => {
   // lui sta in 0, 0 e guarda verso z; le braccia tengono il collo a 40 centimetri, e a terra sta dietro di lui, da una parte o dall'altra
-  const ahead: Spot = { x: 0, y: 0.7, z: 0.4, turn: 0, scale: 1 }, hands: Hands = { crate: () => ahead, piece: () => ahead, stands: () => [0, 0], faces: () => 0, body: () => [0, 0] }
+  const ahead: Spot = { x: 0, y: 0.7, z: 0.4, turn: 0, scale: 1 }, hands: Hands = { crate: () => ahead, piece: () => ahead, basket: () => ahead, stands: () => [0, 0], faces: () => 0, body: () => [0, 0] }
   for (const [x, z] of [[0.4, -0.4], [-0.4, -0.4], [0.52, -0.56], [0, -0.52], [1, 0]]) {
     const { carried, loose } = person(), down = { x, y: 0, z, turn: 0, scale: 1 }
     carried.hold({ what: 'crate', products: [RICE], fill: 3 }, 0)

@@ -2,6 +2,7 @@
 // disegnano insieme; dove sta ogni pezzo lo dice `shelving.ts`.
 import { Group } from 'three'
 import type { Material } from 'three'
+import index from '../../public/models/index.json'
 import { SUPPLIES, getGoods, getShape, holds, measuresOf } from '../catalog'
 import type { CatalogId, Cell, Slot } from '../shared/basics'
 import type { FurnitureModel } from '../shared/catalog'
@@ -16,11 +17,13 @@ import type { Wardrobe } from './materials'
 import type { Board, Model } from './model'
 import { OPEN } from './model'
 import type { Palette } from './palette'
+import type { Level } from './quality'
 import type { Copy } from './series'
 import { SERIES, Series } from './series'
+import { Shade } from './shade'
 import type { Box } from './shaper'
 import type { Shelving } from './shelving'
-import { drawn, pileUp, shelve, shelveCrates } from './shelving'
+import { drawn, heapUp, pileUp, shelve, shelveCrates } from './shelving'
 
 /** I colori di un prodotto, e i suoi strati nelle due serie di etichette. */
 export interface ProductLook { readonly main: string; readonly second: string; readonly layer: number }
@@ -95,16 +98,17 @@ export class Goods {
   private readonly landing = new Landing()
   private readonly packs: Material
   private readonly crates: Material
-  private readonly shadow: Material
+  /** `null`: qui le ombre non ci sono. */
+  private readonly shade: Shade | null
 
-  /** `movingCasts`: anche ciò che si muove fa ombra. Dove le ombre si rifanno solo ogni tanto, no. */
+  /** `level`: se ci sono le ombre, e se si rifanno a ogni fotogramma. Dove si rifanno solo ogni tanto, ciò che si muove non ne fa. */
   constructor(
     private readonly shapeOf: ShapeOf, private readonly palette: Palette, wardrobe: Wardrobe, labels: { readonly packs: Layers; readonly crates: Layers },
-    private readonly look: (product: CatalogId, crate: boolean) => ProductLook, private readonly movingCasts: boolean,
+    private readonly look: (product: CatalogId, crate: boolean) => ProductLook, private readonly level: Pick<Level, 'shadow' | 'always'>,
   ) {
     this.packs = wardrobe.opaque(SERIES, labels.packs.texture)
     this.crates = wardrobe.opaque(SERIES, labels.crates.texture)
-    this.shadow = wardrobe.shadow(SERIES)
+    this.shade = level.shadow ? new Shade(this.group, this.packs, wardrobe.shadow(SERIES)) : null
   }
 
   /** Un ripiano com'è adesso: in magazzino si vedono colli, non pezzi. `arrives`: ciò che c'è in più è appena sceso dal camion. */
@@ -207,10 +211,10 @@ export class Goods {
     for (const series of this.moving.values()) series.clear()
     for (const loose of this.loose) {
       const shown = loose.open === undefined ? loose : { ...loose, y: loose.y + OVER_MARKS }
-      this.seriesFor(this.moving, keyOf(loose), loose.crate).add(this.copy(shown, loose.crate))
+      this.seriesFor(this.moving, loose).add(this.copy(shown, loose.crate))
       if (loose.open) this.inside(shown, loose.open)
     }
-    for (const series of this.moving.values()) { series.done(); series.show(near) }
+    for (const series of this.moving.values()) { series.done(); series.show(near); this.shade?.follow(series) }
     for (const series of this.still.values()) series.show(near)
     return changed || settled
   }
@@ -219,7 +223,7 @@ export class Goods {
   private inside({ product, x, y, z, turn, scale }: Loose, units: number): void {
     const capacity = getGoods(product).crate, before = this.packed.get(product), { scale: grown, spots, count } = before ?? layoutOf(this.shapeOf(keyOf({ product, crate: true, open: units })), 1, product, false, this.shapeOf(shapeKey(product)), capacity)
     if (!before) this.packed.set(product, { scale: grown, spots, count })
-    const series = this.seriesFor(this.moving, shapeKey(product), false), cos = Math.cos(turn) * scale, sin = Math.sin(turn) * scale
+    const series = this.seriesFor(this.moving, { product, crate: false }), cos = Math.cos(turn) * scale, sin = Math.sin(turn) * scale
     for (let i = 0; i < drawn(units, capacity, count); i++) {
       const [atX, atY, atZ, turned] = spots.subarray(i * 4, i * 4 + 4)
       series.add(this.copy({ product, x: x + atX * cos + atZ * sin, y: y + atY * scale, z: z - atX * sin + atZ * cos, turn: turn + turned, scale: grown * scale }, false))
@@ -231,23 +235,26 @@ export class Goods {
     for (const [place, shelf] of this.shelves) {
       if (keyOf(shelf) !== key) continue
       const { product, crate, layout: { spots, scale }, at } = shelf, count = shownIn(shelf, shelf.units), cos = Math.cos(at.turn), sin = Math.sin(at.turn)
-      series ??= this.seriesFor(this.still, key, crate)
+      series ??= this.seriesFor(this.still, shelf)
       for (let i = 0; i < count; i++) {
         const x = spots[i * 4], z = spots[i * 4 + 2], grown = scale * this.landing.sizeOf(place, i)
         if (grown > 0) series.add(this.copy({ product, x: at.x + x * cos + z * sin, y: spots[i * 4 + 1], z: at.z - x * sin + z * cos, turn: at.turn + spots[i * 4 + 3], scale: grown }, crate))
       }
     }
-    series?.done()
+    if (!series) return
+    series.done()
+    this.shade?.follow(series)
   }
   private copy({ product, x, y, z, turn, scale }: Omit<Loose, 'crate'>, crate: boolean): Copy {
     const { layer } = this.look(product, crate), fits = crate ? [1, 1, 1] : stretch(product)
     return { x, y, z, turn, width: fits[0] * scale, depth: fits[1] * scale, height: fits[2] * scale, colors: this.rowOf(product, crate), label: layer }
   }
-  private seriesFor(all: Map<string, Series>, key: string, crate: boolean): Series {
-    const before = all.get(key)
+  private seriesFor(all: Map<string, Series>, thing: Thing): Series {
+    const key = keyOf(thing), before = all.get(key)
     if (before) return before
-    const { near, far } = this.shapeOf(key), series = new Series(this.group, near, far, crate ? this.crates : this.packs, all === this.still || this.movingCasts ? this.shadow : null)
+    const model = this.shapeOf(key), series = new Series(this.group, model.near, model.far, thing.crate ? this.crates : this.packs, null)
     all.set(key, series)
+    if (all === this.still || this.level.always) this.shade?.add(series, thing.crate ? boxSize(model) : shapeSize(thing.product))
     return series
   }
   /** Una riga di colori per prodotto; il collo ha zone sue, quindi una riga sua. */
@@ -268,17 +275,29 @@ export class Goods {
     }
   }
 
-  dispose(): void { for (const series of [...this.still.values(), ...this.moving.values()]) series.dispose() }
+  dispose(): void { for (const thing of [...this.still.values(), ...this.moving.values(), this.shade]) thing?.dispose() }
 }
 
-export const shapeKey = (product: CatalogId): string => `shapes/${getGoods(product).shape}`
+/** Chi ha un file fatto su misura, e quale (docs/tecnica/formati.md, 10). */
+const OWN = index.products as Readonly<Record<CatalogId, string>>
+/** La forma di un prodotto: il suo file su misura se ce l'ha, se no quello della sua forma. */
+export const shapeKey = (product: CatalogId): string => (Object.hasOwn(OWN, product) ? OWN[product] : `shapes/${getGoods(product).shape}`)
+/** Un pezzo o un collo; `open`, aperto. */
+interface Thing { readonly product: CatalogId; readonly crate: boolean; readonly open?: number }
 /** La forma di un pezzo, o del suo collo, chiuso o aperto. */
-const keyOf = ({ product, crate, open }: { readonly product: CatalogId; readonly crate: boolean; readonly open?: number }): string => (crate ? `shapes/${crateFor(product)}${open === undefined ? '' : OPEN}` : shapeKey(product))
+const keyOf = ({ product, crate, open }: Thing): string => (crate ? `shapes/${crateFor(product)}${open === undefined ? '' : OPEN}` : shapeKey(product))
 const sameSpot = (a: Spot, b: Spot): boolean => a.x === b.x && a.z === b.z && a.turn === b.turn
+/** Quanto è grande la forma di un prodotto com'è nel suo file, in metri. Un file su misura porta il nome del suo prodotto, ed è grande come lui. */
+function shapeSize(product: CatalogId): readonly [width: number, depth: number, height: number] {
+  const [, own] = shapeKey(product).split('--') as (string | undefined)[]
+  if (own) return sizeOf(own)
+  const [width, depth, height] = getShape(getGoods(product).shape).measures
+  return [width / 1000, depth / 1000, height / 1000]
+}
 /** Di quanto la forma si adatta alle misure vere di un prodotto, senza ingrandirla. */
 export function stretch(product: CatalogId): readonly [width: number, depth: number, height: number] {
-  const real = sizeOf(product), [width, depth, height] = getShape(getGoods(product).shape).measures
-  return [real[0] / (width / 1000), real[1] / (depth / 1000), real[2] / (height / 1000)]
+  const real = sizeOf(product), [width, depth, height] = shapeSize(product)
+  return [real[0] / width, real[1] / depth, real[2] / height]
 }
 
 /** Dove arriva la mano di chi sta davanti: il palmo destro, un po' di lato rispetto al centro della persona. */
@@ -287,6 +306,7 @@ function layoutOf(model: Model, shelf: number, product: CatalogId, crate: boolea
   const boards = model.boards.filter((board) => board.shelf === shelf), [width, depth, height] = crate ? boxSize(shape) : sizeOf(product)
   const stand = model.takes.find(({ boards: reached }) => !reached.length || reached.includes(shelf)), hand = (stand?.x ?? 0) + HAND * (boards[0]?.back ? -1 : 1)
   if (crate) return shelveCrates(boards, { width, depth, height }, capacity, hand)
+  if (shape.lay) return heapUp(boards, { width, depth, height }, capacity, hand, shape.lay)
   return isSupply(product) ? pileUp(boards, { width, depth, height }) : shelve(boards, { width, depth, height, stacks: shape.stacks }, capacity, hand)
 }
 /** Le misure vere di una scatola, come `sizeOf`. Il nastro e l'etichetta, che sporgono di un filo, non contano. */

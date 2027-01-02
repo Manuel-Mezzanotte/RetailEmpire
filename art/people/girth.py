@@ -71,9 +71,11 @@ for _s, _x in SIDES:
 
 def widen(piece):
     """Scrive in un pezzo di quanto si sposta ogni suo punto."""
-    still = Vector()
-    out = []
+    still, out = Vector(), []
     for p, w, zone in zip(piece.v, piece.weights, piece.zone):
-        q = Vector(p)
-        out.append(tuple(torso(q) if piece.hangs and zone != INDEX['skin'] else sum((FIELD[b](q) * x if b in FIELD else still for b, x in w.items()), Vector())))
+        q, cloth = Vector(p), piece.hangs and zone != INDEX['skin']         # ciò che pende dai fianchi segue un po' le gambe, ma si allarga con il busto
+        if piece.aside:                                     # il cestino pende dalla mano, che non si muove: lo scosta la gamba più grossa
+            out.append((piece.aside(q), 0.0, 0.0))
+            continue
+        out.append(tuple(sum(((torso if cloth and b.startswith('thigh') else FIELD[b])(q) * x if b in FIELD else still for b, x in w.items()), Vector())))
     piece.stout = out

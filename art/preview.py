@@ -3,8 +3,9 @@
 Blender --background --factory-startup --python art/preview.py -- scena.json cartella
 
 La scena è un JSON: `things` (file, piece, at, turn, open, colors, lod, stock), `walls` (at, turn, piece, high, colors), `people` (file, at,
-turn, clip, time, wear, skin, hair, face, stout, load), `views` (name, target, distance, turn), `floor`, `brand`.
-`piece` serve ai file con tanti pezzi: truck. `stout` è la corporatura: 0 media, 1 molto robusta.
+turn, clip, time, wear, skin, hair, face, stout, head, stoop, load), `views` (name, target, distance, turn), `floor`, `brand`.
+`piece` serve ai file con tanti pezzi: truck. `stout` è la corporatura: 0 media, 1 molto robusta. `head`: quante volte è più grande la testa, 1 come
+nasce; `stoop`: di quanti metri sta più avanti.
 `stock` dice il prodotto di ogni ripiano e quanti pezzi: {"1": ["spaghetti", 26]}. `load` è il prodotto del collo portato in mano.
 Luce, inclinazione e campo visivo sono quelli di docs/tecnica/negozio-3d.md, 5.3 e 6.1. Le immagini non vanno in git.
 """
@@ -252,8 +253,8 @@ def fill(root, shelf, item, units):
     k = [a / b for a, b in zip(item.size, item.own)]
     me = pack(f'{MODELS}/shapes/{item.shape}.glb', item.name, GOODS[item.name], k)
     with open(os.path.join(ROOT, MODELS, 'index.json'), encoding='utf-8') as f:
-        stacks = json.load(f)['files'][f'shapes/{item.shape}'].get('stacks', False)
-    spots, scale = stock.shelve(boards, item.size, stacks, capacity)
+        entry = json.load(f)['files'][f'shapes/{item.shape}']
+    spots, scale = stock.heap(boards, item.size, capacity, entry['lay']) if 'lay' in entry else stock.shelve(boards, item.size, entry.get('stacks', False), capacity)
     shown = len(spots) if units is None else 0 if units <= 0 else min(len(spots), max(1, math.ceil(units * len(spots) / capacity)) if capacity > len(spots) else units)
     print(f'· {code}, ripiano {shelf}: {shown} {item.name} su {capacity}, ingranditi {scale:.2f}')
     for x, y, z, turn in spots[:shown]:
@@ -300,16 +301,25 @@ def wall(piece, brand):
 
 # Sotto un cappello i capelli si stringono verso il centro della testa, ognuno quanto dice il suo quarto numero (negozio-3d.md, 4.4).
 UNDER_HAT, SHRINKS = Vector((0, 0, 1.39)), 0.2
+# Da dove cresce la testa di un bambino: la base del cranio, così il mento resta sul collo (src/world/people.ts).
+NAPE = Vector((0, 0, 1.11))
+# Ciò che pende da una mano: si sposta con il palmo e non gira.
+HANGING = ('bag', 'basket')
 
 
-def shape_up(me, stout, hat):
-    """Corporatura e cappello, nella forma di partenza: come nel gioco, prima che le ossa la muovano."""
+def shape_up(ob, stout, hat, head=1.0, stoop=0.0):
+    """Corporatura, cappello e testa, nella forma di partenza: come nel gioco, prima che le ossa la muovano."""
+    me = ob.data
     at = np.array([v.co for v in me.vertices], float).reshape(-1, 3)
     if stout and '_STOUT' in me.attributes:                         # nel file è scritto negli assi del gioco
         x, y, z = values(me.attributes['_STOUT'], 3).T
         at += np.stack([x, -z, y], 1) * stout
     if hat:
         at += (np.array(UNDER_HAT) - at) * SHRINKS * values(me.attributes['_DATA'], 4)[:, 3:4]
+    if (head != 1 or stoop) and 'head' in ob.vertex_groups:
+        k = ob.vertex_groups['head'].index
+        much = np.array([sum(g.weight for g in v.groups if g.group == k) for v in me.vertices])[:, None]
+        at += ((at - np.array(NAPE)) * (head - 1) - np.array((0, stoop, 0))) * much
     me.vertices.foreach_set('co', at.astype('f').ravel())
     me.update()
 
@@ -336,7 +346,7 @@ def person(who, brand):
     hatted = any(piece.startswith('hat_') for piece in wear)
     for o in new:
         if o.type == 'MESH':
-            shape_up(o.data, who.get('stout', 0), hatted and o.name.startswith('hair_'))
+            shape_up(o, who.get('stout', 0), hatted and o.name.startswith('hair_'), who.get('head', 1), who.get('stoop', 0))
     graph = bpy.context.evaluated_depsgraph_get()
     root = bpy.data.objects.new('person', None)
     bpy.context.scene.collection.objects.link(root)
@@ -344,13 +354,14 @@ def person(who, brand):
         piece, _, lod = o.name.split('.')[0].rpartition('_')
         if o.type != 'MESH' or piece not in wear or lod != who.get('lod', 'near'):
             continue
-        me = o.data.copy() if piece == 'bag' else bpy.data.meshes.new_from_object(o.evaluated_get(graph))
+        hangs = piece.split('_')[0] in HANGING
+        me = o.data.copy() if hangs else bpy.data.meshes.new_from_object(o.evaluated_get(graph))
         ob = bpy.data.objects.new(o.name, me)
         bpy.context.scene.collection.objects.link(ob)
         ob.parent = root
-        if piece == 'bag':
+        if hangs:
             ob.location = hung
-        colors = dict(zip(('first', 'second', 'third'), wear[piece])) | {'skin': who['skin'], 'face': who['skin']}
+        colors = dict(zip(('first', 'second', 'third', 'fourth', 'fifth', 'sixth'), wear[piece])) | {'skin': who['skin'], 'face': who['skin']}
         paint(ob, zones, colors, brand)
         if piece == 'body' and who.get('face'):                     # le facce del viso prendono l'espressione
             family, mood = who['face']

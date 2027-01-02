@@ -14,7 +14,7 @@ export const BUILT_PHASE: Phase = 1                                     // SV-21
 export const SYMBOLS = 12                                               // PA-20
 export const AVATARS = 2                                                // PA-23
 /** L'edizione del guardaroba con cui nasce chi nasce adesso. */
-export const WARDROBE = 1                                               // AS-82
+export const WARDROBE = 2                                               // AS-82
 export const START_BALANCE: Cents = 150_000                             // PA-27: 1.500 €
 export const START_TIME = hours(7)                                      // PA-28: le 07:00 del giorno 1
 export const START_PLACE: Place = { ...lot(7, 8), facing: 0 }           // PA-28: in mezzo alla sala, lontano dalla porta e dalla strada fino agli scaffali, verso nord

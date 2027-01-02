@@ -41,7 +41,7 @@ function tilesOf(model: Model, name: string, width: number, depth: number, alone
   const back = -depth / 2, sheet = (at: readonly [Vec3, Vec3, Vec3, Vec3], hex: string, who: string): void => { for (const k of [1, 2]) tiles.push({ at: [at[0], at[k], at[k + 1]], lab: toLab(channels(hex), 1), who }) }
   const far = alone ? -9 : back
   sheet([[-9, 0, far], [-9, 0, 9], [9, 0, 9], [9, 0, far]], FLOOR, 'pavimento')
-  if (!alone) sheet([[-3, 0, back], [9, 0, back], [9, 3.2, back], [-3, 3.2, back]], WALL, 'muro')
+  if (!alone) sheet([[-9, 0, back], [9, 0, back], [9, 3.2, back], [-9, 3.2, back]], WALL, 'muro')   // largo quanto il pavimento: il più lungo è di tre metri, e di scorcio se ne vede anche accanto
   return tiles
 }
 

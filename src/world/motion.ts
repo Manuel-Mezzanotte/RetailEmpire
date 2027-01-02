@@ -19,6 +19,8 @@ const HURRY = 0.1
 export const STRIDE = 1.5
 
 const ROUND = Math.PI * 2
+/** In fila, o mentre paga: davanti ha qualcuno, o la cassa. */
+const LINES_UP: Readonly<Record<number, true | undefined>> = { [ACTION.wait]: true, [ACTION.pay]: true }
 const moves = (action: number): boolean => action === ACTION.walk || action === ACTION.run || action === ACTION.drive
 
 /** L'angolo più corto da `from` a `to`, fra −π e π. */
@@ -60,6 +62,8 @@ export class Motion {
   private shelves = new Uint8Array(0)
   private pieces = new Uint8Array(0)
   private lays = new Uint8Array(0)
+  /** Il carrello, in ogni tratto: 1 davanti, 2 dietro, 0 niente. */
+  private carts = new Uint8Array(0)
   private furnitures = new Uint16Array(0)
   private from = new Float64Array(0)
   private to = new Float64Array(0)
@@ -113,6 +117,7 @@ export class Motion {
     this.shelves[at] = segment.shelf
     this.pieces[at] = segment.units
     this.lays[at] = segment.puts ? 1 : 0
+    this.carts[at] = segment.cart === 'ahead' ? 1 : segment.cart === 'behind' ? 2 : 0
     this.furnitures[at] = segment.furniture
     this.from[at * 2] = segment.fromX; this.from[at * 2 + 1] = segment.fromZ
     this.to[at * 2] = segment.toX; this.to[at * 2 + 1] = segment.toZ
@@ -159,6 +164,7 @@ export class Motion {
     this.floors[at] = this.floors[like]
     this.shelves[at] = NO_SHELF
     this.pieces[at] = this.lays[at] = 0
+    this.carts[at] = this.carts[like]
     this.furnitures[at] = NONE
     this.from[at * 2] = fromX; this.from[at * 2 + 1] = fromZ
     this.to[at * 2] = toX; this.to[at * 2 + 1] = toZ
@@ -262,6 +268,14 @@ export class Motion {
   restX(row: number): number { return this.length[row] ? this.targetX(row, this.end(row)) : this.roadX[row] }
   restZ(row: number): number { return this.length[row] ? this.targetZ(row, this.end(row)) : this.roadZ[row] }
   restYaw(row: number): number { return Number.isNaN(this.looks[row]) ? this.length[row] ? this.facing(row) : this.yaw[row] : this.looks[row] }
+  /** A che velocità va da qui a `soon` secondi, verso est e verso sud, in metri al secondo: un angolo si vede prima di arrivarci. */
+  pace(row: number, time: number, soon: number): readonly [x: number, z: number] {
+    const then = time + soon - this.late[row], long = soon + SMOOTH
+    let at = this.current(row)
+    for (let i = 1; i < this.length[row]; i++) { const next = row * PLACES + ((this.head[row] + i) % PLACES); if (this.times[next * 2] > then) break; at = next }
+    const start = this.times[at * 2], lasts = this.times[at * 2 + 1] - start, part = !moves(this.kind[at]) ? 0 : lasts > 0 ? Math.min(1, Math.max(0, (then - start) / lasts)) : 1
+    return this.length[row] ? [(this.from[at * 2] + (this.to[at * 2] - this.from[at * 2]) * part - this.roadX[row]) / long, (this.from[at * 2 + 1] + (this.to[at * 2 + 1] - this.from[at * 2 + 1]) * part - this.roadZ[row]) / long] : [0, 0]
+  }
   /** Il primo dei suoi tratti in cui sta ferma, se si sa già: che cosa ci farà, a quale arredo, dove, e girata da che parte. */
   stop(row: number): Stop | null {
     for (let i = 0; i < this.length[row]; i++) {
@@ -308,6 +322,33 @@ export class Motion {
     }
     return false
   }
+  /**
+   * Dove va il carrello di chi cammina: davanti o dietro, e da che parte sta la sua strada `far` metri più avanti in linea d'aria. Più in là di
+   * ciò che si sa si va dritto. Un tratto «dietro» fra due «davanti» è una curva: il carrello la fa senza fermarsi. In fila e alla cassa sta
+   * sempre dietro, e chi ci sta arrivando se lo mette dietro un po' prima. `null`: non cammina.
+   */
+  carting(row: number, far: number): { readonly wants: 'ahead' | 'behind'; readonly way: number } | null {
+    if (!this.length[row] || !moves(this.action(row))) return null
+    const startX = this.roadX[row], startZ = this.roadZ[row]
+    let cart = 0, way: number | null = null, fromX = startX, fromZ = startZ, aheadX = Math.sin(this.yaw[row]), aheadZ = Math.cos(this.yaw[row])
+    for (let i = 0; i < this.length[row]; i++) {
+      const at = row * PLACES + ((this.head[row] + i) % PLACES), toX = this.to[at * 2], toZ = this.to[at * 2 + 1], dx = toX - fromX, dz = toZ - fromZ, long = Math.hypot(dx, dz)
+      if (!moves(this.kind[at])) { if (LINES_UP[this.kind[at]]) cart = 2; break }
+      // dopo il punto che si guarda conta solo se il carrello torna davanti
+      if (way === null || this.carts[at] === 1) cart = this.carts[at]
+      if (way !== null || long < 1e-6) continue
+      aheadX = dx / long
+      aheadZ = dz / long
+      // il punto di questo tratto che sta proprio a `far` da qui
+      const x = fromX - startX, z = fromZ - startZ, along = x * aheadX + z * aheadZ, out = Math.max(0, Math.sqrt(Math.max(0, far * far - x * x - z * z + along * along)) - along)
+      if (out <= long) way = Math.atan2(x + aheadX * out, z + aheadZ * out)
+      fromX = toX
+      fromZ = toZ
+    }
+    return { wants: cart === 2 ? 'behind' : 'ahead', way: way ?? Math.atan2(fromX + aheadX * far - startX, fromZ + aheadZ * far - startZ) }
+  }
+  /** Dove sta il suo carrello, adesso. */
+  cart(row: number): 'ahead' | 'behind' { const at = this.current(row); return this.length[row] && (this.carts[at] === 2 || LINES_UP[this.kind[at]]) ? 'behind' : 'ahead' }
   /** Quanti tratti aspettano il loro turno. */
   waiting(row: number): number { return Math.max(0, this.length[row] - 1) }
 
@@ -339,7 +380,7 @@ export class Motion {
     this.head = bigger(this.head, new Uint8Array(rows)); this.length = bigger(this.length, new Uint8Array(rows))
     this.kind = bigger(this.kind, new Uint8Array(places)); this.floors = bigger(this.floors, new Uint8Array(places))
     this.shelves = bigger(this.shelves, new Uint8Array(places)); this.pieces = bigger(this.pieces, new Uint8Array(places))
-    this.lays = bigger(this.lays, new Uint8Array(places))
+    this.lays = bigger(this.lays, new Uint8Array(places)); this.carts = bigger(this.carts, new Uint8Array(places))
     this.furnitures = bigger(this.furnitures, new Uint16Array(places))
     this.from = bigger(this.from, new Float64Array(places * 2)); this.to = bigger(this.to, new Float64Array(places * 2))
     this.times = bigger(this.times, new Float64Array(places * 2))
