@@ -685,20 +685,21 @@ Per le regole le persone si attraversano, sempre (CL-78, decisione 77). Sullo sc
 **La vista fa quello che si fa in una corsia stretta: ci si scosta, ci si mette di profilo e si passa** (AS-145). Strada, tempi e caselle restano quelli delle regole. 💡
 
 1. **Quando.** Fra due persone a meno di 1,15 m, se una si muove rispetto all'altra. Lo spostamento comincia piano ed è pieno a 45 cm.
-2. **Quanto.** Ciò che serve a lasciare 6 cm d'aria fra i busti, metà per uno: al massimo 35 cm a testa, 28 verso un arredo o un muro ❓.
-3. **Da che parte.** Ognuno dalla parte in cui già si trova. Se vengono proprio di fronte, ognuno tiene la sua destra.
+2. **Quanto.** Ciò che serve a lasciare 6 cm d'aria fra le teste, metà per uno: al massimo 35 cm a testa, 20 verso un arredo o un muro. ✅ Solo chi se ne trova già uno addosso, perché la strada ha girato all'improvviso, arriva a mezzo metro.
+3. **Da che parte.** Ognuno dalla parte in cui **già lo si vede**, che non è sempre quella della sua strada. Se vengono proprio di fronte, dove c'è più posto; se ce n'è uguale, ognuno tiene la sua destra.
 4. **Come.** Il petto gira fino a 40 gradi verso l'altro, così le spalle occupano meno posto. La testa accompagna appena; chi è fermo invece guarda chi passa.
 5. **Chi prende, chi paga e chi è in fila non si spostano mai:** fa tutto l'altro. Chi è in fila guarda chi passa, e basta (decisione 77).
 6. **Con il carrello** si è lunghi un metro e mezzo. Chi lo spinge si scosta, ma non gira il petto: le mani lascerebbero il manico.
 7. **Chi fa la stessa strada nello stesso momento** per le regole è nello stesso punto, e ci resta: due clienti entrati insieme, o partiti insieme da un ripiano. Qui si affiancano, metà per uno, a 56 cm. Uno sta almeno mezzo passo indietro, così non marciano in riga. Se di lato non c'è posto, perché la corsia è stretta o arriva gente, fa tutto il passo indietro: fino a mezzo metro. Chi sta a destra si decide una volta sola, e non cambia finché vanno insieme.
+8. **Chi va svelto sorpassa chi va piano** sulla stessa strada (CL-05: un lavoratore al 120%, un anziano al 70%). Si affiancano come i due del punto 7, senza il passo indietro. Chi sorpassa passa dove c'è più posto, e comincia un terzo di secondo prima. In mezzo a due in compagnia ci passa: loro si aprono. ✅
 
-**Costruiti finora i punti da 1 a 5, e il 7**, in `passing.ts`. Conta la testa, che è larga 54 cm, più delle spalle di profilo: l'aria si misura fra le due teste, e verso un arredo o un muro ci si scosta di 20 cm, anche quando a passare sono in due. *Perché si guarda anche dove si sarà fra 0,3 secondi:* chi si scosta poco prima di uno spigolo ci finirebbe contro. Nel negozio vero, misurato dalla testa dell'uno a quella dell'altro ✅:
+**Costruiti finora i punti da 1 a 5, il 7 e l'8**, in `passing.ts`. Conta la testa, che è larga 54 cm, più delle spalle di profilo: l'aria si misura fra le due teste, e verso un arredo o un muro ci si scosta di 20 cm, anche quando a passare sono in due. *Perché si guarda anche dove si sarà fra 0,3 secondi:* chi si scosta poco prima di uno spigolo ci finirebbe contro. *Perché la strada si legge 0,15 secondi avanti:* dietro uno spigolo può esserci uno in fila, e scostarsi dopo averlo girato è tardi. *Perché lo scarto gira in tondo:* chi è di lato e volta l'angolo resta di lato; tagliando dritto passerebbe dentro chi sta sullo spigolo. Nel negozio vero, misurato dalla testa dell'uno a quella dell'altro ✅:
 
-- **due che camminano** non si avvicinano mai a meno di 51 cm;
+- **due che camminano**, anche a passi diversi, non si avvicinano mai a meno di 51 cm: dieci minuti di negozio, con i profili e i loro passi;
 - **chi passa attraverso la fila** arriva a 35 cm da chi aspetta: è il massimo che ci si scosta, e chi aspetta non si muove. Le teste si sfiorano per un attimo.
 
 - **due nella stessa direzione** non restano mai sotto i 35 cm fra i centri per più di mezzo secondo. È provato con sei coppie di clienti entrati nello stesso istante, con le regole vere, e con i 400 della scena di carico. Prima, nella scena, in un quarto di minuto c'erano 152 coppie fuse, fino a 11 secondi;
-- **chi riparte da un ripiano** mentre un altro gli passa accanto può stargli a 30 cm per un terzo di secondo: era fermo, e non si sposta.
+- **chi riparte da un ripiano** mentre un altro gli passa accanto può stargli a 32 cm per un terzo di secondo: era fermo, e non si sposta.
 
 Manca il carrello.
 
@@ -713,9 +714,9 @@ Manca il carrello.
 | Due si scambiano di posto | −27 | 19 |
 | Un carrello passa accanto a chi è fermo | −44 | 13 |
 
-Con il meno, i due corpi sono uno dentro l'altro. Con 400 persone che non si evitano affatto, il tempo passato dentro qualcun altro scende dall'8,8% all'1,4%. ✅ Restano fuori chi si incrocia ad angolo retto e chi supera un altro andando nella stessa direzione.
+Con il meno, i due corpi sono uno dentro l'altro. Con 400 persone che non si evitano affatto, il tempo passato dentro qualcun altro scende dall'8,8% all'1,4%. ✅
 
-È un calcolo puro: 0,05 ms a fotogramma per 400 persone. ✅ Ombra, macchia sotto i piedi, contorno, clic e merce in mano usano il posto spostato, altrimenti restano indietro.
+È un calcolo puro: 0,05 ms a fotogramma con 60 clienti, 1 ms con i 400 della scena di carico. ✅ Ombra, macchia sotto i piedi, contorno, clic e merce in mano usano il posto spostato, altrimenti restano indietro.
 
 **Chi è fermo dove c'è già un altro si disegna un po' sparso** (AS-145), in `passing.ts`. 💡 Per le regole sono tutti in mezzo alla stessa casella (CL-60), e dieci persone sembrerebbero una. Vale davanti a un ripiano, per chi si accorge che manca un prodotto senza ripiano, e per il proprietario che aspetta o monta. ✅
 

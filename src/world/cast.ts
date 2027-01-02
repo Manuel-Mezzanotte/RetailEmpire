@@ -34,7 +34,7 @@ import { PERSON_COLORS, People } from './people'
 import type { Playback } from './playback'
 import { APPEARS } from './playback'
 import type { At, Passer } from './passing'
-import { BESIDE, MOST as ASIDE_MOST, SOON, makeRoom, placeAmong, stepAside } from './passing'
+import { BESIDE, HALF, MOST as ASIDE_MOST, SOON, makeRoom, placeAmong, stepAside } from './passing'
 import type { Level } from './quality'
 import type { Stock } from './stock'
 
@@ -78,6 +78,10 @@ const STANDS: ReadonlySet<number> = new Set([ACTION.take, ACTION.stock, ACTION.m
 const TOUCHES: ReadonlySet<number> = new Set([ACTION.take, ACTION.stock, ACTION.crate])
 /** Mezzo corpo, in metri: quanto posto serve a chi sta in piedi. */
 const BODY = 0.22
+/** Chi sta per fermarsi al suo posto si scosta sempre meno, da così lontano, in metri. */
+const ARRIVES = 0.4
+/** Per scostarsi in tempo si guarda la strada che si farà fra un attimo, in secondi. */
+const LEADS = 0.15
 /** La chiave di chi monta: acciaio, e il manico arancione. Ce l'ha in mano solo mentre lavora. */
 const WRENCH: Outfit['wears'][number] = { part: 'more', shape: 'wrench', colors: ['#c6ced3', '#ff9433'] }
 
@@ -114,8 +118,7 @@ interface Person {
   gesture: Gesture | null
   /** Di quanto era ancora spostato quando un gesto si è interrotto: ci torna piano. */
   aside: Shift
-  /** Dove lo porta la sua strada; e di quanto si scosta per chi gli passa accanto (7.7). */
-  pathX: number; pathZ: number
+  /** Di quanto si scosta per chi gli passa accanto (7.7). */
   readonly passer: Passer
   /** Dove si ferma, o si è fermato, avendo già il suo posto fra chi c'era; `null` mentre non si sa. */
   settled: At | null
@@ -203,7 +206,7 @@ export class Cast {
     if (before) this.leave(before)
     const { person, face } = shown, items = dress(person), look: Look = { height: 1, stout: stoutOf(items), face: faceOf(items, face), ...headOf(head(person)) }
     const hands: Hands = { crate: () => this.crateAt(one), piece: (product) => this.pieceAt(one, product), stands: () => [this.play.motion.x[row], this.play.motion.z[row]], faces: () => this.play.motion.restYaw(row), body: () => this.groundOf(row) }
-    const one: Person = { who, row, items, tall: tall(person) / 1000, look, since, until: Infinity, gesture: null, aside: STILL, settled: null, pathX: this.play.motion.x[row], pathZ: this.play.motion.z[row], passer: { x: this.play.motion.x[row], z: this.play.motion.z[row], speedX: 0, speedZ: 0, busy: false, holds: false, yaw: 0, laden: false, toX: 0, toZ: 0, asideX: 0, asideZ: 0, toChest: 0, toHead: 0, chest: 0, head: 0, placeX: 0, placeZ: 0, stoodX: 0, stoodZ: 0, sideX: 0, sideZ: 0, mates: new Map() }, waits: null, returns: false, carried: new Carried(this.goods), hands }
+    const one: Person = { who, row, items, tall: tall(person) / 1000, look, since, until: Infinity, gesture: null, aside: STILL, settled: null, passer: { x: this.play.motion.x[row], z: this.play.motion.z[row], speedX: 0, speedZ: 0, busy: false, gives: 1, half: HALF, ahead: 0, narrow: false, yaw: 0, laden: false, toX: 0, toZ: 0, asideX: 0, asideZ: 0, toChest: 0, toHead: 0, chest: 0, head: 0, placeX: 0, placeZ: 0, stoodX: 0, stoodZ: 0, sideX: 0, sideZ: 0, mates: new Map() }, waits: null, returns: false, carried: new Carried(this.goods), hands }
     this.all.set(row, one)
     this.dress(one)
     this.acting.forget(row)
@@ -480,16 +483,14 @@ export class Cast {
   private meet(seconds: number): void {
     const { motion, plan } = this.play, all = Array.from(this.all.values(), ({ passer }) => passer), { exits } = plan
     for (const one of this.all.values()) {
-      const { row, passer, gesture, carried } = one
+      const { row, passer, gesture, carried } = one, pace = motion.pace(row, this.time, LEADS)
       const x = motion.x[row] - motion.asideX(row), z = motion.z[row] - motion.asideZ(row)
-      passer.speedX = (x - one.pathX) / seconds
-      passer.speedZ = (z - one.pathZ) / seconds
-      one.pathX = x
-      one.pathZ = z
+      passer.speedX = pace[0]
+      passer.speedZ = pace[1]
       passer.x = x + passer.stoodX
       passer.z = z + passer.stoodZ
       passer.busy = gesture !== null
-      passer.holds = one.settled !== null || motion.action(row) === ACTION.wait
+      passer.gives = STANDS.has(motion.action(row)) ? 0 : one.settled ? Math.min(1, Math.hypot(one.settled[0] - x, one.settled[1] - z) / ARRIVES) : 1
       passer.yaw = motion.yaw[row]
       passer.laden = carried.loaded || carried.brings?.what === 'cart'
     }

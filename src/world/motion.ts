@@ -262,6 +262,14 @@ export class Motion {
   restX(row: number): number { return this.length[row] ? this.targetX(row, this.end(row)) : this.roadX[row] }
   restZ(row: number): number { return this.length[row] ? this.targetZ(row, this.end(row)) : this.roadZ[row] }
   restYaw(row: number): number { return Number.isNaN(this.looks[row]) ? this.length[row] ? this.facing(row) : this.yaw[row] : this.looks[row] }
+  /** A che velocità va da qui a `soon` secondi, verso est e verso sud, in metri al secondo: un angolo si vede prima di arrivarci. */
+  pace(row: number, time: number, soon: number): readonly [x: number, z: number] {
+    const then = time + soon - this.late[row], long = soon + SMOOTH
+    let at = this.current(row)
+    for (let i = 1; i < this.length[row]; i++) { const next = row * PLACES + ((this.head[row] + i) % PLACES); if (this.times[next * 2] > then) break; at = next }
+    const start = this.times[at * 2], lasts = this.times[at * 2 + 1] - start, part = !moves(this.kind[at]) ? 0 : lasts > 0 ? Math.min(1, Math.max(0, (then - start) / lasts)) : 1
+    return this.length[row] ? [(this.from[at * 2] + (this.to[at * 2] - this.from[at * 2]) * part - this.roadX[row]) / long, (this.from[at * 2 + 1] + (this.to[at * 2 + 1] - this.from[at * 2 + 1]) * part - this.roadZ[row]) / long] : [0, 0]
+  }
   /** Il primo dei suoi tratti in cui sta ferma, se si sa già: che cosa ci farà, a quale arredo, dove, e girata da che parte. */
   stop(row: number): Stop | null {
     for (let i = 0; i < this.length[row]; i++) {
