@@ -191,8 +191,8 @@ test('i numeri di SO-01 e SV-21: un intero sono mille parti, e nella fase 1 si c
   assert.ok(all.filter(({ phase }) => phase === 1).every(catalog.isBuilt) && all.some((entry) => !catalog.isBuilt(entry)), 'se fosse già tutto costruito, `isBuilt` non servirebbe')
 })
 
-test('i numeri di SV-01, SV-05 e SV-06: gli XP di uno scontrino e di ogni livello, e i punti dei premi', () => {
-  assert.deepEqual(catalog.XP_FROM, { receipt: 2 })
+test('i numeri di SV-01, SV-03, SV-05 e SV-06: gli XP di uno scontrino, di un primo acquisto e di ogni livello, e i punti dei premi', () => {
+  assert.deepEqual(catalog.XP_FROM, { receipt: 2, firstPurchase: 3 })
   assert.equal(catalog.LAST_LEVEL, 300)
   assert.deepEqual(catalog.LEVEL_XP, { first: 130, steepUntil: 12, steep: 170, gentle: 10 })
   assert.deepEqual(catalog.LEVEL_POINTS.map(({ every, points }) => [every, points]), [[25, 5], [10, 3], [5, 2], [1, 1]])

@@ -1,9 +1,10 @@
 // La merce che non è in sala: dove sta, dove finisce quella che entra, da dove si prende. Prima i moduli del magazzino, poi i sei posti
 // dello scarico (ME-36, ME-40, ME-43). Si lavora su una copia, così lo stesso conto serve anche a dire prima che cosa ci starebbe.
-import { fits, getFurniture, getGoods } from '../../catalog'
+import { PRODUCTS, SUPPLIES, fits, getFurniture, getGoods } from '../../catalog'
 import type { CatalogId, Slot, Time } from '../../shared/basics'
-import type { FurnitureModel } from '../../shared/catalog'
+import type { FurnitureModel, ProductModel } from '../../shared/catalog'
 import type { DockCrate } from '../../shared/frame'
+import type { Reserve, Worth } from '../../shared/pages/stock'
 import type { SpaceLeft } from '../../shared/pages/stockroom'
 import { holdsOf, isRack, labelOf, type FakeShop } from './shop'
 
@@ -107,6 +108,24 @@ export function everywhere(shop: FakeShop): (product: CatalogId) => Whereabouts 
   return (product) => found.get(product) ?? NOWHERE
 }
 export const whereIs = (shop: FakeShop, product: CatalogId): Whereabouts => everywhere(shop)(product)
+const finishedDays = ({ day }: FakeShop): number => Math.min(7, day - 1)
+const incomeOf = (shop: FakeShop, product: ProductModel): number => shop.soldInWeek(product.id) * product.price
+/** Il denaro fermo in un prodotto, per quanti giorni basta e quanto si incassa al giorno (SO-32, SO-33). */
+export function reserveOf(shop: FakeShop, product: CatalogId): Reserve {
+  const { coming, dock, stockroom, displayed, carried, withCustomers } = whereIs(shop, product), { cost } = getGoods(product), sold = shop.soldInWeek(product), days = finishedDays(shop), model = PRODUCTS.find(({ id }) => id === product)
+  return {
+    worth: { shop: (displayed + withCustomers) * cost, back: (dock + stockroom + carried) * cost },
+    days: sold === 0 ? null : Math.floor(((coming + dock + stockroom + displayed + carried + withCustomers) * days) / sold), income: model ? Math.round(incomeOf(shop, model) / Math.max(1, days)) : 0,
+  }
+}
+/** Lo stesso di tutta la merce del negozio. */
+export function reserveOfAll(shop: FakeShop): { readonly worth: Worth; readonly income: number } {
+  const worths = [...PRODUCTS, ...SUPPLIES].map(({ id }) => reserveOf(shop, id).worth)
+  return {
+    worth: { shop: worths.reduce((sum, one) => sum + one.shop, 0), back: worths.reduce((sum, one) => sum + one.back, 0) },
+    income: Math.round(PRODUCTS.reduce((sum, one) => sum + incomeOf(shop, one), 0) / Math.max(1, finishedDays(shop))),
+  }
+}
 /** Quanti pezzi si possono ancora portare in sala: nel retro, o già in mano al proprietario. */
 export function inBack(shop: FakeShop, product: CatalogId): number {
   const { dock, stockroom, carried } = whereIs(shop, product)

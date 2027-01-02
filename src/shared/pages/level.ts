@@ -9,5 +9,5 @@ export interface LevelPage extends PageBase {
   readonly points: number                                      // i punti sviluppo messi da parte
   readonly sources: readonly XpSource[]                        // da dove arrivano (SV-01). Una fase nuova aggiunge le sue
 }
-/** `receipt`: un cliente paga uno scontrino. */
-export interface XpSource { readonly from: 'receipt'; readonly xp: number }
+/** `receipt`: un cliente paga uno scontrino. `firstPurchase`: un gruppo fa il suo primo acquisto (SV-03). */
+export interface XpSource { readonly from: 'receipt' | 'firstPurchase'; readonly xp: number }

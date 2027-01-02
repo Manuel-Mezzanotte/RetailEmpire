@@ -3,7 +3,7 @@ import { DAY, hours } from '../../../catalog'
 import type { StockroomGoods, StockroomPage } from '../../../shared/pages/stockroom'
 import { isShort, stockIn } from '../reorder'
 import { isRack, labelOf, named } from '../shop'
-import { Stores, everywhere, spaceLeft } from '../stores'
+import { Stores, everywhere, reserveOfAll, spaceLeft } from '../stores'
 import { moduleOf, modulesOf } from './furniture'
 import type { FakePage } from './index'
 import { ALL_BUILT } from './order'
@@ -16,7 +16,7 @@ export const stockroom: FakePage<StockroomPage> = {
    * spaghetti hanno una scorta: gli altri non hanno né un modulo né un ripiano.
    */
   full: {
-    page, at, room: { free: 5_000, space: 20_000 }, freeModules: 0,
+    page, at, room: { free: 5_000, space: 20_000 }, freeModules: 0, worth: { shop: 0, back: 18_990 }, income: 0,
     goods: [
       { product: 'spaghetti', stockroom: 100, dock: 0, coming: 0, stock: { have: 100, min: 20, max: 80, space: 100, module: true, crates: 0 } }, { product: 'rice', stockroom: 40, dock: 0, coming: 10 },
       { product: 'flour', stockroom: 0, dock: 18, coming: 0 }, { product: 'fresh-milk', stockroom: 0, dock: 0, coming: 48 },
@@ -24,7 +24,7 @@ export const stockroom: FakePage<StockroomPage> = {
     racks: [{ id: 22, model: 'storage-rack-small', number: 1, shelves: [moduleOf('spaghetti', 100, 100), moduleOf('rice', 40, 100, null)] }],
   },
   /** Nessuno scaffale nel retro, e niente che non sia in sala. */
-  empty: { page, at, room: { free: 0, space: 0 }, goods: [], racks: [] },
+  empty: { page, at, room: { free: 0, space: 0 }, worth: { shop: 0, back: 0 }, income: 0, goods: [], racks: [] },
 
   read(shop) {
     const where = everywhere(shop), stockOf = stockIn(shop), racks = [...shop.pieces.values()].filter(({ look }) => look.state === 'ready' && isRack(look.model)), { modules } = Stores.of(shop)
@@ -35,6 +35,7 @@ export const stockroom: FakePage<StockroomPage> = {
     })
     return {
       page, at: shop.now, room: spaceLeft(shop), ...(modules.length ? { freeModules: modules.filter(({ label, units }) => label === null && units === 0).length } : {}),
+      ...reserveOfAll(shop),
       goods: [...goods.filter(({ stock }) => isShort(stock)), ...goods.filter(({ stock }) => !isShort(stock))], racks: racks.map((piece) => ({ ...named(piece), shelves: modulesOf(piece) })),
     }
   },

@@ -397,7 +397,18 @@ export interface HistoryState {
   readonly goods: GoodsCount[]
   /** Le visite finite degli ultimi sette giorni, più oggi (CL-132), in ordine di chi è arrivato prima. Chi non è mai entrato non c'è (CL-134). */
   visits: PastVisit[]
+  readonly sales: SalesState
 }
+/**
+ * Le vendite di ogni prodotto, e le buste uscite (SO-77). `days`: i giorni uno per uno, senza buchi; l'ultimo è oggi. `weeks`: le settimane più
+ * vecchie, ognuna dal suo primo giorno fino alla domenica. Un prodotto che non si è venduto non ha una riga.
+ */
+export interface SalesState {
+  readonly days: { readonly day: number; readonly goods: SoldState[] }[]
+  readonly weeks: { readonly from: number; readonly goods: SoldState[] }[]
+}
+/** Quanti pezzi, e quanto si è incassato. Quanto erano costati lo dice il catalogo (SO-19). */
+export interface SoldState { readonly product: CatalogId; units: number; income: Cents }
 /** Una visita finita: chi era, com'è andata e quando è uscito. `id` è quello che aveva da cliente. Perché non ha comprato si ricava dalla lista, come finché è dentro (CL-97). */
 export interface PastVisit extends Omit<PartyState, 'errand'>, Pick<VisitState, 'group' | 'day' | 'list' | 'taken' | 'swaps' | 'impulse' | 'lacked' | 'browse' | 'moment'> {
   readonly id: Id

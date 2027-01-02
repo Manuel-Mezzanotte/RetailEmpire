@@ -144,7 +144,7 @@ test('formati.md, 6: il livello è quello della barra, e ciò che manca sono 275
   for (const [page, bar] of [[level.full, PAGES.bar.full], [level.empty, PAGES.bar.empty]] as const) {
     assert.deepEqual([page.level, page.xp, page.xpNeeded, page.points], [bar.level, bar.xp, bar.xpNeeded, bar.points])
     assert.equal(page.missing, page.xpNeeded! - page.xp)
-    assert.deepEqual(page.sources, [{ from: 'receipt', xp: 2 }])
+    assert.deepEqual(page.sources, [{ from: 'receipt', xp: 2 }, { from: 'firstPurchase', xp: 3 }])
   }
   assert.equal(level.full.missing! / level.full.sources[0].xp, 275)
 })

@@ -237,7 +237,7 @@ Ogni uso ha il suo flusso, un numero che **non cambia e non si riusa**. Nel codi
 
 - **Di uno scontrino e di un ordine si danno i pezzi** (`lines`): quale prodotto, quanti, a quanto l'uno. Uno scontrino dice anche quante buste (`bags`), un ordine quanto è il trasporto (`transport`). Importo, costo dei pezzi (SO-19) e utile (SO-17) li ricava `pay`. *Perché:* così non si può incassare una cifra diversa da ciò che c'è sullo scontrino.
 - **I pezzi restano scritti nella riga**, e le buste con loro, a zero. *Perché:* il registro si guarda anche reparto per reparto (SO-29).
-- **Il pagamento di un cliente sono tre chiamate nello stesso istante** (CL-92): `moveUnits` fa uscire pezzi e buste, `pay` incassa, `earn(state, 'receipt')` dà gli XP (SV-01). Le fa la cassa. Un controllo confronta i pezzi usciti con quelli degli scontrini (sezione 12).
+- **Il pagamento di un cliente sono tre chiamate nello stesso istante** (CL-92): `moveUnits` fa uscire pezzi e buste, `pay` incassa, `earn(state, 'receipt')` dà gli XP (SV-01). Le fa la cassa. Se il gruppo non aveva ancora speso niente c'è anche `earn(state, 'firstPurchase')` (SV-03): lo dice il suo ricordo, `spent`. Un controllo confronta i pezzi usciti con quelli degli scontrini (sezione 12).
 - **Chi esce senza comprare** si segna nello stesso conto: `gaveUp` con la causa e il prodotto (CL-97), `sentAway` se esce perché si chiude (CL-134). Il giorno è quello in cui esce.
 
 ### Un posto solo che muove la merce

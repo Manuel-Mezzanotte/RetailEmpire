@@ -5,7 +5,7 @@ import type { Examples } from './index'
 
 const page = 'level'
 /** Nella fase 1 l'esperienza arriva solo dagli scontrini (SV-01). */
-const sources: readonly XpSource[] = [{ from: 'receipt', xp: 2 }]
+const sources: readonly XpSource[] = [{ from: 'receipt', xp: 2 }, { from: 'firstPurchase', xp: 3 }]
 
 export const level: Examples<LevelPage> = {
   /** Il livello 12 di SV-E1, che è quello della barra. */

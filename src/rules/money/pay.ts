@@ -5,6 +5,7 @@ import { countOf } from '../goods/move'
 import type { DayAccount, Line, State } from '../state'
 import { tell } from '../view/news'
 import { PROFIT_ROWS, openAccount, profitOf } from './days'
+import { sold } from './sales'
 
 export type Payment = Readonly<
   /** Un cliente paga (CL-92) alla cassa `about`: i suoi pezzi, al prezzo che ha visto (CL-64), e quante buste porta via (CL-159). */
@@ -32,6 +33,7 @@ export function pay(state: State, payment: Payment): void {
   if (kind === 'sale') {
     account.receipts++
     for (const { product, units } of lines) countOf(state, product).billed += units
+    sold(state, lines)
   }
   tell(state, { is: 'balance', at: now, now: money.balance })
 }

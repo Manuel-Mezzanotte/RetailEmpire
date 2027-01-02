@@ -89,8 +89,11 @@ function nightShop(): State {
 
 type Compared = readonly (readonly [aspect: keyof typeof FAKE, page: PageBase | null])[]
 test('ogni pagina vera ha gli stessi campi di quella finta', () => {
-  const state = shopWithBalance(1_000_000), ghost = buy(state, 'fridge-single-door', 8, 2)
-  const fridge = owned(state, ['fridge-double-door', 4, 2, S]), rack = owned(state, ['storage-rack-small', 15, 2, S])
+  const state = shopWithBalance(1_000_000)
+  // ieri si è venduto del latte: se no non si sa per quanti giorni basta
+  receipt(state, [line('fresh-milk', 1)])
+  advance(state, state.now + 1_440_000)
+  const ghost = buy(state, 'fridge-single-door', 8, 2), fridge = owned(state, ['fridge-double-door', 4, 2, S]), rack = owned(state, ['storage-rack-small', 15, 2, S])
   toShelf(state, fridge, 1, 'butter', 1)
   toShelf(state, rack, 1, 'rice', 1)
   must(state, assign(rack, [1], 'rice'))

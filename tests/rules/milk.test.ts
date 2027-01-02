@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { openReady } from '../../src/ready'
 import { advance, apply, check, fingerprint, pack, unpack, type State } from '../../src/rules'
 import { basketOf } from '../../src/rules/customers/visit'
-import { getById, type PersonState } from '../../src/rules/state'
+import { addById, getById, type PersonState } from '../../src/rules/state'
 import { S } from './placing'
 import { at, inLot } from './shop'
 
@@ -35,6 +35,8 @@ test('CL-E1: il latte, dall’inizio alla fine: entra un cliente, prende una bot
   const buyer = state.people.find(({ visit }) => visit?.list.some(({ product }) => product === MILK))!
   // è qualcuno che ne vuole una: quante, è a sorte (CL-47)
   Object.assign(buyer.visit!, { list: [{ product: MILK, units: 1, matters: 'essential', went: null }] })
+  // e ha già comprato altre volte, come nell'esempio: se no ai 2 XP si aggiungono i 3 del primo acquisto (SV-03)
+  addById(state.groups, { id: buyer.visit!.group, wardrobe: 1, visits: 1, first: 1, last: 1, days: 1, spent: 160, departments: [{ department: 'dept-chilled', units: 1 }], recent: [MILK] })
   assert.deepEqual([comesFrom(buyer), basketOf(buyer), buyer.look >= 0], [[14, 18], [], true], 'arriva dalla strada, a mani vuote')
   until(state, 'la prende', () => basketOf(buyer).length > 0)
   assert.deepEqual([milk(state), basketOf(buyer), state.money.balance], [23, [{ product: MILK, units: 1, price: 160 }], balance], 'è nel suo inventario, e non l’ha ancora pagata')

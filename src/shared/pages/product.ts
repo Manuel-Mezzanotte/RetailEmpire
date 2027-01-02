@@ -2,7 +2,7 @@
 import type { CatalogId, Named, Time } from '../basics'
 import type { Can, PageBase } from '../pages'
 import type { PriceTag } from './prices'
-import type { Stock } from './stock'
+import type { Reserve, Stock } from './stock'
 
 export interface ProductPage extends PageBase {
   readonly page: 'product'
@@ -14,6 +14,7 @@ export interface ProductPage extends PageBase {
   readonly soldInWeek: number | null                           // negli ultimi sette giorni finiti, senza oggi; all'inizio in quelli che ci sono. null come sopra
   readonly carried: number; readonly withCustomers: number     // si leggono solo se ce ne sono (ME-10)
   readonly stock?: Stock                                        // «Scorta»: minimo e massimo si cambiano qui, con `stock.limits`
+  readonly reserve: Reserve                                    // c'è sempre, anche senza «Scorta»
   readonly shelves: readonly ProductShelf[]                    // i suoi ripiani in sala, e per le buste le casse; se non ce n'è nessuno, «Non ha un ripiano in sala»
   readonly price: PriceTag | null                              // null per un materiale
   // «Ordina»: non c'è se il prodotto si compra più avanti e questa è la merce rimasta (decisione 83). «Rifornisci tutti» (ME-53): senza un ripiano non c'è

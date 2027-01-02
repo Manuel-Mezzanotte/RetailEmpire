@@ -8,6 +8,6 @@ export function level(state: State): LevelPage {
   const { level: reached, xp, points } = state.growth, xpNeeded = xpForNext(reached)
   return {
     page: 'level', at: state.now, level: reached, xp, xpNeeded, missing: xpNeeded === null ? null : xpNeeded - xp, points,
-    sources: [{ from: 'receipt', xp: XP_FROM.receipt }],
+    sources: [{ from: 'receipt', xp: XP_FROM.receipt }, { from: 'firstPurchase', xp: XP_FROM.firstPurchase }],
   }
 }

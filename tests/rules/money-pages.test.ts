@@ -125,5 +125,5 @@ test('formati.md, 6: la finestrella del livello dice quanti XP mancano e da dove
   receipt(state, [line('rice', 1)])
   assert.deepEqual(level(), { ...EXAMPLES.level.full, at: 0, xp: 1_452, missing: 548 })
   Object.assign(state.growth, { level: 300, xp: 40, points: 419 })
-  assert.deepEqual(level(), { page: 'level', at: 0, level: 300, xp: 40, xpNeeded: null, missing: null, points: 419, sources: [{ from: 'receipt', xp: 2 }] })
+  assert.deepEqual(level(), { page: 'level', at: 0, level: 300, xp: 40, xpNeeded: null, missing: null, points: 419, sources: [{ from: 'receipt', xp: 2 }, { from: 'firstPurchase', xp: 3 }] })
 })

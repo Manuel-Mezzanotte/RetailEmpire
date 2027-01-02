@@ -10,12 +10,15 @@
 // I giorni di apertura non si contavano. Qui sono i giorni finiti in cui si sa che qualcuno è venuto: ha pagato, ha rinunciato, o è uscito
 // perché si chiudeva. Chi ha giocato una settimana ha già passato i primi sette giorni (CL-40, CL-146); chi ha giocato due giorni no.
 //
+// Le vendite giorno per giorno non si tenevano (SO-77): si rifanno dagli scontrini che il registro ha ancora, cioè gli ultimi sette giorni e oggi.
+//
 // L'olio si torna a ordinare (SV-21). Chi lo ha su un ripiano in sala si trova aperta la sua famiglia, come se ce lo avesse messo oggi: se no nessuno
 // lo cercherebbe più, perché una famiglia la apre solo un cartellino messo dopo (CL-38). Non è una novità da leggere.
-import type { Plain } from './plain'
+import { LEDGER_DAYS } from '../../catalog'
+import { byName, type Plain } from './plain'
 
 export function withGroups(old: Plain): Plain {
-  const visits = old.visits as Plain, shop = old.shop as Plain, history = old.history as Plain, { days } = old.money as { readonly days: readonly Account[] }
+  const visits = old.visits as Plain, shop = old.shop as Plain, history = old.history as Plain, money = old.money as Money, { days } = money
   const isOpen = shop.state === 'open', nextOrder = old.nextOrder as number
   return {
     ...old,
@@ -29,9 +32,21 @@ export function withGroups(old: Plain): Plain {
     groups: [],
     // nessuno li aveva ancora scelti (ME-68)
     limits: [],
-    history: { ...history, visits: [] },
+    history: { ...history, visits: [], sales: { days: salesOf(money), weeks: [] } },
   }
 }
+/** I giorni che il registro ha riga per riga, anche quelli senza una vendita, e di ognuno i pezzi dei suoi scontrini in ordine di prodotto. */
+function salesOf({ days, rows }: Money): readonly unknown[] {
+  return days.slice(0 - LEDGER_DAYS - 1).map(({ day }) => {
+    const lines = rows.filter((row) => row.day === day && row.kind === 'sale').flatMap((row) => row.lines), products = [...new Set(lines.map(({ product }) => product))].sort(byName)
+    return { day, goods: products.map((product) => {
+      const its = lines.filter((line) => line.product === product)
+      return { product, units: its.reduce((sum, { units }) => sum + units, 0), income: its.reduce((sum, { units, price }) => sum + units * price, 0) }
+    }) }
+  })
+}
+interface Money { readonly days: readonly Account[]; readonly rows: readonly { readonly day: number; readonly kind: string; readonly lines: readonly Line[] }[] }
+interface Line { readonly product: string; readonly units: number; readonly price: number }
 /** I due scaffali del retro che si compravano nella fase 1: lì l'olio non è in vendita. */
 const RACKS = ['storage-rack-small', 'cold-storage-rack']
 interface Piece { readonly model: string; readonly shelves: readonly { readonly label: string | null; readonly product: string | null }[] }

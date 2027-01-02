@@ -52,15 +52,15 @@ test('un controllo sulla merce si accorge di ogni pezzo sparito, raddoppiato o f
   breaks('una bottiglia in meno in un collo', ['ME-02'], ({ state }) => { state.dock[0]!.units-- })
   breaks('una vendita contata due volte', ['ME-02', 'SO-34'], ({ state }) => { state.history.goods[0].sold++ })
   breaks('pezzi usciti senza uno scontrino', ['SO-34'], ({ state }) => { state.dock[0]!.units -= 3; state.history.goods[0].sold += 3 })
-  breaks('uno scontrino con dei pezzi che sono ancora qui', ['SO-34'], ({ state }) => { pay(state, { kind: 'sale', lines: [line('fresh-milk', 1)], bags: 0 }) })
+  breaks('uno scontrino con dei pezzi che sono ancora qui', ['SO-34', 'SO-77'], ({ state }) => { pay(state, { kind: 'sale', lines: [line('fresh-milk', 1)], bags: 0 }) })
   breaks('una busta uscita con nessuno', ['SO-34'], ({ state }) => {
     receipt(state, [line('rice', 1)], 1)
     const bags = state.history.goods.find(({ product }) => product === 'paper-bags')!
     bags.bought++
     bags.sold++
   })
-  breaks('venduti oggi più di quanti ne sono mai usciti', ['ME-09'], ({ state }) => { state.history.goods[0].today++ })
-  breaks('venduti oggi sotto zero', ['ME-09'], ({ state }) => { state.history.goods[0].today-- })
+  breaks('venduti oggi più di quanti ne sono mai usciti', ['ME-09', 'SO-77'], ({ state }) => { state.history.goods[0].today++ })
+  breaks('venduti oggi sotto zero', ['ME-09', 'SO-77'], ({ state }) => { state.history.goods[0].today-- })
   breaks('pezzi che nessuno ha comprato', ['ME-02'], ({ line }) => { line.push({ product: 'butter', units: 1 }) })
   breaks('un ripiano troppo pieno: ci stanno 8 bottiglie', ['ME-15'], ({ state, shelf }) => { shelf.shelves[0].units = 9; state.dock[1]!.units -= 3 })
   breaks('un ripiano senza prodotto, con dei pezzi', ['ME-15', 'ME-02'], ({ shelf }) => { shelf.shelves[0].product = null })
@@ -140,9 +140,12 @@ test('un controllo sui soldi si accorge di un centesimo che non torna', () => {
     goods.amount += 100
     resale.amount -= 100
   })
-  for (const row of ['income', 'goods', 'bags', 'transport'] as const) breaks(`il conto del giorno: ${row}`, ['SO-34'], ({ state }) => { state.money.days[0].profit[row]++ })
+  for (const row of ['income', 'goods', 'bags', 'transport'] as const) breaks(`il conto del giorno: ${row}`, row === 'income' ? ['SO-34', 'SO-77'] : ['SO-34'], ({ state }) => { state.money.days[0].profit[row]++ })
   // una voce nuova senza la sua casella; e riaprendo la partita non la si riconosce
   breaks('soldi che non stanno in nessuna casella del Conto', ['SO-34', 'PA-94'], ({ state }) => { pay(state, { kind: 'fine' as 'works', amount: -100, about: null }) })
+  // le vendite di ogni prodotto devono fare gli stessi soldi, e i loro giorni arrivare a oggi
+  breaks('un pezzo venduto a un altro prezzo', ['SO-77'], ({ state }) => { receipt(state, [line('rice', 1)]); state.history.sales.days[0].goods[0].income++ })
+  breaks('un giorno di vendite che non c’è', ['SO-77'], ({ state }) => { state.history.sales.days.splice(0, 1, { day: 2, goods: [] }) })
   breaks('gli scontrini', ['SO-34'], ({ state }) => { state.money.days[0].receipts++ })
   // una riga sbagliata si vede anche quando il conto del giorno è sbagliato come lei
   const spoil = (state: State, change: Partial<LedgerRow>): void => { state.money.rows.splice(0, 1, { ...state.money.rows[0], ...change }) }

@@ -1,10 +1,11 @@
 // «Magazzino»: un prodotto per riga (SC-80), e gli scaffali del retro con i loro moduli (SC-81).
 import { getFurniture, getGoods } from '../../catalog'
 import type { SpaceLeft, StockroomPage } from '../../shared/pages/stockroom'
-import { whereIs } from '../goods/count'
+import { whereIs, worthOf } from '../goods/count'
 import { boardAfterArrivals, ifLabelled } from '../goods/incoming'
 import { isShort, stockIn } from '../goods/reorder'
 import { racksOf } from '../goods/storage'
+import { incomeADay } from '../money/sales'
 import { named } from '../plan/names'
 import type { State } from '../state'
 import { shelfCards } from './furniture'
@@ -23,6 +24,7 @@ export function stockroom(state: State): StockroomPage {
     page: 'stockroom', at: state.now, room: spaceLeft(state),
     // libero vuol dire senza un cartellino, e vuoto (ME-39)
     ...(racks.length > 0 && { freeModules: modules.filter(({ label, units }) => label === null && units === 0).length }),
+    worth: worthOf(state), income: incomeADay(state),
     goods: [...short, ...rest.filter(({ product, stockroom: inside, dock, coming }) => inside + dock + coming > 0 || assigned.has(product))],
     racks: racks.map((rack) => ({ ...named(rack), shelves: shelfCards(state, rack, neededAt) })),
   }

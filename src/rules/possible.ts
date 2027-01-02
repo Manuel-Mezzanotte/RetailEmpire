@@ -77,6 +77,17 @@ function* timeRuns({ now, midnight, money: { days } }: State): Iterable<Problem>
   if (open !== today) yield { rule: 'PA-50', says: `è il giorno ${today}, e il conto aperto è del giorno ${open}` }
 }
 
+/** Le vendite: i giorni sono in fila fino a oggi, e le settimane vengono prima; i prodotti in ordine di nome, perché si aggiungono così (SO-77). */
+function* salesRun({ now, history: { sales: { days, weeks } } }: State): Iterable<Problem> {
+  const today = dayOf(now), isInOrder = (list: readonly (number | string)[]): boolean => list.every((one, index) => index === 0 || list[index - 1] < one)
+  if (days.length === 0 || days.some(({ day }, index) => day !== today - days.length + 1 + index) || !isInOrder([...weeks.map(({ from }) => from), days[0].day]) || (weeks[0]?.from ?? 1) < 1) {
+    yield { rule: 'SO-77', says: `è il giorno ${today}, e le vendite sono delle settimane ${weeks.map(({ from }) => from).join(', ')} e dei giorni ${days.map(({ day }) => day).join(', ')}` }
+  }
+  for (const { goods } of [...weeks, ...days]) {
+    if (!isInOrder(goods.map(({ product }) => product)) || goods.some(({ units, income }) => units < 1 || income < 0)) yield { rule: 'SO-77', says: `non si possono essere venduti ${JSON.stringify(goods)}` }
+  }
+}
+
 /** L'orario può esistere (PA-58), e il negozio sa quando apre o quando chiude (PA-61): se no resterebbe così per sempre. */
 function* shopTurns(state: State): Iterable<Problem> {
   const { state: stage, week, wake } = state.shop
@@ -385,6 +396,6 @@ function* linesHold(state: State): Iterable<Problem> {
 }
 
 export const POSSIBLE: readonly Check[] = [
-  idsUnique, ownerIsHere, timeRuns, shopTurns, wakesRing, buildingFits, looksExist, furnitureFits, waysOpen, peopleStand, goodsFit, nothingEmpty, handsHold,
+  idsUnique, ownerIsHere, timeRuns, salesRun, shopTurns, wakesRing, buildingFits, looksExist, furnitureFits, waysOpen, peopleStand, goodsFit, nothingEmpty, handsHold,
   listsHold, workGoesOn, visitorsCome, pastHolds, shoppingGoesOn, linesHold,
 ]

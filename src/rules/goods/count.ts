@@ -1,6 +1,7 @@
 // Quanti pezzi ci sono di un prodotto, e dove (ME-01, ME-09). Si conta ogni volta: non si salva da nessuna parte.
 import { PAPER_BAGS, getFurniture, getGoods } from '../../catalog'
 import type { CatalogId } from '../../shared/basics'
+import type { Worth } from '../../shared/pages/stock'
 import type { Stack, State } from '../state'
 import { isStorage } from './storage'
 import type { PlaceKind } from './passages'
@@ -31,6 +32,16 @@ export function whereIs(state: State): (product: CatalogId) => Readonly<Record<H
     found.set(product, places)
   }
   return (product) => found.get(product) ?? NOWHERE
+}
+
+/** Quanto è costata la merce che c'è, di un prodotto o di tutti (SO-32). 💡 Ciò che ha in mano un cliente è ancora in sala, e ciò che porta il proprietario viene dal retro. */
+export function worthOf(state: State, of: CatalogId | null = null): Worth {
+  const worth = { shop: 0, back: 0 }
+  for (const { at, product, units } of everyStack(state)) {
+    if (at === 'inTransit' || (of !== null && product !== of)) continue
+    worth[at === 'onShelf' || at === 'withCustomer' ? 'shop' : 'back'] += units * getGoods(product).cost
+  }
+  return worth
 }
 
 /** Di buste di carta non ce n'è da nessuna parte, nemmeno in viaggio: senza, il negozio non può aprire (PA-127). */

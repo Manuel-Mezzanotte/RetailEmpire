@@ -286,7 +286,7 @@ test('ME-09: la scheda di un prodotto dice dov’è ogni pezzo, e quando arrivan
     ...one, at: 0, coming: one.coming.map(({ units, arrives }) => ({ units, arrives: arrives - one.at })), shelves: one.shelves.map((shelf) => ({ ...shelf, furniture: { ...shelf.furniture, id: 0 } })),
   })
   // i pezzi dei giorni prima qui non ci sono: l’esempio comincia al terzo giorno
-  assert.deepEqual(alike(page()), alike({ ...FAKE.product.full, soldInWeek: 0 }))
+  assert.deepEqual(alike(page()), alike({ ...FAKE.product.full, soldInWeek: 0, reserve: { ...FAKE.product.full.reserve, days: null, income: 0 } }))
   assert.deepEqual(page().shelves.map(({ furniture: { id } }) => id), [fridge, fridge, fridge])
   // di un prodotto mai comprato si apre lo stesso: da qui lo si ordina
   assert.deepEqual(still(productPage(state, 'polenta')), still(FAKE.product.empty))
