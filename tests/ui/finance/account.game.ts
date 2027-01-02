@@ -78,7 +78,7 @@ test('SC-86, SO-34: cliccando una colonna si apre il conto di quel giorno, e con
       if (number > 2) assert.equal(receipts, sum(sales.map(({ name }) => parseInt(name, 10))), `gli scontrini del giorno ${number}`)
       // chi non ha comprato è nei motivi, o usciva perché si chiudeva; e la somma in viola è quella dei motivi
       const said = await Promise.all((await causes(page).all()).map(lines)), [, all, closing] = await lines(part(page, 'Vendite perse'))
-      const counts = [...said.map((one) => one.find((line) => /^\d+ client[ei]$/.test(line))), /^Il negozio chiudeva: /.test(closing) ? closing : '0'].map((text) => Number(/\d+/.exec(text)?.[0]))
+      const counts = [...said.map((one) => one.find((line) => /^\d+ client[ei]$/.test(line)) ?? ''), /^Il negozio chiudeva: /.test(closing) ? closing : '0'].map((text) => Number(/\d+/.exec(text)?.[0]))
       assert.deepEqual([sum(counts), sum(said.map((one) => cents(one.find((line) => /^[\d.]+,\d\d.€$/.test(line)) ?? '')))], [without, cents(all)], `chi non ha comprato il giorno ${number}`)
     }
     assert.deepEqual([names[0], names[1], names[9]], ['Soldi di oggi, mercoledì', 'Soldi di martedì, giorno 9', 'Soldi di lunedì, giorno 1'])
