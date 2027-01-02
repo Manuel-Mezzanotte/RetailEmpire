@@ -5,7 +5,7 @@ import random
 from kit import GLASS, shelf_cell
 from style import fixtures as S
 
-READY = ['023', '024']
+READY = ['023', '024', '026']
 TOP = 0.820                                     # il piano, dove posa la merce
 SIDE, LESS = 0.050, 0.0012                      # i fianchi, e di quanto ogni pezzo sta più in dentro di quello sopra: due facce mai sullo stesso piano
 ICE = 0.040                                     # quanto è alto il letto di ghiaccio
@@ -28,6 +28,9 @@ def glass_counter(m, item):
     m.define_zone('glass', '#cfe6ee', rough=0.1)
 
     w, h, half = item.width, item.height, item.depth / 2
+    if item.code == '026':
+        corner(m, item)
+        return places(m, item)
     y0, y1, iced_ = -half + 0.060, half - 0.100, item.code == '024'      # da dove a dove va la vasca
     inside, rim, top = w - 2 * SIDE, TOP + 0.075, TOP - ICE - 0.010      # il bordo della vasca, dove si appoggia il vetro, e la cima della cassa
     cheek, body = w - 2 * LESS, w - 4 * LESS
@@ -69,9 +72,79 @@ def glass_counter(m, item):
             m.box((x - lane / 2, (y0 + y1) / 2, TOP + 0.012), (0.008, y1 - y0 - 0.02, 0.028), 'edges', ch=0.003, skip=('-z',), detail=True)
         m.hook(f'board_{k + 1}_1', (x, (deep0 + deep1) / 2, TOP), size=[round(lane - gap, 4), round(deep1 - deep0, 4), 0.30])
         m.hook(f'price_{k + 1}', (x, -half + 0.001, rim - 0.045))
+    places(m, item)
+
+
+def places(m, item):
+    """Dove sta chi prende e chi riempie, e a quali ripiani arriva."""
+    w, half, many = item.width, item.depth / 2, item.shelves
     for name in ('take', 'staff'):
         for c in range(1, item.width + 1):
             m.hook(f'{name}_{c}', (-w / 2 + c - 0.5, -half - 0.5, 0), boards=[n for n in range(1, many + 1) if c in shelf_cell(n, many, item.width)])
+
+
+def corner(m, item):
+    """Il banco d'angolo: il davanti rientra in mezzo, come se abbracciasse chi compra, con un piano basso e uno alto. Dietro riempie l'angolo fino ai muri."""
+    w, h, half = item.width, item.height, item.depth / 2
+    x1, n, low, high, wall_ = w / 2 - SIDE + 0.002, 6 if m.lod else 12, 0.600, 0.985, 0.220       # low e high: i due piani. wall_: dov'è la parete in fondo
+    xs = [x1 * (2 * k / n - 1) for k in range(n + 1)]
+    bend = lambda x: 0.130 * (1 - (x / x1) ** 2)
+    front = lambda by: [(x, -half + by + bend(x)) for x in xs]
+
+    def sheet(by0, by1, z0, z1, zone, ch=S.soft, skip=()):
+        """Un pezzo curvo come il davanti, da `by0` a `by1` metri dal filo."""
+        slim = 0.950 / x1                                       # un filo più stretto della cassa: due facce mai sullo stesso piano
+        m.prism([(x * slim, y) for x, y in front(by0) + front(by1)[::-1]], 'z', z0, z1, zone, ch=ch, skip=skip)
+
+    def deck(by, back, z, zone):
+        """Un piano curvo davanti e dritto dietro: a strisce, così in mezzo è luminoso."""
+        line = front(by)
+        for (xa, ya), (xb, yb) in zip(line, line[1:]):
+            rows = [0, 1] if m.lod else [0, 0.12, 0.5, 0.88, 1]
+            for s, t in zip(rows, rows[1:]):
+                m.add([(xa, ya + (back - ya) * s, z), (xb, yb + (back - yb) * s, z), (xb, yb + (back - yb) * t, z), (xa, ya + (back - ya) * t, z)], [(0, 0, 1)] * 4, [[0, 1, 2, 3]], zone)
+    m.define_zone('dark', '#59666b', rough=0.8)
+    m.prism([(-w / 2, -half + 0.060)] + front(0.060) + [(w / 2, -half + 0.060), (w / 2, half), (-w / 2, half)], 'z', 0, 0.13, 'base', ch=0.003, skip=('hi',))
+    less, foot, roof = (0, 0.13, h - 0.110) if m.lod else (LESS, 0.120, h - 0.050)
+    cheek = [(-half + 0.012, foot), (-half + 0.012, 0.690), (-half + 0.100, 0.745), (-half + 0.135, 0.900), (-half + 0.135, 1.020), (-half + 0.190, 1.060), (0.020, 1.170), (0.020, roof), (half - LESS, roof), (half - LESS, foot)]
+    for s in (-1, 1):
+        x = s * (w / 2 - SIDE / 2 - less)
+        m.prism(cheek, 'x', x - SIDE / 2, x + SIDE / 2, 'structure', ch=S.soft)
+    inside = 2 * x1 + 0.004
+    m.prism(front(0.026) + [(x1, half - 0.004), (-x1, half - 0.004)], 'z', 0.120, low - 0.012, 'structure', ch=0, skip=('hi',))
+    sheet(0.012, 0.050, 0.190, 0.490, 'front', ch=S.bevel)
+    sheet(0.002, 0.070, low - 0.070, low + 0.075, 'edges', ch=S.bevel)
+    deck(0.060, wall_, low, 'shelves')
+    for (xa, ya), (xb, yb) in zip(front(0.030), front(0.030)[1:]):
+        m.add([(xa, ya, low + 0.065), (xb, yb, low + 0.065), (xb, yb + 0.022, low + 0.165), (xa, ya + 0.022, low + 0.165)], [(0, -1, 0.22)] * 4, [[0, 1, 2, 3]], 'glass', kind=GLASS)
+
+    # Il piano alto, con la sua luce sotto, e la parete chiara in fondo.
+    m.prism(front(0.076) + [(x1, wall_ + 0.004), (-x1, wall_ + 0.004)], 'z', high - 0.026, high - 0.002, 'structure', ch=0, skip=('hi',))
+    deck(0.076, wall_, high, 'shelves')
+    sheet(0.060, 0.086, high - 0.046, high + 0.012, 'edges')
+    m.box((0, -0.560, high - 0.032), (inside - 0.10, 0.050, 0.020), 'light', ch=0, skip=('+z',))
+    for z0, z1 in ((low, high - 0.026), (high, h - 0.100)):
+        cuts = ((-0.9, -0.45, 0, 0.45, 0.9), (), (z0 + 0.06, z1 - 0.05))
+        m.box((0, wall_ + 0.004, (z0 + z1) / 2), (inside, 0.008, z1 - z0), 'inner', ch=0, skip=('-x', '+x', '+y', '-z', '+z'), cuts=cuts)
+    m.box((0, half - 0.008, (low - 0.012 + h - 0.100) / 2), (inside, 0.004, h - 0.088 - low), 'structure', ch=0, skip=('-x', '+x', '-y', '-z', '+z'))
+
+    # In cima: la fascia curva e, dietro, il tetto con la griglia del motore.
+    top = h - 0.110
+    line = [(x, 0.010 + bend(x)) for x in xs]
+    m.prism([(-w / 2, 0.010)] + line + [(w / 2, 0.010), (w / 2, 0.260), (-w / 2, 0.260)], 'z', top, h, 'front', ch=S.bevel)
+    m.box((0, (0.258 + half) / 2 - 0.004, h - 0.064), (w - 4 * LESS, half - 0.258, 0.088), 'structure', skip=('-y',), cuts=((-0.62, -0.50, 0.50, 0.62), (0.42, 0.84), ()))
+    m.box((0, 0.630, h - 0.005), (1.0, 0.36, 0.040), 'edges', ch=S.bevel, skip=('-z',))
+    for i in range(3):
+        m.box((0, 0.630 + (i - 1) * 0.095, h + 0.016), (0.86, 0.036, 0.008), 'dark', skip=('-z',), ch=0.002, detail=True)
+
+    lane = 2 * x1 / 3
+    for k in range(3):
+        x = (k - 1) * lane
+        for row, (q, y0) in enumerate(((high, -half + 0.212), (low, -half + 0.200))):
+            deep = (wall_ - 0.030 if row else 0) - y0
+            m.hook(f'board_{2 * k + row + 1}_1', (x, y0 + deep / 2, q), size=[round(lane - 0.060, 4), round(deep, 4), 0.30])
+        m.hook(f'price_{2 * k + 1}', (x, -half + 0.0575 + bend(x), high - 0.017))
+        m.hook(f'price_{2 * k + 2}', (x, -half - 0.0005 + bend(x), low - 0.010))
 
 
 def wall(m, wide, z0, z1, y):
