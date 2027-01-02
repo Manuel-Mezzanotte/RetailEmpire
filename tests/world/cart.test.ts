@@ -1,8 +1,11 @@
 // Cestini e carrelli di chi compra (docs/tecnica/negozio-3d.md, 7.5; docs/tecnica/regole.md, 9).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { openReady } from '../../src/ready'
+import { applyDev } from '../../src/rules'
 import { cellNumber } from '../../src/shared/basics'
 import { ACTION, NO_SHELF } from '../../src/shared/frame'
+import { RealShop } from '../../src/stand-in/world'
 import { Cart, LONG, WIDE } from '../../src/world/cart'
 import { cellAt, onGrid } from '../../src/world/grid'
 import { Library } from '../../src/world/models'
@@ -111,6 +114,28 @@ test('AS-89, AS-145: con le strade vere il carrello non entra negli arredi, non 
     // le strade sono quelle di chi non ha il carrello: agli spigoli li sfiora per un attimo
     assert.ok(into / looked < 0.02 && far / looked < 0.006, `${game}: entra in un arredo ${((into / looked) * 100).toFixed(1)} volte su cento, e ${((far / looked) * 100).toFixed(1)} di più di 15 centimetri; al massimo ${deepest.toFixed(2)}`)
     assert.ok(fastest < 9 && spins < 8 && pushed < 6, `${game}: va a ${fastest.toFixed(1)} metri al secondo, gira a ${spins.toFixed(1)} radianti, e chi lo spinge va a ${pushed.toFixed(1)}`)
+  }
+})
+
+test('AS-89: sulla porta e in ogni curva il carrello volta dalla parte corta, con la fila dei carrelli a sinistra e a destra', async () => {
+  const mirrored = openReady('everything')
+  assert.ok(applyDev(mirrored, { do: 'dev.furniture', model: 'cart-row', place: { col: 64, row: 78, floor: 0, facing: 2 } }).ok)
+  for (const state of [openReady('everything'), mirrored]) {
+    const shop = await runningShop(0, new RealShop(state)), { motion } = shop.play, turned = new Map<number, number[]>()
+    let most = 0
+    shop.run(30, () => {
+      const rows = new Set<number>()
+      for (const { row, what, at } of shop.cast.brought) {
+        if (what !== 'cart' || motion.action(row) !== ACTION.walk) continue
+        rows.add(row)
+        // da che parte ce l'ha, contando i giri interi: in due secondi non fa mai più di mezzo giro, e un po'
+        const angle = Math.atan2(at.x - motion.x[row], at.z - motion.z[row]), last = turned.get(row) ?? [angle], before = last[last.length - 1]
+        turned.set(row, [...last, before + turnBetween(before, angle)].slice(-120))
+        most = Math.max(most, Math.max(...turned.get(row) ?? []) - Math.min(...turned.get(row) ?? []))
+      }
+      for (const row of turned.keys()) if (!rows.has(row)) turned.delete(row)
+    })
+    assert.ok(most > HALF_TURN / 3 && most < HALF_TURN * 1.15, `gira di ${((most / HALF_TURN) * 180).toFixed(0)} gradi intorno a chi lo porta`)
   }
 })
 

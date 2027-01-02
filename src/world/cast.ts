@@ -14,6 +14,7 @@ import { Acting, EACH_PIECE, STILL, doorAt, freeAt, gesturePoint, graspAt, motio
 import { broughtBy, drawSymbol } from './bag'
 import type { Brings, Hands, Spot } from './carried'
 import { Carried } from './carried'
+import type { Going } from './cart'
 import { BASIN, Cart, LONG, ROAD_AHEAD, WIDE } from './cart'
 import type { Items, Mood } from './clothes'
 import { FACE_LAYERS, drawFaces, faceOf, headOf, outfitOf, stoutOf } from './clothes'
@@ -23,11 +24,12 @@ import type { Furniture } from './furniture'
 import { companyOf } from './furniture'
 import type { Goods } from './goods'
 import { sizeInHand, sizeOf } from './goods'
-import { cellAt, landOf, onGrid } from './grid'
+import { cellAt, cellsOf, landOf, onGrid } from './grid'
 import { Layers } from './layers'
 import type { Recipe } from './materials'
 import { Wardrobe } from './materials'
 import type { Board, PeopleModel } from './model'
+import type { Motion } from './motion'
 import { STRIDE, smooth, turnBetween } from './motion'
 import type { Source } from './noises'
 import { Palette } from './palette'
@@ -184,6 +186,8 @@ export class Cast {
   private readonly all = new Map<number, Person>()
   /** Dove finisce il lotto e comincia il marciapiede: la z, in metri. */
   private street = 0
+  /** I posti auto della pianta di adesso, casella per casella. */
+  private painted: { of: unknown; cells: ReadonlySet<number> } = { of: null, cells: new Set() }
 
   constructor(gl: WebGLRenderer, level: Level, model: PeopleModel, private readonly play: Playback, private readonly furniture: Furniture, private readonly goods: Goods, private readonly stock: Stock, private readonly hear: (name: SoundName, at: Source) => void) {
     this.wardrobe = new Wardrobe(level, this.palette)
@@ -335,12 +339,21 @@ export class Cast {
   private beyond(from: Cell, x: number, z: number): Cell | null {
     return onGrid(from) && this.play.plan.exits.squad[cellNumber(from)] & (1 << sideOf(x, z)) ? { ...from, col: from.col + x, row: from.row + z } : null
   }
+  /** Lo stesso per un carrello: la sua vasca passa anche sopra un posto auto, dove a piedi non si va. È solo una striscia per terra. */
+  private rolls(from: Cell, x: number, z: number): Cell | null {
+    const { stand, passes, furniture } = this.play.plan, next = { ...from, col: from.col + x, row: from.row + z }
+    if (!onGrid(from) || !onGrid(next) || !passes[cellNumber(from) * 4 + sideOf(x, z)]) return null
+    // la pianta si rifà da capo quando cambia un arredo: anche questo
+    if (this.painted.of !== furniture) this.painted = { of: furniture, cells: new Set(furniture.filter(({ model }) => getFurniture(model).stands === 'yard').flatMap(({ model, place }) => cellsOf(place, getFurniture(model)).map(cellNumber))) }
+    return stand[cellNumber(next)] || this.painted.cells.has(cellNumber(next)) ? next : null
+  }
   /** Un corpo che sta in piedi lì non tocca né un muro né un arredo: da `here` si arriva camminando a ogni casella che copre. */
-  private fits(here: Cell, x: number, z: number): boolean {
+  private fits(here: Cell, x: number, z: number, cart = false): boolean {
     const goes = (from: Cell | null, acrossFirst: boolean, col: number, row: number): boolean => {
       if (!from || (from.col === col && from.row === row)) return !!from
       const across = from.col !== col && (acrossFirst || from.row === row)
-      return goes(this.beyond(from, across ? Math.sign(col - from.col) : 0, across ? 0 : Math.sign(row - from.row)), acrossFirst, col, row)
+      const [toX, toZ] = [across ? Math.sign(col - from.col) : 0, across ? 0 : Math.sign(row - from.row)]
+      return goes(cart ? this.rolls(from, toX, toZ) : this.beyond(from, toX, toZ), acrossFirst, col, row)
     }
     return [-BODY, BODY].every((side) => [-BODY, BODY].every((ahead) => { const { col, row } = cellAt(x + side, z + ahead, here.floor); return goes(here, true, col, row) || goes(here, false, col, row) }))
   }
@@ -615,14 +628,27 @@ export class Cast {
       cart.parks(from ? { x: between(from.x, at.x), z: between(from.z, at.z), turn: from.turn + turnBetween(from.turn, at.turn) * part } : at, x, z)
       return
     }
-    const to = motion.carting(row, ROAD_AHEAD), here = cellAt(x, z, motion.floor(row)), free = (atX: number, atZ: number): boolean => this.fits(here, atX, atZ)
-    if (to) cart.goes({ x, z, ...to }, seconds, free)
+    const to = motion.carting(row, ROAD_AHEAD), here = cellAt(x, z, motion.floor(row)), free = (atX: number, atZ: number): boolean => this.fits(here, atX, atZ, true)
+    if (to) cart.goes({ x, z, way: to.way, ...this.bending(to, cart, here.floor) }, seconds, free)
     else {
       // chi sta davanti a un ripiano lo tiene fuori anche dalle persone ferme lì accanto; in fila ognuno ha le sue caselle
       const lines = motion.cart(row) === 'behind', others = lines ? [] : [...this.all.values()].filter((other) => other.row !== row && other.settled && motion.still(other.row) && motion.floor(other.row) === here.floor).map((other) => this.groundOf(other.row))
       cart.rests([x, z], this.groundOf(row), !motion.still(row), seconds, (atX, atZ) => free(atX, atZ) && others.every(([itsX, itsZ]) => Math.hypot(itsX - atX, itsZ - atZ) > WIDE + HALF - 0.1), free)
     }
     carried.into = { x: cart.x, y: BASIN * cart.size, z: cart.z, turn: cart.turn, scale: 1 }
+  }
+  /**
+   * Davanti o dietro. Le regole lo vogliono dietro anche dove la strada finisce contro qualcosa, e poi volta: da che parte lo dicono solo
+   * all'ultimo passo. Chi lo sta spingendo non se lo gira intorno per riportarlo subito davanti: lo spinge fin lì, voltandolo dalla parte
+   * da cui si può uscire. In fila invece va dietro (CL-91).
+   */
+  private bending({ wants, bends }: NonNullable<ReturnType<Motion['carting']>>, cart: Cart, floor: number): Pick<Going, 'wants' | 'side'> {
+    if (wants === 'ahead' || !bends || cart.state === 'pulled') return { wants }
+    const cell = cellAt(bends.x, bends.z, floor), open = (turn: number): boolean => onGrid(cell) && !!(this.play.plan.exits.customers[cellNumber(cell)] & (1 << sideOf(Math.round(Math.sin(bends.yaw + turn)), Math.round(Math.cos(bends.yaw + turn)))))
+    // davanti si passa: allora è una fila
+    if (open(0)) return { wants }
+    const right = open(Math.PI / 2), left = open(-Math.PI / 2)
+    return { wants: 'ahead', side: right === left ? 0 : right ? 1 : -1 }
   }
   /** Chi si ferma dove c'è già qualcuno gli sta intorno (AS-145, CL-60); quando riparte torna in mezzo alla sua strada. */
   private settle(one: Person): void {

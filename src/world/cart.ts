@@ -24,6 +24,8 @@ const REACHES = 1.2
  * più, ed è giusto così.
  */
 const AROUND = 0.9, TRAILS = 2.2
+/** Intorno a sé non lo si gira mai per più di così, in radianti: di più è una piroetta, e piuttosto sfiora qualcosa. */
+const MOST_ROUND = Math.PI * 1.15
 /** Chi spinge verso un arredo o un muro volta il carrello da una parte, di tanto alla volta e fino a tanto, in radianti. */
 const STEERS = 0.25, MOST_STEPS = 12
 /** Dove si guarda se c'è posto, in metri da chi lo porta: l'ultimo punto è un po' oltre la punta. */
@@ -31,8 +33,8 @@ const PARTS = [NEAR + 0.2, MIDDLE, FAR + 0.1]
 /** Le mani stanno sul manico se è girato come chi lo spinge, e se ce l'ha proprio davanti. */
 const STRAIGHT = 0.3, AT_HAND = 0.1
 
-/** Dove va chi lo porta, adesso. `way`: da che parte sta la sua strada, un po' più avanti. */
-export interface Going { readonly x: number; readonly z: number; readonly way: number; readonly wants: 'ahead' | 'behind' }
+/** Dove va chi lo porta, adesso. `way`: da che parte sta la sua strada, un po' più avanti. `side`: da che parte volterà, se dall'altra non si passa. */
+export interface Going { readonly x: number; readonly z: number; readonly way: number; readonly wants: 'ahead' | 'behind'; readonly side?: 1 | -1 | 0 }
 /** Si può passare da lì: non c'è un arredo né un muro. */
 type Free = (x: number, z: number) => boolean
 const limited = (value: number, most: number): number => Math.max(-most, Math.min(most, value))
@@ -101,29 +103,29 @@ export class Cart {
     if (this.state === 'pulled') this.hitch(x, z)
   }
   /** Un fotogramma di chi cammina portandoselo. */
-  goes({ x, z, way, wants }: Going, seconds: number, free: Free): void {
+  goes({ x, z, way, wants, side = 0 }: Going, seconds: number, free: Free): void {
     if (this.state !== 'pulled') { this.x += x - this.wasX; this.z += z - this.wasZ }
     this.wasX = x
     this.wasZ = z
     this.going = { way, wants }
     const [angle, far] = this.from(x, z), ahead = wants === 'ahead'
-    const off = turnBetween(angle, ahead ? this.open(x, z, way, angle, free) : way + Math.PI), lags = this.state === 'pulled' && !ahead ? TRAILS : AROUND
+    const off = turnBetween(angle, ahead ? this.open(x, z, way, angle, free, side) : way + Math.PI), lags = this.state === 'pulled' && !ahead ? TRAILS : AROUND
     if (Math.abs(off) < lags) {
       if (ahead) this.state = 'pushed'
       else if (this.state !== 'pulled') this.hitch(x, z)
     } else if (this.state !== 'round' || this.goal !== wants) {
-      // se da nessuna parte c'è posto per girarlo lo si tira, o gli si passa accanto
-      const by = [off, off - Math.sign(off) * Math.PI * 2].find((turns) => this.clear(x, z, angle, turns, free))
+      // si gira dalla parte corta: dall'altra solo se è lunga quasi uguale. Se non c'è posto lo si tira, o gli si passa accanto
+      const by = [off, off - Math.sign(off) * Math.PI * 2].find((turns) => Math.abs(turns) < MOST_ROUND && this.clear(x, z, angle, turns, free))
       if (by !== undefined) { this.state = 'round'; this.goal = wants; this.side = by < 0 ? -1 : 1 } else if (this.state !== 'pulled') this.hitch(x, z)
     }
     if (this.state === 'pulled') this.follow(x, z, seconds)
     else this.lead(x, z, angle, far, off, seconds)
   }
 
-  /** La direzione più vicina alla strada in cui la punta non finisce in un arredo; fra due uguali, quella verso cui è già girato. */
-  private open(x: number, z: number, way: number, angle: number, free: Free): number {
-    const lean = turnBetween(way, angle) < 0 ? -1 : 1
-    for (let i = 0; i <= MOST_STEPS; i++) for (const side of i ? [lean, -lean] : [1]) if (this.fits(x, z, way + STEERS * i * side, free)) return way + STEERS * i * side
+  /** La direzione più vicina alla strada in cui la punta non finisce in un arredo; fra due uguali, `side`, o quella verso cui è già girato. */
+  private open(x: number, z: number, way: number, angle: number, free: Free, side = 0): number {
+    const lean = side || (turnBetween(way, angle) < 0 ? -1 : 1)
+    for (let i = 0; i <= MOST_STEPS; i++) for (const to of i ? [lean, -lean] : [1]) if (this.fits(x, z, way + STEERS * i * to, free)) return way + STEERS * i * to
     return way
   }
   /** Girato così intorno a lui non tocca niente, dal manico a un po' oltre la punta. */
