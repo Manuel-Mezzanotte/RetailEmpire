@@ -1,14 +1,12 @@
 // AS-34: i pittogrammi dei prodotti. Come si vedono a 16 punti lo si guarda anche a occhio: qui si misura quanto sono diversi.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { PRODUCTS, SUPPLIES } from '@/catalog'
+import { PRODUCTS, SUPPLIES, isBuilt } from '@/catalog'
 import labels from '@/shared/symbols/labels.json'
 import { pictogramOf } from '@/shared/symbols/pictograms'
 import shop from '@/shared/symbols/shop.json'
 
-/** I reparti della fase 2 che hanno già i loro pittogrammi: gli altri arrivano un giro alla volta. */
-const READY = new Set(['dept-canned-goods', 'dept-breakfast', 'dept-snacks', 'dept-drinks'])
-const sold = [...PRODUCTS, ...SUPPLIES].filter(({ phase, department }) => phase === 1 || (department !== null && READY.has(department))), drawn = Object.entries(labels)
+const sold = [...PRODUCTS, ...SUPPLIES].filter(isBuilt), drawn = Object.entries(labels)
 type Point = readonly [x: number, y: number]
 
 /** Un tracciato come spezzate chiuse. Le curve diventano otto pezzi: a 16 punti non si vede la differenza. */

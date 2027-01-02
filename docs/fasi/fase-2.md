@@ -226,6 +226,7 @@ Sono elenchi di mosse in `src/ready/` ([TECNICA.md](../TECNICA.md), 12). *Perch�
 | Nome | Che cosa c'è | Giro | Serve a |
 |---|---|---|---|
 | `neighbourhood` | Un negozietto al giorno 10, con cestini e carrelli, e un gruppo di ogni profilo in sala | Basi | CL-04…09, CL-65, AS-82, AS-84 |
+| `everything` | Ogni prodotto che si vende su un suo ripiano, giorno 9, con cestini e carrelli | 1, e si allunga a ogni reparto | CL-64…66, SV-21 |
 | `two-checkouts` | Due casse servite insieme, con le file piene e dei carrelli | Basi, le file nel 2 | CL-84, 85, 88, 91 |
 | `saturday` | Un supermercato nel sabato pieno: recensioni, rinunce di ogni tipo, spese a terra | 3 | CL-133, CL-137, PIANO, «Si chiude quando» |
 | `full-car-park` | Il parcheggio pieno, tre auto che aspettano, una in ingresso | 3 | CL-106…110 |
