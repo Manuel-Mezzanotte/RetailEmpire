@@ -56,16 +56,23 @@ export function VisitCard({ page: { id, look, person, total }, visit }: VisitCar
   )
 }
 
-/** Chi si è cliccato al centro, e dietro di lui, da una parte e dall'altra, chi è venuto con lui. Un bambino sta davanti: dietro non si vedrebbe. */
+/** Dove stanno chi si è cliccato e chi è venuto con lui, secondo quanti sono questi: il centro di ognuno, da sinistra. In quattro si stringono. */
+const PLACES = [
+  ['left-1/2'],
+  ['left-[62%]', 'left-[28%]'],
+  ['left-1/2', 'left-[17%]', 'left-[84%]'],
+  ['left-[39%]', 'left-[13%]', 'left-[65%]', 'left-[88%]'],
+] as const
+/** Chi si è cliccato, e dietro di lui, da una parte e dall'altra, chi è venuto con lui: tutti, fino a quattro persone. Un bambino sta davanti: dietro non si vedrebbe. */
 function Group({ look, person, companions }: Pick<CustomerPage, 'look' | 'person'> & { readonly companions: number }) {
-  const others = Math.min(companions, 2)
+  const others = Math.min(companions, PLACES.length - 1), places = PLACES[others]
   return (
     <Picture className="h-33 low:h-27">
       {Array.from({ length: others }, (_, one) => {
         const member = one + 1, isSmall = person && tall(person, member) < SMALL
-        return <Shopper key={member} look={look} person={person} member={member} height="98%" className={cn('bottom-0 -translate-x-1/2', others === 1 ? 'left-[28%]' : one ? 'left-[84%]' : 'left-[17%]', isSmall && 'z-1')} />
+        return <Shopper key={member} look={look} person={person} member={member} height="98%" className={cn('bottom-0 -translate-x-1/2', places[member], isSmall && 'z-1')} />
       })}
-      <Shopper look={look} person={person} height={others ? '98%' : '108%'} className={cn('bottom-0', others === 1 && 'left-[62%] -translate-x-1/2')} />
+      <Shopper look={look} person={person} height={others ? '98%' : '108%'} className={cn('bottom-0 -translate-x-1/2', places[0])} />
     </Picture>
   )
 }
