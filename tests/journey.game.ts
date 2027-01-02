@@ -3,11 +3,17 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
+import { nameOf } from '../src/catalog'
+import { openReady } from '../src/ready'
+import type { State } from '../src/rules'
+import type { PersonState } from '../src/rules/state'
+import { whoIs } from '../src/shared/names'
 import { somebody } from './server/somebody'
 import { withPage } from './setup/browser'
 import { button, inMenu, process, signUp, writeSignIn } from './ui/entry/entry-page'
 import { create, inShop, nameField } from './ui/entry/new-game-page'
 import { answers, load, plain, question, slot, underContinue } from './ui/game-page/saves-page'
+import { Twins, euro, inLot, playing, seenAt } from './ui/real-shop'
 import { lines, tablet, take } from './ui/shop-page'
 
 /** Una cosa del negozio: come si chiama la sua scheda, e dove si clicca nella prima inquadratura. */
@@ -256,5 +262,46 @@ test('il percorso, fino al primo scontrino: si comprano due scaffali, si ordina 
     const pasta = await lines(await choose(page, SHELF)), gone = 30 - Number(pasta[pasta.indexOf('su 30') - 1]), sold = (cents - 44_050) / 140
     assert.ok(Number.isInteger(sold) && sold >= 1 && sold <= gone, `saldo ${money}, e dallo scaffale mancano ${gone} pacchi`)
     assert.ok(!bar.includes('0 / 130 XP'), 'uno scontrino dà esperienza (SV-01)')
+  })
+})
+
+/** Chi è davanti a una cassa, o in fila: fermo nella sua casella. */
+const isStill = ({ from, visit }: PersonState): boolean => from === null && visit?.leaving === false
+/** Clicca un cliente fermo dove lo si vede, e dà ciò che si legge nella sua scheda. */
+async function customerCard(page: Page, twins: Twins, who: PersonState, name: string): Promise<string[]> {
+  const [col, row] = inLot(who.cell), card = page.getByRole('region', { name, exact: true })
+  for (const up of [1.3, 1.5, 1, 0.7]) for (const aside of [0, 0.2, -0.2]) {
+    await twins.nothingOpen()
+    const { x, y } = seenAt(page, col + aside, row, up)
+    await page.mouse.move(x + 6, y + 6)
+    await page.mouse.move(x, y)
+    await page.waitForTimeout(100)
+    await page.mouse.click(x, y)
+    if (await card.waitFor({ timeout: 2_000 }).then(() => true, () => false)) return lines(card)
+  }
+  return assert.fail(`${name} non si trova in ${col}, ${row}`)
+}
+
+test('il percorso, «Chi entra»: una famiglia prende un carrello fuori e un cliente un cestino dentro; dalla scheda della famiglia si legge la lista, con ciò che manca', async () => {
+  const state = openReady('neighbourhood'), came = state.now, family = state.people.find(({ visit }) => visit?.party?.errand === 'cart')?.id ?? assert.fail('nella partita pronta una famiglia va a prendere un carrello')
+  await playing(state, async (page) => {
+    const twins = await Twins.of(page, state, 12), mother = (at: State): PersonState => at.people.find(({ id }) => id === family) ?? assert.fail()
+    let now = await twins.until('la famiglia spinge il carrello', (at) => mother(at).visit?.party?.carrier === 'cart' && mother(at).visit?.party?.errand === null)
+    now = await twins.until('la famiglia ha finito la lista, ed è ferma in fila', (at) => isStill(mother(at)) && mother(at).visit?.list.every(({ went }) => went !== null) === true)
+    const { party, list, taken, group } = mother(now).visit ?? assert.fail()
+    assert.ok(list.some(({ went }) => went === 'missing') && list.some(({ went }) => went === 'taken'), 'le manca qualcosa, e qualcosa ha preso')
+    const read = await customerCard(page, twins, mother(now), whoIs(now.seed, group).name), all = read.join(' / '), after = (name: string): string => read[read.indexOf(name) + 1]
+    assert.ok(read.some((line) => line.startsWith(`Famiglia di ${party?.people}, `)), all)
+    assert.equal(after('Nel carrello'), euro(taken.reduce((sum, { units, price }) => sum + units * price, 0), true), all)
+    assert.equal(after('Trovati'), `${list.filter(({ went }) => went === 'taken' || went === 'similar').length} su ${list.length}`, all)
+    for (const { product, went } of list) {
+      // al posto di un articolo può aver preso un simile, e allora si legge quello (CL-52)
+      if (went === 'similar') continue
+      assert.ok(read.includes(nameOf(product).it), `${nameOf(product).it}: ${all}`)
+      if (went === 'missing') assert.match(after(nameOf(product).it), /^manca(no)?$/, all)
+      if (went === 'taken') assert.match(after(nameOf(product).it), /^\d+,\d\d €$/, all)
+    }
+    await twins.nothingOpen()
+    await twins.until('un cliente arrivato adesso è entrato e ha preso un cestino', (at) => at.people.some(({ visit }) => visit?.party?.carrier === 'basket' && visit.party.errand === null && visit.party.came > came && visit.party.entered !== null))
   })
 })
