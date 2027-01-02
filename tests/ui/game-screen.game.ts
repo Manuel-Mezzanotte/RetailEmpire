@@ -78,8 +78,9 @@ test('la schermata del negozio: anche con il negozio 3D vero, ogni volta che si 
     assert.equal(before.graphics, 0)
     for (let times = 1; times <= 10; times++) {
       await open(page)
-      const { taken, held } = await graphicsCards(page)
-      assert.ok(taken >= times && held === 1, `aperto ${times} volte: ${JSON.stringify({ taken, held })}`)
+      // una è del negozio. L'altra, che può esserci già o non ancora, è delle miniature: le prepara appena si è entrati, su una tela sua
+      const { taken, held, shown } = await graphicsCards(page)
+      assert.ok(taken >= times && shown === 1 && held - shown <= 1, `aperto ${times} volte: ${JSON.stringify({ taken, held, shown })}`)
       await close(page)
       assert.equal((await graphicsCards(page)).held, 0, `chiuso ${times} volte, la scheda grafica è ancora occupata`)
     }

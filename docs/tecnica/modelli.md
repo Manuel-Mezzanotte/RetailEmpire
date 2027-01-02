@@ -642,7 +642,7 @@ Una persona è un corpo, più capelli, maglia, pantaloni e scarpe. Può avere ca
 |---|---|---|---|
 | Corporature | 4 | nessuna | Un numero dice quanto si allarga il corpo: minuta −0,3, media 0, robusta 0,5, molto robusta 1. In più l'altezza va dal 92% al 108%. |
 | Pelle | 8 | nessuna | I colori di AS-79 |
-| Acconciature | 40 | 14 | Gli 8 colori di AS-79 |
+| Acconciature | 66 | 14 | Gli 8 colori di AS-79 |
 | Espressioni | 15 | nessuna | Disegni di occhi, sopracciglia e bocca: cinque visi per tre umori (AS-87) |
 | Maglie e felpe | 50 | 10 | Colore principale e colore dei bordi |
 | Pantaloni e gonne | 30 | 6 | Colore |

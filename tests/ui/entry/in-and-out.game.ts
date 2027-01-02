@@ -43,7 +43,7 @@ test('SC-22: chi esce da «Nuova partita» prima che arrivi il modello dell’in
     const { taken } = await graphicsCards(page)
     for (let times = 0; times < 3; times++) await inAndOut(page)
     await page.waitForTimeout(2_500)
-    assert.deepEqual(await graphicsCards(page), { taken, held: 0 })
+    assert.deepEqual(await graphicsCards(page), { taken, held: 0, shown: 0 })
   })
 })
 
