@@ -54,10 +54,10 @@ red-wine;dept-drinks;Vino rosso;Red wine;VINO ROSSO;RED WINE;shape-glass-bottle;
 white-wine;dept-drinks;Vino bianco;White wine;VINO BIANCO;WHITE WINE;shape-glass-bottle;crema;normale;1.5;6;1.15;2.40;media;mano;node-drinks;1;no;1;2;manuel;simili=red-wine;Chiesto da Manuel il 23 dicembre 2026 (decisione 45).
 sparkling-wine;dept-drinks;Spumante;Sparkling wine;SPUMANTE;SPARKLING WINE;shape-glass-bottle;oro;normale;1.5;6;1.70;3.50;bassa;mano;node-drinks;1;no;1;2;manuel;simili=red-wine;Chiesto da Manuel il 23 dicembre 2026 (decisione 45).
 apples;dept-fruit;Mele;Apples;MELE;APPLES;shape-round-produce;rosso scuro;normale;0.6;20;0.45;1.10;alta;mano;node-produce;1;no;2;2;misto;simili=apples;Collo e costo dalla guida (10).
-pears;dept-fruit;Pere;Pears;PERE;PEARS;shape-round-produce;verde chiaro;normale;0.6;20;0.75;1.50;media;mano;node-produce;1;no;2;2;proposta;simili=apples;
+pears;dept-fruit;Pere;Pears;PERE;PEARS;shape-round-produce;verde chiaro;normale;0.6;20;0.75;1.50;media;mano;node-produce;1;no;2;2;proposta;simili=apples misure=7.4x7.4x10.4;
 bananas;dept-fruit;Banane;Bananas;BANANE;BANANAS;shape-bananas;giallo;normale;0.8;18;0.80;1.60;alta;mano;node-produce;1;no;2;2;proposta;simili=bananas;
 oranges;dept-fruit;Arance;Oranges;ARANCE;ORANGES;shape-round-produce;arancione;normale;0.7;20;0.80;1.60;alta;mano;node-produce;1;no;2;2;proposta;simili=oranges misure=8.4x8.4x8.4;
-lemons;dept-fruit;Limoni;Lemons;LIMONI;LEMONS;shape-round-produce;giallo;normale;0.4;24;0.60;1.30;media;mano;node-produce;1;no;2;2;proposta;simili=oranges misure=6.8x6.8x6.8;
+lemons;dept-fruit;Limoni;Lemons;LIMONI;LEMONS;shape-round-produce;giallo;normale;0.4;24;0.60;1.30;media;mano;node-produce;1;no;2;2;proposta;simili=oranges misure=7.8x7.8x6.2;
 strawberries;dept-fruit;Fragole;Strawberries;FRAGOLE;STRAWBERRIES;shape-punnet;rosso;normale;0.8;12;2.00;3.80;media;mano;node-produce;1;no;2;2;proposta;simili=strawberries;
 grapes;dept-fruit;Uva;Grapes;UVA;GRAPES;shape-grapes;viola;normale;0.9;12;1.65;3.20;bassa;mano;node-produce;1;no;2;2;proposta;simili=strawberries;
 watermelons;dept-fruit;Angurie;Watermelons;ANGURIE;WATERMELONS;shape-large-produce;verde;normale;10;3;3.10;5.90;bassa;carrello;node-produce;1;no;2;2;proposta;simili=watermelons;
@@ -69,14 +69,14 @@ mangoes;dept-fruit;Mango;Mangoes;MANGO;MANGOES;shape-round-produce;oro;normale;0
 blueberries;dept-fruit;Mirtilli;Blueberries;MIRTILLI;BLUEBERRIES;shape-punnet;blu;normale;0.5;16;1.85;3.60;bassa;mano;node-produce;3;sì;2;5;proposta;simili=strawberries misure=13.5x8.2x5.2;
 tomatoes;dept-vegetables;Pomodori;Tomatoes;POMODORI;TOMATOES;shape-round-produce;rosso;normale;0.5;16;0.50;2.30;alta;mano;node-produce;1;no;2;2;misto;simili=tomatoes misure=7.2x7.2x7.2;Collo e costo dalla guida (10), prezzo dalla guida (39).
 carrots;dept-vegetables;Carote;Carrots;CAROTE;CARROTS;shape-long-produce;arancione;normale;0.6;16;0.70;1.40;media;mano;node-produce;1;no;2;2;proposta;simili=carrots misure=4.5x19.8x4.5;
-potatoes;dept-vegetables;Patate;Potatoes;PATATE;POTATOES;shape-round-produce;beige;normale;1;16;0.95;1.90;alta;mano;node-produce;1;no;2;2;proposta;misure=8.8x8.8x8.8;
+potatoes;dept-vegetables;Patate;Potatoes;PATATE;POTATOES;shape-round-produce;beige;normale;1;16;0.95;1.90;alta;mano;node-produce;1;no;2;2;proposta;misure=9.6x9.6x7.2;
 zucchini;dept-vegetables;Zucchine;Zucchini;ZUCCHINE;ZUCCHINI;shape-long-produce;verde;normale;0.7;16;1.10;2.10;media;mano;node-produce;1;no;2;2;proposta;simili=carrots;
 onions;dept-vegetables;Cipolle;Onions;CIPOLLE;ONIONS;shape-round-produce;viola;normale;0.6;16;0.70;1.40;media;mano;node-produce;1;no;2;2;proposta;;
 lettuce;dept-vegetables;Lattuga;Lettuce;LATTUGA;LETTUCE;shape-leafy;verde chiaro;normale;1.25;10;0.75;1.60;alta;mano;node-produce;1;no;2;2;proposta;simili=lettuce;
-spinach;dept-vegetables;Spinaci;Spinach;SPINACI;SPINACH;shape-leafy;verde scuro;normale;1;12;1.25;2.50;bassa;mano;node-produce;1;no;2;2;proposta;simili=lettuce misure=16.2x14.4x10.8;
-bell-peppers;dept-vegetables;Peperoni;Bell peppers;PEPERONI;BELL PEPPERS;shape-round-produce;verde;normale;0.7;16;1.50;2.90;media;mano;node-produce;1;no;2;2;proposta;simili=tomatoes misure=9.2x9.2x9.2;
+spinach;dept-vegetables;Spinaci;Spinach;SPINACI;SPINACH;shape-leafy;verde scuro;normale;1;12;1.25;2.50;bassa;mano;node-produce;1;no;2;2;proposta;simili=lettuce misure=18x14.4x10.8;
+bell-peppers;dept-vegetables;Peperoni;Bell peppers;PEPERONI;BELL PEPPERS;shape-round-produce;verde;normale;0.7;16;1.50;2.90;media;mano;node-produce;1;no;2;2;proposta;simili=tomatoes misure=8.6x8.6x10.2;
 eggplants;dept-vegetables;Melanzane;Eggplants;MELANZANE;EGGPLANTS;shape-long-produce;viola;normale;0.8;14;1.05;2.20;bassa;mano;node-produce;1;no;2;2;proposta;simili=carrots misure=9x20x9;
-broccoli;dept-vegetables;Broccoli;Broccoli;BROCCOLI;BROCCOLI;shape-leafy;verde;normale;1;12;1.15;2.30;bassa;mano;node-produce;1;no;2;2;proposta;simili=carrots misure=14.4x12.8x9.6;
+broccoli;dept-vegetables;Broccoli;Broccoli;BROCCOLI;BROCCOLI;shape-leafy;verde;normale;1;12;1.15;2.30;bassa;mano;node-produce;1;no;2;2;proposta;simili=carrots misure=16x12.8x9.6;
 basil;dept-vegetables;Basilico;Basil;BASILICO;BASIL;shape-punnet;verde;normale;0.4;16;0.65;1.60;media;mano;node-produce;2;sì;2;5;proposta;misure=13.5x8.2x5.2;La sola erba aromatica: fra i prodotti di base non ce ne sono, ma la guida ha il vassoio per esporle (045). Forma rifatta su misura, con le foglie al posto dei frutti.
 mushrooms;dept-vegetables;Funghi;Mushrooms;FUNGHI;MUSHROOMS;shape-punnet;bianco;normale;0.8;12;1.50;2.90;media;mano;node-produce;2;sì;2;5;proposta;;
 asparagus;dept-vegetables;Asparagi;Asparagus;ASPARAGI;ASPARAGUS;shape-long-produce;verde chiaro;normale;0.6;12;2.25;4.40;bassa;mano;node-produce;3;sì;2;5;proposta;simili=carrots;

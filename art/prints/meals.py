@@ -1,6 +1,7 @@
-"""Conserve, colazione, snack, surgelati e carne: che cosa è stampato su ognuno. Le stesse regole di packs.py."""
+"""Conserve, colazione, snack, pizza e carne: che cosa è stampato su ognuno. Le stesse regole di packs.py; i surgelati stanno in frozen.py."""
 import math
 
+from . import cold as C
 from . import foods as F
 from . import marks as M
 from . import pictures as P
@@ -18,13 +19,16 @@ PARTS = {
     'cheese-a': F.cheese(3),
     'cheese-b': F.cheese(12),
     'cherry': F.cherry(),
+    'chicken-leg': C.chicken_leg(),
     'chip-a': F.chip(seed=3),
     'chip-b': F.chip('#f8c94e', '#c9861c', '#ffe59a', 8),
     'crocandella': M.crocandella('ink', 'edge'),
     'flake-a': F.flake(seed=2),
     'flake-b': F.flake('#e79c2c', '#b56c14', '#ffcb6b', 7),
+    'patty': C.patty(),
     'pizza': F.pizza(),
     'plum-tomato': F.plum_tomato(),
+    'sausage': C.sausage(),
     'scorch': F.scorch(),
 }
 
@@ -179,22 +183,75 @@ def frozen_pizza():
     return p
 
 
+# i due vassoi, chiaro e scuro: il colore di sotto, il bordo, il fondo e la riga di luce
+DARK, PALE = ('#2b2f33', '#363b40', '#2b2f33', '#454b51'), ('#e6ecee', '#f2f5f5', '#dbe3e6', '#ffffff')
+
+
+def sticker(p, weight, x=32, ink='main'):
+    """L'etichetta bianca incollata sulla pellicola, uguale su ogni vaschetta: la marca, il nome, il codice a barre e il peso."""
+    p.fill(WHITE, [rect(x, 80, 96, 44, 3)])
+    p.fill('main', [rect(x, 80, 96, 20, 3), rect(x, 88, 96, 12)])
+    p.put(M.pratofranco(), (x + 32, 98), .62)
+    p.name('#26292c', x + 5, 104, 86, 9.4, 'left')
+    p.use('barcode', (x + 64, 82.4), .9)
+    p.text(weight, ink, x + 5, 116.4, 26, 5.2, 'left')
+
+
+def tray(second, film, floor, shine):
+    """Una vaschetta vista da sopra, 220 × 150: il bordo sotto la pellicola, il fondo e una riga di luce."""
+    p = Page(220, 150, second, film)
+    p.fill(floor, [rect(15, 15, 190, 120, 14)])
+    p.fill(shine, [rect(20, 19, 180, 3, 1.5)])
+    return p
+
+
 def steak():
     """Bistecca, vaschetta: tutto ciò che si vede da sopra, 220 × 150. La pellicola è tesa sul vassoio scuro; l'etichetta è incollata sopra."""
-    p = Page(220, 150, '#2b2f33', '#363b40')
-    p.fill('#2b2f33', [rect(15, 15, 190, 120, 14)])
-    p.fill('#454b51', [rect(20, 19, 180, 3, 1.5)])
+    p = tray(*DARK)
     p.put(F.rosemary(), (182, 62), .92, 24)
     p.put(F.rib_steak(), (112, 74), 1.12, -5)
-    p.fill(WHITE, [rect(32, 80, 96, 44, 3)])
-    p.fill('main', [rect(32, 80, 96, 20, 3), rect(32, 88, 96, 12)])
-    p.put(M.pratofranco(), (64, 98), .62)
-    p.name('#26292c', 37, 104, 86, 9.4, 'left')
-    p.use('barcode', (96, 82.4), .9)
-    p.text('350 g', 'main', 37, 116.4, 26, 5.2, 'left')
+    sticker(p, '350 g')
+    return p
+
+
+def chicken():
+    """Pollo, vaschetta chiara: tre cosce in fila, con la pelle dorata."""
+    p = tray(*PALE)
+    for x, y, turn in ((70, 50, -58), (114, 52, -58), (158, 54, -58)):
+        p.use('chicken-leg', (x + 4, y + 20), .98, turn)
+    p.put(F.rosemary(), (196, 124), .8, -28)
+    sticker(p, '900 g', ink='#8a6a06')
+    return p
+
+
+def burger_patties():
+    """Hamburger, vaschetta scura: due dischi di carne, uno accanto all'altro."""
+    p = tray(*DARK)
+    for x, turn in ((63, 0), (157, 140)):
+        p.use('patty', (x, 70), .98, turn)
+    p.put(F.rosemary(), (110, 52), .7, 6)
+    sticker(p, '400 g', 62)
+    return p
+
+
+def sausages():
+    """Salsicce, vaschetta chiara: cinque salsicce di traverso, una accanto all'altra."""
+    p = tray(*PALE)
+    for k in range(5):
+        p.use('sausage', (44 + 33 * k, 74), .88, 90 + (-3, 2, -2, 3, -2)[k])
+    sticker(p, '500 g', 88)
+    return p
+
+
+def ground_beef():
+    """Macinato, vaschetta chiara: il mattoncino a fili, come esce dal tritacarne."""
+    p = tray(*PALE)
+    p.put(C.mince(174, 104), (110, 75))
+    sticker(p, '500 g', ink='#b8235a')
     return p
 
 
 PACKS = {
-    'canned-tuna': canned_tuna, 'cereal': cereal, 'frozen-pizza': frozen_pizza, 'jam': jam, 'peeled-tomatoes': peeled_tomatoes, 'potato-chips': potato_chips, 'steak': steak,
+    'burger-patties': burger_patties, 'canned-tuna': canned_tuna, 'cereal': cereal, 'chicken': chicken, 'frozen-pizza': frozen_pizza, 'ground-beef': ground_beef,
+    'jam': jam, 'peeled-tomatoes': peeled_tomatoes, 'potato-chips': potato_chips, 'sausages': sausages, 'steak': steak,
 }

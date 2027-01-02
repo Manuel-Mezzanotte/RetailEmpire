@@ -43,8 +43,8 @@ art/                      ci scrive solo l'officina Modelli
   furniture/              un file per ogni kit del catalogo: door_cooler.py, shelf.py, checkout.py…
   shapes/                 packages.py, produce.py, objects.py e crate.py (i colli, la scatola degli ingombranti, il pacco)
   prints/                 che cosa è stampato sulle confezioni: packs.py i fogli della fase 1, poi un file per reparto (meals.py,
-                          canned.py, breakfast.py, snacks.py, drinks.py); marks.py le marche, pictures.py, foods.py e treats.py i
-                          disegni, page.py e pen.py gli attrezzi, letters.py le scritte dei marchi
+                          canned.py, breakfast.py, snacks.py, drinks.py, frozen.py); marks.py le marche, pictures.py, foods.py, treats.py
+                          e cold.py i disegni, page.py e pen.py gli attrezzi, letters.py le scritte dei marchi
   people/                 skeleton.py, body.py, clips.py, wardrobe.py (l'elenco dei capi), uniforms.py, props.py. I capi stanno in tops.py,
                           bottoms.py, shoes.py, hair.py ed extras.py (cappelli e occhiali), i visi in faces.py. Sotto ci sono soft.py,
                           le forme morbide, piece.py, un pezzo con le sue ossa, girth.py, la corporatura, e assemble.py, che mette
@@ -496,13 +496,13 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 
 - **Come gira intorno.** Il foglio di un pacco è il davanti e, accanto, il fianco. Facendo il giro si ripete due volte: il dietro è uguale al davanti, e non è mai a specchio (guida 103). Se si vede anche il sopra, sta in cima al foglio. Su una forma tonda il nome non supera il 60% di ciò che si vede di fronte: così si legge senza girarci intorno. ✅ Oggi il più largo, quello dell'aceto, ne prende il 56%.
 - **Una cosa tonda ha tanti lati da vicino**: 16 le bottiglie, da 20 a 36 vasetti e coppette, dentro i 180 triangoli. ✅ *Perché:* in «Ordina» la confezione riempie il suo riquadro, e con 12 lati il bordo si vedeva a spigoli. Il posto si trova togliendo il fondo, che non si vede mai, e lo smusso dei coperchi: al suo posto le normali del bordo guardano un po' in su, e la luce ci gira sopra allo stesso modo.
-- **Quanto è grande lo dice la forma**, in `art/shapes/packages.py`. Il gioco lo disegna in un quadrato, e sulla confezione torna delle sue proporzioni.
+- **Quanto è grande lo dice la forma**, in `art/shapes/packages.py`. Il gioco lo disegna in un quadrato, e sulla confezione torna delle sue proporzioni. Un prodotto più piccolo della sua forma si può disegnare nelle sue misure vere: `Page(…, k=…)` le porta a quelle della forma.
 - **I disegni comuni** stanno una volta sola, in `parts`: le marche, il codice a barre, la tabella dei valori. Chi li usa decide i colori.
 - **Il nome** è quello corto del catalogo (`etichetta_it`, `etichetta_en`). Riempie il suo riquadro senza uscirne: con un nome lungo le lettere si rimpiccioliscono. ✅ Provato in due lingue con tutti, anche con il più lungo.
 - **Niente abbreviazioni sulla confezione.** Dove il nome corto è tagliato per stare sul cartellino («FETTE BISCOTT.», «ACQUA FRIZZ.», «LATTE SL») il foglio scrive il nome intero del catalogo, in maiuscolo: è il passo `full`, che va su due righe se così le lettere vengono più grandi. Cartellini e colli tengono il corto. Una prova ferma chi se ne dimentica. *Perché:* su una scatola vera le abbreviazioni non ci sono. 💡
 - **Dove il nome non sta:** mai su una piega, su un bordo o su una saldatura.
 
-**Le marche sono nostre, una per più prodotti.** 💡 Nella fase 1 sono nove; con il giro 1 della fase 2 diventano ventinove:
+**Le marche sono nostre, una per più prodotti.** 💡 Nella fase 1 sono nove; con il giro 1 della fase 2 diventano ventinove, e con il giro 2 trenta:
 
 | Marca | Prodotti |
 |---|---|
@@ -515,9 +515,9 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 | Biancaperla | Mozzarella, ricotta |
 | Sfoglianna | Pasta fresca |
 | Piumetta | Uova |
-| Solcampo | Pelati, passata, ceci, fagioli, piselli, mais |
+| Solcampo | Pelati, passata, ceci, fagioli, piselli, mais, minestrone, patatine da forno |
 | Tuffella | Ketchup, maionese |
-| Capolampo | Tonno |
+| Capolampo | Tonno, bastoncini di pesce, merluzzo, gamberi |
 | Arabruna | Caffè |
 | Altafoglia | Tè, tè freddo |
 | Fondenera | Cacao, crema di nocciole, cioccolato |
@@ -527,7 +527,8 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 | Moranda | Confettura |
 | Crocandella | Patatine, popcorn, arachidi |
 | Birillina | Caramelle, chewing gum |
-| Bracevera | Pizza surgelata |
+| Bracevera | Pizza surgelata, lasagne |
+| Brinaluna | Coni gelato, ghiaccioli, sorbetto |
 | Pratofranco | Carne in vaschetta |
 | Fontelieve | Acqua naturale e frizzante |
 | Spumarola | Cola, aranciata, limonata, gassosa |
@@ -551,10 +552,10 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 | Lo stesso in Media e in Bassa | 17 ms | 0,13 s | 0,15 s |
 | Memoria della scheda in Alta, a 256 punti | 7 MB | 52 MB | 59 MB |
 | Memoria in Media e in Bassa, a 128 punti | 1,7 MB | 13 MB | 15 MB |
-| Da scaricare, una volta sola | 37 kB | circa 270 kB | circa 300 kB |
+| Da scaricare, una volta sola | 37 kB | circa 290 kB | circa 335 kB |
 
 - **Non sono troppi.** La memoria è la stessa delle etichette semplici: uno strato per prodotto c'era già, ed era già contato in [negozio-3d.md](negozio-3d.md), 4.3. Su questo Mac il negozio si apre in 0,3-0,8 secondi: di questi, i venti fogli ne prendono 0,02.
-- **Ciò che cresce è il file da scaricare**: 0,9 kB per ogni foglio semplice, più i disegni comuni. ✅ Con 66 fogli il file è di 113 kB: i 46 della fase 2 pesano in media 1,7 kB l'uno, perché frutti, biscotti e marche sono pezzi comuni. Andando avanti così, a 156 fogli sarebbero circa 270 kB e a 178 circa 300. 💡 Il limite è 450 kB: se li passa, si semplificano i disegni più grandi. Lo guardano `models:check` (M15) e, sul sito costruito, una prova di `test:limits`.
+- **Ciò che cresce è il file da scaricare**: 0,9 kB per ogni foglio semplice, più i disegni comuni. ✅ Con 79 fogli il file è di 139 kB: i 46 del giro 1 della fase 2 pesano in media 1,7 kB l'uno, perché frutti, biscotti e marche sono pezzi comuni; i 13 di surgelati e carne 2, perché quasi ogni piatto è un disegno suo. Andando avanti così, a 156 fogli sarebbero circa 290 kB e a 178 circa 335. 💡 Il limite è 450 kB: se li passa, si semplificano i disegni più grandi. Lo guardano `models:check` (M15) e, sul sito costruito, una prova di `test:limits`.
 - **Viaggia come un modello, non come programma.** ✅ Sta accanto ai `.glb`, e si chiede insieme a loro con la sua impronta nell'indirizzo: cambia un disegno, cambia l'indirizzo, e nessuno resta con le etichette vecchie. Arriva compresso. Il negozio non si mostra finché non c'è; se la rete cade si propone «Riprova», e se il sito non ce l'ha più le confezioni portano l'etichetta semplice. Il gioco lo legge come un dato e controlla ogni passo prima di disegnarlo: 2 ms in tutto. *Perché:* prima era un pezzo del programma, e con 66 fogli la prima volta si scaricavano 921 kB contro un limite di 900; ora sono 774.
 - **Se un giorno pesasse**, si disegnano solo i prodotti che il negozio vende, e gli altri quando servono. Oggi non serve. 💡
 
@@ -576,7 +577,7 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 
 **Quando una forma si deforma troppo si rifà su misura.** Rimpicciolire o ingrandire non fa danni; allungare un lato solo sì, perché schiaccia gli smussi. Il limite è questo: nessun lato si allunga più del doppio di un altro. 💡 Oggi lo superano 13 prodotti su 289 ✅: righelli, matite, padelle, astucci, tastiere, olive, poltrone relax, letti a castello, comodini, insalata di riso, penne stilografiche, tablet, poltrone. A questi si aggiungono gli sgabelli, che usano la forma della sedia ma non hanno lo schienale. 💡 Per tutti e quattordici `build.py` chiama la stessa funzione con le misure vere del prodotto e scrive un file in più, come `shape-cabinet--nightstands.glb`. La funzione può così cambiare anche i pezzi: un'anta per il comodino e due per l'armadio, un cuscino per la poltrona e due per il divano. `index.json` dice al gioco quali prodotti hanno un file loro. Le forme del catalogo restano le stesse.
 
-**Anche chi non somiglia alla sua forma ha un file suo.** 💡 Sono undici: vino rosso, vino bianco, spumante e passata (`shape-glass-bottle`, che è una bottiglia d'olio), mele, arance e pomodori (`shape-round-produce`), carote (`shape-long-produce`), salmone e orata (`shape-fish`), cozze (`shape-seafood`). *Perché:* un filetto di salmone non è un pesce intero, e una mela rossa con un altro colore non diventa un'arancia. L'elenco è in `scripts/models/catalog.ts`.
+**Anche chi non somiglia alla sua forma ha un file suo.** 💡 Sono ventuno: vino rosso, vino bianco, spumante e passata (`shape-glass-bottle`, che è una bottiglia d'olio), mele, pere, limoni, kiwi, arance, pomodori, patate, cipolle e peperoni (`shape-round-produce`), meloni (`shape-large-produce`, che è un'anguria), carote e melanzane (`shape-long-produce`, che è una zucchina), spinaci e broccoli (`shape-leafy`, che è un cespo di lattuga), salmone e orata (`shape-fish`), cozze (`shape-seafood`). *Perché:* un filetto di salmone non è un pesce intero, e una mela rossa con un altro colore non diventa un'arancia. Il kiwi ha la cima tagliata, perché intero da 12 metri sembra una patata; nel mucchio ognuno guarda da una parte, quindi se ne vedono di interi e di tagliati. ✅ L'elenco è in `scripts/models/catalog.ts`.
 
 **Come stanno i pezzi sulle assi (M12, M13).** Il catalogo dice quanti pezzi tiene un ripiano e quanta aria c'è sopra ogni asse, la `luce`. Il modello mette tutte le assi che ci stanno nello spazio di M12 (3.2). Il gioco poi riempie prima tutto il davanti, un pezzo accanto all'altro, e solo dopo va in profondità; e ingrandisce i pezzi finché può ([negozio-3d.md](negozio-3d.md), 4.2). ✅ Ho rifatto il conto sul catalogo del 24 dicembre, con la stessa funzione che li dispone e senza minimi di comodo: 2.329 coppie ammesse fra scaffali, frigoriferi, vetrine dei freschi e prodotti; altre 63 sono escluse perché il prodotto è più alto della `luce`. Le confezioni erano ancora le 27 di prima della decisione 63: le nuove hanno ingombri vicini, e i pezzi per ripiano non sono cambiati.
 

@@ -372,6 +372,21 @@ def round_tub(m, item):
     wrap.disc(m, (.99 if m.lod else .975) * k, h, sheet, (sheet[0] / 2, k + 2), seg)
 
 
+def tub(m, item):
+    """Una vaschetta rettangolare con gli angoli tondi, più stretta in basso, e il coperchio che sporge. Foglio: il coperchio, poi davanti e fianco."""
+    printed(m, WHITE, rough=0.45)
+    m.stacks = True
+    w, d, h = mm(item)
+    sheet, corners, high = paper(m, w + d, d + h * .74), 2 if m.lod else 4, h * .74
+    at = lambda z, k, r: (z, w / 2 - k, d / 2 - k, r, sheet[1] - z)
+    body = [at(0, 13, 17), at(high, 4.5, 21)]
+    edge = [at(h * .70, 0, 24), at(h, 1, 23)] if m.lod else [at(h * .70, 0, 24), at(h - 2.4, 0, 24), at(h, 2.4, 22)]
+    wrap.wrap(m, body, (sheet[0] - 18, sheet[1]), corners=corners)          # la vaschetta è un po' più stretta del coperchio: il disegno la segue
+    wrap.lid(m, body[0], sheet, None, 'body', corners, up=False)
+    wrap.wrap(m, edge, sheet, 'cap', corners)
+    wrap.lid(m, edge[-1], sheet, (2, 2, w - 4, d - 4), corners=corners)
+
+
 def egg_carton(m, item):
     """Un portauova di polpa di carta per dieci: sotto le conche, sopra il coperchio stampato. Foglio: il coperchio, poi il suo davanti."""
     printed(m, rough=0.9)

@@ -3,7 +3,7 @@
 Il foglio di un pacco è il davanti e, accanto, il fianco: girando intorno si ripete due volte, quindi il dietro è uguale al davanti.
 Se si vede anche il sopra, sta in cima al foglio. Quanto è grande lo decide la forma (art/shapes/packages.py).
 """
-from . import breakfast, canned, drinks, meals, snacks
+from . import breakfast, canned, drinks, frozen, meals, snacks
 from . import marks as M
 from . import pictures as P
 from .page import Page, steps
@@ -433,7 +433,7 @@ PACKS = {
 
 
 # Qui sopra ci sono le confezioni della fase 1; dalla 2 in poi c'è un programma per famiglia, così in tanti ci disegnano insieme.
-for more in (breakfast, canned, drinks, meals, snacks):
+for more in (breakfast, canned, drinks, frozen, meals, snacks):
     PARTS |= more.PARTS
     PACKS |= more.PACKS
 
