@@ -45,7 +45,7 @@ import { stepTime } from './walk/walk'
 
 export const check = (state: State): Problem[] => CHECKS.flatMap((one) => [...one(state)])
 /** I conti della merce e dei soldi. Nel gioco online sono i soli che si rifanno, a mezzanotte (regole.md, 12). */
-export const checkAccounts = (state: State): Problem[] => [goodsAdd, moneyAdds, salesAdd].flatMap((one) => [...one(state)])
+export const checkAccounts = (state: State): Problem[] => [goodsAdd, moneyAdds, salesAdd, hoursAdd].flatMap((one) => [...one(state)])
 
 /** Per ogni prodotto: comprati = nei sette posti + usciti (ME-02), e ogni pezzo uscito, o ogni busta, è su uno scontrino (SO-34, CL-159). */
 function* goodsAdd(state: State): Iterable<Problem> {
@@ -160,6 +160,14 @@ function* salesAdd({ money, history: { goods, sales: { days, weeks } } }: State)
   const sold = new Map(days[days.length - 1].goods.map(({ product, units }) => [product, units]))
   for (const { product, today } of goods) if ((sold.get(product) ?? 0) !== today) yield { rule: 'SO-77', says: `${product}: oggi ne sono usciti ${today}, e fra le vendite ce ne sono ${sold.get(product) ?? 0}` }
 }
+/** Ogni ora di un giorno finito dice la sua parte del conto di quel giorno: gli scontrini, e quanto si è mosso il saldo voce per voce. */
+function* hoursAdd({ money, history: { hours } }: State): Iterable<Problem> {
+  for (const { day, hours: its } of hours) {
+    const account = money.days.find((one) => one.day === day), kinds = account?.kinds ?? []
+    const isSame = kinds.every(({ kind, amount }) => total(its, (one) => total(one.kinds.filter((entry) => entry.kind === kind), (entry) => entry.amount)) === amount)
+    if (!account || !isSame || total(its, ({ bought }) => bought) !== account.receipts) yield { rule: 'SO-77', says: `le ore del giorno ${day} non fanno il suo conto: ${JSON.stringify(its)}` }
+  }
+}
 function* accountAdds({ day, kinds, profit, receipts }: DayAccount, rows: readonly LedgerRow[]): Iterable<Problem> {
   const sales = rows.filter(({ kind }) => kind === 'sale'), orders = rows.filter(({ kind }) => kind === 'goods')
   const sums: readonly (readonly [what: string, account: number, ledger: number])[] = [
@@ -247,15 +255,15 @@ function* visitsAdd(state: State): Iterable<Problem> {
   const { now, people, groups, history } = state, today = dayOf(now), plan = planOf(state)
   const rising = (...times: readonly (Time | null)[]): boolean => times.filter((at) => at !== null).every((at, place, all) => at <= now && (place === 0 || all[place - 1] <= at))
   for (const { id, cell, from, visit } of people) if (visit?.party) {
-    const { party: { came, entered, paid }, leaving, taken } = visit
-    if (!rising(came, entered, paid) || (paid !== null && (entered === null || !leaving || taken.length === 0))) yield { rule: 'CL-143', says: `il cliente ${id} è arrivato a ${came}, entrato a ${entered}, e ha pagato a ${paid}` }
+    const { party: { came, entered, joined, paid, out }, leaving, taken } = visit
+    if (!rising(came, entered, joined, paid, out) || (paid !== null && (entered === null || !leaving || taken.length === 0))) yield { rule: 'CL-143', says: `il cliente ${id} è arrivato a ${came}, entrato a ${entered}, e ha pagato a ${paid}` }
     if (roomIn(visit) < 0 || (!leaving && visit.list.some(({ went }) => went === 'noRoom') && [...sharesOf(visit).values()].includes(0))) yield { rule: 'CL-65', says: `il cliente ${id} ha ${sumOf(taken)} pezzi, e li porta con «${visit.party.carrier}»` }
     const odd = visit.thoughts.find((one, place, all) => !isTrueOf(visit, one.thought) || !rising(came, ...all.slice(0, place + 1).map(({ at }) => at)) || all.slice(0, place).some(({ thought }) => JSON.stringify(thought) === JSON.stringify(one.thought)))
     if (odd) yield { rule: 'CL-130', says: `il cliente ${id} a ${odd.at} pensa «${odd.thought.is}», e non è così` }
     if (entered === null && from === null && roomUse(plan, cell) !== 'outside') yield { rule: 'CL-143', says: `il cliente ${id} è dentro, e non è mai entrato` }
   }
-  for (const { id, came, entered, paid, left, taken } of history.visits) {
-    if (!rising(came, entered, paid, left) || (paid !== null) !== (taken.length > 0) || dayOf(left) < today - VISITS_KEPT) yield { rule: 'CL-132', says: `la visita finita ${id}: ${came}, ${entered}, ${paid}, ${left}, con ${taken.length} articoli` }
+  for (const { id, came, entered, joined, paid, out, left, taken } of history.visits) {
+    if (!rising(came, entered, joined, paid, out, left) || (paid !== null) !== (taken.length > 0) || dayOf(left) < today - VISITS_KEPT) yield { rule: 'CL-132', says: `la visita finita ${id}: ${came}, ${entered}, ${paid}, ${left}, con ${taken.length} articoli` }
   }
   for (const { id, visits, first, last, days, spent, departments, recent } of groups) {
     if (visits < 1 || first > last || last > today || days % 2 !== 1 || days >= 1 << REMEMBERED.days) yield { rule: 'CL-132', says: `il gruppo ${id}: ${visits} visite, dal giorno ${first} al ${last}, ${days.toString(2)}` }
@@ -362,5 +370,5 @@ function* savesAgain(state: State): Iterable<Problem> {
 }
 
 const CHECKS: readonly Check[] = [
-  ...POSSIBLE, goodsAdd, truckGoesOn, promisesKept, growthAdds, pricesHold, limitsHold, moneyAdds, salesAdd, causesHold, visitsAdd, tripsGoOn, timesRight, shopGoesOn, noticesClose, buildingHolds, derivedAgain, savesAgain,
+  ...POSSIBLE, goodsAdd, truckGoesOn, promisesKept, growthAdds, pricesHold, limitsHold, moneyAdds, salesAdd, hoursAdd, causesHold, visitsAdd, tripsGoOn, timesRight, shopGoesOn, noticesClose, buildingHolds, derivedAgain, savesAgain,
 ]

@@ -196,6 +196,9 @@ export interface PartyState {
   readonly came: Time
   entered: Time | null
   paid: Time | null
+  /** Quando si sono messi in fila la prima volta, e quando sono usciti dalla sala: servono alle ore del negozio (SO-77). */
+  joined: Time | null
+  out: Time | null
 }
 /**
  * Un articolo della lista, e com'è andata: `null` se lo deve ancora cercare; `taken` l'ha preso; `missing` manca (CL-59); `price` costa troppo
@@ -401,7 +404,15 @@ export interface HistoryState {
   /** Le visite finite degli ultimi sette giorni, più oggi (CL-132), in ordine di chi è arrivato prima. Chi non è mai entrato non c'è (CL-134). */
   visits: PastVisit[]
   readonly sales: SalesState
+  /** I giorni finiti di cui si sa ancora ogni ora (SO-77), senza buchi; l'ultimo è ieri. Di un'ora in cui non c'era nessuno, e non si è mosso un centesimo, non c'è la riga. */
+  hours: { readonly day: number; readonly hours: HourState[] }[]
 }
+/**
+ * Un'ora del negozio, da 0 a 23. `entered`: quanti gruppi sono entrati. `bought`: quanti hanno pagato. `people`: quante persone c'erano insieme nel
+ * momento più pieno (CL-137), con chi accompagna. `line`: quanti gruppi erano in fila insieme, al massimo, in tutte le casse. `kinds`: di quanto si è
+ * mosso il saldo, voce per voce.
+ */
+export interface HourState { readonly hour: number; readonly entered: number; readonly bought: number; readonly people: number; readonly line: number; readonly kinds: KindTotal[] }
 /**
  * Le vendite di ogni prodotto, e le buste uscite (SO-77). `days`: i giorni uno per uno, senza buchi; l'ultimo è oggi. `weeks`: le settimane più
  * vecchie, ognuna dal suo primo giorno fino alla domenica. Un prodotto che non si è venduto non ha una riga.

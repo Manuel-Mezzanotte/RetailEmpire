@@ -43,6 +43,8 @@ export function wakeInLine(state: State, person: PersonState): void {
     if (!hasArrived(state, person, line, spots)) { stepOn(state, person); return }
     line.coming.splice(line.coming.indexOf(person.id), 1)
     line.people.push({ who: person.id, since: state.now })
+    const party = person.visit?.party
+    if (party) party.joined ??= state.now
     tellLine(state, line)
   }
   person.goal = spotOf(state, line, person)

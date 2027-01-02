@@ -56,7 +56,7 @@ function isSo(state: State, group: number, is: Is): boolean {
 /** Un gruppo del quartiere che arriva adesso dalla strada con quella lista, e sceglie con che cosa portarla. È il primo fatto così che ai prezzi consigliati la prenderebbe tutta. */
 export function comesFor(state: State, wanted: readonly Wanted[], budget: Cents = 100_000, is: Is = {}): PersonState {
   const list = wanted.map(([product, units, matters = 'normal']): ArticleState => ({ product, units, matters, went: null })), isHere = (group: number): boolean => state.people.some(({ visit }) => visit?.group === group)
-  const party = { people: 1, travel: 'foot', budget, carrier: 'hand', errand: null, came: state.now, entered: null, paid: null } as const
+  const party = { people: 1, travel: 'foot', budget, carrier: 'hand', errand: null, came: state.now, entered: null, paid: null, joined: null, out: null } as const
   const visit = (group: number): VisitState => ({ group, day: 1, party: { ...party }, list, taken: [], aim: null, swap: null, swaps: [], impulse: null, lacked: [], browse: null, moment: null, thoughts: [], leaving: false })
   let group = 0
   while (isHere(group) || !isSo(state, group, is) || !list.every(({ product, matters }) => verdictOf(state, { ...visit(group), party: { ...party, budget: 1_000_000 } }, { product, units: 1, matters, like: product }, getProduct(product).price) === 'takes')) group++

@@ -27,7 +27,7 @@ export function createGame({ shop, symbol, main, second, avatar, difficulty, see
     money: { start: START_BALANCE, balance: START_BALANCE, prices: [], rows: [], days: [newAccount(dayOf(START_TIME))] },
     growth: { xp: 0, level: 1, points: 0, families: [] },
     groups: [], notices: [],
-    history: { goods: [], visits: [], sales: { days: [{ day: dayOf(START_TIME), goods: [] }], weeks: [] } },
+    history: { goods: [], visits: [], sales: { days: [{ day: dayOf(START_TIME), goods: [] }], weeks: [] }, hours: [] },
   }
   waitForMidnight(state)
   furnishYard(state)

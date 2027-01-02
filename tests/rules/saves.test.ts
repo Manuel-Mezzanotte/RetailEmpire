@@ -166,15 +166,15 @@ function fullGame(): State {
   const { causes } = state.money.days[state.money.days.length - 1]
   causes[2] = { ...causes[2], lost: null }
   // un gruppo già entrato, uno che ha pagato, uno ancora per strada, e due passanti di una partita cominciata nella fase 1
-  const party: PartyState = { people: 2, travel: 'foot', budget: 4_000, carrier: 'hand', errand: null, came: 1_000, entered: 2_000, paid: null }
-  const past = { people: 2, travel: 'foot' as const, budget: 4_000, carrier: 'hand' as const, came: 1_000, paid: null, swaps: [], impulse: null, lacked: [], browse: null, thoughts: [{ at: 2_000, thought: { is: 'foundAll' as const } }] }
+  const party: PartyState = { people: 2, travel: 'foot', budget: 4_000, carrier: 'hand', errand: null, came: 1_000, entered: 2_000, paid: null, joined: null, out: null }
+  const past = { people: 2, travel: 'foot' as const, budget: 4_000, carrier: 'hand' as const, came: 1_000, paid: null, joined: null, out: null, swaps: [], impulse: null, lacked: [], browse: null, thoughts: [{ at: 2_000, thought: { is: 'foundAll' as const } }] }
   const still = { swap: null, swaps: [], impulse: null, lacked: [], browse: null, thoughts: [] }
   // di uno cerca un simile, e ha in mente un acquisto d'impulso; le penne gli mancavano davanti a un ripiano, il sale non ne aveva uno
   const lack = { product: 'penne', units: 3, price: 110, at: 5_000, shelf: shelf.shelf }
   const visits: readonly VisitState[] = [
     { group: 3, day: 1, party: { ...party, errand: 'basket' }, list: [...list, { product: 'penne', units: 3, matters: 'normal', went: 'missing' }], taken, aim: { furniture: state.furniture[60].id, shelf: 1, product: 'salt' }, ...still, swap: 'penne', impulse: 'chocolate', lacked: [lack, { ...lack, product: 'flour', shelf: null }], thoughts: [{ at: 2_000, thought: { is: 'wantsBasket' } }, { at: 5_000, thought: { is: 'notFound', product: 'penne' } }], moment: shelf, leaving: false },
     { group: 4, day: 1, party: null, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, product: 'salt' }, ...still, moment: noShelf, leaving: false },
-    { group: 5, day: 1, party: { ...party, people: 1, paid: 3_000 }, list: [], taken: [], aim: null, ...still, moment: price, leaving: true },
+    { group: 5, day: 1, party: { ...party, people: 1, paid: 3_000, joined: 2_500, out: 3_500 }, list: [], taken: [], aim: null, ...still, moment: price, leaving: true },
     { group: 6, day: 1, party: null, list: [], taken: [], aim: null, ...still, moment: null, leaving: true },
     // uno che non trova niente di ciò che cercava, e ha già guardato un ripiano
     { group: 10, day: 1, party, list, taken: [], aim: null, ...still, browse: { at: 5_000, sold: ['rice'], seen: [{ furniture: state.furniture[60].id, shelf: 1 }], gaveUp: null }, moment: null, leaving: false },
@@ -188,7 +188,7 @@ function fullGame(): State {
   }
   // ciò che resta delle visite finite: di chi ha comprato, e di chi è uscito senza niente (CL-132)
   state.groups.push({ id: 8, wardrobe: 1, visits: 3, first: 1, last: 1, days: 1, spent: 600, departments: [{ department: 'dept-pantry', units: 2 }], recent: ['rice'] })
-  state.history.visits.push({ ...past, paid: 3_000, entered: 2_000, id: state.nextId++, look: 5, wardrobe: 1, group: 8, day: 1, left: 4_000, list, taken, swaps: [{ product: 'salt', instead: 'sugar' }], impulse: 'chocolate', lacked: [lack, { ...lack, product: 'salt', shelf: null }], moment: null })
+  state.history.visits.push({ ...past, paid: 3_000, joined: 2_500, out: 3_500, entered: 2_000, id: state.nextId++, look: 5, wardrobe: 1, group: 8, day: 1, left: 4_000, list, taken, swaps: [{ product: 'salt', instead: 'sugar' }], impulse: 'chocolate', lacked: [lack, { ...lack, product: 'salt', shelf: null }], moment: null })
   for (const moment of [shelf, noShelf, price]) state.history.visits.push({ ...past, entered: 2_000, id: state.nextId++, look: 5, wardrobe: 1, group: 9, day: 1, left: 4_000, list, taken: [], moment, browse: moment === shelf ? null : { at: 2_000, sold: ['rice'], seen: [], gaveUp: moment === noShelf ? 3_000 : null } })
   return state
 }

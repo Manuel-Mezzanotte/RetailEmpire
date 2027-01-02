@@ -32,7 +32,7 @@ export function withGroups(old: Plain): Plain {
     groups: [],
     // nessuno li aveva ancora scelti (ME-68)
     limits: [],
-    history: { ...history, visits: [], sales: { days: salesOf(money), weeks: [] } },
+    history: { ...history, visits: [], sales: { days: salesOf(money), weeks: [] }, hours: [] },
   }
 }
 /** I giorni che il registro ha riga per riga, anche quelli senza una vendita, e di ognuno i pezzi dei suoi scontrini in ordine di prodotto. */

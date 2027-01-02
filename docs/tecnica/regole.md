@@ -96,7 +96,7 @@ src/rules/
 4. Gli XP della giornata in utile (SV-04), poi la tappa (SV-125).
 5. Se è domenica, i turni della settimana nuova (SQ-42), tranne nei giorni già preparati (SQ-178). Quelli di una postazione sostituita si ricopiano sulla nuova (CO-134).
 6. Si tolgono le righe troppo vecchie ([salvataggi.md](salvataggi.md), 1).
-7. Comincia il giorno nuovo: i pezzi venduti «oggi» tornano a zero (ME-09), e dopo 56 giorni le vendite di ogni prodotto diventano una riga a settimana (SO-77, `money/sales.ts`), famiglie appena aperte (SV-24), attrattiva (CL-28), chi vorrebbe venire (CL-13). Se il negozio è aperto, anche le liste della spesa.
+7. Si contano le ore del giorno finito, prima che se ne vadano le visite di otto giorni fa (SO-77, `customers/by-hour.ts`). Poi comincia il giorno nuovo: i pezzi venduti «oggi» tornano a zero (ME-09), e dopo 56 giorni le vendite di ogni prodotto diventano una riga a settimana (SO-77, `money/sales.ts`), famiglie appena aperte (SV-24), attrattiva (CL-28), chi vorrebbe venire (CL-13). Se il negozio è aperto, anche le liste della spesa.
 
 Il lunedì alle 09:00 l'ordine è paghe, tasse, rate (SQ-89).
 

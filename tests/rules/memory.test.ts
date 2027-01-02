@@ -15,7 +15,7 @@ import { toShelf } from './stock'
 import { come, sala, shopper } from './visits'
 
 const DAY = 1_440_000
-const party = (state: State, more: Partial<PartyState> = {}): PartyState => ({ people: 2, travel: 'foot', budget: 3_000, carrier: 'hand', errand: null, came: state.now, entered: null, paid: null, ...more })
+const party = (state: State, more: Partial<PartyState> = {}): PartyState => ({ people: 2, travel: 'foot', budget: 3_000, carrier: 'hand', errand: null, came: state.now, entered: null, paid: null, joined: null, out: null, ...more })
 /** Un gruppo del quartiere che comincia adesso la spesa da quella casella, e prende volentieri quei prodotti. */
 function neighbour(state: State, group: number, products: readonly string[], from: readonly [number, number]): PersonState {
   const person = shopper(state, products, from)

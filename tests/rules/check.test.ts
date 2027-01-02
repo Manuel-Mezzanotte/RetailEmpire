@@ -146,6 +146,18 @@ test('un controllo sui soldi si accorge di un centesimo che non torna', () => {
   // le vendite di ogni prodotto devono fare gli stessi soldi, e i loro giorni arrivare a oggi
   breaks('un pezzo venduto a un altro prezzo', ['SO-77'], ({ state }) => { receipt(state, [line('rice', 1)]); state.history.sales.days[0].goods[0].income++ })
   breaks('un giorno di vendite che non c’è', ['SO-77'], ({ state }) => { state.history.sales.days.splice(0, 1, { day: 2, goods: [] }) })
+  // le ore di ieri devono fare il conto di ieri, in ordine, e arrivare fino a ieri
+  const yesterday = (what: string, rules: readonly string[], spoil: (hours: State['history']['hours']) => void): void => breaks(what, rules, ({ state }) => {
+    pay(state, { kind: 'resale', amount: 100, about: null })
+    advance(state, state.now + 1_440_000)
+    assert.deepEqual(state.history.hours.map(({ day, hours }) => [day, hours.length]), [[1, 1]])
+    spoil(state.history.hours)
+  })
+  yesterday('le ore di ieri', [], () => {})
+  yesterday('un’ora che ha incassato di più', ['SO-77'], ([{ hours }]) => { hours[0].kinds[0].amount++ })
+  yesterday('un’ora che si ripete', ['SO-77'], ([{ hours }]) => { hours.push({ ...hours[0], kinds: [] }) })
+  yesterday('un’ora dopo mezzanotte', ['SO-77'], ([{ hours }]) => { hours[0] = { ...hours[0], hour: 24 } })
+  yesterday('le ore di un giorno che non è finito', ['SO-77'], (days) => { days.push({ day: 2, hours: [] }) })
   breaks('gli scontrini', ['SO-34'], ({ state }) => { state.money.days[0].receipts++ })
   // una riga sbagliata si vede anche quando il conto del giorno è sbagliato come lei
   const spoil = (state: State, change: Partial<LedgerRow>): void => { state.money.rows.splice(0, 1, { ...state.money.rows[0], ...change }) }
@@ -181,7 +193,7 @@ test('un controllo sulle cause si accorge di una contata due volte, di una lista
 })
 
 test('un controllo sui gruppi si accorge di chi non abita nel quartiere, di uno che c’è due volte e di orari che non vengono uno dopo l’altro (CL-02, CL-14, CL-143)', () => {
-  const party = { people: 1, travel: 'foot', budget: 3_000, carrier: 'hand', errand: null, came: 420_000, entered: null, paid: null } as const
+  const party = { people: 1, travel: 'foot', budget: 3_000, carrier: 'hand', errand: null, came: 420_000, entered: null, paid: null, joined: null, out: null } as const
   const coming = (what: string, rules: readonly string[], ...visits: readonly Partial<VisitState>[]): void => breaks(what, rules, ({ state }) => {
     for (const visit of visits) {
       const person = come(state, { ...visit, group: 5 })
@@ -221,7 +233,7 @@ test('un controllo sui gruppi si accorge di chi non abita nel quartiere, di uno 
 })
 
 test('un controllo sui ricordi si accorge di una visita senza il suo gruppo, di un gruppo senza visite e di una storia che non può essere (CL-132)', () => {
-  const visit = { id: 1, look: 0, wardrobe: 1, group: 5, day: 1, people: 1, travel: 'foot', budget: 3_000, carrier: 'hand', came: 420_000, entered: 420_010, paid: 420_060, left: 420_090, impulse: null, moment: null } as const
+  const visit = { id: 1, look: 0, wardrobe: 1, group: 5, day: 1, people: 1, travel: 'foot', budget: 3_000, carrier: 'hand', came: 420_000, entered: 420_010, paid: 420_060, joined: 420_040, out: 420_080, left: 420_090, impulse: null, moment: null } as const
   const group = { id: 5, wardrobe: 1, visits: 1, first: 1, last: 1, days: 1, spent: 300, departments: [{ department: 'dept-pantry', units: 1 }], recent: ['rice'] }
   const past = (what: string, rules: readonly string[], visitChange: object | null = {}, groupChange: object | null = {}): void => breaks(what, rules, ({ state }) => {
     const id = newId(state)
@@ -253,7 +265,7 @@ test('un controllo sui ricordi si accorge di una visita senza il suo gruppo, di 
   breaks('due gruppi scambiati di posto', ['CL-132'], ({ state }) => { state.groups.push({ ...structuredClone(group), id: 6 }, structuredClone(group)) })
 })
 
-test('il conto del giorno si controlla anche per i sette giorni passati, che hanno ancora le righe; prima no', () => {
+test('il conto del giorno si controlla anche per i sette giorni passati, che hanno ancora le righe; prima lo dicono le sue ore', () => {
   const { state } = smallShop()
   for (let day = 2; day <= 12; day++) {
     advance(state, state.now + 1_440_000)
@@ -261,10 +273,10 @@ test('il conto del giorno si controlla anche per i sette giorni passati, che han
   }
   sound(state)
   assert.equal(state.money.rows[0].day, 5)
-  // il saldo torna lo stesso: del giorno 4 non restano righe con cui confrontarlo
+  // il saldo torna lo stesso: del giorno 4 non restano righe con cui confrontarlo, ma le ore sì (SO-77)
   state.money.days[3].kinds[0].amount--
   state.money.days[4].kinds[0].amount++
-  assert.deepEqual(check(state).map(({ rule, says }) => [rule, says.slice(0, 8)]), [['SO-34', 'giorno 5']])
+  assert.deepEqual(check(state).map(({ rule, says }) => [rule, /giorno \d+/.exec(says)![0]]), [['SO-34', 'giorno 5'], ['SO-77', 'giorno 4'], ['SO-77', 'giorno 5']])
 })
 
 test('un controllo sulle persone si accorge di chi è dove non può stare', () => {

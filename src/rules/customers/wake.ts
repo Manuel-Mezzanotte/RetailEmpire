@@ -17,7 +17,11 @@ export function customerWakes(state: State, person: PersonState): void {
   person.since = state.now
   person.gesture = null
   const party = person.visit?.party
-  if (party && party.entered === null && roomUse(planOf(state), person.cell) !== 'outside') party.entered = state.now
+  if (party && party.out === null) {
+    const isOutside = roomUse(planOf(state), person.cell) === 'outside'
+    if (party.entered === null && !isOutside) party.entered = state.now
+    if (party.entered !== null && isOutside) party.out = state.now
+  }
   if (gesture?.kind === 'pick' || gesture?.kind === 'miss') finishShopping(state, person, gesture)
   if (gesture && isBrowsing(gesture)) finishLooking(person, gesture)
   if (gesture && isLending(gesture)) finishLending(state, person)

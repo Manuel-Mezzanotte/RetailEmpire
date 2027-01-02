@@ -9,7 +9,7 @@ import type { OwnerSaying } from '../../shared/pages/saying'
 import { CARRIERS, TRAVELS, type Thought } from '../../shared/visitors'
 import type {
   AimState, ArticleState, Awake, BrowseState, Browsing, Building, Carried, CauseTotal, DayAccount, DeliveryState, DepartmentCount, FurnitureState, GoodsCount, GroupState, GrowthState, Handling,
-  HistoryState, InLine, KindTotal, LackState, LateState, LedgerRow, Lending, LimitState, Line, LineState, Missing, MoneyState, NoticeCode, NoticeState, OnShelf, Part, PartyState, PastVisit, Paying, PersonState, PhotoState, Picking,
+  HistoryState, HourState, InLine, KindTotal, LackState, LateState, LedgerRow, Lending, LimitState, Line, LineState, Missing, MoneyState, NoticeCode, NoticeState, OnShelf, Part, PartyState, PastVisit, Paying, PersonState, PhotoState, Picking,
   PieceState, PlanState, PriceState, RoomState, SalesState, Scanning, ShelfState, ShopState, SoldState, SpotTint, Stack, State, Stay, SwapState, TaskState, ThoughtState, Trip, TruckState, VisitState, VisitsState, WallTint,
 } from '../state'
 import { byCode, either, flag, list, maybe, measure, named, none, object, oneOf, pair, such, text, whole, type Shape } from './shape'
@@ -54,7 +54,7 @@ const cause = either(
   object<Extract<CauseTotal, { readonly cause: 'price' }>>({ cause: oneOf('price'), product, customers: whole, lost: maybe(whole), moment: maybe(priceMoment) }),
 )
 
-const party = { people: whole, travel: oneOf(...TRAVELS), budget: whole, carrier: oneOf(...CARRIERS), came: whole, paid: maybe(whole) }
+const party = { people: whole, travel: oneOf(...TRAVELS), budget: whole, carrier: oneOf(...CARRIERS), came: whole, paid: maybe(whole), joined: maybe(whole), out: maybe(whole) }
 /** Quelli che parlano di un prodotto. */
 type About = Extract<Thought, { readonly product: CatalogId }>
 const thought = either(
@@ -175,6 +175,7 @@ export const GAME: Shape<State> = object<State>({
   notices: list(notice),
   history: object<HistoryState>({
     goods: list(object<GoodsCount>({ product, bought: whole, sold: whole, today: whole, billed: whole })),
+    hours: list(object<HistoryState['hours'][number]>({ day: whole, hours: list(object<HourState>({ hour: whole, entered: whole, bought: whole, people: whole, line: whole, kinds: list(object<KindTotal>({ kind: moneyKind, amount: whole })) })) })),
     visits: list(object<PastVisit>({ ...party, ...spree, id: whole, look: whole, wardrobe: whole, entered: whole, left: whole })),
     sales: object<SalesState>({
       days: list(object<SalesState['days'][number]>({ day: whole, goods: sold })), weeks: list(object<SalesState['weeks'][number]>({ from: whole, goods: sold })),
