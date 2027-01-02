@@ -69,10 +69,10 @@ test('TECNICA 11: si prende prima dallo scarico, poi dai moduli che ora sono di 
 
 test('TECNICA 11: il posto della merce in viaggio è già occupato', () => {
   const shop = newShop()
-  assert.deepEqual(spaceLeft(shop), { space: 100_000, free: 66_000 })
+  assert.deepEqual(spaceLeft(shop), { space: 100_000, free: 69_000 })
   does(shop, { do: 'goods.order', lines: [{ product: 'salt', crates: 2 }], cost: 40 * 40 + 250 })
   // quaranta pacchi da 80: il modulo del sale ha ancora posto per 65
-  assert.deepEqual(spaceLeft(shop), { space: 100_000, free: 66_000 - 3_200 })
+  assert.deepEqual(spaceLeft(shop), { space: 100_000, free: 69_000 - 3_200 })
   assert.equal(Stores.of(shop).neededAt(shop), null)
   shop.dock.fill({ product: 'pudding', units: 20 })
   for (const [slot, shelf] of [[24, 1], [24, 2], [25, 1], [25, 2]] as const) set(shop, slot, shelf, 'couscous', 100)

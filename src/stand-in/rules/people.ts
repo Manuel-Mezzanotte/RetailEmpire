@@ -5,9 +5,10 @@ import type { Slot, Time } from '../../shared/basics'
 import { ACTION, TRUCK } from '../../shared/frame'
 import type { Goods } from '../../shared/pages'
 import { isInHours } from './hours'
+import { isInside } from './plan'
 import { OWNER, same, type FakeShop, type Script } from './shop'
-import { LISTS, PROFILES } from './stock'
 import { next } from './task-list'
+import { handsOf, settle, think, took, visitOf, waitInLine, whyNothing, type FakeVisit } from './visit'
 import { doJob, emptiest, firstTrip, ownIdea, type Job } from './work'
 
 /** Dove chi viene a piedi compare e sparisce (regole.md, 9). */
@@ -18,46 +19,73 @@ export function* customer(shop: FakeShop, who: Slot, customers: number): Script 
   yield minutes(5) * (who - 1)
   for (let visit = who - 1; ; visit += customers) {
     while (!shop.isOpen) yield minutes(1)
-    const { profile, pace, companions } = PROFILES[visit % PROFILES.length]
-    shop.enter(who, { kind: 'customer', look: visit * 7919 + 17, wardrobe: 1, profile, companions }, STREET)
-    yield* shopping(shop, who, LISTS[visit % LISTS.length], Math.round((WALK_CELL * 100) / pace))
+    const { look, visit: its } = visitOf(shop.game.seed, visit)
+    shop.enter(who, look, STREET, its)
+    yield* shopping(shop, who, its, Math.round((WALK_CELL * 100) / its.pace))
     shop.leave(who)
     yield minutes(2)
   }
 }
 
-function* shopping(shop: FakeShop, who: Slot, list: (typeof LISTS)[number], pace: Time): Script {
-  const { goods } = shop.person(who)
-  for (const [product, wanted] of list) {
+function* shopping(shop: FakeShop, who: Slot, visit: FakeVisit, pace: Time): Script {
+  const { goods } = shop.person(who), { carrier } = visit
+  // il carrello lo prende fuori, il cestino appena dentro (CL-65)
+  if (carrier === 'cart') shop.hold(who, handsOf(visit))
+  for (const { product, units: wanted } of visit.list) {
     // si sta chiudendo: chi ha già preso qualcosa va a pagare, gli altri escono (PA-69, PA-70)
     if (!shop.isOpen) break
     // il primo ripiano che ne ha; se sono tutti vuoti ci va lo stesso, e lì scopre che manca (CL-59)
     const all = shop.onSale(who).filter((shelf) => shelf.product === product), at = all.find(({ units }) => units > 0) ?? all[0]
-    if (!at || !(yield* shop.walk(who, at.spot.stand, pace))) continue
+    const lacks = (): void => {
+      settle(visit, product, 'missing')
+      think(shop, visit, { is: 'notFound', product }, at ? { furniture: shop.piece(at.slot).look.id } : { page: { page: 'product', of: product } })
+    }
+    if (!at) {
+      lacks()
+      continue
+    }
+    if (visit.doing.is === 'coming') {
+      yield* shop.walk(who, at.spot.stand, pace, () => isInside(shop.person(who).cell))
+      if (carrier === 'basket') shop.hold(who, handsOf(visit))
+    }
+    visit.doing = { is: 'seeking', product }
+    if (!(yield* shop.walk(who, at.spot.stand, pace))) continue
     // intanto l'arredo può essere stato venduto, spostato o assegnato a un altro prodotto
     const there = shop.recheck(at, who)
     if (there?.product !== product) continue
     const units = Math.min(wanted, there.units), what = { furniture: at.slot, shelf: at.shelf, units }
     if (!units) {
       yield shop.show(who, ACTION.miss, minutes(1), at.spot.look, what)
+      lacks()
       continue
     }
     yield shop.show(who, ACTION.take, minutes((at.swing ? 3 : 1.5) + (units - 1) * 0.25), at.spot.look, what)   // CL-61
     const got = shop.recheck(at, who) ? shop.moveUnits(at, product, -units, who) : 0
     goods.push(...Array.from({ length: got }, () => product))
-    if (got) shop.hold(who, { what: 'units', products: goods.slice(0, 12), fill: 1 })
+    if (!got) continue
+    settle(visit, product, 'taken', got)
+    took(shop, visit, product)
+    shop.hold(who, handsOf(visit))
   }
-  if (goods.length) yield* queue(shop, who, pace)
-  else shop.feel(who, 'upset')
+  if (goods.length) yield* queue(shop, who, visit, pace)
+  else {
+    visit.doing = { is: 'leaving', why: whyNothing(visit) }
+    if (carrier !== 'hand') shop.hold(who, null)
+    shop.feel(who, 'upset')
+  }
   yield* shop.walk(who, STREET, pace)
 }
 
 /** In fila, una casella alla volta, finché il proprietario non ha finito lo scontrino. */
-function* queue(shop: FakeShop, who: Slot, pace: Time): Script {
+function* queue(shop: FakeShop, who: Slot, visit: FakeVisit, pace: Time): Script {
+  if (visit.list.every(({ went }) => went === 'taken')) think(shop, visit, { is: 'foundAll' })
+  visit.doing = { is: 'toCheckout', full: false }
   shop.joinLine(who)
   while (shop.line.includes(who)) {
     const { stand, look } = shop.lineSpots[Math.min(shop.line.indexOf(who), shop.lineSpots.length - 1)], { cell, doing } = shop.person(who)
     if (!same(cell, stand) && (yield* shop.walk(who, stand, pace))) continue
+    if (visit.doing.is === 'toCheckout') visit.doing = { is: 'inLine', minutes: 0 }
+    if (visit.doing.is === 'inLine') waitInLine(shop, who, visit)
     // quando tocca a lui il gesto lo fa vedere chi serve; fino ad allora aspetta, un minuto alla volta
     if (doing.end <= shop.now) shop.show(who, ACTION.wait, minutes(1), look, { furniture: shop.checkout })
     yield STEP
@@ -112,6 +140,7 @@ function* work(shop: FakeShop, job: Job, trips = Infinity): Script {
 /** Uno scontrino: un quarto di minuto a pezzo, poi un minuto per pagare (CL-86). Cominciato, si finisce sempre (PA-33). */
 function* serve(shop: FakeShop, client: Slot): Script {
   const units = shop.person(client).goods.length, scanning = minutes(units * 0.25), paying = minutes(1), [{ look }] = shop.lineSpots
+  shop.pays(client)
   shop.show(OWNER, ACTION.scan, scanning + paying, shop.station.look, { furniture: shop.checkout, units })
   yield shop.show(client, ACTION.wait, scanning, look, { furniture: shop.checkout })
   yield shop.show(client, ACTION.pay, paying, look, { furniture: shop.checkout })

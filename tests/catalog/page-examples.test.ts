@@ -2,13 +2,14 @@
 // loro. I nomi delle prove non hanno codici di regole: le pagine vere, che le riempiono allo stesso modo, sono ancora da costruire.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { getFurniture, getGoods, getProduct } from '@/catalog'
+import { CARRIES, getFurniture, getGoods, getProduct } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
 import type { Can } from '@/shared/pages'
 import type { CustomerPage } from '@/shared/pages/customer'
 import type { ShelfCard } from '@/shared/pages/furniture'
 import { FakeShop, PAGES, readPage, type Examples } from '@/stand-in/rules'
-import { format, sayCard, sayNotice } from '@/text'
+import { format, sayCard, sayDoing, sayNotice, sayVisitor } from '@/text'
+import { MOMENTS } from '../../src/stand-in/rules/pages/customer'
 import { GAME } from './fake-wire'
 
 const MINUTE = 1000, HOUR = 60 * MINUTE, DAY = 24 * HOUR
@@ -40,7 +41,7 @@ test('formati.md, 6: «Ordina» è la griglia disegnata in SC-77', () => {
   assert.deepEqual([...new Set(order.full.items.map(({ group }) => group))], ['dept-pantry', 'dept-chilled', 'supplies'])
   assert.equal(new Set(order.full.items.map((item) => item.product)).size, 20)
   assert.deepEqual(order.full.items.at(-1), { product: 'paper-bags', group: 'supplies', crate: 100, cost: 500, have: 0, coming: 0 })
-  assert.deepEqual(order.empty.items, order.full.items.map((item) => ({ ...item, have: 0, coming: 0 })))
+  assert.deepEqual(order.empty.items, order.full.items.map(({ product: id, group, crate, cost }) => ({ product: id, group, crate, cost, have: 0, coming: 0 })))
 })
 
 test('formati.md, 6: il carrello è quello di SC-77 e SC-78, e i conti tornano', () => {
@@ -165,24 +166,60 @@ test('formati.md, 6: il proprietario ha in mano un collo del prodotto che sta po
   assert.ok(owner.full.at > DAY)
 })
 
-test('formati.md, 6: nell’inventario di un cliente ci sono al massimo tre articoli, uno o due pezzi per uno, e la spesa è la loro somma (CL-12)', () => {
-  const { goods, total } = customer.full
-  assert.deepEqual(goods.map(({ product: id, units, cost }) => [getProduct(id).name.it, units, euros(cost)]), [['Latte fresco', 1, '1,60 €'], ['Spaghetti', 1, '1,40 €']])
-  assert.equal(euros(total), '3,00 €')
-  assert.deepEqual([customer.empty.goods, customer.empty.total, customer.empty.id === customer.full.id], [[], 0, true])
+test('formati.md, 6: «Da riordinare» c’è dove gli esempi lo dicono: gli spaghetti di ME-E16, e i tre prodotti sul pulsante della barra', () => {
+  const [spaghetti] = order.full.items
+  assert.deepEqual(spaghetti.stock, { have: spaghetti.have, min: 15, max: holds(getFurniture('wall-shelf-small').space, 'spaghetti'), space: 30, module: false, crates: 1 })
+  // il latte non ha un modulo: contano i suoi tre ripiani, e anche ciò che c'è sopra
+  const { stock, shelves, coming, stockroom: stored, displayed } = product.full
+  assert.deepEqual([stock?.space, stock?.have], [shelves.reduce((sum, one) => sum + one.holds, 0), coming[0].units + stored + displayed])
+  assert.deepEqual([stockroom.full.goods[0].stock?.have, stockroom.full.freeModules, 'freeModules' in stockroom.empty, PAGES.bar.full.toReorder, 'toReorder' in PAGES.bar.empty], [100, 0, false, 3, false])
 })
 
-test('formati.md, 6: nel negozio finto la scheda di un cliente segue la sua spesa, e quando esce non c’è più', () => {
+test('formati.md, 6: il cliente d’esempio è Marco di CL-E10: 17 visite, 85 € con sé, 8 articoli su 12 nel carrello per 32,40 €', () => {
+  const { goods, total, visit, at } = customer.full
+  assert.deepEqual([visit!.name, visit!.visits, visit!.regular, euros(visit!.budget), euros(total)], ['Marco Rossi', 17, true, '85,00 €', '32,40 €'])
+  assert.deepEqual([visit!.found, visit!.wanted, visit!.carrier, visit!.satisfaction, visit!.patience, visit!.doing], [8, 12, 'cart', 860, 540, { is: 'seeking', product: 'fresh-milk' }])
+  assert.equal(goods.length, 8)
+  assert.equal(plain(format.it.hour(at)), '17:26')
+  assert.deepEqual([customer.empty.goods, customer.empty.total, customer.empty.visit?.found, customer.empty.visit?.wanted], [[], 0, 0, 3])
+})
+
+test('formati.md, 6: c’è un esempio di chi compra, di chi è in fila e di chi è uscito, con e senza la spesa; i conti tornano in tutti', () => {
+  const { inLine, left, gaveUp } = MOMENTS, said = ({ visit }: CustomerPage): string => `${visit!.name}: ${sayVisitor(visit!, 'it')}`
+  assert.deepEqual([customer.full, customer.empty, inLine, left, gaveUp].map(said), [
+    'Marco Rossi: Famiglia di 3, 17 visite', 'Giulia Serra: Studentessa, 1 visita', 'Anna Ferri: Lavoratrice, 4 visite', 'Sara Conti: Studentessa, sabato 09:15', 'Elena Bianchi: Famiglia di 2, sabato 18:13',
+  ])
+  assert.deepEqual([euros(inLine.total), euros(left.total), euros(gaveUp.total)], ['14,90 €', '16,80 €', '0,00 €'])
+  assert.deepEqual([sayDoing(inLine.visit!, 'it').strong, sayDoing(gaveUp.visit!, 'it').strong], ['In fila da 16 minuti', 'Prodotto mancante'])
+  for (const { goods, total, visit, at } of [customer.full, customer.empty, inLine, left, gaveUp]) {
+    const { list, found, wanted, budget, thoughts, carrier } = visit!, has = list.filter(({ cost }) => cost !== null), pieces = list.reduce((sum, { units }) => sum + units, 0)
+    assert.deepEqual([found, wanted], [has.length, list.length])
+    assert.deepEqual(has.map(({ product: id, units, cost }) => ({ product: id, units, cost })), goods)
+    for (const { product: id, units, cost } of goods) assert.equal(cost, units * getProduct(id).price)
+    assert.ok(total <= budget && thoughts.length <= 4 && thoughts.every((one, turn) => one.at <= at && (turn === 0 || one.at < thoughts[turn - 1].at)))
+    assert.equal(carrier, pieces <= CARRIES.hand ? 'hand' : pieces <= CARRIES.basket ? 'basket' : 'cart')
+  }
+})
+
+test('formati.md, 6: nel negozio finto la scheda di un cliente segue la sua visita; ciò che ha preso resta dopo la cassa, e quando esce non c’è più', () => {
   const shop = new FakeShop(GAME), read = (id: number): CustomerPage | null => readPage(shop, { page: 'customer', of: id }) as CustomerPage | null
   shop.advance(shop.now + MINUTE)
-  const [first] = [...shop.people.values()].filter(({ look }) => look.kind === 'customer'), { id } = first.look, seen = new Set<number>()
+  const [first] = [...shop.people.values()].filter(({ look }) => look.kind === 'customer'), { id } = first.look, seen = new Set<number>(), does = new Set<string>()
   assert.equal(read(shop.person(0).look.id), null, 'il proprietario non è un cliente')
-  for (let minute = 0; minute < 240 && read(id) !== null; minute++) {
-    const { goods, total } = read(id)!
-    assert.equal(goods.reduce((sum, { units }) => sum + units, 0), first.goods.length)
+  let most = 0
+  for (let step = 0; step < 2_400 && read(id) !== null; step++) {
+    const { goods, total, visit } = read(id)!, units = goods.reduce((sum, one) => sum + one.units, 0)
+    assert.ok(units >= most && total <= visit!.budget, 'ciò che ha preso non sparisce')
+    assert.equal(total, visit!.list.reduce((sum, { cost }) => sum + (cost ?? 0), 0))
+    assert.equal(visit!.found, goods.length)
+    if (first.goods.length) assert.equal(units, first.goods.length)
+    most = units
     seen.add(total)
-    shop.advance(shop.now + MINUTE)
+    does.add(visit!.doing.is)
+    shop.advance(shop.now + 100)
   }
   assert.equal(read(id), null)
   assert.ok(seen.size > 1 && seen.has(0))
+  // trova la cassa libera: in fila non ci sta nemmeno un decimo di minuto
+  assert.deepEqual([...does].filter((is) => is !== 'inLine'), ['coming', 'seeking', 'toCheckout', 'paying', 'leaving'])
 })

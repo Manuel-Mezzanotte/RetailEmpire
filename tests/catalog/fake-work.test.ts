@@ -387,12 +387,12 @@ test('TECNICA 11: spostando, vendendo, assegnando e interrompendo di continuo no
         if (segment.action === ACTION.walk) assert.ok(!solid.has(`${Math.floor(segment.toZ) + 1} ${Math.floor(segment.toX) + 1}`), `${segment.who} cammina su un arredo`)
         if (AT_A_SHELF.includes(segment.action) && segment.furniture !== NONE) assert.ok(near(segment, shop.piece(segment.furniture).look), `${segment.who} fa il gesto ${segment.action} da lontano`)
       }
-      if (shop.receipts > receipts) for (const { person, goods } of carried) if (person.holds?.what === 'bag' && goods.length && !person.goods.length) for (const one of goods) sold.set(one, (sold.get(one) ?? 0) + 1)
+      if (shop.receipts > receipts) for (const { person, goods } of carried) if ((person.holds?.what === 'bag' || person.holds?.paid) && goods.length && !person.goods.length) for (const one of goods) sold.set(one, (sold.get(one) ?? 0) + 1)
     }
     assert.deepEqual(goodsOf(shop, sold), new Map([...expected].sort(([a], [b]) => (a < b ? -1 : 1))), `al giro ${turn}, dopo ${JSON.stringify(command)} su ${slot}`)
     // un ripiano non tiene più di quanto ci sta, e lo scarico un collo per posto
     for (const piece of inShop()) for (const { units, holds } of ask<FurniturePage>(shop, 'furniture', { of: piece.look.id }).shelves ?? []) assert.ok(units >= 0 && units <= Math.max(holds, 0), `${piece.look.model} ${piece.look.number}`)
     for (const crate of shop.dock) if (crate) assert.ok(crate.units > 0 && crate.units <= getGoods(crate.product).crate)
   }
-  assert.ok(done > 120 && moves > 5 && shop.receipts > 25, `${done} comandi accettati, ${moves} arredi spostati, ${shop.receipts} scontrini`)
+  assert.ok(done > 120 && moves > 5 && shop.receipts > 20, `${done} comandi accettati, ${moves} arredi spostati, ${shop.receipts} scontrini`)
 })

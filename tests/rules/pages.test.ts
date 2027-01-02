@@ -23,6 +23,7 @@ import type { OwnerPage } from '../../src/shared/pages/owner'
 import type { ParcelPage } from '../../src/shared/pages/parcel'
 import type { SalePage } from '../../src/shared/pages/sale'
 import { EXAMPLES, PAGES } from '../../src/stand-in/rules/pages'
+import { filled, known } from '../shared/not-filled'
 import { E, N, S, W, put, type Piece } from './placing'
 import { assign, customerAt, doNow, inHand, instead, label, restock, restockProduct, standAt, takeBack, work } from './errands'
 import { line, receipt } from './sales'
@@ -30,8 +31,8 @@ import { go, must, newShop, pass } from './shop'
 import { atDock, onShelves, onTheWay, soldBefore, toDock, toHand, toShelf } from './stock'
 import { come } from './visits'
 
-/** Le pagine finte, con quelle che per ora hanno solo gli esempi. */
-const FAKE = { ...PAGES, ...EXAMPLES }
+/** Le pagine finte, con quelle che per ora hanno solo gli esempi, senza i campi che le regole vere non riempiono ancora: sono in tests/shared/not-filled.ts. */
+const FAKE = known({ ...PAGES, ...EXAMPLES })
 /** Quelle che le regole non sanno ancora riempire: chi ne scrive una la toglie da qui e la aggiunge alla prova qui sotto. */
 const NOT_YET: readonly (keyof typeof FAKE)[] = []
 
@@ -132,6 +133,7 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
     const fake = aspect === 'bar' ? { ...FAKE.bar.full, bell: { ...FAKE.bar.full.bell, fresh: [] } } : FAKE[aspect].full
     // un preventivo con l'avviso, e la vendita dell'ultimo scaffale, hanno un testo dove di solito c'è `null`
     const fields = (one: unknown) => [...new Set(fieldsOf(one).map((field) => field.replace(/^(quote\.short|last): .*/, '$1')))]
+    assert.deepEqual(filled(aspect, page), [], `«${aspect}» ormai lo riempie: va tolto da tests/shared/not-filled.ts`)
     assert.deepEqual(fields(page), fields(fake), aspect)
     assert.equal(page!.page, fake.page)
     assert.equal(page!.at, its.now)
