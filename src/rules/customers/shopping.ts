@@ -26,6 +26,7 @@ import { temptedBy } from './impulse'
 import { isLending, lendsHere, runsErrand } from './lend'
 import { similarFor, walksOutOver } from './similar'
 import { aimAt, insideDoors, leftFor, nearestTo, placesFor, shelvesFor, spotOf, stockedWith } from './spots'
+import { thinkOfList, thinkOfMiss, thinkOfPrices, thinkOfRoom } from './thoughts'
 import { goHome, visitOf } from './visit'
 import { isBought, limitOf, verdictOf, wantOf, type Want } from './wants'
 
@@ -35,6 +36,7 @@ export function goShopping(state: State, person: PersonState): void {
   if (runsErrand(state, person)) return
   const visit = visitOf(person)
   leaveOut(visit)
+  thinkOfRoom(state, visit)
   const aim = visit.aim = aimOf(state, person)
   if (!aim) return seekNothing(state, person)
   // intanto un suo articolo un ripiano ce l'ha: non è più uno che non trova niente
@@ -145,6 +147,7 @@ function seekNothing(state: State, person: PersonState): void {
  */
 function finishList(state: State, person: PersonState): void {
   const visit = visitOf(person)
+  thinkOfList(state, visit)
   if (visit.taken.length > 0) return goToCheckout(state, person)
   giveUp(state, visit)
   goHome(state, person)
@@ -179,6 +182,7 @@ function takes(state: State, visit: VisitState, { product, units, price, place }
   // dell'acquisto d'impulso nella lista non c'è niente
   if (article) article.went = article.product === product ? 'taken' : 'similar'
   visit.taken.push({ product, units, price })
+  if (article) thinkOfPrices(state, visit, product)
 }
 /** Se era un simile, ci ha provato e basta (CL-52). Se era un articolo della lista, e non era troppo caro per lui comunque, ne cerca uno simile. */
 function misses(state: State, person: PersonState, gesture: Missing, want: Want): void {
@@ -188,6 +192,7 @@ function misses(state: State, person: PersonState, gesture: Missing, want: Want)
   if (!article) { visit.impulse = null; return }
   const limit = limitOf(state, visit, want)
   article.went = went
+  thinkOfMiss(state, visit, product, went)
   noteMiss(state, visit, gesture, limit)
   if (went === 'without') return
   noteLack(state, visit, { product, units: want.units, price: priceOf(state, product), place })

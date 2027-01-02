@@ -1,9 +1,11 @@
 // La scheda di un cliente (SC-65, CL-129), con `of` = il suo id: il suo inventario, e la visita com'è adesso. `null` quando è uscito dal lotto.
-import { MINUTE } from '../../catalog'
+import { MINUTE, THOUGHTS } from '../../catalog'
 import type { CatalogId } from '../../shared/basics'
 import { whoIs } from '../../shared/names'
+import type { GoTo } from '../../shared/notices'
 import type { PageRequest } from '../../shared/pages'
 import type { CustomerPage, Doing, ListItem, Visit, Why } from '../../shared/pages/customer'
+import type { Thought } from '../../shared/visitors'
 import { wentForNothing } from '../customers/browse'
 import { worstOf } from '../customers/cause'
 import { homeOf } from '../customers/neighbourhood'
@@ -34,10 +36,20 @@ function visitNow(state: State, person: PersonState, visit: VisitState): Visit |
   return {
     ...whoIs(state.seed, group), profile: homeOf(group).profile, regular: false, companions: party.people - 1, travel: party.travel,
     visits: (findById(state.groups, group)?.visits ?? 0) + 1,
-    // finché nessuno le conta la barra non c'è, e di pensieri non ne nascono (CL-130)
-    satisfaction: null, patience: null, thoughts: [],
+    // finché nessuno le conta la barra non c'è
+    satisfaction: null, patience: null, thoughts: visit.thoughts.slice(0 - THOUGHTS.shown).reverse().map(({ at, thought }) => ({ at, thought, goTo: wayFrom(state, visit, thought) })),
     budget: party.budget, carrier: party.carrier, doing: doingNow(state, person, visit),
     found: items.filter(({ went }) => went === 'taken' || went === 'similar').length, wanted: items.length, list: extra ? [...items, extra] : items,
+  }
+}
+/** Dove porta un pensiero (CL-131): chi non trova un articolo al suo ripiano, o alla sua scheda; chi lo trova caro al suo prezzo. Gli altri non portano da nessuna parte. */
+function wayFrom(state: State, { list }: VisitState, thought: Thought): GoTo {
+  switch (thought.is) {
+    case 'notFound': return toCause(state, { cause: 'missing', product: thought.product })
+    case 'tooDear': return toCause(state, { cause: 'price', product: thought.product })
+    // il primo della lista è da ordinare, come nella causa (CL-98)
+    case 'nothingSold': return toGoods(list[0].product)
+    default: return {}
   }
 }
 /** Quanto gli costano i pezzi che ne ha preso, al prezzo che ha visto (CL-64). */

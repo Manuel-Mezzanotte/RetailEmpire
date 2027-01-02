@@ -167,12 +167,12 @@ function fullGame(): State {
   causes[2] = { ...causes[2], lost: null }
   // un gruppo già entrato, uno che ha pagato, uno ancora per strada, e due passanti di una partita cominciata nella fase 1
   const party: PartyState = { people: 2, travel: 'foot', budget: 4_000, carrier: 'hand', errand: null, came: 1_000, entered: 2_000, paid: null }
-  const past = { people: 2, travel: 'foot' as const, budget: 4_000, carrier: 'hand' as const, came: 1_000, paid: null, swaps: [], impulse: null, lacked: [], browse: null }
-  const still = { swap: null, swaps: [], impulse: null, lacked: [], browse: null }
+  const past = { people: 2, travel: 'foot' as const, budget: 4_000, carrier: 'hand' as const, came: 1_000, paid: null, swaps: [], impulse: null, lacked: [], browse: null, thoughts: [{ at: 2_000, thought: { is: 'foundAll' as const } }] }
+  const still = { swap: null, swaps: [], impulse: null, lacked: [], browse: null, thoughts: [] }
   // di uno cerca un simile, e ha in mente un acquisto d'impulso; le penne gli mancavano davanti a un ripiano, il sale non ne aveva uno
   const lack = { product: 'penne', units: 3, price: 110, at: 5_000, shelf: shelf.shelf }
   const visits: readonly VisitState[] = [
-    { group: 3, day: 1, party: { ...party, errand: 'basket' }, list: [...list, { product: 'penne', units: 3, matters: 'normal', went: 'missing' }], taken, aim: { furniture: state.furniture[60].id, shelf: 1, product: 'salt' }, ...still, swap: 'penne', impulse: 'chocolate', lacked: [lack, { ...lack, product: 'flour', shelf: null }], moment: shelf, leaving: false },
+    { group: 3, day: 1, party: { ...party, errand: 'basket' }, list: [...list, { product: 'penne', units: 3, matters: 'normal', went: 'missing' }], taken, aim: { furniture: state.furniture[60].id, shelf: 1, product: 'salt' }, ...still, swap: 'penne', impulse: 'chocolate', lacked: [lack, { ...lack, product: 'flour', shelf: null }], thoughts: [{ at: 2_000, thought: { is: 'wantsBasket' } }, { at: 5_000, thought: { is: 'notFound', product: 'penne' } }], moment: shelf, leaving: false },
     { group: 4, day: 1, party: null, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, product: 'salt' }, ...still, moment: noShelf, leaving: false },
     { group: 5, day: 1, party: { ...party, people: 1, paid: 3_000 }, list: [], taken: [], aim: null, ...still, moment: price, leaving: true },
     { group: 6, day: 1, party: null, list: [], taken: [], aim: null, ...still, moment: null, leaving: true },

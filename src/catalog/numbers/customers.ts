@@ -56,6 +56,8 @@ export const COMES_ANYWAY = { oneIn: 2, remembers: 28 } as const        // CL-14
 export const BROWSES = 3                                                // CL-147
 /** Quanti pezzi ci stanno in mano, e in un cestino; in un carrello tutta la spesa. */
 export const CARRIES = { hand: 4, basket: 12 } as const                 // CL-65
+/** Quanti pensieri mostra la scheda, e dopo quanti articoli al prezzo consigliato, o meno, i prezzi sembrano buoni. */
+export const THOUGHTS = { shown: 4, goodPrices: 3 } as const            // CL-130
 /** Il mucchio della spesa si vede in tre altezze. Un cestino è pieno con tutti i suoi pezzi, e così una busta; un carrello con `cart`. */
 export const PILES = { heights: 3, cart: 36 } as const                  // formati.md, 4
 

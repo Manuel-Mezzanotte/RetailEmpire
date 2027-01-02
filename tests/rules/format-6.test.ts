@@ -31,7 +31,7 @@ test('salvataggi, 3 e CL-12: chi era nel lotto resta chi era, con lo stesso nume
   for (const { file, saved, before } of games) {
     const state = unpack(saved)
     assert.deepEqual(state.people.map(({ visit, ...person }) => [person, visit && { ...visit, list: visit.list.map((article) => without(article, 'matters')) }]),
-      before.people.map(({ visit, ...person }) => [person, visit && { ...visit, party: null, swap: null, swaps: [], impulse: null, lacked: [], browse: null }]), file)
+      before.people.map(({ visit, ...person }) => [person, visit && { ...visit, party: null, swap: null, swaps: [], impulse: null, lacked: [], browse: null, thoughts: [] }]), file)
     for (const { visit } of visitors(state)) assert.ok(visit!.list.every(({ matters }) => matters === 'normal'), file)
     many += visitors(state).length
     // i conti, il registro, le vendite, gli arredi, le file e il livello sono quelli di prima

@@ -130,7 +130,7 @@ function setOff(state: State, visit: Visit): void {
   const person = enter(state, {
     kind: 'customer', look: lookOf(seed, group), wardrobe: known?.wardrobe ?? WARDROBE, cell: wayInTo(planOf(state)), facing: TO_THE_SHOP,
     visit: {
-      group, day, list: list.map((article) => ({ ...article, went: null })), taken: [], aim: null, swap: null, swaps: [], impulse: null, lacked: [], browse: null, moment: null, leaving: false,
+      group, day, list: list.map((article) => ({ ...article, went: null })), taken: [], aim: null, swap: null, swaps: [], impulse: null, lacked: [], browse: null, moment: null, thoughts: [], leaving: false,
       // finché non ci sono le automobili vengono tutti a piedi (docs/fasi/fase-2.md, 6), e si entra a mani vuote
       party: { people: peopleOf(seed, visit), travel: 'foot', budget: budgetOf(seed, visit, list), carrier: 'hand', errand: null, came: now, entered: null, paid: null },
     },

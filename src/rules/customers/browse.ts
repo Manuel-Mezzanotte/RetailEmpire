@@ -11,13 +11,16 @@ import { begin } from '../tasks/gestures'
 import { dayOf } from '../time/clock'
 import { stepOn } from '../walk/walk'
 import { nearestTo, placesFor, spotOf, type Offer } from './spots'
+import { think } from './thoughts'
 
 /** Se di ciò che cercava non c'è niente, e non ha niente in mano: allora prima di arrendersi fa un giro. Un passante della fase 1 no (CL-12). */
 export const isLost = ({ party, list, taken }: VisitState): boolean => party !== null && taken.length === 0 && list.every(({ went }) => went === null || went === 'noRoom')
 
 /** Va al prossimo ripiano da guardare, o se ce l'ha davanti lo guarda. Falso se ha finito il giro, o se non ce n'è un altro. */
 export function looksAround(state: State, person: PersonState): boolean {
-  const visit = person.visit!, { seen } = visit.browse ??= { at: state.now, sold: soldNow(state), seen: [] }
+  const visit = person.visit!
+  if (visit.browse === null) think(state, visit, { is: 'nothingSold' })
+  const { seen } = visit.browse ??= { at: state.now, sold: soldNow(state), seen: [] }
   const next = seen.length < BROWSES ? nextToSee(state, person, seen) : null
   if (!next) return false
   const places = placesFor(state, { furniture: next.furniture.id, shelf: next.shelf })

@@ -10,7 +10,7 @@ import { enter } from '../../src/rules/people/people'
 import { addFurniture } from '../../src/rules/plan/furniture'
 import { planOf } from '../../src/rules/plan/plan'
 import { whyNotPlay } from '../../src/rules/possible'
-import { newId, type CauseTotal, type LedgerRow, type NoticeState, type TaskState, type VisitState } from '../../src/rules/state'
+import { newId, type ArticleState, type CauseTotal, type LedgerRow, type NoticeState, type TaskState, type VisitState } from '../../src/rules/state'
 import { setWake } from '../../src/rules/time/wakes'
 import { planChanged } from '../../src/rules/walk/plan-changed'
 import { COLUMNS, ROWS, cellNumber, type Facing, type Place } from '../../src/shared/basics'
@@ -207,6 +207,11 @@ test('un controllo sui gruppi si accorge di chi non abita nel quartiere, di uno 
   coming('riporta un carrello che non ha', ['CL-70'], { leaving: true, party: { ...inside, errand: 'return' } })
   coming('esce, e va a prendere un cestino', ['CL-70'], { leaving: true, party: { ...inside, errand: 'basket' } })
   coming('cerca ancora ciò che non gli sta in mano', ['CL-65'], { party: inside, list: [{ product: 'rice', units: 4, matters: 'normal', went: null }, { product: 'salt', units: 1, matters: 'normal', went: 'noRoom' }, { product: 'flour', units: 1, matters: 'normal', went: null }] })
+  const rice: ArticleState = { product: 'rice', units: 1, matters: 'normal', went: 'missing' }
+  coming('non trova il riso, che mancava', [], { party: inside, list: [rice], thoughts: [{ at: 420_000, thought: { is: 'notFound', product: 'rice' } }] })
+  coming('non trova il riso, che costava troppo', ['CL-130'], { party: inside, list: [{ ...rice, went: 'price' }], thoughts: [{ at: 420_000, thought: { is: 'notFound', product: 'rice' } }] })
+  coming('ha trovato tutto, e gli manca il riso', ['CL-130'], { party: inside, list: [rice], thoughts: [{ at: 420_000, thought: { is: 'foundAll' } }] })
+  coming('pensa due volte la stessa cosa', ['CL-130'], { party: inside, list: [rice], thoughts: [{ at: 420_000, thought: { is: 'wantsCart' } }, { at: 420_000, thought: { is: 'wantsCart' } }] })
   breaks('in mezzo alla sala, e non è mai entrato', ['CL-143'], ({ state }) => { setWake(state, 'person', come(state, { group: 5, party }), state.now + 1_000) })
   breaks('deve arrivare un gruppo che non c’è', ['CL-02'], ({ state }) => {
     toShelf(state, put(state, ['checkout-compact', 9, 9, E]), 1, 'paper-bags', 5)
@@ -220,7 +225,7 @@ test('un controllo sui ricordi si accorge di una visita senza il suo gruppo, di 
   const group = { id: 5, wardrobe: 1, visits: 1, first: 1, last: 1, days: 1, spent: 300, departments: [{ department: 'dept-pantry', units: 1 }], recent: ['rice'] }
   const past = (what: string, rules: readonly string[], visitChange: object | null = {}, groupChange: object | null = {}): void => breaks(what, rules, ({ state }) => {
     const id = newId(state)
-    if (visitChange) state.history.visits.push({ ...visit, list: [], swaps: [], lacked: [], browse: null, taken: [{ product: 'rice', units: 1, price: 300 }], id, ...visitChange })
+    if (visitChange) state.history.visits.push({ ...visit, list: [], swaps: [], lacked: [], browse: null, thoughts: [], taken: [{ product: 'rice', units: 1, price: 300 }], id, ...visitChange })
     if (groupChange) state.groups.push({ ...structuredClone(group), ...groupChange })
   })
   past('una visita, e il suo gruppo', [])
@@ -228,7 +233,7 @@ test('un controllo sui ricordi si accorge di una visita senza il suo gruppo, di 
   past('una visita di nessuno', ['CL-132'], {}, null)
   past('di un gruppo che non c’è', ['CL-132'], { group: 99_999 }, { id: 99_999 })
   breaks('di chi è ancora nel lotto', ['CL-132'], ({ state, owner }) => {
-    state.history.visits.push({ ...visit, list: [], swaps: [], lacked: [], browse: null, taken: [{ product: 'rice', units: 1, price: 300 }], id: owner.id })
+    state.history.visits.push({ ...visit, list: [], swaps: [], lacked: [], browse: null, thoughts: [], taken: [{ product: 'rice', units: 1, price: 300 }], id: owner.id })
     state.groups.push(structuredClone(group))
   })
   past('di chi deve ancora nascere', ['CL-132'], { id: 99_999 })

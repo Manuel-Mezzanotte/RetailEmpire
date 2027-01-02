@@ -1,5 +1,5 @@
 // Ciò che resta di una visita finita (CL-132): la visita intera per sette giorni, e per sempre il ricordo di quel gruppo.
-import { REMEMBERED, VISITS_KEPT, getProduct } from '../../catalog'
+import { REMEMBERED, THOUGHTS, VISITS_KEPT, getProduct } from '../../catalog'
 import type { CatalogId } from '../../shared/basics'
 import { addById, findById, type GroupState, type Line, type PersonState, type State } from '../state'
 import { dayOf } from '../time/clock'
@@ -10,8 +10,8 @@ import { dayOf } from '../time/clock'
  */
 export function remember(state: State, { id, look, wardrobe, visit }: PersonState): void {
   if (!visit?.party || visit.party.entered === null) return
-  const { group, day, party, list, taken, swaps, impulse, lacked, browse, moment } = visit, { people, travel, budget, carrier, came, entered, paid } = party
-  addById(state.history.visits, { id, look, wardrobe, group, day, people, travel, budget, carrier, came, entered, paid, left: state.now, list, taken, swaps, impulse, lacked, browse, moment })
+  const { group, day, party, list, taken, swaps, impulse, lacked, browse, moment, thoughts } = visit, { people, travel, budget, carrier, came, entered, paid } = party
+  addById(state.history.visits, { id, look, wardrobe, group, day, people, travel, budget, carrier, came, entered, paid, left: state.now, list, taken, swaps, impulse, lacked, browse, moment, thoughts: thoughts.slice(0 - THOUGHTS.shown) })
   let known = findById(state.groups, group)
   const today = dayOf(party.came)
   if (!known) addById(state.groups, known = { id: group, wardrobe, visits: 0, first: today, last: today, days: 0, spent: 0, departments: [], recent: [] })

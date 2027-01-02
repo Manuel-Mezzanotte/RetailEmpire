@@ -6,7 +6,7 @@ import type { Opening, OwnerWork } from '../shared/commands'
 import type { NewGame } from '../shared/envelopes'
 import type { MoneyKind } from '../shared/money'
 import type { CauseMoment, PriceMoment, ShelfMoment } from '../shared/pages/account'
-import type { Carrier, Travel } from '../shared/visitors'
+import type { Carrier, Thought, Travel } from '../shared/visitors'
 
 /** Chi può avere una sveglia. `wake` è l'istante, `order` il suo numero: se se ne mette una nuova, quella di prima non vale più. */
 export interface Awake { wake: Time | null; order: number }
@@ -176,6 +176,8 @@ export interface VisitState {
   browse: BrowseState | null
   /** Com'era il negozio quando si è accorto di ciò che finora, se poi non compra niente, è la causa (CL-97, CL-99); `null` se non gli è mancato niente. */
   moment: Moment | null
+  /** Che cosa ha pensato (CL-130), nell'ordine in cui l'ha pensato. */
+  readonly thoughts: ThoughtState[]
   /** Se ne sta andando: ha pagato, oppure esce senza niente. */
   leaving: boolean
 }
@@ -204,6 +206,7 @@ export interface ArticleState {
   readonly product: CatalogId; readonly units: number; readonly matters: 'essential' | 'normal' | 'optional'
   went: 'taken' | 'similar' | 'missing' | 'price' | 'without' | 'noRoom' | null
 }
+export interface ThoughtState { readonly at: Time; readonly thought: Thought }
 export interface SwapState { readonly product: CatalogId; readonly instead: CatalogId }
 /** `sold`: che cosa si vendeva quando se n'è accorto, la fotografia di questa causa (CL-99). `seen`: i ripiani che ha già guardato. */
 export interface BrowseState { readonly at: Time; readonly sold: readonly CatalogId[]; readonly seen: Pick<Browsing, 'furniture' | 'shelf'>[] }
@@ -410,7 +413,7 @@ export interface SalesState {
 /** Quanti pezzi, e quanto si è incassato. Quanto erano costati lo dice il catalogo (SO-19). */
 export interface SoldState { readonly product: CatalogId; units: number; income: Cents }
 /** Una visita finita: chi era, com'è andata e quando è uscito. `id` è quello che aveva da cliente. Perché non ha comprato si ricava dalla lista, come finché è dentro (CL-97). */
-export interface PastVisit extends Omit<PartyState, 'errand'>, Pick<VisitState, 'group' | 'day' | 'list' | 'taken' | 'swaps' | 'impulse' | 'lacked' | 'browse' | 'moment'> {
+export interface PastVisit extends Omit<PartyState, 'errand'>, Pick<VisitState, 'group' | 'day' | 'list' | 'taken' | 'swaps' | 'impulse' | 'lacked' | 'browse' | 'moment' | 'thoughts'> {
   readonly id: Id
   readonly look: number
   readonly wardrobe: number

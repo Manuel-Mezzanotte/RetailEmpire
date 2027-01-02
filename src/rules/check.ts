@@ -3,6 +3,7 @@
 // partita non può andare avanti, e online si guardano quando si apre e quando si salva.
 import { CUSTOMER_TIMES, LAST_LEVEL, LEDGER_DAYS, PAYING, PRODUCTS, REMEMBERED, STEP_ASIDE, VISITS_KEPT, getGoods, getStructure, isBuilt } from '../catalog'
 import type { CatalogId, Time } from '../shared/basics'
+import type { Thought } from '../shared/visitors'
 import { beside } from './beside'
 import { scanningOf } from './checkout/serve'
 import { nextArrival as nextVisitor } from './customers/arrivals'
@@ -32,7 +33,7 @@ import { waitingFor } from './plan/waiting'
 import { POSSIBLE, type Check, type Problem } from './possible'
 import { fingerprint } from './saves/canonical'
 import { CannotOpen, pack, reread } from './saves/pack'
-import { findById, type DayAccount, type Gesture, type LedgerRow, type Moment, type PersonState, type State } from './state'
+import { findById, type ArticleState, type DayAccount, type Gesture, type LedgerRow, type Moment, type PersonState, type State, type VisitState } from './state'
 import { carryingFor, nextFor } from './tasks/jobs'
 import { taskOf, underway } from './tasks/list'
 import { isSettled } from './tasks/loads'
@@ -227,6 +228,17 @@ function lastsNow(state: State, person: PersonState, gesture: Gesture): Time | n
   return next && 'lasts' in next ? next.lasts : null
 }
 
+/** Se un pensiero dice ciò che è successo davvero, per quelli che parlano della lista. */
+function isTrueOf({ list, taken, swaps }: VisitState, thought: Thought): boolean {
+  const went = (product: CatalogId): ArticleState['went'] | undefined => list.find((one) => one.product === product)?.went
+  switch (thought.is) {
+    case 'goodPrices': return taken.some(({ product }) => product === thought.product)
+    case 'tooDear': return went(thought.product) === 'price' || swaps.some(({ product }) => product === thought.product)
+    case 'notFound': return went(thought.product) === 'missing' || swaps.some(({ product }) => product === thought.product)
+    case 'foundAll': return list.every((one) => one.went === 'taken' || one.went === 'similar')
+    default: return true
+  }
+}
 /**
  * Gli orari di una visita sono in fila: arrivato, entrato, pagato, uscito. Chi è in negozio è entrato, e ciò che ha preso non si paga due volte.
  * Un ricordo dice almeno una visita, e non viene dal futuro; delle visite finite resta solo ciò che si conserva (CL-132).
@@ -238,6 +250,8 @@ function* visitsAdd(state: State): Iterable<Problem> {
     const { party: { came, entered, paid }, leaving, taken } = visit
     if (!rising(came, entered, paid) || (paid !== null && (entered === null || !leaving || taken.length === 0))) yield { rule: 'CL-143', says: `il cliente ${id} è arrivato a ${came}, entrato a ${entered}, e ha pagato a ${paid}` }
     if (roomIn(visit) < 0 || (!leaving && visit.list.some(({ went }) => went === 'noRoom') && [...sharesOf(visit).values()].includes(0))) yield { rule: 'CL-65', says: `il cliente ${id} ha ${sumOf(taken)} pezzi, e li porta con «${visit.party.carrier}»` }
+    const odd = visit.thoughts.find((one, place, all) => !isTrueOf(visit, one.thought) || !rising(came, ...all.slice(0, place + 1).map(({ at }) => at)) || all.slice(0, place).some(({ thought }) => JSON.stringify(thought) === JSON.stringify(one.thought)))
+    if (odd) yield { rule: 'CL-130', says: `il cliente ${id} a ${odd.at} pensa «${odd.thought.is}», e non è così` }
     if (entered === null && from === null && roomUse(plan, cell) !== 'outside') yield { rule: 'CL-143', says: `il cliente ${id} è dentro, e non è mai entrato` }
   }
   for (const { id, came, entered, paid, left, taken } of history.visits) {

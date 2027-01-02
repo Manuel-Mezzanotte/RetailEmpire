@@ -1,16 +1,16 @@
 // La forma di una partita (docs/tecnica/salvataggi.md, 3): le voci di state.ts, una per una. Chi ne aggiunge una là non può
 // dimenticarla qui, perché il progetto non si compila più.
 import { DEPARTMENTS, FURNITURE, STRUCTURE, TREE_NODES, getFurniture } from '../../catalog'
-import type { Named } from '../../shared/basics'
+import type { CatalogId, Named } from '../../shared/basics'
 import type { Opening } from '../../shared/commands'
 import type { PageState } from '../../shared/envelopes'
 import type { PriceMoment, ShelfMoment } from '../../shared/pages/account'
 import type { OwnerSaying } from '../../shared/pages/saying'
-import { CARRIERS, TRAVELS } from '../../shared/visitors'
+import { CARRIERS, TRAVELS, type Thought } from '../../shared/visitors'
 import type {
   AimState, ArticleState, Awake, BrowseState, Browsing, Building, Carried, CauseTotal, DayAccount, DeliveryState, DepartmentCount, FurnitureState, GoodsCount, GroupState, GrowthState, Handling,
   HistoryState, InLine, KindTotal, LackState, LateState, LedgerRow, Lending, LimitState, Line, LineState, Missing, MoneyState, NoticeCode, NoticeState, OnShelf, Part, PartyState, PastVisit, Paying, PersonState, PhotoState, Picking,
-  PieceState, PlanState, PriceState, RoomState, SalesState, Scanning, ShelfState, ShopState, SoldState, SpotTint, Stack, State, Stay, SwapState, TaskState, Trip, TruckState, VisitState, VisitsState, WallTint,
+  PieceState, PlanState, PriceState, RoomState, SalesState, Scanning, ShelfState, ShopState, SoldState, SpotTint, Stack, State, Stay, SwapState, TaskState, ThoughtState, Trip, TruckState, VisitState, VisitsState, WallTint,
 } from '../state'
 import { byCode, either, flag, list, maybe, measure, named, none, object, oneOf, pair, such, text, whole, type Shape } from './shape'
 import { edge, facing, place, product, work } from './shared-shapes'
@@ -55,11 +55,17 @@ const cause = either(
 )
 
 const party = { people: whole, travel: oneOf(...TRAVELS), budget: whole, carrier: oneOf(...CARRIERS), came: whole, paid: maybe(whole) }
+/** Quelli che parlano di un prodotto. */
+type About = Extract<Thought, { readonly product: CatalogId }>
+const thought = either(
+  object<{ readonly is: About['is']; readonly product: CatalogId }>({ is: oneOf('goodPrices', 'tooDear', 'notFound'), product }),
+  object<{ readonly is: Exclude<Thought, About>['is'] }>({ is: oneOf('nothingSold', 'longQueue', 'noBags', 'foundAll', 'wantsBasket', 'wantsCart', 'noPlants', 'noParking') }),
+)
 const spree = {
   swaps: list(object<SwapState>({ product, instead: product })), impulse: maybe(product),
   lacked: list(object<LackState>({ product, units: whole, price: whole, at: whole, shelf: here })),
   browse: maybe(object<BrowseState>({ at: whole, sold: list(product), seen: list(object({ furniture: whole, shelf: whole })) })),
-  group: whole, day: whole, taken: lines, moment: maybe(either(shelfMoment, priceMoment)),
+  thoughts: list(object<ThoughtState>({ at: whole, thought })), group: whole, day: whole, taken: lines, moment: maybe(either(shelfMoment, priceMoment)),
   list: list(object<ArticleState>({ product, units: whole, matters: oneOf('essential', 'normal', 'optional'), went: maybe(oneOf('taken', 'similar', 'missing', 'price', 'without', 'noRoom')) })),
 }
 const visit = object<VisitState>({

@@ -57,4 +57,4 @@ function withOil(growth: Plain, furniture: readonly Piece[], today: number): Pla
 }
 interface Account { readonly day: number; readonly receipts: number; readonly causes: readonly unknown[]; readonly closing: number }
 const hadCustomers = ({ receipts, causes, closing }: Account): boolean => receipts + causes.length + closing > 0
-const asPassing = (visit: Plain): Plain => ({ ...visit, party: null, swap: null, swaps: [], impulse: null, lacked: [], browse: null, list: (visit.list as readonly Plain[]).map((article) => ({ ...article, matters: 'normal' })) })
+const asPassing = (visit: Plain): Plain => ({ ...visit, party: null, swap: null, swaps: [], impulse: null, lacked: [], browse: null, thoughts: [], list: (visit.list as readonly Plain[]).map((article) => ({ ...article, matters: 'normal' })) })

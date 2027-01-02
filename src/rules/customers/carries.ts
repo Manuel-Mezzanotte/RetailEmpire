@@ -11,6 +11,8 @@ export const hasCart = ({ party, leaving }: VisitState): boolean => party?.carri
 /** Nel carrello ci sta tutta la spesa. Un passante della fase 1 la porta come allora, in mano e senza un limite (CL-12, CL-61). */
 const ALL = Number.MAX_SAFE_INTEGER
 const mostFor = ({ party }: VisitState): number => (party === null || party.carrier === 'cart' ? ALL : CARRIES[party.carrier])
+/** Se con ciò che ha ci sta tutta la sua lista. */
+export const carriesAll = (visit: VisitState): boolean => visit.list.reduce((sum, { units }) => sum + units, 0) <= mostFor(visit)
 /** Quanti pezzi ci stanno ancora. */
 export const roomIn = (visit: VisitState): number => mostFor(visit) - sumOf(visit.taken)
 

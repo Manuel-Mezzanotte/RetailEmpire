@@ -17,7 +17,7 @@ test('la visita vera ha i campi di quella finta; ciò che non si conta ancora è
   assert.ok(visits.length > 8)
   for (const visit of visits) {
     assert.deepEqual([counted(visit), inList(visit)], [counted(fake), inList(fake)])
-    assert.deepEqual([visit.satisfaction, visit.patience, visit.thoughts], [null, null, []], 'ormai c’è: va tolto da tests/shared/not-filled.ts')
+    assert.deepEqual([visit.satisfaction, visit.patience], [null, null], 'ormai c’è: va tolto da tests/shared/not-filled.ts')
   }
 })
 
