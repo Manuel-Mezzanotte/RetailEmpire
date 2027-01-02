@@ -114,12 +114,12 @@ test('SC-185: su ogni confezione e su ogni collo c’è il nome del prodotto nel
     assert.equal(new Set(GOODS.map(({ id }) => prints.look(id).layer)).size, GOODS.length)
     for (const language of ['it', 'en'] as const) {
       prints.draw(language)
-      for (const { id, label, department } of GOODS) {
+      for (const { id, label, name, department } of GOODS) {
         const pack = words('pack', id)
         // sul mazzetto di buste non c'è scritto niente: che cosa sono si legge sul loro collo (AS-149)
         if (department === null) assert.deepEqual(pack, [], `${id}: sul mazzetto c’è ${pack.join(', ')}`)
-        // sull'etichetta semplice un nome lungo va a capo; sul foglio ci sono anche altre scritte
-        else assert.ok(id in sheets.packs ? pack.includes(label[language]) : pack.join(' ') === label[language], `${id}: sulla confezione c’è ${pack.join(', ')}`)
+        // sull'etichetta semplice un nome lungo va a capo; sul foglio ci sono anche altre scritte, e al posto di un'abbreviazione il nome intero
+        else assert.ok(id in sheets.packs ? pack.includes(label[language]) || pack.join(' ').includes(name[language].toUpperCase()) : pack.join(' ') === label[language], `${id}: sulla confezione c’è ${pack.join(', ')}`)
         assert.equal(words('crate', id).join(' '), label[language])
       }
     }

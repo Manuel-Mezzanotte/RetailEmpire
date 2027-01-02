@@ -42,7 +42,8 @@ export class Press {
   }
   pack(pen: CanvasRenderingContext2D, product: CatalogId, language: Settings['language'], size: number): void {
     const { sheets } = this
-    if (Object.hasOwn(sheets.packs, product)) drawSheet(pen, sheets, product, this.colors(product).main, getGoods(product).label[language], size)
+    const { label, name } = getGoods(product)
+    if (Object.hasOwn(sheets.packs, product)) drawSheet(pen, sheets, product, this.colors(product).main, { label: label[language], full: name[language].toLocaleUpperCase(language) }, size)
     // chi non ha ancora il suo foglio porta la stessa etichetta del collo
     else this.simple(pen, product, shapeKey(product), language, size)
   }
