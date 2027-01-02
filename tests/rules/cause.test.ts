@@ -21,6 +21,8 @@ const DAY = 1_440_000
 const price = (state: State, product: CatalogId, cents: Cents): number => must(state, { do: 'price.set', product, price: cents })
 const pageOf = (state: State, day?: number): AccountPage => readPage(state, day === undefined ? { page: 'account' } : { page: 'account', of: day }) as AccountPage
 const causes = (state: State, day?: number): readonly Cause[] => pageOf(state, day).causes
+/** Il prodotto di cui parla una causa: di un prezzo troppo alto lo dice solo l'ultimo caso (CL-98). */
+const aboutOf = (one: Cause): CatalogId | undefined => (one.cause === 'missing' ? one.product : one.moment?.product)
 const wentOf = ({ visit }: PersonState): readonly (string | null)[] => visit!.list.map(({ went }) => went)
 /** Fino a quanto pagherebbe quel cliente. */
 const most = (state: State, { visit }: PersonState, product: CatalogId): Cents => mostFor(state, visit!, product)
@@ -39,7 +41,7 @@ test('CL-51: oltre quanto accetta di pagare fa come se mancasse, ma la causa è 
   assert.deepEqual(wentOf(one), [null], 'accorgersene dura un minuto, come per ciò che manca')
   pass(state, 0.1)
   assert.deepEqual([wentOf(one), one.goods, one.visit!.leaving], [['price'], [], true])
-  assert.deepEqual(causes(state).map(({ cause, product, customers }) => [cause, product, customers]), [['price', 'rice', 1]])
+  assert.deepEqual(causes(state).map((one) => [one.cause, aboutOf(one), one.customers]), [['price', 'rice', 1]])
 
   const other = sala([4, 'rice', 5]), two = shopper(other.state, ['rice'], [4, 3])
   price(other.state, 'rice', most(other.state, two, 'rice'))
@@ -62,7 +64,7 @@ test('CL-55: una vendita persa vale tutta la lista ai prezzi di adesso, per ognu
   Object.assign(two.visit!.list[0], { units: 2 })
   pass(state, 12)
   // il primo cercava riso e sale, 3,00 + 0,75 €; il secondo due pacchi di riso, 6,00 €
-  assert.deepEqual(causes(state).map(({ cause, product, customers, lost }) => [cause, product, customers, lost]), [['missing', 'rice', 2, 975]])
+  assert.deepEqual(causes(state).map((one) => [one.cause, aboutOf(one), one.customers, one.lost]), [['missing', 'rice', 2, 975]])
   assert.deepEqual([state.money.balance, pageOf(state).rows.map(({ amount }) => amount), state.money.days[0].profit], [balance, [0, 0, 0, 0, 0], { income: 0, goods: 0, bags: 0, transport: 0 }])
 
   // chi esce per un prezzo: quello che ha visto, non quello che avrebbe pagato
@@ -105,7 +107,7 @@ test('CL-98: ogni causa apre il posto in cui si sistema: il ripiano vuoto, la sc
   // la pasta fresca non ha un ripiano: se non ce l'ha niente di ciò che cercava, nella fase 1 è un prodotto mancante come gli altri
   shopper(state, ['fresh-pasta'], [3, 6])
   pass(state, 5)
-  const seen = causes(state).map(({ cause, product, goTo }) => [`${cause} ${product}`, goTo]).toSorted(([a], [b]) => (String(a) < String(b) ? -1 : 1))
+  const seen = causes(state).map((one) => [`${one.cause} ${aboutOf(one)}`, one.goTo]).toSorted(([a], [b]) => (String(a) < String(b) ? -1 : 1))
   assert.deepEqual(seen, [
     ['missing fresh-pasta', { page: { page: 'product', of: 'fresh-pasta' } }], ['missing rice', { furniture: rice }], ['price salt', { page: { page: 'prices', of: 'salt' } }],
   ])
@@ -134,7 +136,7 @@ test('CL-99: di un prodotto che manca resta com’era il negozio: il ripiano che
   const till = openTill(state)
   shopper(state, ['sugar'], [4, 5])
   pass(state, 1)
-  assert.deepEqual(causes(state).find(({ product }) => product === 'sugar')?.moment,
+  assert.deepEqual(causes(state).find((one) => aboutOf(one) === 'sugar')?.moment,
     { at: state.now, shelf: null, inStockroom: 0, atDock: 0, owner: { code: 'owner.serve', furniture: { id: till, model: 'checkout-compact', number: 1 } } })
 })
 
@@ -144,12 +146,12 @@ test('CL-99: di un prezzo restano quanto costava e quanto avrebbe pagato, anche 
   pass(state, 0.5)
   price(state, 'rice', 100)
   pass(state, 0.5)
-  assert.deepEqual(causes(state)[0].moment, { at: state.now, price: limit + 40, most: limit })
+  assert.deepEqual(causes(state)[0].moment, { product: 'rice', at: state.now, price: limit + 40, most: limit })
 
   // e di chi ne ha fatto a meno: il consigliato, che per lui era già troppo (CL-149)
   const without = sala([4, 'rice', 5]), two = shopper(without.state, ['rice'], [4, 3], false)
   pass(without.state, 1)
-  assert.deepEqual(causes(without.state)[0].moment, { at: without.state.now, price: 300, most: most(without.state, two, 'rice') })
+  assert.deepEqual(causes(without.state)[0].moment, { product: 'rice', at: without.state.now, price: 300, most: most(without.state, two, 'rice') })
 })
 
 test('CL-99: la fotografia è di quando si è accorto dell’articolo che conta, il più in alto nella lista, non di quando esce', () => {
@@ -162,8 +164,9 @@ test('CL-99: la fotografia è di quando si è accorto dell’articolo che conta,
     }
     sound(state)
     assert.ok(noticed.get('rice')! < noticed.get('salt')!)
-    const [{ product, moment, cause }] = causes(state)
-    assert.ok(cause === 'missing' && moment)
+    const [why] = causes(state)
+    assert.ok(why.cause === 'missing' && why.moment)
+    const { product, moment } = why
     assert.deepEqual([product, moment.at, moment.shelf?.furniture.id], [first, noticed.get(first), ids[first === 'rice' ? 0 : 1]])
   }
 })
@@ -202,6 +205,6 @@ test('salvataggi, 3: in una partita del formato 2 non si sa quanto valevano le l
   Object.assign(state.money.days[0], { causes: money.days[0].causes })
   gone(state, 'missing', 'rice', 300)
   gone(state, 'missing', 'salt', 90)
-  assert.deepEqual(causes(state).map(({ product, customers, lost }) => [product, customers, lost]), [['rice', 4, null], ['salt', 1, 90]])
+  assert.deepEqual(causes(state).map((one) => [aboutOf(one), one.customers, one.lost]), [['rice', 4, null], ['salt', 1, 90]])
   sound(state)
 })

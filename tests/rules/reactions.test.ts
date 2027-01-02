@@ -37,7 +37,7 @@ const wentOf = ({ visit }: PersonState): readonly string[] => visit!.list.map(({
 const tookIn = ({ visit }: PersonState): readonly string[] => visit!.taken.map(({ product, units }) => `${units} ${product}`)
 const pageOf = (state: State, { id }: PersonState): Visit => (readPage(state, { page: 'customer', of: id }) as CustomerPage).visit!
 const whyOf = (state: State, person: PersonState): unknown => { const { doing } = pageOf(state, person); return doing.is === 'leaving' ? doing.why && [doing.why.cause, doing.why.product] : doing.is }
-const causesOf = (state: State): readonly unknown[] => (readPage(state, { page: 'account' }) as AccountPage).causes.map(({ cause, product, customers, lost }) => [cause, product, customers, lost])
+const causesOf = (state: State): readonly unknown[] => (readPage(state, { page: 'account' }) as AccountPage).causes.map((one) => [one.cause, one.cause === 'missing' ? one.product : one.moment?.product, one.customers, one.lost])
 
 test('CL-50: i soldi per gli essenziali che mancano restano da parte: con un centesimo in meno, i biscotti costano troppo', () => {
   // i biscotti sono più vicini; il riso, l'essenziale, viene dopo

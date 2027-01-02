@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { FURNITURE, nameOf, PRODUCTS } from '@/catalog'
-import { endingOf, finance, furnitureName, sayCard, sayNotice } from '@/text'
+import { endingOf, furnitureName, sayCard, sayNotice, visit } from '@/text'
 
 /** Il nome di un arredo dal suo codice in arredi.csv, con un numero. */
 function called(code: string, number: number): string {
@@ -42,8 +42,8 @@ test('SC-182: di ogni prodotto la parola che ne parla si accorda con il suo nome
   const said = PRODUCTS.filter(({ phase }) => phase <= 2).map(({ id }) => {
     const { first } = sayNotice({ code: 'product.missing', about: id, data: { then: 'order' } }, 'it')
     assert.equal(sayCard({ code: 'product.missing', product: id }, 'it'), `${first}.`, 'la scheda e l’avviso dicono la stessa cosa')
-    return `${first} | ${nameOf(id).it} · ${finance.it.account.words.price[endingOf(id)]}`
+    return `${first} | ${nameOf(id).it}, ${visit.it.words.price[endingOf(id)]}`
   })
-  const expected = ENDINGS.flatMap(([out, dear, names]) => names.split(', ').map((name) => `${name}: ${out} in sala | ${name} · Troppo ${dear}`))
+  const expected = ENDINGS.flatMap(([out, dear, names]) => names.split(', ').map((name) => `${name}: ${out} in sala | ${name}, troppo ${dear}`))
   assert.deepEqual(said.sort(), expected.sort())
 })

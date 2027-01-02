@@ -16,7 +16,6 @@ export const finance: Examples<typeof texts.it> = {
       without: [{ customers: 1 }, { customers: 14 }],
       customerCount: [{ customers: 1 }, { customers: 12 }],
       lastMissing: [{ product: 'fresh-milk' }],
-      lastPrice: [{ product: 'fresh-milk' }],
       closing: [{ customers: 2 }, { customers: 1 }],
     },
   },

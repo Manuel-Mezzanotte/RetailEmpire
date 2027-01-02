@@ -40,7 +40,7 @@ test('SC-86: il conto di un giorno è un’operazione, dagli incassi ai soldi di
     // 14,20 + 9 + 7,80 = 31 €; i motivi, con chi è uscito perché si chiudeva, fanno gli undici di sopra
     assert.deepEqual(await lines(part(page, 'Vendite perse')), [
       'Vendite perse', '31,00 €', 'Il negozio chiudeva: 1 cliente',
-      'Latte fresco', '14,20 €', 'Mancava', '5 clienti', 'Portami lì', 'Riso', '9,00 €', 'Troppo caro', '3 clienti', 'Portami lì', 'Pasta fresca', '7,80 €', 'Mancava', '2 clienti', 'Portami lì',
+      'Latte fresco', '14,20 €', 'Mancava', '5 clienti', 'Portami lì', '€', 'Prezzo troppo alto', '9,00 €', '3 clienti', 'Portami lì', 'Pasta fresca', '7,80 €', 'Mancava', '2 clienti', 'Portami lì',
     ])
     // il bordo sotto dice che soldi sono (AS-28): anche la tessera con la somma è di vendite mancate, e una casella a zero non ha colore
     assert.deepEqual(await tablet(page).locator('section .tile').evaluateAll((all) => all.map((tile) => tile.getAttribute('data-money'))), ['gain', 'loss', null, 'loss', 'gain', 'missed', 'missed', 'missed', 'missed'])
@@ -78,8 +78,8 @@ test('SC-86, SO-34: cliccando una colonna si apre il conto di quel giorno, e con
       if (number > 2) assert.equal(receipts, sum(sales.map(({ name }) => parseInt(name, 10))), `gli scontrini del giorno ${number}`)
       // chi non ha comprato è nei motivi, o usciva perché si chiudeva; e la somma in viola è quella dei motivi
       const said = await Promise.all((await causes(page).all()).map(lines)), [, all, closing] = await lines(part(page, 'Vendite perse'))
-      const counts = [...said.map(([, , , many]) => many), /^Il negozio chiudeva: /.test(closing) ? closing : '0'].map((text) => Number(/\d+/.exec(text)?.[0]))
-      assert.deepEqual([sum(counts), sum(said.map(([, lost]) => cents(lost)))], [without, cents(all)], `chi non ha comprato il giorno ${number}`)
+      const counts = [...said.map((one) => one.find((line) => /^\d+ client[ei]$/.test(line))), /^Il negozio chiudeva: /.test(closing) ? closing : '0'].map((text) => Number(/\d+/.exec(text)?.[0]))
+      assert.deepEqual([sum(counts), sum(said.map((one) => cents(one.find((line) => /^[\d.]+,\d\d.€$/.test(line)) ?? '')))], [without, cents(all)], `chi non ha comprato il giorno ${number}`)
     }
     assert.deepEqual([names[0], names[1], names[9]], ['Soldi di oggi, mercoledì', 'Soldi di martedì, giorno 9', 'Soldi di lunedì, giorno 1'])
     assert.equal(await tablet(page).getByRole('button', { name: 'Il giorno prima' }).count(), 0, 'prima del primo giorno non c’è niente')
@@ -142,9 +142,9 @@ test('SC-86, CL-99: cliccando un motivo si apre la fotografia dell’ultimo caso
     await click('L’ultima volta che mancava: Latte fresco')
     assert.deepEqual(await lines(cause(page, 'Latte fresco')), ['Latte fresco', '14,20 €', 'Mancava', '5 clienti', 'Portami lì'])
     assert.equal(await causes(page).count(), 3)
-    await click('L’ultima volta che costava troppo: Riso')
-    assert.deepEqual(await moment(page, 'Riso'), ['L’ultimo caso, alle 11:05', 'Costava 3,00 €: avrebbe pagato fino a 2,80 €.'])
-    await click('L’ultima volta che costava troppo: Riso')
+    await click('L’ultima volta che un prezzo era troppo alto')
+    assert.deepEqual(await moment(page, 'Prezzo troppo alto'), ['L’ultimo caso, alle 11:05', 'Riso', 'Costava 3,00 €: avrebbe pagato fino a 2,80 €.'])
+    await click('L’ultima volta che un prezzo era troppo alto')
     await click('L’ultima volta che mancava: Pasta fresca')
     assert.deepEqual(await moment(page, 'Pasta fresca'), ['L’ultimo caso, alle 16:40', 'Non aveva un ripiano in sala.', 'In magazzino 0 pezzi, allo scarico 0.', 'Non stavi facendo niente.'])
   }, 'show=full')
@@ -171,7 +171,7 @@ test('SC-86, CL-99: con le regole vere la fotografia c’è per i giorni recenti
     await turn(page, 'Il giorno prima')
     await dayIs(page, 2)
     assert.equal(await opens.count(), 0)
-    assert.match((await lines(causes(page).first()))[1], /^\d+,\d\d €$/)
+    assert.ok((await lines(causes(page).first())).some((line) => /^\d+,\d\d.€$/.test(line)))
   })
 })
 
