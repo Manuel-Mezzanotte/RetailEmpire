@@ -79,6 +79,14 @@ test('SC-77: con tutto il catalogo i reparti stanno su una riga sola, ognuno con
     await page.mouse.wheel(0, 120)
     await page.waitForFunction(() => document.querySelector('[role=dialog] .scrolls')?.scrollTop === 120)
     assert.deepEqual(await Promise.all([search, title].map(where)), before)
+    // i titoli di due reparti non si leggono mai uno sopra l'altro: né andandoci con il tasto, né scorrendo da uno all'altro
+    await choose(page, 'Banco frigo')
+    for (let more = 0; more < 12; more++) {
+      const tops = await tablet(page).locator('.catalog-title').evaluateAll((all) => all.map((one) => one.getBoundingClientRect().top).toSorted((a, b) => a - b))
+      assert.ok(tops.every((top, at) => at === 0 || top - tops[at - 1] >= 40), `${more}: ${tops.map(Math.round).join(' ')}`)
+      await tablet(page).locator('.scrolls').evaluate((box) => { box.scrollTop -= 8 })
+      await redrawn(page)
+    }
   })
 })
 

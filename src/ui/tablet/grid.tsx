@@ -25,12 +25,28 @@ interface CatalogProps {
 
 /** Un catalogo in tessere, che scorre dentro la pagina (SC-72): l'ultima fila si vede tagliata, e così si capisce che continua. */
 export function Catalog({ columns, children, point, className }: CatalogProps) {
-  return <Scroller point={point}><ul className={cn('grid gap-x-3.25 gap-y-3.5', COLUMNS[columns], className)}>{children}</ul></Scroller>
+  return <Scroller point={point}><Tiles columns={columns} className={className}>{children}</Tiles></Scroller>
+}
+
+const Tiles = ({ columns, children, className }: Omit<CatalogProps, 'point'>) => <ul className={cn('grid gap-x-3.25 gap-y-3.5', COLUMNS[columns], className)}>{children}</ul>
+
+/**
+ * Lo stesso catalogo, con il nome del reparto che si guarda sempre in cima. Ogni reparto è un elenco suo: il suo titolo ci resta dentro, e quando
+ * arriva il prossimo se ne va verso l'alto insieme alle sue tessere, invece di restargli sotto.
+ */
+export function CatalogGroups({ columns, groups, point }: { readonly groups: readonly { readonly id: string; readonly name: string; readonly tiles: ReactNode }[] } & Pick<CatalogProps, 'columns' | 'point'>) {
+  return (
+    <Scroller point={point}>
+      <div className="grid gap-y-3.5">
+        {groups.map(({ id, name, tiles }) => <Tiles key={id} columns={columns}><CatalogTitle stays>{name}</CatalogTitle>{tiles}</Tiles>)}
+      </div>
+    </Scroller>
+  )
 }
 
 interface CatalogTitleProps {
   readonly children: string
-  /** Resta in cima finché non arriva il prossimo: accanto c'è posto per altro, che sta fermo anche lui. */
+  /** Resta in cima finché si scorre il suo elenco: accanto c'è posto per altro, che sta fermo. Lo usa `CatalogGroups`. */
   readonly stays?: boolean
 }
 /** Il nome di un reparto in mezzo a un catalogo, «Banco frigo»: largo quanto la pagina. */

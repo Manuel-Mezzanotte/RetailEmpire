@@ -20,7 +20,7 @@ import { PageGuard } from '../../parts/page-guard'
 import { SearchField } from '../../parts/search-field'
 import { Quantity } from '../../parts/stepper'
 import { Tabs } from '../../parts/tabs'
-import { Catalog, CatalogTitle } from '../grid'
+import { CatalogGroups } from '../grid'
 import { isSearch, sounds } from '../search'
 import { groupName, shortGroupName } from './groups'
 import { ShownName } from './shown-name'
@@ -87,20 +87,19 @@ const pictureOf = (group: string, items: readonly OrderItem[]): CatalogId => {
 function Goods({ items, search }: { readonly items: readonly OrderItem[]; readonly search: string }) {
   const { memory } = useShop(), language = useLanguage(), { words: { nothing }, products: { words } } = useTexts(tablet), cart = useCart(), searching = isSearch(search)
   const found = searching ? items.filter((item) => sounds(search, nameOf(item.product)[language], groupName(item.group, language))) : items
+  // cercando c'è un elenco solo, «Trovati»
+  const groups = searching ? [{ id: 'found', name: words.found, inside: found }] : [...new Set(found.map(({ group }) => group))].map((id) => ({ id, name: groupName(id, language), inside: found.filter(({ group }) => group === id) }))
   return (
     <>
       {items.length > 0 && !found.length && <div className="grid min-h-0 flex-1 pt-12"><Empty>{nothing}</Empty></div>}
       {found.length > 0 && (
         // chi smette di cercare ritrova il catalogo dov'era
-        <Catalog key={searching ? 'found' : 'all'} columns="order" point={searching ? undefined : memory.point('order')}>
-          {found.flatMap((item, at) => {
-            const isFirst = at === 0 || (!searching && item.group !== found[at - 1].group)
-            return [
-              isFirst && <CatalogTitle key={item.group} stays>{searching ? words.found : groupName(item.group, language)}</CatalogTitle>,
-              <ProductTile key={item.product} item={item} group={isFirst ? item.group : undefined} crates={cart.lines.find(({ product }) => product === item.product)?.crates ?? 0} onChange={(by) => cart.change(item.product, by)} />,
-            ]
-          })}
-        </Catalog>
+        <CatalogGroups
+          key={searching ? 'found' : 'all'} columns="order" point={searching ? undefined : memory.point('order')}
+          groups={groups.map(({ id, name, inside }) => ({ id, name, tiles: inside.map((item, at) => (
+            <ProductTile key={item.product} item={item} group={at === 0 ? item.group : undefined} crates={cart.lines.find(({ product }) => product === item.product)?.crates ?? 0} onChange={(by) => cart.change(item.product, by)} />
+          )) }))}
+        />
       )}
       {items.length > 0 && <CartBar cart={cart} />}
     </>

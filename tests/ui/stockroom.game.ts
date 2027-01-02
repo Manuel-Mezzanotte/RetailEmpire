@@ -95,8 +95,8 @@ test('SC-80: in alto quanto posto resta, contando ciò che è in viaggio; sotto,
     const before = [['Spaghetti', '60'], ['Penne', '72'], ['Riso', '40'], ['Farina', '36'], ['Zucchero', '48'], ['Sale', '60'], ['Olio d’oliva', '24']]
     const missing = [short('Burro', '0', '20'), short('Mozzarella', '6', '12')]
     assert.deepEqual(await goods(page), [...missing, ...before.map(([name, units]) => some(name, units, '0', '0'))])
-    await button(page, 'Che cosa vuol dire: Posto libero').click()
-    await page.getByText('La merce in viaggio conta come già arrivata.').waitFor()
+    await tablet(page).getByRole('button', { name: /^Che cosa vuol dire: .*modul/ }).click()
+    await page.getByText('I prodotti senza un modulo usano a turno quelli liberi.').waitFor()
     await page.keyboard.press('Escape')
     await goTo(page, 'Ordina')
     await order(page, ['Spaghetti', 'Spaghetti', 'Penne', 'Riso', 'Sale', 'Buste di carta', 'Latte fresco'])

@@ -15,7 +15,7 @@
 | `Card head` | Al posto della riga del titolo, ✕ compresa: il cartello «Chiuso» degli orari, «‹ Settimana». `name` resta, e si sente e basta | `<Card width="opening" name={…} head={<Sign … />}>` |
 | `Tablet` | La pagina grande, con la tenda. Nell'angolo c'è l'icona del gioco, la busta-corona. Le pagine o le categorie vanno in `pages`; senza, si legge il nome | `<Tablet pages={<Tabs … />} …>` |
 | `Catalog` | Le tessere di un catalogo, che scorre dentro la pagina: `build`, `order`, `wide`, `half`, `racks` dicono quante colonne | `<Catalog columns="order">{tiles}</Catalog>` |
-| `CatalogTitle` | Il nome di un reparto in mezzo al catalogo. `stays`: resta in cima finché si scorre il suo reparto, come in Ordina | `<CatalogTitle stays>Banco frigo</CatalogTitle>` |
+| `CatalogTitle` | Il nome di un reparto in mezzo al catalogo. Se deve restare in cima mentre si scorre il suo reparto, come in Ordina, il catalogo è `CatalogGroups` | `<CatalogGroups columns="order" groups={[{ id, name: 'Banco frigo', tiles }]} />` |
 | `Scroller` | Ogni altra cosa che scorre. Vuole un genitore `flex` con un'altezza | `<Scroller point={point}>…</Scroller>` |
 
 Due tessere affiancate in una `Card`: `className="col-span-3"`; tre: `"col-span-2"`.
