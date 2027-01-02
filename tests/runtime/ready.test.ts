@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { getGoods } from '../../src/catalog'
+import { PRODUCTS, getGoods, isBuilt } from '../../src/catalog'
 import { advance, check, createGame, fingerprint, pack, readPage, unpack } from '../../src/rules'
 import { openReady, READY, replay } from '../../src/ready'
 import { homeOf } from '../../src/rules/customers/neighbourhood'
@@ -128,6 +128,18 @@ test('la partita pronta «neighbourhood», CL-04 e CL-05: un negozietto al giorn
   assert.ok(inside.some(({ visit }) => visit!.party!.people > 1), 'qualcuno è in compagnia')
   assert.deepEqual(furniture.filter(({ model }) => ['cart-row', 'basket-stand-small'].includes(model)).map(({ model, state: stage }) => [model, stage]), [['cart-row', 'ready'], ['basket-stand-small', 'ready']])
   assert.ok(groups.length > 100 && history.visits.length > 100, `${groups.length} gruppi, ${history.visits.length} visite`)
+  const again = unpack(pack(state))
+  for (const one of [state, again]) advance(one, one.now + 60_000)
+  assert.equal(fingerprint(again), fingerprint(state), 'salvata e riaperta va avanti uguale')
+})
+
+test('la partita pronta «everything», CL-65: ogni prodotto che si vende ha un ripiano, e in sala c’è chi ha le mani libere, chi il cestino e più di un carrello', () => {
+  const state = openReady('everything'), labels = new Set(state.furniture.flatMap(({ shelves }) => shelves.map(({ label }) => label)))
+  assert.deepEqual(PRODUCTS.filter((product) => isBuilt(product) && !labels.has(product.id)).map(({ id }) => id), [], 'un reparto nuovo va aggiunto ai suoi ripiani')
+  assert.equal(state.now, 8 * DAY + 765_000, 'le 12:45 del nono giorno')
+  const by = state.people.flatMap(({ visit }) => (visit?.party?.entered && !visit.leaving ? [visit.party.carrier] : []))
+  assert.ok(by.includes('hand') && by.includes('basket') && by.filter((one) => one === 'cart').length >= 2, `in sala: ${by.join(', ')}: se cambiano le regole dei clienti, si cambiano il seme e l’ora`)
+  assert.ok(state.money.days.slice(0, 8).every(({ receipts }) => receipts > 20), 'ha venduto tutti i giorni')
   const again = unpack(pack(state))
   for (const one of [state, again]) advance(one, one.now + 60_000)
   assert.equal(fingerprint(again), fingerprint(state), 'salvata e riaperta va avanti uguale')

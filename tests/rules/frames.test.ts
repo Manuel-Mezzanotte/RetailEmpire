@@ -142,7 +142,7 @@ test('lo stato completo di una partita nuova: il lotto, i prezzi consigliati, il
   assert.deepEqual(all.shop, { name: 'Da Marta', symbol: 3, main: 24, second: 9, sign: 'structure-store-sign', state: 'closed' })
   assert.equal(all.balance, 150_000)
   // SO-02: finché nessuno li cambia, i prezzi sono quelli consigliati. Il latte costa 1,60 €, le penne 1,10
-  assert.equal(Object.keys(all.prices).length, 20)
+  assert.equal(Object.keys(all.prices).length, 64)
   assert.deepEqual([all.prices['fresh-milk'], all.prices.penne], [160, 110])
   assert.deepEqual(all.dock, [null, null, null, null, null, null])
   assert.deepEqual(all.people, [{ who: 0, person: { id: 53, kind: 'owner', look: 1, wardrobe: 2, companions: 0 }, holds: null, face: 'calm', hurry: false }])

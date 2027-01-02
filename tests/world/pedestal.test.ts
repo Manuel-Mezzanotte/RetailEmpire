@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { InstancedBufferGeometry, Mesh, PerspectiveCamera } from 'three'
 import { Box2, Box3, Texture, Vector2, Vector3 } from 'three'
-import { FURNITURE, PRODUCTS, SUPPLIES, getFurniture } from '@/catalog'
+import { FURNITURE, PRODUCTS, SUPPLIES, getFurniture, NOT_SOLD_YET, isBuilt } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
 import { shapeKey } from '../../src/world/goods'
 import type { Layers } from '../../src/world/layers'
@@ -17,7 +17,7 @@ Object.assign(globalThis, { document: { createElement: () => ({ width: 0, height
 
 const COMPANY = { main: '#008577', second: '#ff9433' }
 /** Gli arredi che la fase 1 vende in «Costruisci», copiati dal catalogo: codice e kit. */
-const SOLD = ['wall-shelf-small', 'wall-shelf-large', 'gondola-small', 'fridge-single-door', 'fridge-double-door', 'checkout-compact', 'storage-rack-small', 'cold-storage-rack']
+const SOLD = FURNITURE.filter((model) => isBuilt(model) && !NOT_SOLD_YET.includes(model.id)).map(({ id }) => id)
 const kitOf = (id: string): string => getFurniture(id).kit ?? id
 
 /** Un piedistallo senza scheda grafica: di ciò che si stampa conta solo quante volte si stampa. */
@@ -75,9 +75,9 @@ test('AS-41: gli arredi di una famiglia si vedono dalla stessa distanza, così s
 })
 
 test('AS-41: finché un arredo più grande non c’è nel gioco, non rimpicciolisce le miniature della sua famiglia', () => {
-  const later = FURNITURE.filter(({ kit, phase }) => kit === kitOf('wall-shelf-large') && phase > 1)
+  const later = FURNITURE.filter((one) => one.kit === kitOf('fridge-double-door') && !isBuilt(one))
   const largest = Math.max(...later.map(({ width, height, depth }) => distanceFor({ width, height: height / 1000, depth })))
-  assert.ok(largest > distanceOf('wall-shelf-large') + 0.5, 'nel catalogo non ce n’è più nessuno più grande: la prova va rifatta con un’altra famiglia')
+  assert.ok(largest > distanceOf('fridge-double-door') + 0.5, 'nel catalogo non ce n’è più nessuno più grande: la prova va rifatta con un’altra famiglia')
 })
 
 /** Ciò che la fase 1 vende in «Ordina», con le misure vere copiate dai CSV: larghezza, profondità e altezza, in millimetri. */

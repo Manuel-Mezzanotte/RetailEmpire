@@ -118,7 +118,7 @@ test('un prezzo diverso da quello letto sul tablet si rifiuta, e dice quello di 
 
 test('non si compra ciò che non è un arredo, o che non è ancora in vendita', () => {
   const state = newShop()
-  for (const model of ['rice', 'inner-wall', 'parking-space', 'sidewalk', 'gondola-large', 'nessuno', '']) {
+  for (const model of ['rice', 'inner-wall', 'parking-space', 'sidewalk', 'checkout-belt-short', 'nessuno', '']) {
     assert.deepEqual(order(state, { do: 'furniture.buy', model, place: { ...lot(5, 5), facing: S }, cost: 0 }), { ok: false, why: { code: 'impossible' } }, model)
   }
 })

@@ -56,6 +56,11 @@ test('ME-12: ogni arredo ha tanti ripiani quanti ne dice il catalogo, ognuno con
   const state = newShop()
   assert.deepEqual(Object.fromEntries(FURNITURE.filter(({ id }) => canBuy(state, id)).map(({ id, shelves }) => [id, shelves])), {
     'checkout-compact': 1, 'cold-storage-rack': 2, 'fridge-double-door': 10, 'fridge-single-door': 5, 'gondola-small': 2, 'storage-rack-small': 2, 'wall-shelf-large': 1, 'wall-shelf-small': 1,
+    // gli scaffali del giro 1 della fase 2
+    'basket-shelf': 4, 'corner-shelf-inner': 1, 'corner-shelf-outer': 1, 'display-shelf-low': 2, 'end-cap': 1, 'gondola-large': 8, 'gondola-low': 2, 'heavy-duty-shelf': 2,
+    'pegboard-panel': 4, 'slanted-shelf': 3, 'split-shelf': 5, 'wall-shelf-tall': 2,
+    // cestini e carrelli non tengono merce
+    'basket-stand-large': 0, 'basket-stand-small': 0, 'cart-row': 0, 'cart-row-large': 0, 'kids-cart-row': 0, 'rolling-basket-stack': 0,
   })
   const small = put(state, ['wall-shelf-small', 2, 2, S]), gondola = put(state, ['gondola-small', 5, 6, S])
   label(state, gondola, 'rice', 'salt')

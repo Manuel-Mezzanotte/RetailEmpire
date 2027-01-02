@@ -28,7 +28,7 @@ test('CO-127: in «Strutture» ci sono i cinque pezzi della fase 1, nell’ordin
   const state = newShop(), before = fingerprint(state)
   const { walls, wall: held, quote, items } = build(state)
   assert.deepEqual(walls.map(({ piece, price, can }) => [piece, price, can.buy]), [WALL, SMALL, LARGE, GLASS, DOOR].map((piece) => [piece, COST[piece], null]))
-  assert.deepEqual([held, quote, items.length], [null, null, 8])
+  assert.deepEqual([held, quote, items.length], [null, null, 26])
   assert.equal(fingerprint(state), before)
   // con un pezzo in mano arriva solo lui, con quanto resta; con un arredo solo il suo preventivo
   assert.deepEqual(build(state, GLASS), { page: 'build', at: state.now, items: [], walls: [], quote: null, wall: { ...walls[3], after: 150_000 - COST[GLASS], short: null } })

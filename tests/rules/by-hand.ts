@@ -1,6 +1,8 @@
 // Un quaderno accanto al gioco: comprare, spostare e vendere rifatti da capo, leggendo solo i capitoli 2 e 3 e copiando i numeri a mano. È
 // il modo più semplice e più lento, e non usa niente di `src/rules` né di `src/catalog`: se in migliaia di casi i due dicono la stessa cosa,
 // è difficile che si sbaglino uguale. Le caselle si contano dal lotto, come nei disegni.
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import type { CatalogId, Facing, Id } from '../../src/shared/basics'
 import type { Reason } from '../../src/shared/reasons'
 
@@ -35,7 +37,7 @@ export type Who = 'customer' | 'squad' | 'goods'
 export const WALKS: Readonly<Record<Who, string>> = { customer: 'S.=vp', squad: 'SRx.=vTp', goods: 'SRx.=vTp' }
 
 interface Model {
-  readonly wide: number; readonly price: number; readonly resale: number; readonly hours: number; readonly room: 'S' | 'R'
+  readonly code: string; readonly wide: number; readonly price: number; readonly resale: number; readonly hours: number; readonly room: 'S' | 'R'
   /** Da che lati si usa, contati dal fronte: 0 davanti, 2 dietro. */
   readonly customers: readonly (0 | 2)[]; readonly staff: readonly (0 | 2)[]
   /** Quanto spazio ha ogni ripiano, e quanti sono; `fill`: i moduli dal più in basso a sinistra (ME-40). */
@@ -45,33 +47,39 @@ interface Model {
 }
 /** Gli otto arredi della fase 1, da docs/catalogo/arredi.csv. Il prezzo è in centesimi; torna il 30% (CO-70), e la consegna è quella di CO-56. */
 export const MODELS: Readonly<Record<CatalogId, Model>> = {
-  'wall-shelf-small': { wide: 1, price: 15_000, resale: 4_500, hours: 1, room: 'S', customers: [0], staff: [0], keeps: 'normal', space: 30, shelves: 1, fill: [], build: 15 },
-  'wall-shelf-large': { wide: 2, price: 38_000, resale: 11_400, hours: 1, room: 'S', customers: [0], staff: [0], keeps: 'normal', space: 80, shelves: 1, fill: [], build: 20 },
-  'gondola-small': { wide: 2, price: 35_000, resale: 10_500, hours: 1, room: 'S', customers: [0, 2], staff: [0, 2], keeps: 'normal', space: 35, shelves: 2, fill: [], build: 20 },
-  'fridge-single-door': { wide: 1, price: 100_000, resale: 30_000, hours: 2, room: 'S', customers: [0], staff: [0], keeps: 'cold', space: 10, shelves: 5, fill: [], build: 30, doors: true },
-  'fridge-double-door': { wide: 2, price: 125_000, resale: 37_500, hours: 2, room: 'S', customers: [0], staff: [0], keeps: 'cold', space: 10, shelves: 10, fill: [], build: 40, doors: true },
-  'checkout-compact': { wide: 1, price: 60_000, resale: 18_000, hours: 2, room: 'S', customers: [0], staff: [2], keeps: 'normal', space: 50, shelves: 1, fill: [], build: 30 },
-  'storage-rack-small': { wide: 1, price: 26_000, resale: 7_800, hours: 1, room: 'R', customers: [], staff: [0], keeps: 'normal', space: 100, shelves: 2, fill: [2, 1], build: 20 },
-  'cold-storage-rack': { wide: 2, price: 90_000, resale: 27_000, hours: 2, room: 'R', customers: [], staff: [0], keeps: 'cold', space: 100, shelves: 2, fill: [1, 2], build: 30 },
+  'wall-shelf-small': { code: '001', wide: 1, price: 15_000, resale: 4_500, hours: 1, room: 'S', customers: [0], staff: [0], keeps: 'normal', space: 30, shelves: 1, fill: [], build: 15 },
+  'wall-shelf-large': { code: '002', wide: 2, price: 38_000, resale: 11_400, hours: 1, room: 'S', customers: [0], staff: [0], keeps: 'normal', space: 80, shelves: 1, fill: [], build: 20 },
+  'gondola-small': { code: '005', wide: 2, price: 35_000, resale: 10_500, hours: 1, room: 'S', customers: [0, 2], staff: [0, 2], keeps: 'normal', space: 35, shelves: 2, fill: [], build: 20 },
+  'fridge-single-door': { code: '016', wide: 1, price: 100_000, resale: 30_000, hours: 2, room: 'S', customers: [0], staff: [0], keeps: 'cold', space: 10, shelves: 5, fill: [], build: 30, doors: true },
+  'fridge-double-door': { code: '017', wide: 2, price: 125_000, resale: 37_500, hours: 2, room: 'S', customers: [0], staff: [0], keeps: 'cold', space: 10, shelves: 10, fill: [], build: 40, doors: true },
+  'checkout-compact': { code: '108', wide: 1, price: 60_000, resale: 18_000, hours: 2, room: 'S', customers: [0], staff: [2], keeps: 'normal', space: 50, shelves: 1, fill: [], build: 30 },
+  'storage-rack-small': { code: '118', wide: 1, price: 26_000, resale: 7_800, hours: 1, room: 'R', customers: [], staff: [0], keeps: 'normal', space: 100, shelves: 2, fill: [2, 1], build: 20 },
+  'cold-storage-rack': { code: '124', wide: 2, price: 90_000, resale: 27_000, hours: 2, room: 'R', customers: [], staff: [0], keeps: 'cold', space: 100, shelves: 2, fill: [1, 2], build: 30 },
 }
-interface Product { readonly keeps: 'normal' | 'cold'; readonly size: number; readonly crate: number; readonly cost: number; readonly form: 'shelves' | 'fridges' | 'both' | 'checkout' }
-/**
- * I venti prodotti della fase 1 e le buste, da docs/catalogo/prodotti.csv: ingombro, pezzi in un collo, costo di un pezzo in centesimi. `form` dice dove
- * va la sua forma (forme.csv, gli arredi 001, 002, 005, 016 e 017): un pacco di riso non sta in frigo, un vasetto non sta su uno scaffale.
- */
+interface Product {
+  readonly keeps: 'normal' | 'cold'; readonly size: number; readonly crate: number; readonly cost: number
+  /** Gli arredi in cui sta la sua forma (CA-12), e se in un frigo ci va anche senza averne bisogno: le bevande (ME-18). */
+  readonly suits: readonly string[]; readonly chills: boolean
+}
+/** Le righe di una tabella del catalogo, lette da qui e non dal gioco: in questi file non c'è una cella tra virgolette. */
+export function table(name: 'prodotti' | 'forme' | 'arredi'): readonly Readonly<Record<string, string>>[] {
+  const [head, ...lines] = readFileSync(path.resolve(import.meta.dirname, `../../docs/catalogo/${name}.csv`), 'utf8').trimEnd().split('\n').map((line) => line.split(';'))
+  return lines.map((cells) => Object.fromEntries(head.map((title, i) => [title, cells[i]])))
+}
+/** I reparti arrivati con il giro 1 della fase 2. Degli altri della fase 2 non c'è ancora la confezione (SV-21). */
+const ARRIVED = ['dept-canned-goods', 'dept-breakfast', 'dept-snacks', 'dept-drinks']
+/** Le righe di prodotti.csv che oggi si vendono, nello stesso ordine. */
+export const SOLD_NOW = table('prodotti').filter(({ fase, reparto }) => fase === '1' || (fase === '2' && ARRIVED.includes(reparto)))
+/** «001-010,013» sono undici codici. */
+const codesIn = (written: string): string[] => written.split(',').flatMap((part) => { const [from, to = from] = part.split('-').map(Number); return Array.from({ length: to - from + 1 }, (_, i) => `${from + i}`.padStart(3, '0')) })
+const SUITS = new Map(table('forme').map(({ id, arredi_adatti }) => [id, codesIn(arredi_adatti)]))
+/** Ingombro, pezzi in un collo, costo di un pezzo in centesimi: nel file i soldi sono in euro. */
 export const PRODUCTS: Readonly<Record<CatalogId, Product>> = {
-  spaghetti: { keeps: 'normal', size: 1, crate: 20, cost: 100, form: 'shelves' }, penne: { keeps: 'normal', size: 1, crate: 24, cost: 50, form: 'shelves' },
-  rice: { keeps: 'normal', size: 1, crate: 10, cost: 200, form: 'shelves' }, flour: { keeps: 'normal', size: 1, crate: 12, cost: 55, form: 'shelves' },
-  sugar: { keeps: 'normal', size: 1, crate: 12, cost: 70, form: 'shelves' }, salt: { keeps: 'normal', size: 0.8, crate: 20, cost: 40, form: 'both' },
-  'olive-oil': { keeps: 'normal', size: 1.5, crate: 12, cost: 320, form: 'both' }, vinegar: { keeps: 'normal', size: 1.25, crate: 12, cost: 80, form: 'both' },
-  polenta: { keeps: 'normal', size: 1, crate: 12, cost: 110, form: 'shelves' }, couscous: { keeps: 'normal', size: 1, crate: 12, cost: 125, form: 'shelves' },
-  'fresh-milk': { keeps: 'cold', size: 1.25, crate: 24, cost: 60, form: 'both' }, 'lactose-free-milk': { keeps: 'cold', size: 1.25, crate: 12, cost: 95, form: 'both' },
-  yogurt: { keeps: 'cold', size: 0.5, crate: 20, cost: 55, form: 'fridges' }, butter: { keeps: 'cold', size: 0.4, crate: 20, cost: 165, form: 'both' },
-  cream: { keeps: 'cold', size: 0.5, crate: 16, cost: 95, form: 'both' }, mozzarella: { keeps: 'cold', size: 0.5, crate: 12, cost: 200, form: 'both' },
-  ricotta: { keeps: 'cold', size: 0.6, crate: 12, cost: 125, form: 'both' }, eggs: { keeps: 'cold', size: 1.25, crate: 12, cost: 185, form: 'fridges' },
-  pudding: { keeps: 'cold', size: 0.5, crate: 20, cost: 70, form: 'fridges' }, 'fresh-pasta': { keeps: 'cold', size: 0.8, crate: 12, cost: 210, form: 'both' },
+  ...Object.fromEntries(SOLD_NOW.map(({ id, ambiente, ingombro, pezzi_collo, costo, forma, reparto }): [CatalogId, Product] => [id, {
+    keeps: ambiente === 'normale' ? 'normal' : 'cold', size: Number(ingombro), crate: Number(pezzi_collo), cost: Math.round(Number(costo) * 100), suits: SUITS.get(forma)!, chills: reparto === 'dept-drinks',
+  }])),
   // le buste di carta, da docs/catalogo/materiali.csv: cento in un collo, a cinque centesimi l'una
-  'paper-bags': { keeps: 'normal', size: 0.1, crate: 100, cost: 5, form: 'checkout' },
+  'paper-bags': { keeps: 'normal', size: 0.1, crate: 100, cost: 5, suits: ['108'], chills: false },
 }
 /** Una cassa tiene le sue buste e nient'altro; in sala le buste stanno solo lì, e in magazzino con il resto (ME-112). */
 export const CHECKOUT = 'checkout-compact', BAGS = 'paper-bags'
@@ -79,7 +87,7 @@ export const CHECKOUT = 'checkout-compact', BAGS = 'paper-bags'
 export const fitsIn = (model: CatalogId, product: CatalogId): number => {
   const { keeps, space, room } = MODELS[model]
   if (room === 'S' && (model === CHECKOUT) !== (product === BAGS)) return 0
-  return PRODUCTS[product].keeps === keeps ? Math.floor(Math.round(space * 100) / Math.round(PRODUCTS[product].size * 100)) : 0
+  return PRODUCTS[product].keeps === keeps || (room === 'S' && PRODUCTS[product].chills) ? Math.floor(Math.round(space * 100) / Math.round(PRODUCTS[product].size * 100)) : 0
 }
 
 export interface Shelf { label: CatalogId | null; product: CatalogId | null; units: number }
@@ -170,13 +178,13 @@ export class Notebook {
 
   /** Qui non c'è mai della merce in viaggio, quindi un modulo si può sempre cambiare (ME-33). Senza prodotto si toglie il cartellino. */
   whyNotAssign(id: Id, product: CatalogId | null): Reason | null {
-    const piece = this.get(id), { room, keeps } = MODELS[piece.model]
+    const piece = this.get(id), { room, keeps, code } = MODELS[piece.model]
     if (piece.model === CHECKOUT || (product === BAGS && room === 'S' && piece.stage === 'ready')) return { code: 'impossible' }
     if (piece.stage !== 'ready') return { code: 'notReady', furniture: named(piece) }
     if (product === null) return null
     // in magazzino la forma non conta (ME-19)
-    if (room === 'S' && PRODUCTS[product].form === (keeps === 'cold' ? 'shelves' : 'fridges')) return { code: 'shelf.wrongShape', product }
-    if (PRODUCTS[product].keeps === keeps) return null
+    if (room === 'S' && !PRODUCTS[product].suits.includes(code)) return { code: 'shelf.wrongShape', product }
+    if (PRODUCTS[product].keeps === keeps || (room === 'S' && PRODUCTS[product].chills)) return null
     return keeps === 'cold' ? { code: 'shelf.only', keeps } : { code: 'shelf.needs', keeps: 'cold' }
   }
 

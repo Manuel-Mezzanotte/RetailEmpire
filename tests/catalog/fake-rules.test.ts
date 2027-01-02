@@ -365,7 +365,7 @@ test('TECNICA 11: «Costruisci» si può vedere com’è alla fine, con tutto il
   client.watch<BuildPage>({ page: 'build' }, (page) => builds.push(page))
   client.watch<BarPage>({ page: 'bar' }, (page) => bars.push(page))
   await wait(200)
-  assert.equal(now().length, 8)
+  assert.equal(now().length, 26)
   rules.show('later')
   await wait(200)
   assert.deepEqual(now().map(({ model }) => model), FURNITURE.toSorted((a, b) => Number(a.code) - Number(b.code)).map(({ id }) => id))
