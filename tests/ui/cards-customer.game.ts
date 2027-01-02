@@ -30,13 +30,13 @@ const openCustomer = (page: Page, { name, col, row }: Waiting): Promise<string[]
 /** Chi ha preso di più, e il primo della fila: è quello più vicino alla cassa. */
 const [MOST] = WAITING.toSorted((one, other) => other.taken.length - one.taken.length), [FIRST] = WAITING.toSorted((one, other) => one.col - other.col)
 
-test('SC-65, CL-129: cliccando un cliente si legge chi è, che è in fila, quanto ha preso e quanto può spendere; di un altro, le sue cose', async () => {
+test('SC-65, CL-129: cliccando un cliente si legge chi è, che è in fila, che cosa pensa, quanto ha preso e quanto può spendere; di un altro, le sue cose', async () => {
   assert.ok(MOST.taken.length > 1, 'nella partita ci vuole qualcuno con due prodotti')
   assert.ok(WAITING.every(({ list }) => list.every(({ went }) => went === 'taken')), 'nella partita hanno trovato tutto')
   await inShop(async (page) => {
     for (const one of WAITING) {
       const read = await openCustomer(page, one)
-      assert.deepEqual([read[0], read[2], ...read.slice(4)], [one.name, 'Ha finito la spesa.', ...shopping(one)])
+      assert.deepEqual([read[0], read[2], ...read.slice(4)], [one.name, 'Ha finito la spesa.', '«Ho trovato tutto.»', ...shopping(one)])
       assert.match(read[3], /^In fila da \d+ minuti$/)
     }
     // un prodotto si clicca come dappertutto (SC-13), e col «‹» si ritrova lo stesso cliente (SC-04)
