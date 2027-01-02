@@ -51,7 +51,7 @@ function piecesOf(goods: PersonState['goods'] | VisitState['taken']): CatalogId[
 export function faceOf({ visit }: PersonState): Snapshot['people'][number]['face'] {
   if (!visit) return 'calm'
   if (visit.taken.length === 0) return visit.leaving ? 'upset' : 'calm'
-  return visit.list.every(({ went }) => went === 'taken' || went === 'without' || went === 'noRoom') ? 'happy' : 'calm'
+  return visit.list.every(({ went }) => went === 'taken' || went === 'similar' || went === 'without' || went === 'noRoom') ? 'happy' : 'calm'
 }
 
 /** Un ripiano. Vuoto, si vede il prodotto del cartellino; con dei pezzi, il loro, e il cartellino solo se è già di un altro (ME-50) o se è stato tolto (ME-49). */

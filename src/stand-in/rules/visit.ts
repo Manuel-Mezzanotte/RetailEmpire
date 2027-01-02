@@ -86,6 +86,6 @@ export function visitNow(shop: FakeShop, who: Slot, visit: FakeVisit): Visit {
   return {
     name, woman, profile, regular, companions, travel, visits, budget, carrier, list, thoughts, satisfaction: null, patience: null,
     doing: doing.is === 'inLine' && joined !== undefined ? { is: 'inLine', minutes: Math.floor((shop.now - joined) / MINUTE) } : doing,
-    found: list.filter(({ went }) => went === 'taken').length, wanted: list.length,
+    found: list.filter(({ went, extra }) => !extra && (went === 'taken' || went === 'similar')).length, wanted: list.filter(({ extra }) => !extra).length,
   }
 }

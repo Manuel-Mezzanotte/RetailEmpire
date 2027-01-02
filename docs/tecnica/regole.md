@@ -422,12 +422,25 @@ Su tre piante e tre semi, con corsie da una casella e senza uscita comprese:
 - **Che il negozio sia nuovo** (CL-40, CL-146) lo dicono i giorni finiti in cui ha aperto: tutto il giorno vale la stessa risposta. Per chi è stato rimandato da ieri si guarda oggi. 💡 *Perché:* di un giorno in cui il negozio non ha aperto non si può dire se era uno dei primi sette.
 - **Un gruppo nel lotto c'è una volta sola.** Chi ieri aveva trovato chiuso e arriva oggi, se vorrebbe tornare prima di essere uscito resta a casa.
 - **Il passo è quello del profilo** (CL-05): quanto dura una casella è un numero intero, 400 diviso il passo.
-- **Quanto accettano di pagare** lo dice ancora la riga «Normale» di SO-07, finché non c'è SO-09. Fino ad allora chi della sua lista non prenderebbe niente, né ai prezzi di oggi né a quelli consigliati, resta a casa (CL-12). Si guarda nel minuto in cui partirebbe. 💡 *Perché allora:* fino a un attimo prima i prezzi possono cambiare.
+- **Quanto accettano di pagare** dipende da quanto importa l'articolo, da chi è e dalla difficoltà (SO-07…10). Il tiro resta uno, il 29: cambia solo la fila in cui lo si cerca. I prezzi li scoprono in negozio: nessuno resta a casa perché oggi tutto è caro. Per chi era nel lotto nella fase 1 vale la riga «Normale», a ogni difficoltà.
 - **Il ricordo si scrive quando escono dal lotto**, con la visita intera. Chi non è mai entrato non lascia niente (CL-134).
 
 **La sveglia di una persona** la segue chi la riguarda: di chi lavora il suo incarico, di un cliente la sua visita (`customers/wake.ts`), di chi va alla cassa la sua fila. Un cliente che se ne va cerca a ogni passo la casella della strada più vicina e, finito l'ultimo passo, sparisce (CO-51). 💡 *Perché a ogni passo:* se intanto la pianta cambia può essere un'altra (CO-53).
 
 **La spesa si decide da capo a ogni sveglia** (`customers/shopping.ts`), da dove il cliente sta e da ciò che gli resta della lista: a quale ripiano va, e se è davanti che cosa fa. Resta scritto solo a quale ripiano sta andando. 💡 *Perché:* un ripiano che si svuota, si sposta o si vende (CL-138) non è un caso a parte. **I pezzi che uno sta prendendo sono già suoi** (ME-05), ma passano a lui alla fine del gesto: nessun altro, cliente o viaggio di chi lavora, ci conta più. Chi arriva quando gli altri stanno già prendendo tutto ciò che c'è cerca un altro ripiano, e se non c'è l'articolo manca.
+
+**Che cosa va a prendere**, in quest'ordine, si decide a ogni sveglia:
+
+1. Il simile di un articolo appena mancato, o troppo caro (CL-52, `customers/similar.ts`). Nella visita è `swap`, finché lo cerca; preso, la coppia va in `swaps` e l'articolo diventa `similar`.
+2. Niente, se gli manca un essenziale e non transige (CL-53).
+3. Ciò che lo tenta mentre passa (CL-56, CL-57, `customers/impulse.ts`): `impulse` è scritto da quando decide. 💡 Ciò che sta accanto alla sua fila lo guarda quando ha finito la lista, prima di andarci: *perché* una volta in fila non ne esce più.
+4. L'articolo più vicino fra quelli che gli mancano (CL-58).
+
+**Se lo prende** lo dice un posto solo, `customers/wants.ts`: quanti pezzi, quanto accetta e quanti soldi gli restano, tolti quelli per gli altri essenziali (CL-50). 💡 Del simile prende i pezzi che gli servivano, o quelli che ci stanno; d'impulso se ne prende uno, che conta come un facoltativo. Un prodotto già in lista, o già preso, non sostituisce niente. **Ciò che non porta via** è in `lacked`, con pezzi, prezzo, ripiano e ora (CL-54, CL-63): resta nella storia della visita.
+
+💡 **Chi lascia tutto** e ha già preso qualcosa, nel giro 1 paga quello: la spesa lasciata a terra arriva con CL-101.
+
+**Il giro di chi non trova niente** (CL-147) sta in `customers/browse.ts`: tre ripiani, prima uno per arredo 💡, e poi gli articoli mancano tutti insieme. In `browse` ci sono i ripiani visti e che cosa si vendeva, che è la sua fotografia (CL-99). 💡 Sulla sua scheda la causa è «Niente di ciò che cercava»; nel conto del giorno, che non ha ancora quella riga, conta come «Prodotto mancante» del primo articolo.
 
 **Chi esce senza comprare** si conta nel conto del giorno, per causa e prodotto (`customers/cause.ts`): quanti sono, quanto valevano le loro liste ai prezzi di quel momento (CL-55), e la fotografia dell'ultimo (CL-99), una sola per causa. 💡 *Perché una:* a dire che cosa non va basta la più recente, e in un giorno storto sarebbero più di cento. L'elenco delle visite arriva nella fase 2.
 
@@ -496,15 +509,16 @@ Quasi ogni codice di avviso ha una funzione che dice **che cosa non va adesso**.
 
 **Quanto è grave, dove porta un clic, che cosa fare con un arredo pronto** non si salvano: si ricavano quando qualcuno legge l'avviso 💡. *Perché:* intanto quell'arredo può essere stato venduto, e il primo ripiano può essere un altro.
 
-**Tre non raccontano un guaio, ma una cosa successa** (SC-126). Li apre chi la fa succedere, e il confronto non li tocca. 💡
+**Quattro non raccontano un guaio, ma una cosa successa** (SC-126). Li apre chi la fa succedere, e il confronto non li tocca. 💡
 
 | Avviso | Quando nasce | Quando si chiude |
 |---|---|---|
 | `day.closed` | A mezzanotte, quando si chiude il conto del giorno | Quando lo si legge |
 | `delivery.arrived` | Uno al giorno, alla prima consegna di merce. Ogni altra prende il suo posto: dice solo i suoi colli, e torna da leggere, con la sua ora. Due nello stesso momento si sommano. I numeri sono quelli dell'arrivo; cambiano solo se dal camion scende ancora qualcosa di quella consegna | Quando lo si legge, o quando allo scarico e sul camion non resta più un collo. Se erano andati tutti in magazzino, solo leggendolo |
 | `furniture.ready` | A fine montaggio, uno per arredo; non per ciò che è pronto appena pagato (CO-20) | Se c'è un prodotto da scegliere, appena un suo ripiano ne ha uno. Altrimenti quando lo si legge. In ogni caso se l'arredo si vende |
+| `customers.foundNothing` | Uno al giorno, al primo che esce senza trovare niente di ciò che cercava (CL-145). Il numero cresce da solo, e non torna da leggere 💡: la notizia è la stessa | Quando lo si legge |
 
-Se nessuno li legge spariscono dopo sette giorni (SC-130). *Perché questi si possono accendere quando la cosa succede:* non c'è un guaio che può finire altrove. E un arredo svuotato mesi dopo non è «pronto» un'altra volta. Nella fase 2 è così anche quello dei clienti che non hanno trovato niente (CL-145).
+Se nessuno li legge spariscono dopo sette giorni (SC-130). *Perché questi si possono accendere quando la cosa succede:* non c'è un guaio che può finire altrove. E un arredo svuotato mesi dopo non è «pronto» un'altra volta.
 
 **I colli arrivati oggi** comprendono quelli rimasti sul camion (ME-35) 💡. Quando scendono si aggiungono al magazzino o allo scarico del giorno in cui erano arrivati, e l'avviso non torna da leggere: *perché* non è arrivato niente di nuovo. Un collo diviso fra magazzino e scarico conta allo scarico (ME-41). Uno rimasto a metà sul camion conta quando finisce di scendere.
 

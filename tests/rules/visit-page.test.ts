@@ -53,14 +53,14 @@ test('SC-65: dall’arrivo all’uscita la scheda dice che cosa fa, la lista con
 })
 
 test('SC-65, CL-97, CL-98: chi esce senza comprare dice subito perché, con il suo «Portami lì»; chi è stato mandato via dalla chiusura no', () => {
-  const why = (cause: 'missing' | 'price', product: string, goTo: object): unknown => ({ is: 'leaving', why: { cause, product, goTo } })
+  const why = (cause: 'missing' | 'price' | 'nothingSold', product: string, goTo: object): unknown => ({ is: 'leaving', why: { cause, product, goTo } })
   const leaves = (state: State, person: PersonState): unknown => { while (!person.visit!.leaving) pass(state, 0.1); return visitOf(state, person).doing }
   const join = (state: State, person: PersonState, group: number): PersonState => { Object.assign(person.visit!, { group, party: party(state) }); return person }
-  // il ripiano vuoto, e un prodotto che non ha nessun ripiano
+  // il ripiano vuoto; e una lista per cui in sala non c'è nemmeno un ripiano (CL-145)
   const empty = sala([4, 'rice', 0])
   assert.deepEqual(leaves(empty.state, join(empty.state, shopper(empty.state, ['rice'], [4, 5]), 5_800)), why('missing', 'rice', { furniture: empty.ids[0] }))
   const none = sala([4, 'rice', 5])
-  assert.deepEqual(leaves(none.state, join(none.state, shopper(none.state, ['salt'], [4, 5]), 5_800)), why('missing', 'salt', { page: { page: 'product', of: 'salt' } }))
+  assert.deepEqual(leaves(none.state, join(none.state, shopper(none.state, ['salt'], [4, 5]), 5_800)), why('nothingSold', 'salt', { page: { page: 'product', of: 'salt' } }))
   // troppo caro
   const dear = sala([4, 'rice', 5])
   must(dear.state, { do: 'price.set', product: 'rice', price: 600 })

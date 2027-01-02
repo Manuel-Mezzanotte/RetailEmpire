@@ -5,6 +5,7 @@ import { planOf, roomUse } from '../plan/plan'
 import { wayOutFrom } from '../plan/street'
 import type { PersonState, State } from '../state'
 import { stepOn } from '../walk/walk'
+import { finishLooking, isBrowsing } from './browse'
 import { finishLending, isLending, runsErrand } from './lend'
 import { remember } from './memory'
 import { finishShopping, goShopping } from './shopping'
@@ -18,6 +19,7 @@ export function customerWakes(state: State, person: PersonState): void {
   const party = person.visit?.party
   if (party && party.entered === null && roomUse(planOf(state), person.cell) !== 'outside') party.entered = state.now
   if (gesture?.kind === 'pick' || gesture?.kind === 'miss') finishShopping(state, person, gesture)
+  if (gesture && isBrowsing(gesture)) finishLooking(person, gesture)
   if (gesture && isLending(gesture)) finishLending(state, person)
   if (visitOf(person).leaving) walkHome(state, person)
   else goShopping(state, person)

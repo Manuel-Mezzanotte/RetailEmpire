@@ -12,6 +12,11 @@ export function visitOf({ id, visit }: PersonState): VisitState {
   if (!visit) throw new Error(`clienti: ${id} non è un cliente`)
   return visit
 }
+/** Smette di cercare: il ripiano a cui andava, il simile, e l'acquisto d'impulso che non ha ancora in mano. */
+export function stopLooking(visit: VisitState): void {
+  visit.aim = visit.swap = null
+  if (!visit.taken.some(({ product }) => product === visit.impulse)) visit.impulse = null
+}
 /** Che cosa ha preso, con il prezzo che ha visto (CL-64). */
 export const basketOf = (person: PersonState): readonly Line[] => visitOf(person).taken
 
@@ -21,7 +26,7 @@ export const basketOf = (person: PersonState): readonly Line[] => visitOf(person
  */
 export function goHome(state: State, person: PersonState): void {
   const visit = visitOf(person), { party } = visit, face = faceOf(person)
-  visit.aim = null
+  stopLooking(visit)
   visit.leaving = true
   if (party) party.errand = party.carrier === 'cart' ? 'return' : null
   if (visit.taken.length > 0 || (party && party.carrier !== 'hand')) tellHands(state, person)

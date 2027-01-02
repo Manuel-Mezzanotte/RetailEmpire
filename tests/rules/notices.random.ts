@@ -143,7 +143,7 @@ function icons(state: State): [Id, string, number | undefined][] {
   })
 }
 
-const EVENTS: readonly Notice['code'][] = ['day.closed', 'delivery.arrived', 'furniture.ready']
+const EVENTS: readonly Notice['code'][] = ['day.closed', 'delivery.arrived', 'furniture.ready', 'customers.foundNothing']
 const byName = (a: readonly unknown[], b: readonly unknown[]): number => (`${a[0]} ${a[1]}` < `${b[0]} ${b[1]}` ? -1 : 1)
 const list = (state: State, show?: string): readonly Notice[] => (readPage(state, { page: 'notices', show }) as NoticesPage).notices
 

@@ -41,6 +41,8 @@ function wayTo(state: State, notice: NoticeState): GoTo {
     case 'checkout.unserved': case 'parcel.arrived': case 'furniture.ready': return toPiece(state, notice.about)
     case 'delivery.arrived': return { page: { page: 'stockroom' } }
     case 'day.closed': return { page: { page: 'account', of: notice.data.day } }
+    // alle «Rinunce» quando ci sarà quella pagina: intanto al prodotto che cercavano di più, da cui si ordina (SC-210)
+    case 'customers.foundNothing': return toGoods(notice.data.product)
   }
 }
 /** Se della merce non c'è da occuparsi dove manca: è da ordinare, o aspetta che allo scarico si faccia posto. */

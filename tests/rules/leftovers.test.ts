@@ -8,7 +8,7 @@ import { getProduct } from '../../src/catalog'
 import { advance, pack, readPage, snapshot, unpack, type SavedGame, type State } from '../../src/rules'
 import { whereIs } from '../../src/rules/goods/count'
 import { openFamily } from '../../src/rules/growth/open'
-import { accepts, type Visit } from '../../src/rules/money/accept'
+import type { Visit } from '../../src/rules/money/accept'
 import type { AssignPage } from '../../src/shared/pages/assign'
 import type { NoticesPage } from '../../src/shared/pages/notices'
 import type { OrderPage } from '../../src/shared/pages/order'
@@ -110,7 +110,6 @@ test('CL-39: finita la merce rimasta nessuno la cerca più, nemmeno chi l’avev
     const { state } = sala([2, 'salt', 20], [4, 'spaghetti', 20], [6, 'rice', 20], ...bottles.map((units, at) => [8 + 2 * at, OIL, units] as const))
     toShelf(state, state.furniture.find(({ model }) => model === 'checkout-compact')!.id, 1, 'paper-bags', 20)
     openFamily(state, getProduct('rice').node)
-    // una partita in cui, finito l'olio, c'è anche chi aveva nella lista solo quello e qualcosa che per lui è troppo caro anche al prezzo consigliato
     Object.assign(state, { seed: 3 })
     must(state, { do: 'shop.open' })
     const came: Came[] = []
@@ -127,9 +126,9 @@ test('CL-39: finita la merce rimasta nessuno la cerca più, nemmeno chi l’avev
   assert.equal(plenty.over, Infinity)
   assert.equal(few.state.visits.photo?.asked.includes(OIL), true, 'la fotografia del mattino l’olio ce l’ha')
   const lists = after(plenty.came), wanted = lists.filter(({ list }) => list.includes(OIL))
-  /** Se senza l'olio esce di casa lo stesso: gli resta qualcosa, e a quel prezzo lo prenderebbe. */
-  const comesAnyway = ({ visit, list }: Came): boolean => list.some((product) => product !== OIL && accepts(plenty.state, visit, product, getProduct(product).price))
-  assert.deepEqual([wanted.some(comesAnyway), wanted.some(({ list }) => list.length === 1), wanted.some((one) => one.list.length > 1 && !comesAnyway(one))], [true, true, true], 'nella giornata ci sono tutti e tre i casi')
+  /** Se senza l'olio esce di casa lo stesso: gli resta qualcosa. */
+  const comesAnyway = ({ list }: Came): boolean => list.some((product) => product !== OIL)
+  assert.deepEqual([wanted.some(comesAnyway), wanted.some((one) => !comesAnyway(one))], [true, true], 'nella giornata c’è chi voleva solo l’olio, e chi anche altro')
   // gli altri articoli e gli altri clienti sono gli stessi, anche se i prodotti in sala non sono più quattro
   assert.deepEqual(after(few.came).map(({ visit: { group }, list }) => [group, list]), lists.filter(comesAnyway).map(({ visit: { group }, list }) => [group, list.filter((product) => product !== OIL)]))
   assert.deepEqual(few.state.money.days[0].causes.filter(({ product }) => product === OIL), [])

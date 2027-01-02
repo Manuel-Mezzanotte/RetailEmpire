@@ -7,7 +7,6 @@ import { comersOf } from '../../src/rules/customers/arrivals'
 import { homeOf, lookOf, peopleOf } from '../../src/rules/customers/neighbourhood'
 import { budgetOf, isWorthIt, listOf, wishesOf } from '../../src/rules/customers/wishes'
 import { closeNow, openNow } from '../../src/rules/hours/opening'
-import { accepts } from '../../src/rules/money/accept'
 import type { PersonState } from '../../src/rules/state'
 import { openReady } from '../../src/ready'
 import { inLot, order, pass, sound } from './shop'
@@ -31,14 +30,13 @@ function comers(state: State, minutes: number): readonly number[] {
   }
   return all
 }
-const PRICES: Readonly<Record<string, number>> = { 'fresh-milk': 160, yogurt: 110, butter: 310, cream: 190, mozzarella: 350, ricotta: 240, eggs: 330, pudding: 140, 'fresh-pasta': 390, 'lactose-free-milk': 210 }
-/** Chi verrebbe fra due istanti, il primo giorno di apertura, e prenderebbe almeno un prodotto della sua lista ai prezzi consigliati, o con il latte a quest'altro. */
-const wanted = (state: State, from: number, to: number, milk = 160): readonly number[] => wishesOf(state.seed, 1, true)
+/** Chi verrebbe fra due istanti, il primo giorno di apertura: chi vorrebbe, per cui vale la pena, e a cui serve qualcosa di ciò che si vende. */
+const wanted = (state: State, from: number, to: number): readonly number[] => wishesOf(state.seed, 1, true)
   .filter(({ group, at }) => at >= from && at < to && isWorthIt(state.seed, { group, day: 1 }, 52))
-  .filter(({ group }) => listOf(state.seed, { group, day: 1 }, state.visits.photo!, { isNew: true, knows: false }).some(({ product }) => accepts(state, { group, day: 1 }, product, { ...PRICES, 'fresh-milk': milk }[product]!)))
+  .filter(({ group }) => listOf(state.seed, { group, day: 1 }, state.visits.photo!, { isNew: true, knows: false }).length > 0)
   .map(({ group }) => group)
 
-test('CL-12, CL-13: a negozio aperto entra chi vorrebbe venire a quell’ora, e a negozio chiuso nessuno esce di casa', () => {
+test('CL-13: a negozio aperto entra chi vorrebbe venire a quell’ora, e a negozio chiuso nessuno esce di casa', () => {
   const state = fridgeAt(9)
   assert.deepEqual(comers(state, 60), [])
   openNow(state)
@@ -49,23 +47,21 @@ test('CL-12, CL-13: a negozio aperto entra chi vorrebbe venire a quell’ora, e 
   assert.deepEqual(came, wanted(state, from, state.now))
 })
 
-test('CL-12: resta a casa chi non prenderebbe niente né ai prezzi di oggi né a quelli consigliati: meno caro ne porta di più, più caro gli stessi', () => {
-  const day = (milk: number): { readonly came: readonly number[]; readonly cheap: readonly number[]; readonly usual: readonly number[]; readonly state: State } => {
+test('CL-51, CL-149: i prezzi si scoprono in negozio: meno caro o dieci volte più caro, da casa partono gli stessi', () => {
+  const day = (milk: number): { readonly came: readonly number[]; readonly usual: readonly number[]; readonly state: State } => {
     const state = fridgeAt(9)
     assert.ok(order(state, { do: 'price.set', product: 'fresh-milk', price: milk }).ok)
     openNow(state)
     pass(state, 30)
     const from = state.now, came = comers(state, 240)
-    return { state, came, cheap: wanted(state, from, state.now, milk), usual: wanted(state, from, state.now) }
+    return { state, came, usual: wanted(state, from, state.now) }
   }
-  const gift = day(10)
-  assert.deepEqual(gift.came, gift.cheap)
-  assert.ok(gift.came.length > gift.usual.length, `${gift.came.length} a 10 centesimi, ${gift.usual.length} al prezzo consigliato`)
-  // più caro del consigliato vengono gli stessi di sempre: è in negozio che si accorgono del prezzo, e la causa si legge (CL-51)
-  const dear = day(1_600)
-  assert.deepEqual(dear.came, dear.usual)
-  assert.ok(dear.cheap.length < dear.usual.length)
-  assert.ok(dear.state.money.days[0].causes.some(({ cause, product }) => cause === 'price' && product === 'fresh-milk'))
+  const [gift, dear] = [day(10), day(1_600)]
+  assert.ok(gift.came.length > 5)
+  assert.deepEqual([gift.came, dear.came], [gift.usual, gift.usual])
+  // è davanti al ripiano che si accorgono del prezzo, e la causa si legge
+  const blamed = ({ state }: { readonly state: State }): boolean => state.money.days[0].causes.some(({ cause, product }) => cause === 'price' && product === 'fresh-milk')
+  assert.deepEqual([blamed(gift), blamed(dear)], [false, true])
 })
 
 test('CL-17: chi voleva venire nella mezz’ora prima dell’apertura arriva nella mezz’ora dopo, una volta sola', () => {

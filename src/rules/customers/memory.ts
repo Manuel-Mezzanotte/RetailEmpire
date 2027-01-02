@@ -10,8 +10,8 @@ import { dayOf } from '../time/clock'
  */
 export function remember(state: State, { id, look, wardrobe, visit }: PersonState): void {
   if (!visit?.party || visit.party.entered === null) return
-  const { group, day, party, list, taken, moment } = visit, { people, travel, budget, carrier, came, entered, paid } = party
-  addById(state.history.visits, { id, look, wardrobe, group, day, people, travel, budget, carrier, came, entered, paid, left: state.now, list, taken, moment })
+  const { group, day, party, list, taken, swaps, impulse, lacked, browse, moment } = visit, { people, travel, budget, carrier, came, entered, paid } = party
+  addById(state.history.visits, { id, look, wardrobe, group, day, people, travel, budget, carrier, came, entered, paid, left: state.now, list, taken, swaps, impulse, lacked, browse, moment })
   let known = findById(state.groups, group)
   const today = dayOf(party.came)
   if (!known) addById(state.groups, known = { id: group, wardrobe, visits: 0, first: today, last: today, days: 0, spent: 0, departments: [], recent: [] })

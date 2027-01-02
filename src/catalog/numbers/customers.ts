@@ -48,8 +48,12 @@ export const MORE_PIECES = { times: 2, departments: ['dept-drinks', 'dept-bakery
 export const MATTERS = { essential: 20, normal: 45, optional: 35 } as const   // CL-48
 /** Se la lista costa più del budget uscito a sorte, il budget diventa quel costo, e in millesimi tanto. Si conta in euro interi. */
 export const BUDGET_OVER_LIST: PerMille = 1_100, EURO: Cents = 100      // CL-49
+/** Si compra d'impulso ciò che sta a tante caselle da dove si passa; per i visitatori occasionali conta il doppio a tante dall'ingresso. */
+export const IMPULSE = { near: 2, entrance: 6 } as const                // CL-56, CL-57
 /** Se non vendi niente di ciò che gli serve viene lo stesso uno su tanti; chi è già entrato negli ultimi giorni lo sa, e resta a casa. */
 export const COMES_ANYWAY = { oneIn: 2, remembers: 28 } as const        // CL-145
+/** Quanti ripiani guarda chi non trova niente di ciò che cercava. */
+export const BROWSES = 3                                                // CL-147
 /** Quanti pezzi ci stanno in mano, e in un cestino; in un carrello tutta la spesa. */
 export const CARRIES = { hand: 4, basket: 12 } as const                 // CL-65
 /** Il mucchio della spesa si vede in tre altezze. Un cestino è pieno con tutti i suoi pezzi, e così una busta; un carrello con `cart`. */
@@ -64,5 +68,5 @@ export const HALF_HOUR: Time = minutes(30)                              // CL-17
 /** Quanti ritratti di clienti ci sono. */
 export const LOOKS = 20                                                 // AS-81
 
-/** I gesti di un cliente: il primo pezzo di un articolo, ognuno degli altri, in più dietro un'anta a battente; accorgersi che manca, o che costa troppo; prendere un cestino o un carrello, e riportare il carrello. */
-export const CUSTOMER_TIMES = { first: minutes(1.5), more: minutes(0.25), swingDoor: minutes(1.5), miss: minutes(1), lend: minutes(1) } as const   // CL-61, CL-59
+/** I gesti di un cliente: il primo pezzo di un articolo, ognuno degli altri, in più dietro un'anta a battente; accorgersi che manca, o che costa troppo; guardare un ripiano, per chi non trova niente di ciò che cercava; prendere un cestino o un carrello, e riportare il carrello. */
+export const CUSTOMER_TIMES = { first: minutes(1.5), more: minutes(0.25), swingDoor: minutes(1.5), miss: minutes(1), browse: minutes(1), lend: minutes(1) } as const   // CL-61, CL-59, CL-147

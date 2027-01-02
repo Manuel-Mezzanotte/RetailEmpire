@@ -83,11 +83,11 @@ test('CL-143 e SV-01: salvata e riaperta a ogni sveglia di due ore piene, la par
     advance(copy, state.now)
     assert.deepEqual(copy, reopened(state), `riaperta mezzo minuto prima delle ${state.now}`)
   }
-  assert.deepEqual([...doing].sort(), ['cammina', 'fermo', 'miss', 'pay', 'pick'])
+  assert.deepEqual([...doing].sort(), ['browse', 'cammina', 'fermo', 'miss', 'pay', 'pick'])
 })
 
 test('CL-17, CL-39, CL-134, PA-66, PA-67, PA-69 e PA-70: aperta e chiusa a mano tutto il giorno, anche con la gente dentro: chi ha già qualcosa va a pagare, gli altri se ne vanno, e chi ha trovato chiuso ritenta una volta sola', () => {
-  const { state, ids, watcher, give, serve } = shop(44, ...FULL, ['gondola-small', 4, 8, 0, ['penne', 24], ['salt', 30]], ['checkout-compact', 9, 9, 1, ['paper-bags', 400]]), upTo = dice(12)
+  const { state, ids, watcher, give, serve } = shop(50, ...FULL, ['gondola-small', 4, 8, 0, ['penne', 24], ['salt', 30]], ['checkout-compact', 9, 9, 1, ['paper-bags', 400]]), upTo = dice(12)
   serve(ids[5])
   // dalle 12 il ripiano del riso è del couscous, e poi della polenta: le liste di oggi restano quelle della prima apertura (CL-39)
   const changes: [hour: number, product: CatalogId][] = [[12, 'couscous'], [15, 'polenta']]

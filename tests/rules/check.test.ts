@@ -211,11 +211,11 @@ test('un controllo sui gruppi si accorge di chi non abita nel quartiere, di uno 
 })
 
 test('un controllo sui ricordi si accorge di una visita senza il suo gruppo, di un gruppo senza visite e di una storia che non può essere (CL-132)', () => {
-  const visit = { id: 1, look: 0, wardrobe: 1, group: 5, day: 1, people: 1, travel: 'foot', budget: 3_000, carrier: 'hand', came: 420_000, entered: 420_010, paid: 420_060, left: 420_090, moment: null } as const
+  const visit = { id: 1, look: 0, wardrobe: 1, group: 5, day: 1, people: 1, travel: 'foot', budget: 3_000, carrier: 'hand', came: 420_000, entered: 420_010, paid: 420_060, left: 420_090, impulse: null, moment: null } as const
   const group = { id: 5, wardrobe: 1, visits: 1, first: 1, last: 1, days: 1, spent: 300, departments: [{ department: 'dept-pantry', units: 1 }], recent: ['rice'] }
   const past = (what: string, rules: readonly string[], visitChange: object | null = {}, groupChange: object | null = {}): void => breaks(what, rules, ({ state }) => {
     const id = newId(state)
-    if (visitChange) state.history.visits.push({ ...visit, list: [], taken: [{ product: 'rice', units: 1, price: 300 }], id, ...visitChange })
+    if (visitChange) state.history.visits.push({ ...visit, list: [], swaps: [], lacked: [], browse: null, taken: [{ product: 'rice', units: 1, price: 300 }], id, ...visitChange })
     if (groupChange) state.groups.push({ ...structuredClone(group), ...groupChange })
   })
   past('una visita, e il suo gruppo', [])
@@ -223,7 +223,7 @@ test('un controllo sui ricordi si accorge di una visita senza il suo gruppo, di 
   past('una visita di nessuno', ['CL-132'], {}, null)
   past('di un gruppo che non c’è', ['CL-132'], { group: 99_999 }, { id: 99_999 })
   breaks('di chi è ancora nel lotto', ['CL-132'], ({ state, owner }) => {
-    state.history.visits.push({ ...visit, list: [], taken: [{ product: 'rice', units: 1, price: 300 }], id: owner.id })
+    state.history.visits.push({ ...visit, list: [], swaps: [], lacked: [], browse: null, taken: [{ product: 'rice', units: 1, price: 300 }], id: owner.id })
     state.groups.push(structuredClone(group))
   })
   past('di chi deve ancora nascere', ['CL-132'], { id: 99_999 })

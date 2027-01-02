@@ -4,14 +4,16 @@
 //
 // Qui sta solo ciò che ferma una partita, o che non si aggiusta più da sé. Un conto che non torna no: la partita va avanti (regole.md, 12).
 import { AVATARS, CARRIED_BY_HAND, DAY, FLOORS, LOTS, PAPER_BAGS, START_TIME, SYMBOLS, getFurniture, getGoods, getStructure, holds, misfit } from '../catalog'
-import { cellFrom, type Edge, type Id } from '../shared/basics'
+import { cellFrom, type CatalogId, type Edge, type Id } from '../shared/basics'
 import { TINTS } from '../shared/tints'
 import { isInPlace, waitsAt } from './checkout/line'
 import { cashierOf } from './checkout/serve'
 import { lineSpots } from './checkout/spots'
+import { isBrowsing, looksHere } from './customers/browse'
 import { isLending, lendsHere } from './customers/lend'
 import { NEIGHBOURS } from './customers/neighbourhood'
 import { goesOnHere, isShopping } from './customers/shopping'
+import { wantOf } from './customers/wants'
 import { handsOf, heldOf, tripsOf } from './goods/hands'
 import { isHome } from './goods/last-bags'
 import { sumOf } from './goods/parts'
@@ -24,7 +26,7 @@ import { FLOOR_CELLS, cellsAcross, edgesFrom, onGrid } from './plan/cells'
 import { isCheckout } from './plan/kinds'
 import { areaOf, canStand, hasFloor, planOf } from './plan/plan'
 import { canonical } from './saves/canonical'
-import { findById, type Handling, type PersonState, type State } from './state'
+import { findById, type Handling, type PersonState, type State, type VisitState } from './state'
 import { isWaiting } from './tasks/job'
 import { carryingFor, nextFor } from './tasks/jobs'
 import { crateNow, taskOf, tasksOf, underway } from './tasks/list'
@@ -308,14 +310,26 @@ function* pastHolds({ groups, history: { visits }, people, nextId }: State): Ite
   }
 }
 
+/** Un simile sta al posto di un articolo della lista, uno per uno (CL-52), e l'acquisto d'impulso non era in lista (CL-56). */
+function* extrasHold(id: Id, { list, taken, swap, swaps, impulse, leaving }: VisitState): Iterable<Problem> {
+  const isListed = (product: CatalogId | null): boolean => list.some((one) => one.product === product), has = (product: CatalogId): boolean => taken.some((line) => line.product === product)
+  if (list.filter(({ went }) => went === 'similar').length !== swaps.length || swaps.some(({ product, instead }) => list.find((one) => one.product === product)?.went !== 'similar' || isListed(instead) || !has(instead))) {
+    yield { rule: 'CL-52', says: `${id} ha preso ${swaps.map(({ product, instead }) => `${instead} invece di ${product}`).join(', ')}, e non torna` }
+  }
+  const sought = swap === null ? undefined : list.find(({ product }) => product === swap)
+  if (swap !== null && (leaving || (sought?.went !== 'missing' && sought?.went !== 'price'))) yield { rule: 'CL-52', says: `${id} cerca qualcosa di simile a ${swap}, e non dovrebbe` }
+  if (impulse !== null && (isListed(impulse) || (leaving && !has(impulse)))) yield { rule: 'CL-56', says: `${id} prende d'impulso ${impulse}, e non dovrebbe` }
+}
+
 /**
  * Un cliente può finire ciò che sta facendo (CL-58…62): l'articolo è sulla sua lista, ha davanti il ripiano, e i pezzi che sta prendendo ci
  * sono. E chi paga ha qualcuno che lo serve (CL-86).
  */
 function* shoppingGoesOn(state: State): Iterable<Problem> {
   for (const person of state.people) if (person.visit) {
-    const { id, gesture, from, wake, visit: { list, aim, leaving, party } } = person, isWanted = (product: string): boolean => list.some((one) => one.product === product && one.went === null)
+    const { id, gesture, from, wake, visit, visit: { aim, leaving, party } } = person, isWanted = (product: string): boolean => wantOf(visit, product) !== null
     if (aim && !isWanted(aim.product)) yield { rule: 'CL-58', says: `${id} va a prendere ${aim.product}, che non gli serve più` }
+    yield* extrasHold(id, visit)
     // ne prende uno chi non ha ancora niente, e il carrello lo riporta chi ce l'ha e se ne va
     if (party && party.errand !== null && (party.errand === 'return' ? !leaving || party.carrier !== 'cart' : leaving || party.carrier !== 'hand')) {
       yield { rule: 'CL-70', says: `${id} ha «${party.carrier}», e con cestini e carrelli deve fare ancora «${party.errand}»` }
@@ -329,6 +343,10 @@ function* shoppingGoesOn(state: State): Iterable<Problem> {
     if (isLending(gesture)) {
       if (from !== null || leaving !== (gesture.kind === 'giveBack') || !lendsHere(state, person, gesture)) yield { rule: 'CL-70', says: `${id} fa ancora ${gesture.kind} all'arredo ${gesture.furniture}, e non dovrebbe` }
       else if (wake === null) yield { rule: 'CL-61', says: `${id} fa ${gesture.kind}, e non finisce mai` }
+      continue
+    }
+    if (isBrowsing(gesture)) {
+      if (from !== null || leaving || wake === null || !visit.browse || !looksHere(state, person, gesture)) yield { rule: 'CL-147', says: `${id} guarda ancora il ripiano ${gesture.shelf} di ${gesture.furniture}, e non dovrebbe` }
       continue
     }
     if (!isShopping(gesture)) { yield { rule: 'CL-58', says: `il cliente ${id} fa ${gesture.kind}` }; continue }
