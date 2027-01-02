@@ -298,7 +298,7 @@ def glass_bottle(m, item):
     sheet = paper(m, math.pi * k, (high - low) * h)
     wrap.band(m, [(k, 0 if m.lod else low * h, sheet[1]), (k, high * h, 0)], sheet, seg)
     if m.lod:                                                   # l'etichetta arriva fino a terra: con la base sarebbero 70 triangoli
-        turned(m, k, h, [(1, high), (.40, .775)], 'body', seg=seg)
+        turned(m, k, h, [(1, high), (.34, .797)], 'body', seg=seg)                         # entra nel tappo, che ha meno lati: se no si vede attraverso
         turned(m, k, h, [(.40, .775), (.40, 1)], 'cap', (False, True), 6)
     else:
         turned(m, k, h, [(.93, 0), (1, low)], 'body', seg=seg)
@@ -626,7 +626,7 @@ def wine_bottle(m, item, glass='#22382a'):
     sheet = paper(m, math.pi * k, (high - low) * h)
     wrap.band(m, [(k, 0 if m.lod else low * h, sheet[1]), (k, high * h, 0)], sheet, seg)
     if m.lod:
-        turned(m, k, h, [(1, high), (.42, .74)], 'body', seg=seg)
+        turned(m, k, h, [(1, high), (.357, .76)], 'body', seg=seg)                         # entra nella capsula, che ha meno lati: se no si vede attraverso
         turned(m, k, h, [(.42, .74), (.42, 1)], 'cap', (False, True), 6)
         return
     turned(m, k, h, [(.95, 0), (1, low)], 'body', seg=seg)
@@ -648,7 +648,7 @@ def sparkling_bottle(m, item):
     sheet = paper(m, math.pi * k, (high - low) * h)
     wrap.band(m, [(k, 0 if m.lod else low * h, sheet[1]), (k, high * h, 0)], sheet, seg)
     if m.lod:
-        turned(m, k, h, [(1, high), (.56, .72)], 'body', seg=seg)
+        turned(m, k, h, [(1, high), (.46, .7575)], 'body', seg=seg)                        # come sopra: entra nella stagnola
         turned(m, k, h, [(.56, .72), (.46, 1)], 'cap', (False, True), 6)
         return
     turned(m, k, h, [(.95, 0), (1, low)], 'body', seg=seg)
