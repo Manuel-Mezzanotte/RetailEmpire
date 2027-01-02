@@ -2,6 +2,7 @@
 import { nameOf } from '../../catalog'
 import { format, plural } from '../format'
 import type { tablet as italian } from '../it/tablet'
+import { inside } from '../names'
 
 const { count, fullMoney, money, hour, weekday, duration, percent } = format.en
 const DAY = 1_440_000
@@ -65,8 +66,12 @@ export const tablet: typeof italian = {
       fill: 'Add a product',
       choose: 'Choose what goes here',
       leaveFree: 'Leave it free',
+      orderUnits: ({ units }) => `Order ${count(units)}`,
+      assignModule: 'Assign a module',
+      putHere: 'Put it here',
     },
     info: {
+      modules: 'Products without a module take turns using the free ones. Leave about half of them free.',
       room: 'Goods on their way count as already here.',
     },
     words: {
@@ -145,6 +150,22 @@ export const tablet: typeof italian = {
       noShelf: 'It has no shelf on the sales floor.',
       noCheckout: 'There’s no checkout yet.',
       oldShelf: 'no longer restocked',
+      toReorder: 'Time to reorder',
+      stored: 'In the stockroom',
+      minimumOf: ({ min }) => `minimum ${count(min)}`,
+      reorderCount: ({ products }) => `${plural(products, '1 product', `${count(products)} products`)} to reorder`,
+      freeModules: ({ modules }) => (modules === 0 ? 'No free modules' : plural(modules, '1 free module', `${count(modules)} free modules`)),
+      reserve: 'Stock',
+      outOf: ({ space }) => `of ${count(space)}`,
+      minimum: 'Minimum',
+      maximum: 'Maximum',
+      lessMinimum: 'Lower the minimum',
+      moreMinimum: 'Raise the minimum',
+      lessMaximum: 'Lower the maximum',
+      moreMaximum: 'Raise the maximum',
+      noModule: 'No module',
+      whereToPut: ({ product }) => `Where do we put the ${inside(product)}?`,
+      fitHere: ({ units }) => plural(units, '1 fits', `${count(units)} fit`),
     },
   },
 }

@@ -20,6 +20,7 @@ export const tablet: Examples<typeof texts.it> = {
     buttons: {
       pay: [{ total: 3_450 }, { total: 123_456_789 }],
       backTo: [{ advised: 110 }],
+      orderUnits: [{ units: 60 }],
     },
     words: {
       have: [{ crate: 20, have: 12 }, { crate: 1, have: 0 }],
@@ -55,6 +56,12 @@ export const tablet: Examples<typeof texts.it> = {
       withCustomers: [{ units: 3 }],
       soldToday: [{ units: 14 }, { units: 1 }],
       soldInWeek: [{ units: 96 }, { units: 1 }],
+      minimumOf: [{ min: 20 }],
+      reorderCount: [{ products: 3 }, { products: 1 }],
+      freeModules: [{ modules: 6 }, { modules: 1 }, { modules: 0 }],
+      outOf: [{ space: 80 }],
+      whereToPut: [{ product: 'spaghetti' }, { product: 'eggs' }],
+      fitHere: [{ units: 125 }, { units: 1 }],
     },
   },
 }
