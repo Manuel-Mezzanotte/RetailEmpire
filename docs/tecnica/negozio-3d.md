@@ -271,7 +271,13 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 - **Sotto un cappello i capelli si stringono** del 20% verso il centro della testa, che è a 1,39 m da terra; quanto, punto per punto, lo dice il loro quarto numero. ✅ calcolato: la cima di un ciuffo scende da 1,73 a 1,66 m, un centimetro sopra la testa. Un cappello deve starle sopra.
 - Le 15 espressioni sono disegni in una texture sola, sul davanti della testa. Quale mostrare dipende dall'umore che mandano le regole (AS-87). Le sopracciglia stanno in uno strato a parte, e la scheda grafica le colora come i capelli. ✅ *Perché:* disegnate insieme al resto, ci vorrebbe uno strato per ogni colore di capelli: 66 per i 22 vestiti della fase 1, invece di sei per viso.
 - **I bambini** (AS-86, fase 2) sono le stesse persone, più piccole e con la testa ingrandita: due numeri, 0,67 e 1,2 (decisione 105). ✅ **Gli anziani** (AS-84) hanno la testa 4 cm più avanti. Nella tabella è un numero solo: sopra lo zero dice quanto la testa è più grande, sotto di quanti metri sta più avanti. *Perché uno solo:* la riga di una persona era piena, e nessuno ha bisogno di tutti e due.
-- **I compagni di un gruppo (fase 2).** Le regole muovono solo chi guida la spesa (CL-78). Gli altri ripercorrono la sua strada mezzo secondo dopo, un po' di lato, e si fermano a un metro da lui. Così non attraversano mai un arredo. 💡 ❓
+- **I compagni di un gruppo** ✅ (`party.ts`). Le regole muovono solo chi guida la spesa (CL-78); quanti sono con lui lo dice `PersonLook`. Ognuno ha la sua riga, i suoi vestiti, la sua altezza e la sua macchia a terra, e compare e sparisce con chi guida.
+  - *In cammino* ripercorrono la sua strada mezzo secondo dopo, 23 cm di lato, uno da una parte e uno dall'altra. Se in linea retta c'è un arredo o un muro vanno verso l'ultimo punto della sua strada a cui si arriva dritti: così non li attraversano mai.
+  - *Quando lui sta per fermarsi* ognuno si sceglie un posto a un metro da lui: libero, vicino, e fuori dagli arredi, dai carrelli e dalle altre persone. Davanti a un ripiano si sta dietro di lui, per non coprirlo; in fila e alla cassa di fianco, perché dietro c'è il carrello o chi viene dopo.
+  - *Se riparte verso di loro* gli lasciano la strada, spostandosi di mezzo metro.
+  - *I bambini* corrono (`run`) sopra 1,3 metri al secondo e camminano sotto 0,9: con un numero solo cambierebbero di continuo. Gli altri camminano. Nessuno di loro prende niente, né porta la spesa.
+  - Un clic su uno qualsiasi apre la scheda del gruppo, e il contorno (6.3) li prende tutti.
+  - Chi si scosta (7.7) non tiene conto di loro: fra persone ci si attraversa.
 - **La macchia d'ombra sotto i piedi segue il bacino**, non il punto della persona: nei gesti il corpo si sposta fino a 34 cm. ✅
 - **Ciò che pende da una mano resta dritto** ✅, come la busta (AS-90). Lo scheletro che riceve la scheda grafica ha due ossa in più, una per mano: vanno dove va il palmo e non girano. Quando si legge il file ci si attaccano i vertici che seguono `hand_l` o `hand_r` e hanno il quarto numero di `_DATA` a 1. Il pezzo si modella appeso, dritto, sotto il palmo della forma di partenza. *Perché:* attaccata alla mano come un guanto, la busta si inclinava di 50 gradi a ogni passo. Vale anche per il cestino e la sua spesa ✅, e varrà per il secchio.
 - **Il simbolo del negozio su busta, cestino e carrello** (AS-48) è uno strato in più dopo quelli dei visi, e lo stesso shader lo stende sul disco: nessuna chiamata in più. Bianco sul colore principale, come sull'insegna; sul cestino, che è già di quel colore, il disco è del secondo. ✅
@@ -985,7 +991,7 @@ Alle Regole, alla pagina e al Sito più niente: ciò che serviva è in [formati.
 | Il passo di 2,5 metri al secondo: da vicino è svelto, 3,3 passi al secondo. Manuel lo guarda alla sosta sullo stile. | fase 1 |
 | Prodotti con proporzioni diverse dalla loro forma: la luce sui lati deve restare giusta | fase 1 |
 | Passare in mezzo a una fila, carrello davanti e dietro; passare accanto a una spesa lasciata a terra in una corsia da una casella | fase 2 |
-| Automobili, carrelli pieni, compagni di un gruppo, bambini di corsa accanto ai genitori, sole che gira | fase 2 |
+| Automobili, sole che gira | fase 2 |
 | Strisce tratteggiate e frecce del piazzale, viste da 28 e da 90 metri | fase 2 |
 | Fermarsi un po' di lato davanti ai ripiani stretti, prendere da un arredo che si usa da tutti i lati, il nome sul cartellino | fase 2 |
 | Dipendenti molto veloci, corsa di chi insegue un ladro, tablet aperto sopra la folla | fase 3 |

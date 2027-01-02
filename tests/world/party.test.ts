@@ -1,8 +1,12 @@
 // Chi fa la spesa insieme: resta unito, non entra negli arredi e non scatta (docs/tecnica/negozio-3d.md, 4.4).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { cellNumber } from '../../src/shared/basics'
+import { RealShop } from '../../src/stand-in/world'
+import { cellAt, landOf, onGrid } from '../../src/world/grid'
 import type { Free, Lead, Point } from '../../src/world/party'
 import { Party } from '../../src/world/party'
+import { runningShop } from './running'
 
 /** Mezzo corpo, in metri, e un fotogramma. */
 const BODY = 0.22, FRAME = 1 / 60
@@ -86,4 +90,35 @@ test('negozio-3d, 4.4: chi guida torna indietro verso di loro, e loro gli lascia
     nearest = Math.min(nearest, ...party.mates.map((mate) => apart(mate, lead)))
   }
   assert.ok(nearest > 0.3, `gli passa a ${nearest.toFixed(2)} metri`)
+})
+
+test('AS-82, AS-86: nel negozio vero una famiglia gira unita, non tocca mai un arredo o un muro, non salta e se ne va insieme', async () => {
+  for (const [game, seconds] of [['neighbourhood', 60], ['new-shelves', 45]] as const) {
+    const shop = await runningShop(0, new RealShop(game)), { play, cast } = shop, { motion, plan: { exits } } = play, { maxZ } = landOf(play.shop.structure.lots)
+    /** Da una casella alla sua vicina non si passa: fra le due c'è un muro, o lì un arredo. */
+    const shut = (x: number, z: number): boolean => [[0, -BODY, 1], [BODY, 0, 2], [0, BODY, 4], [-BODY, 0, 8]].some(([dx, dz, side]) => {
+      const from = cellAt(x, z, 0), to = cellAt(x + dx * 0.95, z + dz * 0.95, 0)
+      return onGrid(from) && z + BODY < maxZ && (from.col !== to.col || from.row !== to.row) && !(exits.squad[cellNumber(from)] & side)
+    })
+    const before = new Map<number, Point>()
+    let followed = 0, longest = 0, fastest = 0, most = 0
+    shop.run(seconds, () => {
+      const rows = new Set(cast.standing.flatMap(({ row }) => cast.together(row).slice(1).map((mate) => `${row} ${mate}`)))
+      most = Math.max(most, rows.size)
+      for (const pair of rows) {
+        const [row, mate] = pair.split(' ').map(Number), x = motion.x[mate], z = motion.z[mate], was = before.get(mate)
+        followed++
+        longest = Math.max(longest, Math.hypot(x - motion.x[row], z - motion.z[row]))
+        if (was && motion.way[mate] > 0) fastest = Math.max(fastest, Math.hypot(x - was.x, z - was.z) / FRAME)
+        assert.ok(!shut(x, z), `${game}: uno è contro un arredo o un muro: ${x.toFixed(2)}, ${z.toFixed(2)}`)
+        before.set(mate, { x, z })
+      }
+      for (const mate of before.keys()) if (!motion.isUsed(mate)) before.delete(mate)
+      // nessuna riga resta presa da chi non c'è più
+      assert.equal(cast.shown.length, cast.standing.length + rows.size)
+    })
+    assert.ok(followed > 2000 && most >= 2, `${game}: ${followed} posti guardati, ${most} insieme`)
+    assert.ok(longest < 3.5, `${game}: uno resta indietro di ${longest.toFixed(2)} metri`)
+    assert.ok(fastest < 6, `${game}: uno va a ${fastest.toFixed(1)} metri al secondo`)
+  }
 })
