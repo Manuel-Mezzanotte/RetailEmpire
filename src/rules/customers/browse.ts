@@ -11,13 +11,16 @@ import { begin } from '../tasks/gestures'
 import { dayOf } from '../time/clock'
 import { stepOn } from '../walk/walk'
 import { nearestTo, placesFor, spotOf, type Offer } from './spots'
+import { think } from './thoughts'
 
-/** Se di ciò che cercava non c'è niente, e non ha niente in mano: allora prima di arrendersi fa un giro. Un passante della fase 1 no (CL-12). */
-export const isLost = ({ party, list, taken }: VisitState): boolean => party !== null && taken.length === 0 && list.every(({ went }) => went === null || went === 'noRoom')
+/** Se di ciò che cercava non c'è niente, e in mano ha al massimo un acquisto d'impulso: allora prima di arrendersi fa un giro. Un passante della fase 1 no (CL-12). */
+export const isLost = ({ party, list, taken, impulse }: VisitState): boolean => party !== null && taken.every(({ product }) => product === impulse) && list.every(({ went }) => went === null || went === 'noRoom')
 
 /** Va al prossimo ripiano da guardare, o se ce l'ha davanti lo guarda. Falso se ha finito il giro, o se non ce n'è un altro. */
 export function looksAround(state: State, person: PersonState): boolean {
-  const visit = person.visit!, { seen } = visit.browse ??= { at: state.now, sold: soldNow(state), seen: [] }
+  const visit = person.visit!
+  if (visit.browse === null) think(state, visit, { is: 'nothingSold' })
+  const { seen } = visit.browse ??= { at: state.now, sold: soldNow(state), seen: [], gaveUp: null }
   const next = seen.length < BROWSES ? nextToSee(state, person, seen) : null
   if (!next) return false
   const places = placesFor(state, { furniture: next.furniture.id, shelf: next.shelf })
@@ -56,10 +59,14 @@ export function looksHere(state: State, { cell, facing }: PersonState, { furnitu
 
 /** Se è uscito, o sta uscendo, per la causa «Niente di ciò che cercava» (CL-98): ha fatto il suo giro, e non ha preso niente. */
 export const wentForNothing = ({ browse, taken }: Pick<VisitState, 'browse' | 'taken'>): boolean => browse !== null && taken.length === 0
-/** Uno in più, oggi: quanti sono, e che cosa cercavano di più. A pari merito, il primo nel catalogo. */
-export function tellNothing(state: State): void {
-  const today = dayOf(state.now), isToday = (visit: Pick<VisitState, 'browse' | 'taken'>): boolean => wentForNothing(visit) && dayOf(visit.browse!.at) === today
-  const lists = [...state.history.visits, ...state.people.flatMap(({ visit }) => (visit?.leaving ? [visit] : []))].filter(isToday).map(({ list }) => list)
+/**
+ * Si arrende adesso. L'avviso del giorno conta quanti sono, e che cosa cercavano di più; a pari merito, il primo nel catalogo. Si guarda quando
+ * ognuno si è arreso: un giro può cominciare prima di mezzanotte e finire dopo, e chi è mandato via perché si chiude non si era arreso.
+ */
+export function tellNothing(state: State, { browse }: VisitState): void {
+  browse!.gaveUp = state.now
+  const today = dayOf(state.now), visits = [...state.history.visits, ...state.people.flatMap(({ visit }) => visit ?? [])]
+  const lists = visits.flatMap(({ browse: round, list }) => (round && round.gaveUp !== null && dayOf(round.gaveUp) === today ? [list] : []))
   const many = (product: CatalogId): number => lists.filter((list) => list.some((one) => one.product === product)).length
   const [{ id }] = PRODUCTS.map((one) => ({ id: one.id, many: many(one.id) })).sort((a, b) => b.many - a.many)
   foundNothing(state, { customers: lists.length, product: id })

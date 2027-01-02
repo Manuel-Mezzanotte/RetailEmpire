@@ -96,7 +96,7 @@ src/rules/
 4. Gli XP della giornata in utile (SV-04), poi la tappa (SV-125).
 5. Se è domenica, i turni della settimana nuova (SQ-42), tranne nei giorni già preparati (SQ-178). Quelli di una postazione sostituita si ricopiano sulla nuova (CO-134).
 6. Si tolgono le righe troppo vecchie ([salvataggi.md](salvataggi.md), 1).
-7. Comincia il giorno nuovo: i pezzi venduti «oggi» tornano a zero (ME-09), famiglie appena aperte (SV-24), attrattiva (CL-28), chi vorrebbe venire (CL-13). Se il negozio è aperto, anche le liste della spesa.
+7. Si contano le ore del giorno finito, prima che se ne vadano le visite di otto giorni fa (SO-77, `customers/by-hour.ts`). Poi comincia il giorno nuovo: i pezzi venduti «oggi» tornano a zero (ME-09), e dopo 56 giorni le vendite di ogni prodotto diventano una riga a settimana (SO-77, `money/sales.ts`), famiglie appena aperte (SV-24), attrattiva (CL-28), chi vorrebbe venire (CL-13). Se il negozio è aperto, anche le liste della spesa.
 
 Il lunedì alle 09:00 l'ordine è paghe, tasse, rate (SQ-89).
 
@@ -237,7 +237,7 @@ Ogni uso ha il suo flusso, un numero che **non cambia e non si riusa**. Nel codi
 
 - **Di uno scontrino e di un ordine si danno i pezzi** (`lines`): quale prodotto, quanti, a quanto l'uno. Uno scontrino dice anche quante buste (`bags`), un ordine quanto è il trasporto (`transport`). Importo, costo dei pezzi (SO-19) e utile (SO-17) li ricava `pay`. *Perché:* così non si può incassare una cifra diversa da ciò che c'è sullo scontrino.
 - **I pezzi restano scritti nella riga**, e le buste con loro, a zero. *Perché:* il registro si guarda anche reparto per reparto (SO-29).
-- **Il pagamento di un cliente sono tre chiamate nello stesso istante** (CL-92): `moveUnits` fa uscire pezzi e buste, `pay` incassa, `earn(state, 'receipt')` dà gli XP (SV-01). Le fa la cassa. Se il gruppo non aveva ancora speso niente c'è anche `earn(state, 'firstPurchase')` (SV-03): lo dice il suo ricordo, `spent`. Un controllo confronta i pezzi usciti con quelli degli scontrini (sezione 12).
+- **Il pagamento di un cliente sono tre chiamate nello stesso istante** (CL-92): `moveUnits` fa uscire pezzi e buste, `pay` incassa, `earn(state, 'receipt')` dà gli XP (SV-01). Le fa la cassa. Se il gruppo non aveva ancora speso niente c'è anche `earn(state, 'firstPurchase')` (SV-03): lo dice il suo ricordo, `spent`. `pay` scrive anche quanti pezzi di ogni prodotto si sono venduti oggi, e a quanto (SO-77): da lì vengono l'incasso medio e per quanti giorni basta la merce (SO-33). Un controllo confronta i pezzi usciti con quelli degli scontrini (sezione 12).
 - **Chi esce senza comprare** si segna nello stesso conto: `gaveUp` con la causa e il prodotto (CL-97), `sentAway` se esce perché si chiude (CL-134). Il giorno è quello in cui esce.
 
 ### Un posto solo che muove la merce
@@ -440,9 +440,11 @@ Su tre piante e tre semi, con corsie da una casella e senza uscita comprese:
 
 **Se lo prende** lo dice un posto solo, `customers/wants.ts`: quanti pezzi, quanto accetta e quanti soldi gli restano, tolti quelli per gli altri essenziali (CL-50). 💡 Del simile prende i pezzi che gli servivano, o quelli che ci stanno; d'impulso se ne prende uno, che conta come un facoltativo. Un prodotto già in lista, o già preso, non sostituisce niente. **Ciò che non porta via** è in `lacked`, con pezzi, prezzo, ripiano e ora (CL-54, CL-63): resta nella storia della visita.
 
+**I pensieri** (CL-130) nascono in `customers/thoughts.ts`, quando succede la cosa, e stanno in `thoughts` con la loro ora. 💡 Lo stesso, in una visita, viene una volta sola. Dove porta un clic si decide quando si legge la scheda: intanto il ripiano può essere cambiato. Per ora ci sono quelli di chi trova, non trova o non può portare tutto; quelli della fila e delle buste nascono alla cassa, nel giro 2.
+
 💡 **Chi lascia tutto** e ha già preso qualcosa, nel giro 1 paga quello: la spesa lasciata a terra arriva con CL-101.
 
-**Il giro di chi non trova niente** (CL-147) sta in `customers/browse.ts`: tre ripiani, prima uno per arredo 💡, e poi gli articoli mancano tutti insieme. In `browse` ci sono i ripiani visti e che cosa si vendeva, che è la sua fotografia (CL-99). 💡 Sulla sua scheda la causa è «Niente di ciò che cercava»; nel conto del giorno, che non ha ancora quella riga, conta come «Prodotto mancante» del primo articolo.
+**Il giro di chi non trova niente** (CL-147) sta in `customers/browse.ts`: tre ripiani, prima uno per arredo 💡, e poi gli articoli mancano tutti insieme. In `browse` ci sono i ripiani visti, che cosa si vendeva, che è la sua fotografia (CL-99), e `gaveUp`, quando si è arreso: l'avviso del giorno conta da lì, perché un giro può passare la mezzanotte. 💡 Chi intanto prende qualcosa d'impulso finisce il giro lo stesso, e paga quella: non è una rinuncia. 💡 Sulla sua scheda la causa è «Niente di ciò che cercava»; nel conto del giorno, che non ha ancora quella riga, conta come «Prodotto mancante» del primo articolo.
 
 **Chi esce senza comprare** si conta nel conto del giorno, per causa e prodotto (`customers/cause.ts`): quanti sono, quanto valevano le loro liste ai prezzi di quel momento (CL-55), e la fotografia dell'ultimo (CL-99), una sola per causa. 💡 *Perché una:* a dire che cosa non va basta la più recente, e in un giorno storto sarebbero più di cento. L'elenco delle visite arriva nella fase 2.
 
@@ -619,6 +621,7 @@ export const furnitureBuy = rule<'furniture.buy'>({
 | ⛔ L'orario può esistere, e il negozio sa quando apre o quando chiude | PA-58, PA-61 |
 | In chiusura c'è ancora qualcuno dentro. Se il negozio aspetta una cassa, la fascia è cominciata e una cassa pronta con le buste non c'è. Fuori dall'orario è aperto solo se lo ha voluto il giocatore | PA-60, PA-64, PA-66, PA-67 |
 | Di ogni causa c'è una riga sola al giorno, con almeno un cliente, e ogni lista valeva almeno un centesimo. Una fotografia non viene dal futuro, non ha più di sette giorni, e dice un prezzo più alto di quanto il cliente avrebbe pagato; chi è in negozio ne ha una solo se qualcosa non l'ha preso, ed è di quella causa | CL-55, CL-97, CL-99 |
+| Un pensiero non viene dal futuro, non è doppio, e dice ciò che è successo davvero: chi non trova il riso ha il riso in lista, e non l'ha preso | CL-130 |
 | ⛔ Il prossimo cliente arriva entro un giorno, e solo a negozio aperto. Nessuno viene due volte | CL-14, PA-68 |
 | ⛔ Un cliente può finire ciò che sta facendo: l'articolo è sulla sua lista, ha davanti il ripiano, e i pezzi che sta prendendo ci sono. | CL-58, CL-60, CL-61, ME-05 |
 | ⛔ Una fila è di una cassa pronta e di clienti che ci sono, ognuno in una fila sola. Due file non hanno una casella in comune. Chi aspetta al suo posto non ha una sveglia: lo sveglia la fila | CL-90, CL-91, CL-140, CL-143 |

@@ -33,7 +33,7 @@ const [early, late, full] = ((): [Loose, Loose, State] => {
   for (const customer of customers) stopWalking(state, customer)
   advance(state, state.now + WALK_CELL)
   for (const [group, customer] of customers.entries()) {
-    Object.assign(customer, { visit: { group, day: 1, party: null, list: [], taken: [], aim: null, swap: null, swaps: [], impulse: null, lacked: [], browse: null, moment: null, leaving: true } })
+    Object.assign(customer, { visit: { group, day: 1, party: null, list: [], taken: [], aim: null, swap: null, swaps: [], impulse: null, lacked: [], browse: null, moment: null, thoughts: [], leaving: true } })
     setWake(state, 'person', customer, state.now + DAY)
   }
   return [before, fileOf(state), state]

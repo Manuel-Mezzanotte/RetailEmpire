@@ -6,7 +6,12 @@ import { CHECKOUT, MODELS, PRODUCTS, fitsIn, type Spot, type Written } from './b
 import { dice } from './random-game'
 import { TwoGames, type Load } from './two-games'
 
-const models = Object.keys(MODELS), products = Object.keys(PRODUCTS), RACKS = ['storage-rack-small', 'storage-rack-small', 'cold-storage-rack']
+/**
+ * La merce da cui si pesca. Quella che vuole il freddo è una su quattro, com'era con i primi venti prodotti: nel catalogo adesso è una su tredici, e
+ * i momenti scomodi dei frighi, che qui si cercano, non capiterebbero quasi più.
+ */
+const COLD = Object.keys(PRODUCTS).filter((product) => PRODUCTS[product].keeps === 'cold'), products = [...Object.keys(PRODUCTS), ...COLD, ...COLD, ...COLD]
+const models = Object.keys(MODELS), RACKS = ['storage-rack-small', 'storage-rack-small', 'cold-storage-rack']
 export const WORKS: readonly OwnerWork['kind'][] = ['restock', 'restock', 'restockProduct', 'takeBack', 'store', 'putBack', 'build']
 
 export interface Choices {

@@ -62,7 +62,7 @@ test('SO-33: per quanti giorni basta un prodotto: tutti i pezzi, anche in viaggi
   sound(state)
 })
 
-test('le vendite di ogni prodotto restano giorno per giorno per 56 giorni, poi settimana per settimana, e fanno sempre gli incassi del Conto', () => {
+test('SO-77: le vendite di ogni prodotto restano giorno per giorno per 56 giorni, poi settimana per settimana, e fanno sempre gli incassi del Conto', () => {
   const state = newShop(), { sales } = state.history
   for (let day = 1; day <= 75; day++) {
     receipt(state, [line('rice', 1), line('salt', day % 7 === 0 ? 2 : 1, 50)], 1)

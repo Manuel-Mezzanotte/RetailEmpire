@@ -6,7 +6,7 @@ import type { Opening, OwnerWork } from '../shared/commands'
 import type { NewGame } from '../shared/envelopes'
 import type { MoneyKind } from '../shared/money'
 import type { CauseMoment, PriceMoment, ShelfMoment } from '../shared/pages/account'
-import type { Carrier, Travel } from '../shared/visitors'
+import type { Carrier, Thought, Travel } from '../shared/visitors'
 
 /** Chi può avere una sveglia. `wake` è l'istante, `order` il suo numero: se se ne mette una nuova, quella di prima non vale più. */
 export interface Awake { wake: Time | null; order: number }
@@ -176,6 +176,8 @@ export interface VisitState {
   browse: BrowseState | null
   /** Com'era il negozio quando si è accorto di ciò che finora, se poi non compra niente, è la causa (CL-97, CL-99); `null` se non gli è mancato niente. */
   moment: Moment | null
+  /** Che cosa ha pensato (CL-130), nell'ordine in cui l'ha pensato. */
+  readonly thoughts: ThoughtState[]
   /** Se ne sta andando: ha pagato, oppure esce senza niente. */
   leaving: boolean
 }
@@ -194,6 +196,9 @@ export interface PartyState {
   readonly came: Time
   entered: Time | null
   paid: Time | null
+  /** Quando si sono messi in fila la prima volta, e quando sono usciti dalla sala l'ultima: servono alle ore del negozio (SO-77). */
+  joined: Time | null
+  out: Time | null
 }
 /**
  * Un articolo della lista, e com'è andata: `null` se lo deve ancora cercare; `taken` l'ha preso; `missing` manca (CL-59); `price` costa troppo
@@ -204,9 +209,10 @@ export interface ArticleState {
   readonly product: CatalogId; readonly units: number; readonly matters: 'essential' | 'normal' | 'optional'
   went: 'taken' | 'similar' | 'missing' | 'price' | 'without' | 'noRoom' | null
 }
+export interface ThoughtState { readonly at: Time; readonly thought: Thought }
 export interface SwapState { readonly product: CatalogId; readonly instead: CatalogId }
-/** `sold`: che cosa si vendeva quando se n'è accorto, la fotografia di questa causa (CL-99). `seen`: i ripiani che ha già guardato. */
-export interface BrowseState { readonly at: Time; readonly sold: readonly CatalogId[]; readonly seen: Pick<Browsing, 'furniture' | 'shelf'>[] }
+/** `sold`: che cosa si vendeva quando se n'è accorto, la fotografia di questa causa (CL-99). `seen`: i ripiani che ha già guardato. `gaveUp`: quando si è arreso, e se ne va senza niente. */
+export interface BrowseState { readonly at: Time; readonly sold: readonly CatalogId[]; readonly seen: Pick<Browsing, 'furniture' | 'shelf'>[]; gaveUp: Time | null }
 /** Quanti pezzi, e quanto costava uno (CL-55). `shelf`: davanti a quale ripiano se n'è accorto; `null` se non ne aveva uno. */
 export interface LackState { readonly product: CatalogId; readonly units: number; readonly price: Cents; readonly at: Time; readonly shelf: ShelfMoment['shelf'] }
 /** Per quale articolo. Lì davanti non prenota niente: ci sta chiunque arriva (CL-60). */
@@ -398,7 +404,15 @@ export interface HistoryState {
   /** Le visite finite degli ultimi sette giorni, più oggi (CL-132), in ordine di chi è arrivato prima. Chi non è mai entrato non c'è (CL-134). */
   visits: PastVisit[]
   readonly sales: SalesState
+  /** I giorni finiti di cui si sa ancora ogni ora (SO-77), senza buchi; l'ultimo è ieri. Di un'ora in cui non c'era nessuno, e non si è mosso un centesimo, non c'è la riga. */
+  hours: { readonly day: number; readonly hours: HourState[] }[]
 }
+/**
+ * Un'ora del negozio, da 0 a 23. `entered`: quanti gruppi sono entrati. `bought`: quanti hanno pagato. `people`: quante persone c'erano insieme nel
+ * momento più pieno (CL-137), con chi accompagna. `line`: quanti gruppi erano in fila insieme, al massimo, in tutte le casse. `kinds`: di quanto si è
+ * mosso il saldo, voce per voce.
+ */
+export interface HourState { readonly hour: number; readonly entered: number; readonly bought: number; readonly people: number; readonly line: number; readonly kinds: KindTotal[] }
 /**
  * Le vendite di ogni prodotto, e le buste uscite (SO-77). `days`: i giorni uno per uno, senza buchi; l'ultimo è oggi. `weeks`: le settimane più
  * vecchie, ognuna dal suo primo giorno fino alla domenica. Un prodotto che non si è venduto non ha una riga.
@@ -410,7 +424,7 @@ export interface SalesState {
 /** Quanti pezzi, e quanto si è incassato. Quanto erano costati lo dice il catalogo (SO-19). */
 export interface SoldState { readonly product: CatalogId; units: number; income: Cents }
 /** Una visita finita: chi era, com'è andata e quando è uscito. `id` è quello che aveva da cliente. Perché non ha comprato si ricava dalla lista, come finché è dentro (CL-97). */
-export interface PastVisit extends Omit<PartyState, 'errand'>, Pick<VisitState, 'group' | 'day' | 'list' | 'taken' | 'swaps' | 'impulse' | 'lacked' | 'browse' | 'moment'> {
+export interface PastVisit extends Omit<PartyState, 'errand'>, Pick<VisitState, 'group' | 'day' | 'list' | 'taken' | 'swaps' | 'impulse' | 'lacked' | 'browse' | 'moment' | 'thoughts'> {
   readonly id: Id
   readonly look: number
   readonly wardrobe: number

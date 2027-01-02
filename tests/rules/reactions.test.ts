@@ -5,6 +5,7 @@ import { test } from 'node:test'
 import { getProduct } from '../../src/catalog'
 import { advance, readPage, type State } from '../../src/rules'
 import { characterOf } from '../../src/rules/customers/neighbourhood'
+import { goHome } from '../../src/rules/customers/visit'
 import { verdictOf } from '../../src/rules/customers/wants'
 import type { PersonState } from '../../src/rules/state'
 import type { CatalogId, Cents, Id } from '../../src/shared/basics'
@@ -147,8 +148,7 @@ test('CL-56, CL-57, CL-E3: d’impulso prende un prodotto solo, se ci passa a du
 test('CL-56, CL-69: l’acquisto d’impulso deve starci in mano, nel budget, e a un prezzo che va bene', () => {
   const day = (units: number, budget: Cents, gum: Cents = 100): readonly string[] => {
     const { state } = shop([4, 'rice', 9], [5, 'chewing-gum', 9]), person = comesFor(state, [['rice', units, 'essential']], budget, { buysOnImpulse: true })
-    // le gomme non si vendono ancora, e il loro prezzo non si cambia dai comandi
-    if (gum !== 100) state.money.prices.push({ product: 'chewing-gum', price: gum })
+    price(state, 'chewing-gum', gum)
     while (!person.visit!.leaving) advance(state, state.now + 100)
     return tookIn(person).toSorted()
   }
@@ -183,6 +183,33 @@ test('CL-147, CL-52: se fra ciò che vendi c’è un prodotto simile, finito il 
   const { state } = shop([10, 'rice', 9], [8, 'penne', 9], [3, 'flour', 9]), person = shopped(state, comesFor(state, [['spaghetti', 1, 'essential']], 100_000, { takesSimilar: true }))
   assert.deepEqual([wentOf(person), tookIn(person), whyOf(state, person), state.notices.filter(({ code }) => code === 'customers.foundNothing')], [['spaghetti similar'], ['1 penne'], null, []])
   assert.ok(isHere(state, person))
+})
+
+test('CL-145, CL-147: un giro cominciato prima di mezzanotte e finito dopo si conta nel giorno nuovo, quando si è arreso', () => {
+  const { state } = shop([10, 'rice', 9], [8, 'salt', 9], [6, 'sugar', 0]), midnight = 1_440_000
+  advance(state, midnight - 5_000)
+  const person = comesFor(state, [['butter', 1]], 100_000, { takesSimilar: false })
+  while (person.visit!.browse === null) pass(state, 0.1)
+  assert.ok(state.now < midnight)
+  shopped(state, person)
+  assert.ok(state.now > midnight)
+  const said = (): readonly unknown[] => state.notices.filter(({ code }) => code === 'customers.foundNothing').map(({ data }) => data)
+  assert.deepEqual(said(), [{ customers: 1, product: 'butter' }])
+  // un altro lo mandano via perché si chiude: non si è arreso
+  const other = comesFor(state, [['butter', 1]], 100_000, { takesSimilar: false })
+  while (other.gesture?.kind !== 'browse') pass(state, 0.1)
+  goHome(state, other)
+  assert.deepEqual(said(), [{ customers: 1, product: 'butter' }])
+  shopped(state, comesFor(state, [['butter', 1]], 100_000, { takesSimilar: false }))
+  assert.deepEqual(said(), [{ customers: 2, product: 'butter' }])
+})
+
+test('CL-56, CL-147: chi non trova niente di ciò che cercava, e intanto prende una cosa d’impulso, finisce il giro e paga quella', () => {
+  const { state } = shop([10, 'chewing-gum', 9], [8, 'chocolate', 9], [6, 'snack-bars', 9]), person = shopped(state, comesFor(state, [['fresh-milk', 1], ['butter', 1]], 100_000, { takesSimilar: false, leavesAll: false, buysOnImpulse: true }))
+  assert.deepEqual([person.visit!.taken.map(({ product }) => product), wentOf(person), person.visit!.browse!.seen.length], [[person.visit!.impulse], ['fresh-milk missing', 'butter missing'], 3])
+  assert.ok(person.visit!.impulse !== null)
+  assert.deepEqual([person.visit!.thoughts.map(({ thought }) => thought.is), whyOf(state, person), causesOf(state)], [['nothingSold'], null, []], 'non è una rinuncia')
+  assert.deepEqual(state.notices.filter(({ code }) => code === 'customers.foundNothing'), [])
 })
 
 test('CL-138, CL-147: lo scaffale che sta guardando si vende: ne guarda un altro, e alla fine si arrende', () => {

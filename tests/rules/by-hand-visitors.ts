@@ -90,6 +90,12 @@ const LEAVE_ALL: Readonly<Record<Who, number>> = { student: 25, worker: 45, fami
 const TAKE_SIMILAR: Readonly<Record<Who, number>> = { student: 80, worker: 60, family: 60, senior: 35, wealthy: 40, visitor: 75, techFan: 30 }
 const isSuch = (table: Readonly<Record<Who, number>>, stream: number) => (seed: number, group: number): boolean => draw(1_000, seed, stream, group) < table[HOMES[group].who] * 10
 export const leavesAll = isSuch(LEAVE_ALL, 4), takesSimilar = isSuch(TAKE_SIMILAR, 5)
+/** CL-06, CL-56, CL-57: su cento gruppi, quanti comprano d'impulso; dove vale il doppio sono il doppio, e sono ancora quelli più qualcun altro. */
+const ON_IMPULSE: Readonly<Record<Who, number>> = { student: 30, worker: 15, family: 25, senior: 10, wealthy: 25, visitor: 50, techFan: 15 }
+export const buysOnImpulse = (seed: number, group: number, isTwice: boolean): boolean => draw(1_000, seed, 6, group) < ON_IMPULSE[HOMES[group].who] * (isTwice ? 20 : 10)
+export const isVisitor = (group: number): boolean => HOMES[group].who === 'visitor'
+/** I prodotti segnati `impulso` in prodotti.csv, fra quelli che si vendono. */
+export const TEMPTING = new Set(SOLD_NOW.filter(({ dati }) => dati.includes('impulso=sì')).map(({ id }) => id))
 /** I prodotti che si somigliano (`simili` in prodotti.csv), fra quelli che si vendono. Gli altri sono soli. */
 const KINDS = new Map(SOLD_NOW.map(({ id, dati }) => [id, /simili=([\w-]+)/.exec(dati)?.[1] ?? id]))
 export const alike = (product: CatalogId): readonly CatalogId[] => [...KINDS.keys()].filter((one) => one !== product && KINDS.get(one) === KINDS.get(product))
@@ -117,7 +123,8 @@ export function wantsOf(seed: number, { group, day }: Pick<Hope, 'group' | 'day'
     if (next !== undefined) list.push(next)
   }
   return list.map((product, place) => ({
-    product, units: 1 + outOf100(SOLD[product][0] < 300 ? [45, 35, 15, 5] : [85, 15], seed, PIECES, group, day, textId(product)),
+    // di bevande il doppio; il forno non si vende ancora
+    product, units: (1 + outOf100(SOLD[product][0] < 300 ? [45, 35, 15, 5] : [85, 15], seed, PIECES, group, day, textId(product))) * (SOLD[product][1] === 'drinks' ? 2 : 1),
     matters: place === 0 ? 'essential' : (['essential', 'normal', 'optional'] as const)[outOf100([20, 45, 35], seed, MATTERS, group, day, textId(product))],
   }))
 }

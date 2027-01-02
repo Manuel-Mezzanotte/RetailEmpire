@@ -31,7 +31,7 @@ export function sala(...shelves: readonly (readonly [col: number, product: Catal
 }
 
 export function come(state: State, visit: Partial<VisitState> = {}): PersonState {
-  const whole: VisitState = { group: 0, day: 1, party: null, list: [], taken: [], aim: null, swap: null, swaps: [], impulse: null, lacked: [], browse: null, moment: null, leaving: false, ...visit }
+  const whole: VisitState = { group: 0, day: 1, party: null, list: [], taken: [], aim: null, swap: null, swaps: [], impulse: null, lacked: [], browse: null, moment: null, thoughts: [], leaving: false, ...visit }
   return enter(state, { kind: 'customer', look: 0, wardrobe: 1, cell: cellNumber(at(8, 8)), facing: 0, visit: whole })
 }
 /** Uno che comincia adesso la spesa da quella casella: un pezzo per prodotto. È il primo che ai prezzi di adesso li prenderebbe tutti; con `gladly` falso, nessuno. */
@@ -56,8 +56,8 @@ function isSo(state: State, group: number, is: Is): boolean {
 /** Un gruppo del quartiere che arriva adesso dalla strada con quella lista, e sceglie con che cosa portarla. È il primo fatto così che ai prezzi consigliati la prenderebbe tutta. */
 export function comesFor(state: State, wanted: readonly Wanted[], budget: Cents = 100_000, is: Is = {}): PersonState {
   const list = wanted.map(([product, units, matters = 'normal']): ArticleState => ({ product, units, matters, went: null })), isHere = (group: number): boolean => state.people.some(({ visit }) => visit?.group === group)
-  const party = { people: 1, travel: 'foot', budget, carrier: 'hand', errand: null, came: state.now, entered: null, paid: null } as const
-  const visit = (group: number): VisitState => ({ group, day: 1, party: { ...party }, list, taken: [], aim: null, swap: null, swaps: [], impulse: null, lacked: [], browse: null, moment: null, leaving: false })
+  const party = { people: 1, travel: 'foot', budget, carrier: 'hand', errand: null, came: state.now, entered: null, paid: null, joined: null, out: null } as const
+  const visit = (group: number): VisitState => ({ group, day: 1, party: { ...party }, list, taken: [], aim: null, swap: null, swaps: [], impulse: null, lacked: [], browse: null, moment: null, thoughts: [], leaving: false })
   let group = 0
   while (isHere(group) || !isSo(state, group, is) || !list.every(({ product, matters }) => verdictOf(state, { ...visit(group), party: { ...party, budget: 1_000_000 } }, { product, units: 1, matters, like: product }, getProduct(product).price) === 'takes')) group++
   const person = enter(state, { kind: 'customer', look: 0, wardrobe: 1, cell: wayInTo(planOf(state)), facing: 0, visit: visit(group) })

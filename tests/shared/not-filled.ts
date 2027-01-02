@@ -6,8 +6,8 @@ export const NOT_FILLED: Readonly<Record<string, readonly string[]>> = {
   // le regole vere li riempiono già, ma non per un passante della fase 1: in pages.test.ts i clienti sono di quelli. La visita la confronta visit-fields.test.ts
   customer: ['visit', 'person.profile', 'person.travel', 'person.woman'], checkout: ['people[].profile', 'people[].woman'],
 }
-/** Di una visita: si contano dal giro 2, e i pensieri nascono quando qualcuno li pensa. */
-export const NOT_IN_VISIT: readonly string[] = ['satisfaction', 'patience', 'thoughts']
+/** Di una visita: si contano dal giro 2. */
+export const NOT_IN_VISIT: readonly string[] = ['satisfaction', 'patience']
 
 type Fields = Readonly<Record<string, unknown>>
 const isFields = (value: unknown): value is Fields => typeof value === 'object' && value !== null

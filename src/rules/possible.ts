@@ -3,7 +3,7 @@
 // salvandola prenderebbe il posto di una buona. Per questo si guarda sia prima di aprire sia prima di salvare (PA-119).
 //
 // Qui sta solo ciò che ferma una partita, o che non si aggiusta più da sé. Un conto che non torna no: la partita va avanti (regole.md, 12).
-import { AVATARS, CARRIED_BY_HAND, DAY, FLOORS, LOTS, PAPER_BAGS, START_TIME, SYMBOLS, getFurniture, getGoods, getStructure, holds, misfit } from '../catalog'
+import { AVATARS, CARRIED_BY_HAND, DAY, FLOORS, HOUR, HOURS_KEPT, LOTS, PAPER_BAGS, START_TIME, SYMBOLS, getFurniture, getGoods, getStructure, holds, misfit } from '../catalog'
 import { cellFrom, type CatalogId, type Edge, type Id } from '../shared/basics'
 import { TINTS } from '../shared/tints'
 import { isInPlace, waitsAt } from './checkout/line'
@@ -85,6 +85,14 @@ function* salesRun({ now, history: { sales: { days, weeks } } }: State): Iterabl
   }
   for (const { goods } of [...weeks, ...days]) {
     if (!isInOrder(goods.map(({ product }) => product)) || goods.some(({ units, income }) => units < 1 || income < 0)) yield { rule: 'SO-77', says: `non si possono essere venduti ${JSON.stringify(goods)}` }
+  }
+}
+
+/** Le ore che si conservano sono degli ultimi giorni finiti, senza buchi, e ogni giorno le ha in ordine (SO-77). */
+function* hoursRun({ now, history: { hours } }: State): Iterable<Problem> {
+  const yesterday = dayOf(now) - 1, { length } = hours
+  if (length > HOURS_KEPT || hours.some(({ day, hours: its }, index) => day !== yesterday - length + 1 + index || its.some(({ hour }, place) => hour >= DAY / HOUR || (place > 0 && its[place - 1].hour >= hour)))) {
+    yield { rule: 'SO-77', says: `è il giorno ${yesterday + 1}, e le ore sono dei giorni ${hours.map(({ day, hours: its }) => `${day} (${its.map(({ hour }) => hour).join(', ')})`).join('; ')}` }
   }
 }
 
@@ -396,6 +404,6 @@ function* linesHold(state: State): Iterable<Problem> {
 }
 
 export const POSSIBLE: readonly Check[] = [
-  idsUnique, ownerIsHere, timeRuns, salesRun, shopTurns, wakesRing, buildingFits, looksExist, furnitureFits, waysOpen, peopleStand, goodsFit, nothingEmpty, handsHold,
+  idsUnique, ownerIsHere, timeRuns, salesRun, hoursRun, shopTurns, wakesRing, buildingFits, looksExist, furnitureFits, waysOpen, peopleStand, goodsFit, nothingEmpty, handsHold,
   listsHold, workGoesOn, visitorsCome, pastHolds, shoppingGoesOn, linesHold,
 ]

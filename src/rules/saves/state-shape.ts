@@ -1,16 +1,16 @@
 // La forma di una partita (docs/tecnica/salvataggi.md, 3): le voci di state.ts, una per una. Chi ne aggiunge una là non può
 // dimenticarla qui, perché il progetto non si compila più.
 import { DEPARTMENTS, FURNITURE, STRUCTURE, TREE_NODES, getFurniture } from '../../catalog'
-import type { Named } from '../../shared/basics'
+import type { CatalogId, Named } from '../../shared/basics'
 import type { Opening } from '../../shared/commands'
 import type { PageState } from '../../shared/envelopes'
 import type { PriceMoment, ShelfMoment } from '../../shared/pages/account'
 import type { OwnerSaying } from '../../shared/pages/saying'
-import { CARRIERS, TRAVELS } from '../../shared/visitors'
+import { CARRIERS, TRAVELS, type Thought } from '../../shared/visitors'
 import type {
   AimState, ArticleState, Awake, BrowseState, Browsing, Building, Carried, CauseTotal, DayAccount, DeliveryState, DepartmentCount, FurnitureState, GoodsCount, GroupState, GrowthState, Handling,
-  HistoryState, InLine, KindTotal, LackState, LateState, LedgerRow, Lending, LimitState, Line, LineState, Missing, MoneyState, NoticeCode, NoticeState, OnShelf, Part, PartyState, PastVisit, Paying, PersonState, PhotoState, Picking,
-  PieceState, PlanState, PriceState, RoomState, SalesState, Scanning, ShelfState, ShopState, SoldState, SpotTint, Stack, State, Stay, SwapState, TaskState, Trip, TruckState, VisitState, VisitsState, WallTint,
+  HistoryState, HourState, InLine, KindTotal, LackState, LateState, LedgerRow, Lending, LimitState, Line, LineState, Missing, MoneyState, NoticeCode, NoticeState, OnShelf, Part, PartyState, PastVisit, Paying, PersonState, PhotoState, Picking,
+  PieceState, PlanState, PriceState, RoomState, SalesState, Scanning, ShelfState, ShopState, SoldState, SpotTint, Stack, State, Stay, SwapState, TaskState, ThoughtState, Trip, TruckState, VisitState, VisitsState, WallTint,
 } from '../state'
 import { byCode, either, flag, list, maybe, measure, named, none, object, oneOf, pair, such, text, whole, type Shape } from './shape'
 import { edge, facing, place, product, work } from './shared-shapes'
@@ -54,12 +54,18 @@ const cause = either(
   object<Extract<CauseTotal, { readonly cause: 'price' }>>({ cause: oneOf('price'), product, customers: whole, lost: maybe(whole), moment: maybe(priceMoment) }),
 )
 
-const party = { people: whole, travel: oneOf(...TRAVELS), budget: whole, carrier: oneOf(...CARRIERS), came: whole, paid: maybe(whole) }
+const party = { people: whole, travel: oneOf(...TRAVELS), budget: whole, carrier: oneOf(...CARRIERS), came: whole, paid: maybe(whole), joined: maybe(whole), out: maybe(whole) }
+/** Quelli che parlano di un prodotto. */
+type About = Extract<Thought, { readonly product: CatalogId }>
+const thought = either(
+  object<{ readonly is: About['is']; readonly product: CatalogId }>({ is: oneOf('goodPrices', 'tooDear', 'notFound'), product }),
+  object<{ readonly is: Exclude<Thought, About>['is'] }>({ is: oneOf('nothingSold', 'longQueue', 'noBags', 'foundAll', 'wantsBasket', 'wantsCart', 'noPlants', 'noParking') }),
+)
 const spree = {
   swaps: list(object<SwapState>({ product, instead: product })), impulse: maybe(product),
   lacked: list(object<LackState>({ product, units: whole, price: whole, at: whole, shelf: here })),
-  browse: maybe(object<BrowseState>({ at: whole, sold: list(product), seen: list(object({ furniture: whole, shelf: whole })) })),
-  group: whole, day: whole, taken: lines, moment: maybe(either(shelfMoment, priceMoment)),
+  browse: maybe(object<BrowseState>({ at: whole, sold: list(product), seen: list(object({ furniture: whole, shelf: whole })), gaveUp: maybe(whole) })),
+  thoughts: list(object<ThoughtState>({ at: whole, thought })), group: whole, day: whole, taken: lines, moment: maybe(either(shelfMoment, priceMoment)),
   list: list(object<ArticleState>({ product, units: whole, matters: oneOf('essential', 'normal', 'optional'), went: maybe(oneOf('taken', 'similar', 'missing', 'price', 'without', 'noRoom')) })),
 }
 const visit = object<VisitState>({
@@ -169,6 +175,7 @@ export const GAME: Shape<State> = object<State>({
   notices: list(notice),
   history: object<HistoryState>({
     goods: list(object<GoodsCount>({ product, bought: whole, sold: whole, today: whole, billed: whole })),
+    hours: list(object<HistoryState['hours'][number]>({ day: whole, hours: list(object<HourState>({ hour: whole, entered: whole, bought: whole, people: whole, line: whole, kinds: list(object<KindTotal>({ kind: moneyKind, amount: whole })) })) })),
     visits: list(object<PastVisit>({ ...party, ...spree, id: whole, look: whole, wardrobe: whole, entered: whole, left: whole })),
     sales: object<SalesState>({
       days: list(object<SalesState['days'][number]>({ day: whole, goods: sold })), weeks: list(object<SalesState['weeks'][number]>({ from: whole, goods: sold })),
