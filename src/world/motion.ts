@@ -19,6 +19,8 @@ const HURRY = 0.1
 export const STRIDE = 1.5
 
 const ROUND = Math.PI * 2
+/** In fila, o mentre paga: davanti ha qualcuno, o la cassa. */
+const LINES_UP: Readonly<Record<number, true | undefined>> = { [ACTION.wait]: true, [ACTION.pay]: true }
 const moves = (action: number): boolean => action === ACTION.walk || action === ACTION.run || action === ACTION.drive
 
 /** L'angolo più corto da `from` a `to`, fra −π e π. */
@@ -322,29 +324,31 @@ export class Motion {
   }
   /**
    * Dove va il carrello di chi cammina: davanti o dietro, e da che parte sta la sua strada `far` metri più avanti in linea d'aria. Più in là di
-   * ciò che si sa si va dritto. Un tratto «dietro» fra due «davanti» è una curva: il carrello la fa senza fermarsi. `null`: non cammina.
+   * ciò che si sa si va dritto. Un tratto «dietro» fra due «davanti» è una curva: il carrello la fa senza fermarsi. In fila e alla cassa sta
+   * sempre dietro, e chi ci sta arrivando se lo mette dietro un po' prima. `null`: non cammina.
    */
   carting(row: number, far: number): { readonly wants: 'ahead' | 'behind'; readonly way: number } | null {
     if (!this.length[row] || !moves(this.action(row))) return null
     const startX = this.roadX[row], startZ = this.roadZ[row]
-    let wants = this.carts[this.current(row)], fromX = startX, fromZ = startZ, aheadX = Math.sin(this.yaw[row]), aheadZ = Math.cos(this.yaw[row])
+    let cart = 0, way: number | null = null, fromX = startX, fromZ = startZ, aheadX = Math.sin(this.yaw[row]), aheadZ = Math.cos(this.yaw[row])
     for (let i = 0; i < this.length[row]; i++) {
       const at = row * PLACES + ((this.head[row] + i) % PLACES), toX = this.to[at * 2], toZ = this.to[at * 2 + 1], dx = toX - fromX, dz = toZ - fromZ, long = Math.hypot(dx, dz)
-      if (!moves(this.kind[at])) break
-      if (wants === 2 && this.carts[at] === 1) wants = 1
-      if (long < 1e-6) continue
+      if (!moves(this.kind[at])) { if (LINES_UP[this.kind[at]]) cart = 2; break }
+      // dopo il punto che si guarda conta solo se il carrello torna davanti
+      if (way === null || this.carts[at] === 1) cart = this.carts[at]
+      if (way !== null || long < 1e-6) continue
       aheadX = dx / long
       aheadZ = dz / long
       // il punto di questo tratto che sta proprio a `far` da qui
-      const x = fromX - startX, z = fromZ - startZ, along = x * aheadX + z * aheadZ, out = Math.sqrt(Math.max(0, far * far - x * x - z * z + along * along)) - along
-      if (out <= long) return { wants: wants === 2 ? 'behind' : 'ahead', way: Math.atan2(x + aheadX * Math.max(0, out), z + aheadZ * Math.max(0, out)) }
+      const x = fromX - startX, z = fromZ - startZ, along = x * aheadX + z * aheadZ, out = Math.max(0, Math.sqrt(Math.max(0, far * far - x * x - z * z + along * along)) - along)
+      if (out <= long) way = Math.atan2(x + aheadX * out, z + aheadZ * out)
       fromX = toX
       fromZ = toZ
     }
-    return { wants: wants === 2 ? 'behind' : 'ahead', way: Math.atan2(fromX + aheadX * far - startX, fromZ + aheadZ * far - startZ) }
+    return { wants: cart === 2 ? 'behind' : 'ahead', way: way ?? Math.atan2(fromX + aheadX * far - startX, fromZ + aheadZ * far - startZ) }
   }
-  /** Dove sta il suo carrello per le regole, adesso. */
-  cart(row: number): 'ahead' | 'behind' { return this.length[row] && this.carts[this.current(row)] === 2 ? 'behind' : 'ahead' }
+  /** Dove sta il suo carrello, adesso. */
+  cart(row: number): 'ahead' | 'behind' { const at = this.current(row); return this.length[row] && (this.carts[at] === 2 || LINES_UP[this.kind[at]]) ? 'behind' : 'ahead' }
   /** Quanti tratti aspettano il loro turno. */
   waiting(row: number): number { return Math.max(0, this.length[row] - 1) }
 

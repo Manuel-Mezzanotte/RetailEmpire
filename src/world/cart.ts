@@ -13,14 +13,21 @@ const MIDDLE = (NEAR + FAR) / 2
 export const BASIN = 0.45
 /** Chi se lo tira dietro lo tiene un po' più lontano: camminando i talloni vanno indietro di 31 centimetri. */
 const BEHIND = 0.45
-/** Il mezzo del carrello sta sulla strada che farà chi lo spinge, tanti metri più avanti in linea d'aria: così la curva la fa prima lui. */
+/** Il carrello va verso il punto della strada tanti metri più avanti, in linea d'aria: così la curva la fa prima lui. */
 export const ROAD_AHEAD = 0.85
-/** Quanto gira in fretta, in radianti al secondo: spinto, e quando da dietro torna davanti. E in quanto si raddrizza nelle mani, in secondi. */
-const TURNS = 4.5, SWINGS = 3.2, SETTLES = 0.1
-/** E non va mai incontro a chi lo prende, o via da lui, più svelto di così, in metri al secondo. */
-const FASTEST = 1.5
-/** Girarlo di più, in radianti, vuol dire portarlo intorno a sé: si fa solo se da quella parte c'è posto. */
-const AROUND = 0.9
+/** Quanto gira in fretta, in radianti al secondo: spinto, e quando da dietro torna davanti. E in quanto si raddrizza, in secondi. */
+const TURNS = 4.5, SWINGS = 3.5, SETTLES = 0.1
+/** Chi lo riprende se lo tira vicino, o se lo allontana, non più svelto di così, in metri al secondo. */
+const REACHES = 1.2
+/**
+ * Girarlo di più, in radianti, vuol dire portarlo intorno a sé: si fa solo se da quella parte c'è posto. Uno tirato, in curva, resta indietro di
+ * più, ed è giusto così.
+ */
+const AROUND = 0.9, TRAILS = 2.2
+/** Chi spinge verso un arredo o un muro volta il carrello da una parte, di tanto alla volta e fino a tanto, in radianti. */
+const STEERS = 0.25, MOST_STEPS = 12
+/** Dove si guarda se c'è posto, in metri da chi lo porta: l'ultimo punto è un po' oltre la punta. */
+const PARTS = [NEAR + 0.2, MIDDLE, FAR + 0.1]
 /** Le mani stanno sul manico se è girato come chi lo spinge, e se ce l'ha proprio davanti. */
 const STRAIGHT = 0.3, AT_HAND = 0.1
 
@@ -28,21 +35,26 @@ const STRAIGHT = 0.3, AT_HAND = 0.1
 export interface Going { readonly x: number; readonly z: number; readonly way: number; readonly wants: 'ahead' | 'behind' }
 /** Si può passare da lì: non c'è un arredo né un muro. */
 type Free = (x: number, z: number) => boolean
+const limited = (value: number, most: number): number => Math.max(-most, Math.min(most, value))
 
 export class Cart {
   /** Il mezzo del carrello, e da che parte guarda la vasca: il manico sta dalla parte opposta. */
   x: number
   z: number
   turn: number
-  /**
-   * `pushed`: davanti, con le mani sopra. `pulled`: dietro, attaccato per il capo più vicino. `passed`: fermo dov'è, mentre chi lo portava gli
-   * passa accanto per tirarselo dietro. `round`: da dietro sta tornando davanti, girandogli intorno.
-   */
-  state: 'pushed' | 'pulled' | 'passed' | 'round' = 'pushed'
-  /** Da quale capo lo si tira: 1 la punta della vasca, -1 il manico. */
+  /** `pushed`: davanti, con le mani sopra. `pulled`: dietro, tirato per il capo più vicino. `round`: passa da davanti a dietro, o al contrario, girando intorno a chi lo porta. */
+  state: 'pushed' | 'pulled' | 'round' = 'pushed'
+  /** Il capo da cui lo si tira, 1 la punta della vasca e -1 il manico, e a che distanza lo si tiene. */
   private hook: 1 | -1 = -1
-  /** Da che parte torna davanti. */
+  private reach = 0
+  /** Girandogli intorno, da che parte va e dove vuole arrivare. */
   private side: 1 | -1 = 1
+  private goal: 'ahead' | 'behind' = 'ahead'
+  /** Dove stava andando chi lo porta, finché camminava. */
+  private going: Pick<Going, 'way' | 'wants'>
+  /** Dov'era chi lo porta un fotogramma fa: ciò che sta davanti si muove con lui. */
+  private wasX: number
+  private wasZ: number
 
   /** Chi lo prende se lo trova davanti; chi c'è già all'apertura, dove dicono le regole. `size`: è grande come chi lo spinge, così le mani stanno sul manico. */
   constructor(x: number, z: number, yaw: number, readonly size = 1, wants: 'ahead' | 'behind' = 'ahead') {
@@ -50,11 +62,12 @@ export class Cart {
     this.turn = pulled ? yaw + Math.PI : yaw
     this.x = x + Math.sin(this.turn) * far
     this.z = z + Math.cos(this.turn) * far
+    this.wasX = x
+    this.wasZ = z
+    this.going = { way: yaw, wants }
     if (pulled) this.state = 'pulled'
   }
 
-  /** Il capo del manico, o la punta della vasca. */
-  end(which: 1 | -1): readonly [x: number, z: number] { const far = (LONG * this.size * which) / 2; return [this.x + Math.sin(this.turn) * far, this.z + Math.cos(this.turn) * far] }
   /** Da che parte sta il suo mezzo, visto da chi è lì; e quanto è lontano. */
   from(x: number, z: number): readonly [angle: number, far: number] { return [Math.atan2(this.x - x, this.z - z), Math.hypot(this.x - x, this.z - z)] }
   /** Chi sta lì, girato così, ha le mani sul manico. */
@@ -63,65 +76,92 @@ export class Cart {
     return this.state === 'pushed' && Math.abs(far - MIDDLE * this.size) < AT_HAND && Math.abs(turnBetween(angle, yaw)) < STRAIGHT
   }
 
-  /** Un fotogramma di chi cammina portandoselo. Chi sta fermo non lo tocca: resta dov'è. */
+  /**
+   * Un fotogramma di chi si ferma: il carrello resta dov'è. Solo se intanto gli si vede fare l'ultimo passo (`glides`), o se gli stava girando
+   * intorno, finisce quello che faceva. E se tocca un arredo, o chi lo porta ci è finito dentro, si sposta di quanto basta.
+   */
+  rests(x: number, z: number, glides: boolean, seconds: number, free: Free): void {
+    if (this.state === 'round' || (this.state === 'pushed' && glides)) return this.goes({ x, z, ...this.going }, seconds, free)
+    this.wasX = x
+    this.wasZ = z
+    const [angle, far] = this.from(x, z), off = turnBetween(angle, this.open(x, z, angle, angle, free))
+    if (off || this.near(x, z) < NEAR - 0.05) this.lead(x, z, angle, far, off, seconds)
+    if (this.state === 'pulled') this.hitch(x, z)
+  }
+  /** Un fotogramma di chi cammina portandoselo. */
   goes({ x, z, way, wants }: Going, seconds: number, free: Free): void {
-    const [angle] = this.from(x, z), off = turnBetween(angle, way)
-    if (this.state === 'pushed' && (wants === 'behind' || (Math.abs(off) > AROUND && !this.clear(x, z, angle, off, free)))) this.leave(x, z, way)
-    else if (this.state === 'pulled' && wants === 'ahead') this.comes(x, z, angle, off, free)
-    else if (this.state === 'passed' && wants === 'ahead' && Math.abs(off) < AROUND) this.state = 'pushed'
-
-    if (this.state === 'passed') this.letBy(x, z, way)
-    else if (this.state === 'pulled') this.follow(x, z)
-    else this.lead(x, z, way, seconds)
+    if (this.state !== 'pulled') { this.x += x - this.wasX; this.z += z - this.wasZ }
+    this.wasX = x
+    this.wasZ = z
+    this.going = { way, wants }
+    const [angle, far] = this.from(x, z), ahead = wants === 'ahead'
+    const off = turnBetween(angle, ahead ? this.open(x, z, way, angle, free) : way + Math.PI), lags = this.state === 'pulled' && !ahead ? TRAILS : AROUND
+    if (Math.abs(off) < lags) {
+      if (ahead) this.state = 'pushed'
+      else if (this.state !== 'pulled') this.hitch(x, z)
+    } else if (this.state !== 'round' || this.goal !== wants) {
+      // se da nessuna parte c'è posto per girarlo lo si tira, o gli si passa accanto
+      const by = [off, off - Math.sign(off) * Math.PI * 2].find((turns) => this.clear(x, z, angle, turns, free))
+      if (by !== undefined) { this.state = 'round'; this.goal = wants; this.side = by < 0 ? -1 : 1 } else if (this.state !== 'pulled') this.hitch(x, z)
+    }
+    if (this.state === 'pulled') this.follow(x, z, seconds)
+    else this.lead(x, z, angle, far, off, seconds)
   }
 
-  /** Non lo spinge più: se lo tira dietro dal capo che ha più vicino andando da quella parte. */
-  private leave(x: number, z: number, way: number): void {
-    const along = ([endX, endZ]: readonly [number, number]): number => (endX - x) * Math.sin(way) + (endZ - z) * Math.cos(way)
-    this.hook = along(this.end(1)) > along(this.end(-1)) ? 1 : -1
-    this.state = 'passed'
+  /** La direzione più vicina alla strada in cui la punta non finisce in un arredo; fra due uguali, quella verso cui è già girato. */
+  private open(x: number, z: number, way: number, angle: number, free: Free): number {
+    const lean = turnBetween(way, angle) < 0 ? -1 : 1
+    for (let i = 0; i <= MOST_STEPS; i++) for (const side of i ? [lean, -lean] : [1]) if (this.fits(x, z, way + STEERS * i * side, free)) return way + STEERS * i * side
+    return way
   }
-  /** Gli passa accanto: quando è più in là del capo da tirare, lo prende. */
-  private letBy(x: number, z: number, way: number): void {
-    const [endX, endZ] = this.end(this.hook), beyond = (x - endX) * Math.sin(way) + (z - endZ) * Math.cos(way)
-    if (beyond > 0 && Math.hypot(x - endX, z - endZ) >= BEHIND * this.size) { this.state = 'pulled'; this.follow(x, z) }
+  /** Girato così intorno a lui non tocca niente, dal manico a un po' oltre la punta. */
+  private fits(x: number, z: number, angle: number, free: Free): boolean {
+    return PARTS.every((part) => free(x + Math.sin(angle) * part * this.size, z + Math.cos(angle) * part * this.size))
   }
-  /** Lo si tira: il capo preso segue chi cammina, e l'altro gli va dietro. Come un rimorchio, non gira mai di scatto. */
-  private follow(x: number, z: number): void {
-    const [endX, endZ] = this.end(this.hook), far = Math.hypot(endX - x, endZ - z), keeps = BEHIND * this.size
-    if (far <= keeps) return
-    const [otherX, otherZ] = this.end(this.hook === 1 ? -1 : 1), nearX = x + ((endX - x) * keeps) / far, nearZ = z + ((endZ - z) * keeps) / far
+  /** Quanto è lontano il suo bordo da chi sta lì. */
+  private near(x: number, z: number): number {
+    const sin = Math.sin(this.turn), cos = Math.cos(this.turn), along = Math.abs((this.x - x) * sin + (this.z - z) * cos), aside = Math.abs((this.x - x) * cos - (this.z - z) * sin)
+    return Math.hypot(Math.max(0, along - (LONG / 2) * this.size), Math.max(0, aside - WIDE * this.size))
+  }
+  /** Girandolo di tanto non tocca niente: si guarda la sua punta, ogni venti gradi. */
+  private clear(x: number, z: number, angle: number, by: number, free: Free): boolean {
+    const steps = Math.ceil(Math.abs(by) / 0.35)
+    return Array.from({ length: steps }, (_, i) => angle + (by * (i + 1)) / steps).every((at) => this.fits(x, z, at, free))
+  }
+  /** Uno dei suoi capi, e quanto è lontano da chi sta lì. */
+  private end(which: 1 | -1, x: number, z: number): readonly [endX: number, endZ: number, far: number] {
+    const half = (LONG * this.size * which) / 2, endX = this.x + Math.sin(this.turn) * half, endZ = this.z + Math.cos(this.turn) * half
+    return [endX, endZ, Math.hypot(endX - x, endZ - z)]
+  }
+  /** Da adesso lo si tira, dal capo più vicino. */
+  private hitch(x: number, z: number): void {
+    this.state = 'pulled'
+    this.hook = this.end(1, x, z)[2] < this.end(-1, x, z)[2] ? 1 : -1
+    this.reach = this.end(this.hook, x, z)[2]
+  }
+  /** Lo si tira: il capo più vicino segue chi cammina, e l'altro gli va dietro come un rimorchio. Finché è più vicino del braccio, resta fermo. */
+  private follow(x: number, z: number, seconds: number): void {
+    const keeps = BEHIND * this.size
+    if (this.end(this.hook, x, z)[2] < keeps) this.hitch(x, z)
+    const [endX, endZ, far] = this.end(this.hook, x, z)
+    this.reach = Math.max(keeps, Math.min(this.reach - REACHES * seconds, far))
+    if (far <= this.reach) return
+    const [otherX, otherZ] = this.end(this.hook === 1 ? -1 : 1, x, z), nearX = x + ((endX - x) * this.reach) / far, nearZ = z + ((endZ - z) * this.reach) / far
     const long = Math.hypot(otherX - nearX, otherZ - nearZ), toX = (otherX - nearX) / long, toZ = (otherZ - nearZ) / long
     this.x = nearX + (toX * LONG * this.size) / 2
     this.z = nearZ + (toZ * LONG * this.size) / 2
     this.turn = Math.atan2(-toX * this.hook, -toZ * this.hook)
   }
-  /** Da dietro torna davanti: subito se basta poco, se no girando intorno a chi lo porta, dalla parte dove c'è posto. Se non ce n'è, aspetta. */
-  private comes(x: number, z: number, angle: number, off: number, free: Free): void {
-    if (Math.abs(off) < AROUND || this.clear(x, z, angle, off, free)) this.side = off < 0 ? -1 : 1
-    else if (this.clear(x, z, angle, off - Math.sign(off) * Math.PI * 2, free)) this.side = off < 0 ? 1 : -1
-    else return
-    this.state = Math.abs(off) < AROUND ? 'pushed' : 'round'
-  }
-  /** Girandolo di tanto non tocca niente: si guarda la sua punta, ogni venti gradi. */
-  private clear(x: number, z: number, angle: number, by: number, free: Free): boolean {
-    const steps = Math.ceil(Math.abs(by) / 0.35), far = FAR * this.size + 0.1
-    return Array.from({ length: steps }, (_, i) => angle + (by * (i + 1)) / steps).every((at) => free(x + Math.sin(at) * far, z + Math.cos(at) * far))
-  }
   /** Lo si spinge: sta alla sua distanza, e gira verso la strada. */
-  private lead(x: number, z: number, way: number, seconds: number): void {
-    const [angle, far] = this.from(x, z), near = 1 - Math.exp(-seconds / SETTLES)
-    let by = turnBetween(angle, way)
-    if (this.state === 'round') {
-      // sempre dalla stessa parte, anche quando è proprio dietro
-      if (Math.abs(by) < AROUND) this.state = 'pushed'
-      else if (Math.sign(by) !== this.side) by += this.side * Math.PI * 2
-    }
-    const most = (this.state === 'round' ? SWINGS : TURNS) * seconds, at = angle + Math.max(-most, Math.min(most, by)), out = far + Math.max(-FASTEST * seconds, Math.min(FASTEST * seconds, (MIDDLE * this.size - far) * near))
+  private lead(x: number, z: number, angle: number, far: number, off: number, seconds: number): void {
+    const near = 1 - Math.exp(-seconds / SETTLES), swings = this.state === 'round'
+    // girandogli intorno va sempre dalla stessa parte, anche quando è proprio dall'altra
+    const by = swings && Math.sign(off) !== this.side ? off + this.side * Math.PI * 2 : off
+    const most = (swings ? SWINGS : TURNS) * seconds, at = angle + limited(by * near, most), out = far + limited((MIDDLE * this.size - far) * near, REACHES * seconds)
     // chi lo spinge dalla parte della vasca continua così: non si gira su se stesso
-    const faces = Math.abs(turnBetween(this.turn, angle)) > Math.PI / 2 ? at + Math.PI : at, turn = turnBetween(this.turn, faces), fastest = Math.max(most, Math.abs(turn) * near)
+    const faces = Math.abs(turnBetween(this.turn, at)) > Math.PI / 2 ? at + Math.PI : at
     this.x = x + Math.sin(at) * out
     this.z = z + Math.cos(at) * out
-    this.turn += Math.max(-fastest, Math.min(fastest, turn))
+    this.turn += limited(turnBetween(this.turn, faces) * near * 2, most * 1.5)
   }
 }

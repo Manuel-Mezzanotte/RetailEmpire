@@ -294,7 +294,7 @@ test('AS-145: chi si scosta scivola accanto a un arredo, a un muro e ai loro spi
       makeRoom([one, ...pushing], () => 0.35)
       const { asideX, asideZ } = one
       stepAside(one, FRAME)
-      stayOut(one, [one.x, one.z], () => corner)
+      stayOut(one, FRAME, [one.x, one.z], () => corner)
       jump = Math.max(jump, Math.hypot(one.asideX - asideX, one.asideZ - asideZ) / FRAME)
       aside = Math.max(aside, one.asideX)
       for (const part of ahead ? [0, 0.5, 1] : [0]) least = Math.min(least, far(one.x + one.asideX, one.z + one.asideZ - part))

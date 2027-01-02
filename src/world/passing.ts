@@ -311,18 +311,19 @@ export function stepAside(one: Passer, seconds: number): void {
 export type Edge = readonly [x1: number, z1: number, x2: number, z2: number]
 /**
  * Scostandosi non si entra mai in un arredo, in un muro o nel loro spigolo: ci si scivola accanto. Fra toccare una persona e toccare un mobile,
- * meglio la persona. Vale per la testa di chi cammina e per tutto il carrello. Chi ci passa vicino già per la sua strada è trattenuto meno.
- * `roadX` e `roadZ`: dove lo porta la sua strada.
+ * meglio la persona. Vale per la testa di chi cammina e per tutto il carrello, che però gira, e non deve spostare di scatto chi lo spinge. Chi ci
+ * passa vicino già per la sua strada è trattenuto meno. `roadX` e `roadZ`: dove lo porta la sua strada.
  */
-export function stayOut(one: Passer, [roadX, roadZ]: At, edgesBy: (x: number, z: number) => readonly Edge[]): void {
+export function stayOut(one: Passer, seconds: number, [roadX, roadZ]: At, edgesBy: (x: number, z: number) => readonly Edge[]): void {
   if (!one.asideX && !one.asideZ) return
   for (const part of one.ahead ? [0, 0.5, 1] : [0]) {
     const x = roadX + Math.sin(one.points) * one.ahead * part, z = roadZ + Math.cos(one.points) * one.ahead * part
     for (const edge of edgesBy(x + one.asideX, z + one.asideZ)) {
       const [nearX, nearZ] = awayFrom(edge, x + one.asideX, z + one.asideZ), far = Math.hypot(nearX, nearZ), road = Math.hypot(...awayFrom(edge, x, z)), least = Math.min(one.half, road * 2 - one.half)
       if (far >= least || far < 1e-3) continue
-      one.asideX += nearX * (least / far - 1)
-      one.asideZ += nearZ * (least / far - 1)
+      const by = part ? Math.min(least - far, FASTEST * seconds) / far : least / far - 1
+      one.asideX += nearX * by
+      one.asideZ += nearZ * by
     }
   }
 }

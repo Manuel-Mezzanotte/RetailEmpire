@@ -484,15 +484,14 @@ export class Cast {
     else this.feet.forget(row)
   }
   /**
-   * Il carrello segue chi cammina, davanti o dietro; chi si ferma lo lascia dov'è, anche se si volta. Finché lo si vede scivolare fermandosi, il
-   * carrello scivola con lui.
+   * Il carrello segue chi cammina, davanti o dietro; chi si ferma lo lascia dov'è, anche se si volta.
    */
   private roll({ cart, row, carried }: Person, seconds: number): void {
     const { motion } = this.play
     if (!cart) { carried.into = null; return }
-    const x = motion.x[row], z = motion.z[row], to = motion.carting(row, ROAD_AHEAD), glides = !to && cart.state === 'pushed' && !motion.still(row), here = cellAt(x, z, motion.floor(row))
-    if (to) cart.goes({ x, z, ...to }, seconds, (atX, atZ) => this.fits(here, atX, atZ))
-    else if (glides) cart.goes({ x, z, way: cart.from(x, z)[0], wants: 'ahead' }, seconds, () => true)
+    const x = motion.x[row], z = motion.z[row], to = motion.carting(row, ROAD_AHEAD), here = cellAt(x, z, motion.floor(row)), free = (atX: number, atZ: number): boolean => this.fits(here, atX, atZ)
+    if (to) cart.goes({ x, z, ...to }, seconds, free)
+    else cart.rests(x, z, !motion.still(row), seconds, free)
     carried.into = { x: cart.x, y: BASIN * cart.size, z: cart.z, turn: cart.turn, scale: 1 }
   }
   /** Chi si ferma dove c'è già qualcuno gli sta intorno (AS-145, CL-60); quando riparte torna in mezzo alla sua strada. */
@@ -539,13 +538,13 @@ export class Cast {
     for (const passer of all) {
       const road = [passer.x - passer.stoodX, passer.z - passer.stoodZ] as const
       stepAside(passer, seconds)
-      stayOut(passer, road, (x, z) => this.edgesBy(x, z))
+      stayOut(passer, seconds, road, (x, z) => this.edgesBy(x, z))
     }
     for (const { row, passer } of this.all.values()) this.people.twist(row, passer.chest, passer.head)
   }
   /** Chi cammina con il carrello è lungo un metro di più, dalla parte dove ce l'ha; quando lo lascia fermo, chi passa si scosta da tutti e due. */
   private withCart({ cart, passer, parked, row }: Person): void {
-    const { motion } = this.play, goes = !!cart && cart.state !== 'passed' && motion.carting(row, ROAD_AHEAD) !== null
+    const { motion } = this.play, goes = !!cart && motion.carting(row, ROAD_AHEAD) !== null
     passer.half = goes ? WIDE : HALF
     passer.ahead = goes ? 1 : 0
     if (!cart) return
