@@ -61,9 +61,13 @@ test('SC-181, SC-187: barre, avvisi, tablet, schede, pezzi comuni, ciò che vien
 test('SC-222: ogni arredo che si può comprare dice a che cosa serve, nelle due lingue, in una frase sola di 100 caratteri al massimo', () => {
   const sold = FURNITURE.filter((model) => isBuilt(model) && !NOT_SOLD_YET.includes(model.id))
   assert.ok(sold.length >= 8, `gli arredi in vendita sono ${sold.length}`)
-  // né una di meno, né una rimasta di un arredo che non si vende
-  for (const language of ['it', 'en'] as const) assert.deepEqual(Object.keys(furniture[language]).sort(), sold.map(({ id }) => id).sort(), language)
-  assert.deepEqual(sold.flatMap(({ id }) => problemsOf(id, 'purposes', { it: furniture.it[id], en: furniture.en[id] })), [])
+  for (const language of ['it', 'en'] as const) {
+    const said = Object.keys(furniture[language])
+    assert.deepEqual(sold.filter(({ id }) => !said.includes(id)).map(({ id }) => id), [], `senza frase, ${language}`)
+    // quelle della fase 2 sono pronte prima che si venda: nessuna però è di un arredo che non c'è, che non si vende o di una fase dopo
+    assert.deepEqual(said.filter((id) => !FURNITURE.some((model) => model.id === id && model.phase <= 2 && !NOT_SOLD_YET.includes(id))), [], `in più, ${language}`)
+  }
+  assert.deepEqual(Object.keys(furniture.it).flatMap((id) => problemsOf(id, 'purposes', { it: furniture.it[id as keyof typeof furniture.it], en: furniture.en[id as keyof typeof furniture.en] })), [])
 })
 
 test('SC-158, SC-175: le voci del manuale sono le stesse nelle due lingue, e ogni riga ha il suo «Portami lì»', () => {

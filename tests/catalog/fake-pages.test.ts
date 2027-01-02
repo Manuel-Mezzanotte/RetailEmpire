@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { getFurniture, getProduct } from '@/catalog'
-import { lot } from '@/shared/basics'
+import { lot, type CatalogId } from '@/shared/basics'
 import type { PageBase } from '@/shared/pages'
 import type { BarPage } from '@/shared/pages/bar'
 import type { BuildPage } from '@/shared/pages/build'
@@ -75,16 +75,22 @@ test('formati.md, 6: con il tempo che va la barra torna una volta al minuto, non
   assert.deepEqual(bars.slice(before).map(({ minute, paused }) => [(minute - bars[0].minute) / MINUTE, paused]), [[0, false], [1, false], [2, false], [3, false], [4, false]])
 })
 
-test('formati.md, 6: in Costruisci ci sono gli otto arredi della fase 1, con quanto manca a chi non può comprarli', () => {
-  const prices = [['wall-shelf-small', 150], ['wall-shelf-large', 380], ['gondola-small', 350], ['fridge-single-door', 1000], ['fridge-double-door', 1250], ['checkout-compact', 600], ['storage-rack-small', 260], ['cold-storage-rack', 900]]
+test('formati.md, 6: in Costruisci ci sono i ventisei arredi che oggi si comprano, con quanto manca a chi non può comprarli', () => {
+  // arredi.csv, nell'ordine dei codici: gli otto della fase 1, e i diciotto del giro 1 della fase 2
+  const prices: readonly (readonly [CatalogId, number])[] = [
+    ['wall-shelf-small', 150], ['wall-shelf-large', 380], ['wall-shelf-tall', 620], ['display-shelf-low', 260], ['gondola-small', 350], ['gondola-large', 1450], ['gondola-low', 300],
+    ['corner-shelf-inner', 240], ['corner-shelf-outer', 220], ['end-cap', 320], ['pegboard-panel', 260], ['basket-shelf', 420], ['slanted-shelf', 520], ['heavy-duty-shelf', 780], ['split-shelf', 690],
+    ['fridge-single-door', 1000], ['fridge-double-door', 1250], ['checkout-compact', 600], ['storage-rack-small', 260], ['cold-storage-rack', 900],
+    ['basket-stand-small', 500], ['rolling-basket-stack', 500], ['cart-row', 2000], ['kids-cart-row', 420], ['cart-row-large', 2000], ['basket-stand-large', 500],
+  ]
   const read = ({ items }: BuildPage) => items.map(({ model, price, can }) => [model, price / 100, can.buy])
   const missing = (euros: number) => ({ code: 'money.short', missing: euros * 100 })
-  assert.deepEqual(read(PAGES.build.full), prices.map(([model, price]) => [model, price, price === 1000 ? missing(100) : price === 1250 ? missing(350) : null]))
-  assert.deepEqual(read(PAGES.build.empty), prices.map(([model, price]) => [model, price, missing(Number(price))]))
+  assert.deepEqual(read(PAGES.build.full), prices.map(([model, price]) => [model, price, price > 900 ? missing(price - 900) : null]))
+  assert.deepEqual(read(PAGES.build.empty), prices.map(([model, price]) => [model, price, missing(price)]))
   const shop = new FakeShop(GAME)
   assert.ok(ask<BuildPage>(shop, 'build')!.items.every(({ can }) => can.buy === null))
   shop.balance = 25_999
-  assert.deepEqual(ask<BuildPage>(shop, 'build')!.items.filter(({ can }) => can.buy === null).map(({ model }) => model), ['wall-shelf-small'])
+  assert.deepEqual(ask<BuildPage>(shop, 'build')!.items.filter(({ can }) => can.buy === null).map(({ model }) => model), ['wall-shelf-small', 'corner-shelf-inner', 'corner-shelf-outer'])
   assert.ok([PAGES.build.full, PAGES.build.empty, ask<BuildPage>(shop, 'build')!].every(({ quote }) => quote === null))
 })
 

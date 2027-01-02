@@ -130,7 +130,10 @@ test('modelli, 7: ogni cartellino si vede intero da dove guarda la telecamera, e
       const board = model.boards.filter((one) => one.shelf === i + 1).sort((a, b) => Math.abs(a.y - tag.y) - Math.abs(b.y - tag.y))[0]
       // la merce comincia dal filo dell'asse: lo sguardo che sfiora il bordo di sopra del cartellino lì è già sotto il suo piano
       const gap = z * out - deep - (board.z * out + board.depth / 2)
-      assert.ok(gap > 0 && tag.y + high - gap * falls <= board.y + 0.0005, `${why}: copre la merce per ${tag.y + high - gap * falls - board.y} metri`)
+      // sui ganci la merce pende, e il cartellino le sta sopra; un cestello ha il bordo alto, e il cartellino è appeso a quello
+      if (board.hang) assert.ok(tag.y - high > board.y, `${why}: scende davanti ai ganci`)
+      else if (id === 'basket-shelf') assert.ok(firstHit(shape, [x, tag.y - high * 0.9, z - out * deep * 0.9], [0, -Math.sin(lean), -out * Math.cos(lean)]) < 0.04, `${why}: non è appeso al bordo`)
+      else assert.ok(gap > 0 && tag.y + high - gap * falls <= board.y + 0.0005, `${why}: copre la merce per ${tag.y + high - gap * falls - board.y} metri`)
       if (category === 'stockroom') assert.ok(tag.width < 0.17 && tag.height === 0.09, `${why}: ${tag.width} × ${tag.height}`)
       // da sinistra a destra e dall'alto in basso, verso l'occhio: niente dell'arredo sta in mezzo, e niente gli è più vicino di 3 millimetri
       for (const across of [-0.49, 0, 0.49]) for (const down of [-0.98, -0.5, 0, 0.5, 0.9]) {

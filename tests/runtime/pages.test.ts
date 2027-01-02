@@ -30,7 +30,7 @@ function opened() {
 test('la barra arriva una volta al minuto di gioco, e l’elenco di «Costruisci» solo quando cambia qualcosa (SC-29)', () => {
   const { watch, order, run } = opened()
   assert.equal((watch('bar', { page: 'bar' }) as BarPage).minute, SEVEN)
-  assert.equal((watch('build', { page: 'build' }) as BuildPage).items.length, 8)
+  assert.equal((watch('build', { page: 'build' }) as BuildPage).items.length, 26)
   // togliere la pausa cambia la barra, e basta
   assert.deepEqual(order(pause(false)).map(([key]) => key), ['bar'])
   // appena il tempo parte la partita non è più nuova (SC-30)
@@ -43,15 +43,17 @@ test('la barra arriva una volta al minuto di gioco, e l’elenco di «Costruisci
 })
 
 test('comprando, le pagine arrivano subito, anche in pausa: l’elenco solo se qualcosa non si può più comprare', () => {
-  const { watch, order } = opened()
+  const { watch, order, state } = opened()
+  // con 2.150 € l'arredo più caro, una fila di carrelli da 2.000 €, si compra ancora dopo il primo scaffale e non dopo il secondo
+  state.money.balance = 215_000
   watch('bar', { page: 'bar' })
   watch('build', { page: 'build' })
   const [[key, bar], ...others] = order(buy('wall-shelf-small', 2, 2, 15_000))
-  assert.deepEqual([key, (bar as BarPage).balance, others], ['bar', 135_000, []], 'con 1.350 € si compra ancora tutto')
+  assert.deepEqual([key, (bar as BarPage).balance, others], ['bar', 200_000, []], 'con 2.000 € si compra ancora tutto')
   const [, [second, build]] = order(buy('wall-shelf-small', 3, 2, 15_000))
   assert.equal(second, 'build')
   const { items } = build as BuildPage
-  assert.deepEqual(items.filter(({ can }) => can.buy !== null).map(({ model, can }) => [model, can.buy]), [['fridge-double-door', { code: 'money.short', missing: 5_000 }]])
+  assert.deepEqual(items.filter(({ can }) => can.buy !== null).map(({ model, can }) => [model, can.buy]), ['cart-row', 'cart-row-large'].map((model) => [model, { code: 'money.short', missing: 15_000 }]))
   assert.deepEqual(order(buy('wall-shelf-small', 2, 2, 15_000)), [], 'un acquisto rifiutato non cambia niente')
 })
 

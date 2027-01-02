@@ -2,20 +2,22 @@
 // a mano. Dal gioco si prendono solo i dadi (docs/tecnica/regole.md, 4), perché la sorte dev'essere la stessa.
 import { pick, roll, textId, type Stream } from '../../src/shared/dice'
 import type { CatalogId, Cents } from '../../src/shared/basics'
+import { SOLD_NOW } from './by-hand'
 
 /** Un minuto di gioco, e un giorno. */
 export const MIN = 1_000, DAY = 1_440 * MIN
-/**
- * Il prezzo consigliato in centesimi, il reparto (P dispensa, F banco frigo) e la richiesta, da docs/catalogo/prodotti.csv.
- */
-export const SOLD: Readonly<Record<CatalogId, readonly [price: Cents, aisle: 'P' | 'F', demand: 3 | 2 | 1]>> = {
-  spaghetti: [140, 'P', 3], penne: [110, 'P', 3], rice: [300, 'P', 3], flour: [130, 'P', 2], sugar: [150, 'P', 2], salt: [90, 'P', 2], 'olive-oil': [490, 'P', 2],
-  vinegar: [190, 'P', 1], polenta: [230, 'P', 1], couscous: [260, 'P', 1],
-  'fresh-milk': [160, 'F', 3], 'lactose-free-milk': [210, 'F', 1], yogurt: [110, 'F', 3], butter: [310, 'F', 2], cream: [190, 'F', 1], mozzarella: [350, 'F', 2],
-  ricotta: [240, 'F', 2], eggs: [330, 'F', 3], pudding: [140, 'F', 1], 'fresh-pasta': [390, 'F', 2],
-}
-/** CL-38: la famiglia di un prodotto, cioè il nodo che la apre: la dispensa della partenza, il banco frigo, e l'olio con «Colazione». */
-export const familyOf = (product: CatalogId): string => (product === 'olive-oil' ? 'breakfast' : SOLD[product][1])
+/** Il prezzo consigliato in centesimi, il reparto e la richiesta, dalle righe di docs/catalogo/prodotti.csv che oggi si vendono. */
+export const SOLD: Readonly<Record<CatalogId, readonly [price: Cents, aisle: keyof typeof AISLES, demand: number]>> = Object.fromEntries(
+  SOLD_NOW.map(({ id, prezzo, reparto, richiesta }) => [id, [Math.round(Number(prezzo) * 100), reparto.replace('dept-', '') as keyof typeof AISLES, { alta: 3, media: 2, bassa: 1 }[richiesta]!]]))
+/** CL-44: quanto pesa ogni reparto, e chi lo preferisce; solo quelli che oggi hanno qualcosa in vendita. */
+const AISLES = {
+  'chilled': [13, ['senior']], 'drinks': [10, ['student', 'worker', 'visitor']], 'pantry': [9, ['senior']], 'breakfast': [8, []], 'canned-goods': [7, []], 'snacks': [7, ['student', 'visitor']],
+} as const satisfies Readonly<Record<string, readonly [weight: number, liked: readonly string[]]>>
+/** CL-43: il peso di un prodotto, per la richiesta (CL-45), e per 4 se il profilo preferisce il reparto. */
+const weighs = (product: CatalogId, who: string): number => { const [, aisle, demand] = SOLD[product], [weight, liked] = AISLES[aisle]; return weight * demand * ((liked as readonly string[]).includes(who) ? 4 : 1) }
+/** CL-38: la famiglia di un prodotto, cioè il nodo che la apre. */
+const FAMILIES = new Map(SOLD_NOW.map(({ id, nodo }) => [id, nodo]))
+export const familyOf = (product: CatalogId): string => FAMILIES.get(product)!
 /** I flussi della tabella dei tiri, con i numeri di regole.md, 4. */
 const LOOK = 2, COMES = 10, MINUTE = 11, PEOPLE = 13, THRESHOLD = 14, FIRST_HALF_HOUR = 15, HOW_MANY = 20, BIG_SHOP = 21, BUDGET = 22, ANYWAY = 23, NEEDED = 24, ORDER = 25, FROM = 26, PIECES = 27, MATTERS = 28, MOST = 29
 const draw = (n: number, seed: number, stream: number, ...about: readonly number[]): number => pick(n, seed, stream as unknown as Stream, ...about as [number])
@@ -88,23 +90,23 @@ const LEAVE_ALL: Readonly<Record<Who, number>> = { student: 25, worker: 45, fami
 const TAKE_SIMILAR: Readonly<Record<Who, number>> = { student: 80, worker: 60, family: 60, senior: 35, wealthy: 40, visitor: 75, techFan: 30 }
 const isSuch = (table: Readonly<Record<Who, number>>, stream: number) => (seed: number, group: number): boolean => draw(1_000, seed, stream, group) < table[HOMES[group].who] * 10
 export const leavesAll = isSuch(LEAVE_ALL, 4), takesSimilar = isSuch(TAKE_SIMILAR, 5)
-/** I prodotti che si somigliano (`simili` in prodotti.csv), fra quelli che si vendono qui. Gli altri sono soli. */
-const ALIKE: readonly (readonly CatalogId[])[] = [['spaghetti', 'penne', 'fresh-pasta'], ['rice', 'polenta', 'couscous'], ['fresh-milk', 'lactose-free-milk'], ['yogurt', 'pudding'], ['mozzarella', 'ricotta']]
-export const alike = (product: CatalogId): readonly CatalogId[] => (ALIKE.find((group) => group.includes(product)) ?? []).filter((one) => one !== product)
+/** I prodotti che si somigliano (`simili` in prodotti.csv), fra quelli che si vendono. Gli altri sono soli. */
+const KINDS = new Map(SOLD_NOW.map(({ id, dati }) => [id, /simili=([\w-]+)/.exec(dati)?.[1] ?? id]))
+export const alike = (product: CatalogId): readonly CatalogId[] => [...KINDS.keys()].filter((one) => one !== product && KINDS.get(one) === KINDS.get(product))
 
 /** Un articolo della lista: quanti pezzi ne vuole, e quanto gli importa. */
 export interface Want { readonly product: CatalogId; readonly units: number; readonly matters: 'essential' | 'normal' | 'optional' }
 /** Se sono ancora i primi sette giorni di apertura, e se è già entrato negli ultimi 28 (CL-40, CL-145). */
 export interface When { readonly isNew: boolean; readonly knows: boolean }
 /**
- * CL-39…48, CL-144, CL-145: la lista di uno, da ciò che i clienti chiedono e da ciò che ha un ripiano in sala. Vuota se resta a casa. Qui si
- * vendono solo dispensa e banco frigo: per loro gli appassionati di tecnologia non partono (CL-21), e solo i clienti anziani li preferiscono.
+ * CL-39…48, CL-144, CL-145: la lista di uno, da ciò che i clienti chiedono e da ciò che ha un ripiano in sala. Vuota se resta a casa. Di
+ * elettronica ed elettrodomestici non c'è ancora niente: gli appassionati di tecnologia non partono (CL-21).
  */
 export function wantsOf(seed: number, { group, day }: Pick<Hope, 'group' | 'day'>, asked: ReadonlySet<CatalogId>, shown: ReadonlySet<CatalogId>, { isNew, knows }: When): readonly Want[] {
   const { who } = HOMES[group]
   if (who === 'techFan') return []
-  // 2,5 volte il peso, su cento: il peso è 13 per il banco frigo e 9 per la dispensa, per la richiesta, per 4 se preferisce il reparto
-  const needs = Object.keys(SOLD).filter((product) => asked.has(product) && draw(40_000, seed, NEEDED, group, day, textId(product)) < (SOLD[product][1] === 'F' ? 13 : 9) * SOLD[product][2] * (who === 'senior' ? 4 : 1) * 1_000)
+  // 2,5 volte il peso, su cento
+  const needs = Object.keys(SOLD).filter((product) => asked.has(product) && draw(40_000, seed, NEEDED, group, day, textId(product)) < weighs(product, who) * 1_000)
   const inOrder = needs.map((product) => ({ product, turn: roll(seed, ORDER as unknown as Stream, group, day, textId(product)) })).sort((a, b) => a.turn - b.turn).map(({ product }) => product)
   const onShelves = isNew && shown.size === 0 ? inOrder : inOrder.filter((product) => shown.has(product)), list: CatalogId[] = []
   if (inOrder.length === 0) return []

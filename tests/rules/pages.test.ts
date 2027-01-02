@@ -1,7 +1,7 @@
 // Le pagine vere, confrontate con gli esempi di quelle finte: stessi campi e, nella stessa situazione, le stesse risposte.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { getFurniture, getProduct } from '../../src/catalog'
+import { getFurniture } from '../../src/catalog'
 import { advance, readPage, type State } from '../../src/rules'
 import { goToCheckout } from '../../src/rules/checkout/line'
 import { applyDev } from '../../src/rules/commands/dev'
@@ -245,10 +245,8 @@ test('SO-13 e SO-E8: dopo il settimo scaffale restano 450 €, che non bastano p
 })
 
 test('SO-13: con una cassa già pagata, anche se è in viaggio, si guarda la merce: serve il collo meno caro con il trasporto; e poi le buste', () => {
-  // fra i venti prodotti aperti il collo meno caro, più 2 € di trasporto: contato a mano sul catalogo
-  const crates = ['butter', 'couscous', 'cream', 'eggs', 'flour', 'fresh-milk', 'fresh-pasta', 'lactose-free-milk', 'mozzarella', 'olive-oil', 'penne', 'polenta', 'pudding', 'rice', 'ricotta', 'salt', 'spaghetti', 'sugar', 'vinegar', 'yogurt']
-    .map((id) => { const { crate, cost } = getProduct(id); return crate * cost + 200 })
-  const least = Math.min(...crates), shelf = getFurniture('wall-shelf-small').price
+  // fra i sessantaquattro prodotti in vendita il collo meno caro: dodici bottiglie d'acqua a 0,25 €, più 2 € di trasporto
+  const least = 12 * 25 + 200, shelf = getFurniture('wall-shelf-small').price
   assert.equal(transportFor(1), 200)
   assert.equal(transportFor(10), 650)
   const short = (balance: number, prepare: (state: State) => void = () => {}) => {
@@ -258,7 +256,8 @@ test('SO-13: con una cassa già pagata, anche se è in viaggio, si guarda la mer
   }
   for (const stage of ['ghost', 'parcel', 'ready'] as const) {
     const till = (state: State) => { put(state, ['checkout-compact', 9, 9, E], stage) }
-    assert.deepEqual([short(shelf + least, till), short(shelf + least - 1, till)], [null, 'goods'], stage)
+    // con la merce che costa meno delle buste, appena basta per lei mancano quelle
+    assert.deepEqual([short(shelf + 700, till), short(shelf + least, till), short(shelf + least - 1, till)], [null, 'bags', 'goods'], stage)
   }
   // della merce ce n'è, anche un pezzo solo e anche allo scarico: restano le buste, 5 € un collo più 2 € di trasporto (dec. 66)
   const stocked = (state: State) => { put(state, ['checkout-compact', 9, 9, E]); toDock(state, 0, 'rice', 1) }
@@ -268,7 +267,7 @@ test('SO-13: con una cassa già pagata, anche se è in viaggio, si guarda la mer
   assert.equal(short(shelf), 'checkout', 'senza cassa vale prima la sua riga')
   // comprando la prima cassa, la cassa c'è
   assert.equal(quoteOf(shopWithBalance(60_000), 'checkout-compact').short, 'goods')
-  assert.equal(quoteOf(shopWithBalance(60_000 + least), 'checkout-compact').short, null)
+  assert.equal(quoteOf(shopWithBalance(60_000 + 700), 'checkout-compact').short, null)
 })
 
 test('SO-13: l’avviso non vieta: si compra lo stesso', () => {
@@ -279,7 +278,7 @@ test('SO-13: l’avviso non vieta: si compra lo stesso', () => {
 })
 
 test('di ciò che non si può comprare non c’è un preventivo', () => {
-  for (const of of ['parking-space', 'sidewalk', 'gondola-large', 'rice', 'nessuno', 7]) assert.equal(read(newShop(), 'build', of), null, String(of))
+  for (const of of ['parking-space', 'sidewalk', 'checkout-belt-short', 'rice', 'nessuno', 7]) assert.equal(read(newShop(), 'build', of), null, String(of))
 })
 
 test('la scheda di una sagoma e del suo pacco: «Arriva tra 02.00», poi i minuti di montaggio (CO-57, SC-59)', () => {

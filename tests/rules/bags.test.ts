@@ -99,7 +99,7 @@ test('CO-72: vendendo una cassa le sue buste vanno in magazzino, e quelle che no
 test('le buste non hanno un prezzo, e non aprono la famiglia di chi si vende dalla partenza', () => {
   const state = newShop()
   assert.ok(applyDev(state, { do: 'dev.furniture', model: 'checkout-compact', place: { ...lot(9, 9), facing: E }, goods: [{ product: BAGS, units: 100 }] }).ok)
-  assert.deepEqual([Object.keys(snapshot(state).prices).length, BAGS in snapshot(state).prices, state.growth.families], [20, false, []])
+  assert.deepEqual([Object.keys(snapshot(state).prices).length, BAGS in snapshot(state).prices, state.growth.families], [64, false, []])
   // gli spaghetti invece sì: sono della stessa famiglia, quella che c'è da subito
   assert.ok(applyDev(state, { do: 'dev.furniture', model: 'wall-shelf-small', place: { ...lot(5, 5), facing: N }, goods: [{ product: 'spaghetti', units: 1 }] }).ok)
   assert.deepEqual(state.growth.families, [{ node: 'start', since: 1 }])
