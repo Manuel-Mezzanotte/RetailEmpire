@@ -9,6 +9,7 @@ import { shopNameProblem, tidyShopName } from '@/shared/shop-name'
 import { COMPANY_TINTS, TINTS, type CompanyTint } from '@/shared/tints'
 import { cards, entry, parts, sayReason } from '@/text'
 import { useLastPage, useShop } from '../game/shop'
+import { useWanted } from '../game/wanted'
 import { useKeys } from '../keys'
 import { useLanguage, useTexts } from '../language'
 import { BareButton } from '../parts/button'
@@ -22,6 +23,7 @@ import { Bottom, Frame } from './frame'
 import { isWritten } from './why'
 
 interface Pair { readonly main: CompanyTint; readonly second: CompanyTint }
+const samePair = (one: Pair, other: Pair): boolean => one.main === other.main && one.second === other.second
 /** Quante lettere stanno sull'insegna (PA-19). */
 const MOST = 24
 
@@ -45,12 +47,9 @@ export function Company({ page, typed, onType }: CompanyProps) {
   const isGood = shopNameProblem(tidyShopName(typed)) === null
   // le regole li vogliono fra i sei (PA-21), e la pagina dice i loro. `found`: com'era tutto aprendo la scheda
   const now: Pair = { main: page.main as CompanyTint, second: page.second as CompanyTint }, [found] = useState({ ...now, name: page.name })
-  // ciò che si è appena scelto, finché le regole non hanno risposto: due clic di fila cambiano tutti e due i colori
-  const [wanted, setWanted] = useState<Pair | null>(null), shown = wanted ?? now
-  const paint = (next: Pair, from: HTMLElement | null): void => {
-    setWanted(next)
-    controls.give({ do: 'shop.colors', ...next }, middle(from), () => setWanted((last) => (last === next ? null : last)))
-  }
+  // ciò che si è appena scelto, finché la pagina non lo dice anche lei: due clic di fila cambiano tutti e due i colori
+  const [shown, want] = useWanted(now, samePair)
+  const paint = (next: Pair, from: HTMLElement | null): void => controls.give({ do: 'shop.colors', ...next }, middle(from), want(next))
 
   // l'ultimo nome mandato alle regole; e quello scritto, se va bene e non lo sanno ancora: ci va anche chiudendo la scheda (SC-64)
   const sent = useRef(page.name), waiting = useRef<string | null>(null), box = useRef<HTMLDivElement>(null)
