@@ -71,6 +71,8 @@ export interface Reasons {
   readonly 'takeBack.nothing': NoData
   readonly 'store.nothing': NoData
   readonly 'putBack.nothing': NoData
+  /** Un numero della scorta fuori misura (ME-69): `which` dice quale, e gli altri due fin dove può andare adesso. */
+  readonly 'stock.range': { readonly which: 'min' | 'max'; readonly from: number; readonly to: number }
   // la lista dei lavori: PA-128
   readonly 'work.listed': NoData                                               // si scrive sul pulsante, al posto del suo nome (SC-58)
   readonly 'work.full': NoData

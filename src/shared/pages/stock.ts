@@ -1,6 +1,9 @@
 // La scorta di un prodotto (SC-80, SC-84, SC-224): la stessa in «Magazzino», nella sua scheda e in «Ordina».
 
-/** C'è solo se c'è una scorta da tenere d'occhio: non per un prodotto senza né un modulo né un ripiano, e nemmeno per le buste (ME-111). */
+/**
+ * C'è solo se c'è una scorta da tenere d'occhio: non per un prodotto senza né un modulo né un ripiano, non per uno che oggi non si può ordinare
+ * (decisione 83), e nemmeno per le buste (ME-111).
+ */
 export interface Stock {
   readonly have: number        // in magazzino, allo scarico e in viaggio; senza un modulo anche esposti e in mano (ME-70)
   readonly min: number; readonly max: number   // ME-67

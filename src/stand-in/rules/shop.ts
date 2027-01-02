@@ -18,6 +18,7 @@ import { answer } from './commands'
 import { WEEK, type Week } from './hours'
 import { customer, keeper, owner, truck } from './people'
 import { FULL_PLAN, Roads, cellsIn, cellsOf, checkoutSpot, shelfSpot, structureLook, type Point, type Spot } from './plan'
+import type { Limits } from './reorder'
 import { endSkip, type Skip, type Skipped } from './skip'
 import { SHELVES } from './stock'
 import { Stores } from './stores'
@@ -116,6 +117,8 @@ export class FakeShop {
   readonly line: Slot[] = []
   /** Da quando ognuno è in fila. */
   readonly joined = new Map<Slot, Time>()
+  /** Il minimo e il massimo scelti dal giocatore (ME-68); gli altri prodotti hanno quelli di partenza. */
+  readonly limits = new Map<CatalogId, Limits>()
   /** Il lavoro che il giocatore ha appena chiesto, e quello che il proprietario sta facendo: comincia appena il gesto di prima si può fermare. */
   asked: Job | null = null
   job: Job | null = null
