@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react'
 import type { Room } from '@/save/client'
+import type { NewGame } from '@/shared/envelopes'
 import { shopNameProblem, shownOnSign, tidyShopName } from '@/shared/shop-name'
 import symbols from '@/shared/symbols/shop.json'
 import type { CompanyTint } from '@/shared/tints'
@@ -20,6 +21,7 @@ import { ShopSymbol } from '../parts/shop-symbol'
 import { TextField } from '../parts/text-field'
 import { useSite } from '../site'
 import { CompanyColors } from './company-colors'
+import { PickDifficulty } from './difficulty'
 import { Frame } from './frame'
 import { PickOne } from './pick-one'
 import { SignPreview } from './sign-preview'
@@ -47,6 +49,8 @@ export function NewGamePage({ saves: { client, view }, onReady, onLeave, createS
   const [elsewhere, setElsewhere] = useState<OpeningCopy['elsewhere']>(null), [taken, setTaken] = useState(false)
   const [typed, setTyped] = useState(''), [symbol, setSymbol] = useState(SYMBOLS.indexOf('apple')), [avatar, setAvatar] = useState<0 | 1>(1)
   const [main, setMain] = useState<CompanyTint>(24), [second, setSecond] = useState<CompanyTint>(25)
+  // PA-25
+  const [difficulty, setDifficulty] = useState<NewGame['difficulty']>('normal')
 
   // PA-19: il nome si guarda mentre lo si scrive. Chi non ha ancora finito non ha sbagliato niente: il motivo si legge lo stesso, ma in grigio
   const shop = tidyShopName(typed), wrong = shopNameProblem(shop), unfinished = wrong === 'empty' || wrong === 'short'
@@ -58,8 +62,7 @@ export function NewGamePage({ saves: { client, view }, onReady, onLeave, createS
   function create(take = taken): void {
     setTaken(take)
     const [seed] = crypto.getRandomValues(new Uint32Array(1)), game = crypto.randomUUID()
-    // PA-24: la difficoltà si sceglie dalla fase 2
-    const start = { shop, symbol, main, second, avatar, difficulty: 'normal', seed, game } as const
+    const start = { shop, symbol, main, second, avatar, difficulty, seed, game }
     setRefused(false)
     site.ask((stop) => client.begin(game, there && room, stop, take), (opening) => {
       setElsewhere(opening.is === 'elsewhere' ? { savedAt: opening.savedAt } : null)
@@ -74,31 +77,32 @@ export function NewGamePage({ saves: { client, view }, onReady, onLeave, createS
       {/* Invio preme «Crea partita» (SC-165) */}
       {/* `--grow`: fra 640 e 860 punti di altezza le tessere crescono con la finestra, così la colonna ci sta sempre */}
       <form noValidate onSubmit={(event) => { event.preventDefault(); create() }} className="grid min-h-0 [--grow:clamp(0px,100vh-640px,220px)] grid-cols-[468px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-5 low:gap-3.5 narrow:grid-cols-[432px_minmax(0,1fr)]">
-        <div className="flex min-h-0 flex-col justify-between gap-3.25 short:gap-2">
+        <div className="flex min-h-0 flex-col justify-between gap-3.25 *:shrink-0 short:gap-2 low:gap-1.5">
           <TextField within label={words.name} value={typed} onChange={setTyped} maxLength={60} autoFocus autoComplete="off" problem={unfinished ? null : reason} hint={reason} />
           <PickOne
             label={words.symbol} chosen={symbol} onPick={setSymbol} className="tile grid grid-cols-6 gap-x-2.25 gap-y-2.75 px-3 pt-2.75 pb-3.75 short:gap-2 short:px-2.25 short:pt-1.75 short:pb-2.75"
-            options={SYMBOLS.map((name, value) => ({ value, name: words.symbols[name] }))} look="press h-[calc(42px+var(--grow)*.1)] rounded-[14px] low:[--thick:5px]"
+            options={SYMBOLS.map((name, value) => ({ value, name: words.symbols[name] }))} look="press h-[calc(37px+var(--grow)*.086)] rounded-[14px] low:[--thick:5px]"
           >
             {({ value }) => <ShopSymbol symbol={value} size={27} />}
           </PickOne>
           <CompanyColors label={words.main} chosen={main} taken={second} onPick={setMain} />
           <CompanyColors label={words.second} chosen={second} taken={main} onPick={setSecond} />
           <PickOne
-            label={words.avatar} chosen={avatar} onPick={setAvatar} className="grid grid-cols-2 gap-3.25 pb-1.5 short:gap-2.5"
+            label={words.avatar} chosen={avatar} onPick={setAvatar} className="grid grid-cols-2 gap-3.25 pb-1.25 short:gap-2.5"
             options={[{ value: 0, name: words.female }, { value: 1, name: words.male }]}
-            look="press group h-37 grid-cols-[112px_1fr] gap-3 p-1.75 text-[19px] short:h-[calc(86px+var(--grow)*.118)] short:grid-cols-[calc(70px+var(--grow)*.082)_1fr] short:gap-2.5 low:text-[17px]"
+            look="press group h-28 grid-cols-[96px_1fr] gap-3 p-1.75 text-[19px] short:h-[calc(70px+var(--grow)*.19)] short:grid-cols-[calc(66px+var(--grow)*.136)_1fr] low:text-[17px]"
           >
             {({ value, name }) => (
               <>
-                <Picture tone={value === avatar ? 'you' : 'plain'} className="size-full">
+                <Picture tone={value === avatar ? 'chosen' : 'plain'} className="size-full">
                   {/* eslint-disable-next-line @next/next/no-img-element -- piccola, e già della misura giusta */}
-                  <img src={`/photos/standing-${value}.webp`} alt="" className="absolute top-2 left-1/2 h-[226%] max-w-none -translate-x-1/2 short:top-1" />
+                  <img src={`/photos/standing-${value}.webp`} alt="" className="absolute top-2 left-1/2 h-[240%] max-w-none -translate-x-1/2 short:top-1 low:h-[268%]" />
                 </Picture>
                 <span className="justify-self-start">{name}</span>
               </>
             )}
           </PickOne>
+          <PickDifficulty chosen={difficulty} onPick={setDifficulty} />
         </div>
         <div className="grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto] gap-4 low:gap-3">
           <SignPreview front={shownOnSign(shop)} symbol={symbol} main={main} second={second} avatar={avatar} createStudio={createStudio} />

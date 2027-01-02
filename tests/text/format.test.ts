@@ -93,6 +93,8 @@ test('SC-186: una percentuale tonda non ha decimali', () => {
   assert.deepEqual(both((how) => how.percent(5)), ['0,5%', '0.5%'])
   assert.deepEqual(both((how) => how.percent(0)), ['0%', '0%'])
   assert.deepEqual(both((how) => how.percent(-25)), ['−2,5%', '−2.5%'])
+  // di quanto cambia: il segno c'è sempre
+  assert.deepEqual([300, -250, 125, 0].map((perMille) => both((how) => how.percentChange(perMille))), [['+30%', '+30%'], ['−25%', '−25%'], ['+12,5%', '+12.5%'], ['0%', '0%']])
 })
 
 test('SC-186: fra una cifra e la sua unità non si va mai a capo', () => {

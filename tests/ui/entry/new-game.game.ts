@@ -8,7 +8,7 @@ import { button, inMenu, writeSignIn } from './entry-page'
 import { chosen, create, imagesKept, inShop, nameField, namesOf, option, options, signImage, signShows, startOf, withNewGame, type Choice } from './new-game-page'
 
 const RULE = 'Usa da 2 a 24 caratteri, con almeno una lettera o una cifra.'
-const FOR_GOOD = 'Simbolo e avatar poi non si cambiano.'
+const FOR_GOOD = 'Simbolo, avatar e difficoltà poi non si cambiano.'
 const SYMBOLS = ['Cestino', 'Carrello', 'Mela', 'Carota', 'Pane', 'Bottiglia', 'Foglia', 'Sole', 'Stella', 'Casetta', 'Corona', 'Spunta']
 const COLORS = [['Verde', '#008577'], ['Arancio', '#ff9433'], ['Blu', '#225787'], ['Lampone', '#a73d63'], ['Viola', '#6b599b'], ['Verde scuro', '#103536']] as const
 
@@ -28,7 +28,7 @@ const focused = (page: Page): Promise<string | null | undefined> => page.evaluat
 test('PA-18, SC-22: è già tutto scelto tranne il nome; scritto quello, «Crea partita» si accende e si entra nel negozio, ancora chiuso', async () => {
   await withNewGame(async (page) => {
     await page.getByRole('heading', { name: 'Nuova partita', exact: true }).waitFor()
-    assert.deepEqual(await chosen(page), { Simbolo: 'Mela', Principale: 'Verde', Secondario: 'Arancio', Avatar: 'Maschile' })
+    assert.deepEqual(await chosen(page), { Simbolo: 'Mela', Principale: 'Verde', Secondario: 'Arancio', Avatar: 'Maschile', Difficoltà: 'Medio' })
     assert.equal(await nameField(page).inputValue(), '')
     assert.equal(await focused(page), 'Nome del negozio')
     // l'insegna c'è già, con il simbolo e senza nome
@@ -47,13 +47,14 @@ test('PA-18, SC-22: è già tutto scelto tranne il nome; scritto quello, «Crea 
     await option(page, 'Principale', 'Blu').click()
     await option(page, 'Secondario', 'Viola').click()
     await option(page, 'Avatar', 'Femminile').click()
+    await option(page, 'Difficoltà', 'Difficile').click()
     await signShows(page, "Mercato di Sant'Anna", '>4<', '#225787', '#6b599b')
 
     await create(page).click()
     await inShop(page)
     for (const text of ['Chiuso', 'In pausa', '1.500,00 €']) await page.getByText(text, { exact: true }).waitFor()
     const { seed, game, ...rest } = await startOf(page)
-    assert.deepEqual(rest, { shop: "Mercato di Sant'Anna", symbol: 3, main: 26, second: 28, avatar: 0, difficulty: 'normal' })
+    assert.deepEqual(rest, { shop: "Mercato di Sant'Anna", symbol: 3, main: 26, second: 28, avatar: 0, difficulty: 'hard' })
     assert.ok(Number.isInteger(seed) && seed >= 0 && seed < 2 ** 32)
     assert.match(game, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
   })
@@ -102,12 +103,12 @@ test('SC-22, SC-169, SC-172: le scelte a sinistra e l’insegna a destra; anche 
       await input.fill('W'.repeat(25))
       for (const [width, height] of [[1152, 620], [1280, 720], [1440, 860], [1440, 900], [2560, 1440]]) {
         await page.setViewportSize({ width, height })
-        const at = `${language}, ${width} × ${height}`, tray = await where(page.getByRole('main').locator('section').first()), avatar = await where(page.getByRole('radiogroup', { name: 'Avatar' }))
+        const at = `${language}, ${width} × ${height}`, tray = await where(page.getByRole('main').locator('section').first()), difficulty = await where(page.getByRole('radiogroup', { name: /^Diffic/ }))
         const symbols = await where(page.getByRole('radiogroup').first()), sign = await where(page.locator('form img[alt]:not([alt=""])')), below = await where(button(page, last))
         const why = await input.evaluate((node) => document.getElementById(node.getAttribute('aria-describedby') ?? '')?.getBoundingClientRect().bottom ?? NaN)
         assert.ok(why <= symbols.y + 1, `${at}: il motivo finisce sotto i simboli`)
         assert.ok(sign.x > symbols.x + symbols.width && sign.width > symbols.width, `${at}: l’insegna non è accanto alle scelte`)
-        for (const [what, box] of Object.entries({ avatar, below, sign })) assert.ok(box.y + box.height < tray.y + tray.height && box.x + box.width < tray.x + tray.width, `${at}: ${what} esce dal vassoio`)
+        for (const [what, box] of Object.entries({ difficulty, below, sign })) assert.ok(box.y + box.height < tray.y + tray.height && box.x + box.width < tray.x + tray.width, `${at}: ${what} esce dal vassoio`)
         assert.ok(tray.y + tray.height < height && below.y >= sign.y + sign.height, at)
       }
     }
@@ -169,10 +170,38 @@ test('PA-23, PA-26, SC-189: l’avatar è femminile o maschile, e accanto a «Cr
   })
 })
 
+test('PA-24, PA-25, SC-189: tre difficoltà, con Medio già scelto; la ⓘ dice in percentuale le tre cose che cambiano, e la colonna di quella scelta è gialla', async () => {
+  await withNewGame(async (page) => {
+    assert.deepEqual(await namesOf(page, 'Difficoltà'), ['Facile', 'Medio', 'Difficile'])
+    const open = async (): Promise<string[][]> => {
+      await button(page, 'Che cosa vuol dire: Difficoltà').click()
+      return page.getByRole('table').getByRole('row').evaluateAll((rows) => rows.map((row) => [...(row as HTMLTableRowElement).cells].map((cell) => cell.innerText.trim())))
+    }
+    assert.deepEqual(await open(), [
+      ['', 'Facile', 'Medio', 'Difficile'],
+      ['Pazienza dei clienti', '+30%', 'normale', '−25%'],
+      ['Spese di ogni giorno', '−25%', 'normale', '+25%'],
+      ['Prezzi accettati', '+10%', 'normale', '−10%'],
+    ])
+    assert.equal(await page.getByRole('table').locator('.chosen').innerText(), 'Medio')
+    // si apre sopra i tre tasti, e si vede tutta anche nella finestra più piccola
+    for (const [width, height] of [[1152, 620], [1440, 900]]) {
+      await page.setViewportSize({ width, height })
+      await page.waitForTimeout(300)
+      const table = await where(page.getByRole('table')), keys = await where(page.getByRole('radiogroup', { name: 'Difficoltà', exact: true }))
+      assert.ok(table.x > 0 && table.y > 0 && table.x + table.width < width && table.y + table.height < keys.y, `a ${width} × ${height}: ${JSON.stringify({ table, keys })}`)
+    }
+    await page.keyboard.press('Escape')
+    await option(page, 'Difficoltà', 'Facile').click()
+    await open()
+    assert.equal(await page.getByRole('table').locator('.chosen').innerText(), 'Facile')
+  })
+})
+
 test('SC-165, SC-167: tutto si sceglie anche con la tastiera, e Invio crea la partita', async () => {
   await withNewGame(async (page) => {
     await page.keyboard.type('Via Roma')
-    for (const [name, key, then] of [['Mela', 'ArrowRight', 'Carota'], ['Verde', 'ArrowLeft', 'Verde scuro'], ['Arancio', 'ArrowDown', 'Blu'], ['Maschile', 'ArrowUp', 'Femminile']]) {
+    for (const [name, key, then] of [['Mela', 'ArrowRight', 'Carota'], ['Verde', 'ArrowLeft', 'Verde scuro'], ['Arancio', 'ArrowDown', 'Blu'], ['Maschile', 'ArrowUp', 'Femminile'], ['Medio', 'ArrowLeft', 'Facile']]) {
       await page.keyboard.press('Tab')
       assert.equal(await focused(page), name)
       await page.keyboard.press(key)
@@ -181,12 +210,15 @@ test('SC-165, SC-167: tutto si sceglie anche con la tastiera, e Invio crea la pa
     // ciò che si è scelto con Tab ha un bordo ben visibile
     assert.match(await option(page, 'Avatar', 'Femminile').locator('span').first().evaluate((node) => getComputedStyle(node).outline), /solid 3px/)
     await page.keyboard.press('Tab')
+    assert.equal(await focused(page), 'Che cosa vuol dire: Difficoltà')
+    await page.keyboard.press('Tab')
     assert.equal(await focused(page), 'Crea partita')
+    await page.keyboard.press('Shift+Tab')
     await page.keyboard.press('Shift+Tab')
     await page.keyboard.press('Enter')
     await inShop(page)
-    const { shop, symbol, main, second, avatar } = await startOf(page)
-    assert.deepEqual({ shop, symbol, main, second, avatar }, { shop: 'Via Roma', symbol: 3, main: 29, second: 26, avatar: 0 })
+    const { shop, symbol, main, second, avatar, difficulty } = await startOf(page)
+    assert.deepEqual({ shop, symbol, main, second, avatar, difficulty }, { shop: 'Via Roma', symbol: 3, main: 29, second: 26, avatar: 0, difficulty: 'easy' })
   })
 })
 

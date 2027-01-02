@@ -6,7 +6,7 @@ import { somebody, type Person } from '../../server/somebody'
 import { withPage } from '../../setup/browser'
 import { button, field, signUp } from './entry-page'
 
-export const CHOICES = ['Simbolo', 'Principale', 'Secondario', 'Avatar'] as const
+export const CHOICES = ['Simbolo', 'Principale', 'Secondario', 'Avatar', 'Difficoltà'] as const
 export type Choice = (typeof CHOICES)[number]
 
 /** Prima che la pagina parta, si mette fra lei e il browser: tiene da parte ciò che si dice ai processi, e le immagini che si fa da sola finché non le libera. */

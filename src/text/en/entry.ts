@@ -58,7 +58,11 @@ export const entry: typeof italian = {
       avatar: 'Avatar',
       female: 'Female',
       male: 'Male',
-      forGood: 'You can’t change the symbol or avatar later.',
+      difficulty: 'Difficulty',
+      levels: { easy: 'Easy', normal: 'Medium', hard: 'Hard' },
+      changes: { patience: 'Customer patience', bills: 'Daily costs', prices: 'Accepted prices' },
+      usual: 'normal',
+      forGood: 'You can’t change the symbol, avatar or difficulty later.',
       sign: 'Your store sign',
       taken: ({ color }) => `${color}, already used in the other row`,
       symbols: {
