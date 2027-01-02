@@ -37,7 +37,7 @@ export function visitOf(seed: number, visit: number): { readonly look: Omit<Pers
   const { profile, pace, companions, travel, budget } = PROFILES[visit % PROFILES.length], goods = LISTS[visit % LISTS.length], group = visit % GROUPS
   const { name, woman } = whoIs(seed, group), before = Math.floor(visit / GROUPS) + (group % HEIGHTS) * 2, list = goods.map(([product, units]): ListItem => ({ product, units, went: 'toTake', cost: null }))
   return {
-    look: { kind: 'customer', look: group * 7919 + 17, wardrobe: 1, profile, woman, travel, companions },
+    look: { kind: 'customer', look: group * 7919 + 17, wardrobe: 2, profile, woman, travel, companions },
     visit: {
       name, woman, profile, companions, travel, budget, pace, visits: before + 1, regular: before >= GOOD_PRICES, carrier: carrierOf(profile, goods.reduce((sum, [, units]) => sum + units, 0)),
       taken: [], list, thoughts: [], doing: { is: 'coming' },
