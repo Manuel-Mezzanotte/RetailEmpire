@@ -3,11 +3,15 @@
 
 /** Più vicini di così, in metri, lungo la strada che fa uno rispetto all'altro, ci si comincia a scostare; a `FULL` lo si è fatto del tutto. */
 const STARTS = 1.15, FULL = 0.45
+/** Chi si viene incontro di corsa comincia prima: almeno tanti secondi, ma mai da più lontano di così, in metri. */
+const EARLY = 0.6, FARTHEST = STARTS * 2
 /** Mezza testa, che è la parte più larga; quanta aria resta fra le due. */
 export const HALF = 0.27
 const AIR = 0.06
 /** Quanto ci si scosta al massimo; e verso un arredo o un muro, che comincia mezzo metro più in là. */
 export const MOST = 0.35, BESIDE = 0.2
+/** Chi cammina e in tre non ci sta, perché uno è in mezzo agli altri due, va più in là: fin qui, e solo dove la casella accanto è libera. */
+const FARTHER = 0.85
 /** Quanto prima si guarda se lì c'è ancora posto, in secondi: basta per tornare indietro in tempo. */
 export const SOON = 0.3
 /** Chi si muove meno di così rispetto all'altro ci cammina insieme; e chi si muove ancora meno, aspetta come lui. */
@@ -25,8 +29,12 @@ const SHORTLY = 0.05, PUSHES = 6, SUDDEN = 0.5, CLEAR = 0.59
 const ALIKE = 0.5, TURNED = -0.2, PAIR = 0.56, BEHIND = 0.15, STEP_BACK = 0.5, ROUNDS = 4
 /** Di fronte per davvero: l'altro non è più a destra o a sinistra di così. */
 const FACING = 0.05
+/** Due che camminano insieme, più vicini di così, chi viene incontro li passa dalla stessa parte: in mezzo non c'è posto. */
+const COMPANY = 1.3
 /** In quanto tempo ci si scosta: si guarda dove si sarà fra altrettanto. E mai più svelti di così, in metri al secondo. */
 const TAKES = 0.1, FASTEST = 1.8
+/** E chi spinge un carrello che sta toccando uno stipite, in tutto: un po' più svelto, perché il carrello non ci entri. */
+const PUSHED = 2.5
 /** Di quanto gira il petto verso l'altro, e la testa quando accompagna; e fin dove si volta a guardare chi è fermo: radianti. */
 export const CHEST = (40 * Math.PI) / 180, ALONG = (12 * Math.PI) / 180, LOOKS = (60 * Math.PI) / 180
 /** Chi passa più in là di così, di lato, non fa girare il petto; a `CLOSE` ci si gira del tutto. Chi è fermo guarda già chi arriva a `NOTICED`, e del tutto a `SEEN`. */
@@ -61,17 +69,21 @@ export interface Passer {
   /** Di quanto si scosta di lato: il resto, fino a `toX` e `toZ`, è passo avanti o indietro. */
   sideX: number; sideZ: number
   asideX: number; asideZ: number
+  /** Di quanto lo era il fotogramma prima. */
+  wasX: number; wasZ: number
   /** Di quanto deve girare il petto, e la testa rispetto a dove guarda il corpo; e di quanto lo sono già: radianti, verso la sinistra di chi guarda. */
   toChest: number; toHead: number
   chest: number; head: number
   /** Con chi sta facendo la stessa strada, così vicino da toccarlo: 1 se lo tiene alla sua destra, -1 alla sua sinistra. Non cambia finché vanno insieme. */
   readonly mates: Map<Passer, 1 | -1>
+  /** Chi sta incrociando, e da che parte: 1 se ognuno dei due tiene la sua destra, -1 la sua sinistra. Non cambia finché non si sono passati. */
+  readonly meets: Map<Passer, 1 | -1>
 }
 
 /** Uno che non si è ancora scostato da nessuno, in quel punto. */
 export const passerAt = (x: number, z: number): Passer => ({
-  x, z, speedX: 0, speedZ: 0, busy: false, gives: 1, half: HALF, ahead: 0, points: 0, narrow: false, yaw: 0, laden: false, toX: 0, toZ: 0, asideX: 0, asideZ: 0, toChest: 0, toHead: 0, chest: 0, head: 0,
-  placeX: 0, placeZ: 0, stoodX: 0, stoodZ: 0, sideX: 0, sideZ: 0, mates: new Map(),
+  x, z, speedX: 0, speedZ: 0, busy: false, gives: 1, half: HALF, ahead: 0, points: 0, narrow: false, yaw: 0, laden: false, toX: 0, toZ: 0, asideX: 0, asideZ: 0, wasX: 0, wasZ: 0, toChest: 0, toHead: 0, chest: 0, head: 0,
+  placeX: 0, placeZ: 0, stoodX: 0, stoodZ: 0, sideX: 0, sideZ: 0, mates: new Map(), meets: new Map(),
 })
 
 /**
@@ -112,21 +124,46 @@ type Room = (one: Passer, x: number, z: number) => number
 
 /** Dice a ognuno di quanto scostarsi. `room`: quanto posto ha da quella parte. */
 export function makeRoom(all: readonly Passer[], room: Room): void {
-  const together: [Passer, Passer][] = [], between: Meeting[] = [], held: Meeting[] = [], close: (readonly [Passer, Passer])[] = []
+  const together: [Passer, Passer][] = [], paired: Meeting[] = [], between: Meeting[] = [], held: Meeting[] = [], close: (readonly [Passer, Passer])[] = []
+  const crossing: (readonly [one: Passer, other: Passer, soon: number])[] = [], company = new Map<Passer, Passer[]>()
   for (const one of all) one.toX = one.toZ = one.toChest = one.toHead = 0
   for (const pair of pairsOf(all)) {
-    const one = all[Math.floor(pair / all.length)], other = all[pair % all.length]
-    if (Math.abs(other.x - one.x) < STARTS + one.ahead + other.ahead && Math.abs(other.z - one.z) < STARTS + one.ahead + other.ahead) close.push([one, other])
-    const same = alike(one, other), met = same ? sideBySide(one, other, room) : across(one, other, room)
-    if (same) together.push([one, other])
+    const one = all[Math.floor(pair / all.length)], other = all[pair % all.length], x = other.x - one.x, z = other.z - one.z
+    if (Math.abs(x) < STARTS + one.ahead + other.ahead && Math.abs(z) < STARTS + one.ahead + other.ahead) close.push([one, other])
+    if (!alike(one, other)) {
+      const speedX = one.speedX - other.speedX, speedZ = one.speedZ - other.speedZ
+      crossing.push([one, other, (x * speedX + z * speedZ) / Math.max(speedX ** 2 + speedZ ** 2, SLOWEST ** 2)])
+      continue
+    }
+    together.push([one, other])
+    if (Math.hypot(x, z) < COMPANY) for (const [who, mate] of [[one, other], [other, one]]) company.set(who, [...company.get(who) ?? [], mate])
+    const met = sideBySide(one, other, room)
+    if (met) (met.mine && met.his ? paired : held).push(met)
+  }
+  // prima chi si incrocia prima: chi gli cammina accanto passerà dalla stessa parte
+  for (const [one, other] of crossing.sort((a, b) => a[2] - b[2])) {
+    const met = across(one, other, room, company)
     if (met) (met.mine && met.his ? between : held).push(met)
   }
-  for (const one of all) for (const other of one.mates.keys()) if (!alike(one, other) || Math.hypot(other.x - one.x, other.z - one.z) > STARTS + one.ahead + other.ahead) one.mates.delete(other)
+  // fra più persone ferme l'ultima parola è di quella che si incontra prima
+  held.reverse()
+  for (const one of all) {
+    for (const other of one.mates.keys()) if (!alike(one, other) || Math.hypot(other.x - one.x, other.z - one.z) > STARTS + one.ahead + other.ahead) one.mates.delete(other)
+    for (const other of one.meets.keys()) if (alike(one, other) || Math.hypot(other.x - one.x, other.z - one.z) > FARTHEST + one.ahead + other.ahead) one.meets.delete(other)
+  }
   // chi si scosta da uno può finire addosso a un altro: per questo si ripassa. Chi non può spostarsi viene per ultimo, e conta di più
   for (let again = 0; again < ROUNDS; again++) {
+    for (const meeting of paired) part(meeting)
     for (const meeting of between) part(meeting)
     for (const meeting of held) part(meeting)
     for (const one of all) if (one.toX || one.toZ) hold(one, MOST, room)
+  }
+  // in tre uno di fianco all'altro serve più posto: se lo prende chi ha la casella accanto libera
+  const more = (place: number): number => (place < MOST ? place : FARTHER), crowded = [...paired, ...between].filter((meeting) => walking(meeting.one) && walking(meeting.other) && missing(meeting) > ROUND / 2).map((meeting) => ({ ...meeting, mine: more(meeting.mine), his: more(meeting.his) }))
+  if (crowded.length) for (let again = 0; again < ROUNDS * 2; again++) {
+    for (const meeting of crowded) part(meeting)
+    for (const meeting of held) part(meeting)
+    for (const { one, other } of crowded) { hold(one, FARTHER, room); hold(other, FARTHER, room) }
   }
   for (const one of all) { one.sideX = one.toX; one.sideZ = one.toZ }
   for (let again = 0; again < ROUNDS; again++) for (const [one, other] of together) lineUp(one, other, room)
@@ -160,9 +197,11 @@ function moveAway(who: Passer, x: number, z: number, by: number, room: Room): vo
   who.toX += x * by; who.toZ += z * by
   hold(who, most, room)
 }
+/** Quanto manca ancora perché stiano lontani quanto devono. */
+const missing = ({ one, other, x, z, road, wants }: Meeting): number => wants - road - (one.toX - other.toX) * x - (one.toZ - other.toZ) * z
 /** Ciò che manca lo fanno metà per uno; se uno non può, tutto l'altro. */
-function part({ one, other, x, z, road, wants, mine, his }: Meeting): void {
-  const first = one.toX * x + one.toZ * z, second = -other.toX * x - other.toZ * z, need = wants - road - first - second
+function part(meeting: Meeting): void {
+  const { one, other, x, z, mine, his } = meeting, first = one.toX * x + one.toZ * z, second = -other.toX * x - other.toZ * z, need = missing(meeting)
   if (need <= 0) return
   const free = Math.max(0, mine - first), his2 = Math.max(0, his - second), by2 = Math.min(his2, need - Math.min(free, need / 2)), by = Math.min(free, need - by2)
   one.toX += x * by; one.toZ += z * by
@@ -198,18 +237,24 @@ function nearest(one: Passer, other: Passer): At {
 }
 
 /** Due che si vengono incontro, o uno che passa accanto a chi sta fermo: di lato rispetto alla strada che fa uno visto dall'altro. */
-function across(one: Passer, other: Passer, room: Room): Meeting | null {
+function across(one: Passer, other: Passer, room: Room, company: ReadonlyMap<Passer, readonly Passer[]>): Meeting | null {
   const speedX = one.speedX - other.speedX, speedZ = one.speedZ - other.speedZ, speed = Math.hypot(speedX, speedZ)
   if (speed < SLOWEST) return null
   // la sua destra, per uno che va così: chi va a nord ha a destra l'est
   const rightX = -speedZ / speed, rightZ = speedX / speed, [farX, farZ] = nearest(one, other), x = farX - speedX * TAKES, z = farZ - speedZ * TAKES
-  const near = smooth((STARTS - Math.abs((x * speedX + z * speedZ) / speed)) / (STARTS - FULL)) * smooth((speed - SLOWEST) / (TOGETHER - SLOWEST)), side = x * rightX + z * rightZ
+  const along = (x * speedX + z * speedZ) / speed, starts = along > 0 ? Math.min(FARTHEST, Math.max(STARTS, speed * EARLY)) : STARTS
+  const near = smooth((starts - Math.abs(along)) / (starts - FULL)) * smooth((speed - SLOWEST) / (TOGETHER - SLOWEST)), side = x * rightX + z * rightZ
   if (near <= 0) return null
   const wide = one.half + other.half + AIR, [seenX, seenZ] = shifted(one, other), seen = side + seenX * rightX + seenZ * rightZ
   // quanto saranno lontani da una parte e dall'altra, se ci si arriva in tempo: a parità la sua destra, ma chi è già da una parte ci resta
-  const soon = FASTEST * 2 * Math.max(0, Math.abs((x * speedX + z * speedZ) / speed) - FULL) / speed
-  const ways = [1, -1].map((to) => { const mine = free(one, rightX * to, rightZ * to, room), his = free(other, -rightX * to, -rightZ * to, room); return { to, mine, his, far: Math.min(wide, mine + his - side * to, -seen * to + soon) } })
-  const { to: way, mine, his } = Math.abs(ways[0].far - ways[1].far) > FACING ? (ways[0].far > ways[1].far ? ways[0] : ways[1]) : Math.abs(seen) > FACING ? (seen > 0 ? ways[1] : ways[0]) : ways[0]
+  const soon = (FASTEST * 2 * Math.max(0, Math.abs(along) - FULL)) / speed
+  const waysOf = (to: 1 | -1) => { const mine = free(one, rightX * to, rightZ * to, room), his = free(other, -rightX * to, -rightZ * to, room), most = mine + his - side * to; return { to, mine, his, most, far: Math.min(wide, most, -seen * to + soon) } }
+  const ways = [waysOf(1), waysOf(-1)], best = Math.abs(ways[0].far - ways[1].far) > FACING ? (ways[0].far > ways[1].far ? ways[0] : ways[1]) : Math.abs(seen) > FACING ? (seen > 0 ? ways[1] : ways[0]) : ways[0]
+  // chi aspetta non si sposta: gli si gira intorno, e ogni volta si guarda dov'è più comodo
+  const both = walking(one) && walking(other), known = both ? one.meets.get(other) : 0, mates = !both ? [] : (company.get(one) ?? []).map((mate) => mate.meets.get(other)).concat((company.get(other) ?? []).map((mate) => one.meets.get(mate)))
+  const kept = ways.find(({ to, most }) => to === known && most > APART), theirs = ways.find(({ to, far }) => far > APART && mates.includes(to))
+  const { to: way, mine, his } = kept ?? theirs ?? best
+  if (both) { one.meets.set(other, way); other.meets.set(one, way) }
   const x1 = rightX * way, z1 = rightZ * way, road = -side * way
   face(one, other, near, Math.abs(side), -x1, -z1)
   face(other, one, near, Math.abs(side), x1, z1)
@@ -298,6 +343,8 @@ export function stepAside(one: Passer, seconds: number): void {
     return [(x - fromX) * part, (z - fromZ) * part]
   }
   const [x, z] = step(one.asideX, one.asideZ, one.toX + one.placeX, one.toZ + one.placeZ), [stoodX, stoodZ] = step(one.stoodX, one.stoodZ, one.placeX, one.placeZ)
+  one.wasX = one.asideX
+  one.wasZ = one.asideZ
   one.asideX += x
   one.asideZ += z
   one.stoodX += stoodX
@@ -328,12 +375,11 @@ export function stayOut(one: Passer, seconds: number, [roadX, roadZ]: At, edgesB
   }
   // l'ultima parola è di chi cammina: il carrello potrebbe spingerlo dentro uno stipite, e uscirne il fotogramma dopo sarebbe uno scatto
   if (one.ahead) {
-    const { asideX, asideZ } = one
     clear(one.ahead)
     clear(one.ahead / 2)
-    const far = Math.hypot(one.asideX - asideX, one.asideZ - asideZ), part = Math.min(1, (FASTEST * seconds) / Math.max(far, 1e-6))
-    one.asideX = asideX + (one.asideX - asideX) * part
-    one.asideZ = asideZ + (one.asideZ - asideZ) * part
+    const x = one.asideX - one.wasX, z = one.asideZ - one.wasZ, part = Math.min(1, (PUSHED * seconds) / Math.max(Math.hypot(x, z), 1e-6))
+    one.asideX = one.wasX + x * part
+    one.asideZ = one.wasZ + z * part
   }
   clear(0)
 }
