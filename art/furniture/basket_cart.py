@@ -1,14 +1,14 @@
-"""Cestini e carrelli da prendere (kit-basket-cart): 175, 176, 182. Sono gli stessi che portano i clienti (people/carried.py), vuoti e infilati."""
+"""Cestini e carrelli da prendere (kit-basket-cart): da 175 a 178 e 182. Sono gli stessi che portano i clienti (people/carried.py), vuoti e infilati."""
 import math
 
 from mathutils import Vector
 
 from kit import rounded
 from people.carried import decal, outline, rod, tub
-from people.piece import INDEX, Piece
+from people.piece import INDEX, Piece, around
 from style import fixtures as S, people as P
 
-READY = ['175', '176', '182']
+READY = ['175', '176', '177', '178', '182']
 DARK, FRAME, PALE = '#2f3a3d', '#4b5558', '#e9ece8'      # gli stessi di src/world/bag.ts: manici dei cestini, telaio e vasca dei carrelli
 PITCH = 0.090                                   # di quanto sale ogni cestino infilato in un altro: le pareti si stringono, e qui si toccano appena
 HOLD = dict(weights=None)
@@ -16,11 +16,17 @@ HOLD = dict(weights=None)
 
 def basket_cart(m, item):
     m.define_zone('structure', paint=True, rough=0.45)
-    m.define_zone('handles', DARK, paint=True, rough=0.5)
-    m.define_zone('tubs', 'main', rough=0.45)
-    m.define_zone('discs', 'second', rough=0.5)
-    m.define_zone('foot', DARK, rough=0.8)
-    {'175': stand, '182': steps, '176': rolling}[item.code](m, item)
+    if item.stands == 'esterno':
+        m.define_zone('handles', 'main', paint=True, rough=0.45)        # con il bordo e i dischi, come nel carrello di chi compra
+        m.define_zone('tubs', PALE, rough=0.5)
+        m.define_zone('frame', FRAME, rough=0.5)
+        row(m, item)
+    else:
+        m.define_zone('handles', DARK, paint=True, rough=0.5)
+        m.define_zone('tubs', 'main', rough=0.45)
+        m.define_zone('discs', 'second', rough=0.5)
+        m.define_zone('foot', DARK, rough=0.8)
+        {'175': stand, '182': steps, '176': rolling}[item.code](m, item)
     for name in ('take', 'staff'):
         for c in range(1, item.width + 1):
             m.hook(f'{name}_{c}', (-item.width / 2 + c - 0.5, -item.depth / 2 - 0.5, 0))
@@ -184,3 +190,139 @@ def rolling(m, item):
             m.lathe((at[0] - 0.016, at[1], at[2]), [(0, 0), (0.050, 0), (0.050, 0.032), (0, 0.032)], 'foot', 10, axis='x')
             m.box((at[0], at[1], 0.090), (0.046, 0.030, 0.040), 'foot', detail=True, skip=('+z',))
     stack(m, (0, 0.170, top), 8)
+
+
+# ---------------------------------------------------------------- i carrelli
+CART = ('tubs', 'handles', 'frame')
+LONG = (-1.142, -0.331)                         # dal davanti della vasca al manico, negli assi di `carried.cart`: il davanti è verso −Y
+RAIL, CURB = 0.025, (0.060, 0.050)              # il tubo che gira attorno alla fila, e il cordolo a terra che tiene dritte le ruote
+
+
+def row(m, item):
+    """Carrelli infilati uno nell'altro, in una o due file, con il manico verso destra: si prende l'ultimo. Dietro e in testa gira un tubo."""
+    w, d, small = item.width, item.depth, 0.80 if item.height < 1.0 else 1.0
+    lanes = [(c + 0.5) - d / 2 for c in range(item.depth)]
+    step, start = (0.285 if item.depth == 1 else 0.388) * small, 0.5 * CURB[0] + 0.075 - w / 2
+    count = 1 + int((w / 2 - 0.040 - start - (LONG[1] - LONG[0]) * small) / step + 1e-6)
+    for y in lanes:
+        for k in range(count):
+            at = (start - LONG[0] * small + k * step, y, 0)
+            if not m.lod:
+                put(m, nested_cart(k == 0, k == count - 1, len(lanes) > 1), CART, at, -90, small)
+        if m.lod:
+            put(m, far_row(count, step / small, len(lanes) > 1), CART, (start - LONG[0] * small, y, 0), -90, small)
+    corral(m, w, d, item.height, lanes)
+
+
+def nested_cart(first, last, light):
+    """Un carrello della fila, con le misure di `carried.cart`. Quello in testa (first) è tutto intero davanti; quelli dopo, infilati, mostrano il
+    bordo, le pareti, il manico e le ruote dietro; solo l'ultimo ha la parete dietro: agli altri lo sportello si alza. light: nella fila grande, con meno lati."""
+    p, q, how = Piece('cart', 0), P.cart, HOLD
+    (y, z, half, r), rim, base = q['handle'], q['rim'], q['base']
+    cut, thick, (wide, high, zone), smooth = 0.050, 0.013, (0.012, 0.030, 'second'), 62 if light else 35
+    low, top, inner = outline(*base, cut * 0.8), outline(*rim, cut), outline(*rim, cut, thick)
+    floor, edge = [v + Vector((0, 0, thick)) for v in outline(*base, cut * 0.8, thick)], outline(*rim, cut, -wide)
+    if light and not last:                                              # senza i due smussi dietro, dove comunque manca la parete
+        low, top, inner, floor, edge = ([Vector((v[1].x, v[0].y, v[0].z))] + v[2:6] + [Vector((v[6].x, v[7].y, v[7].z))] for v in (low, top, inner, floor, edge))
+    n, middle, down = len(low), sum(low + top, Vector()) / (2 * len(low)), Vector((0, 0, high))
+    sides = range(n if last else n - 1)                                 # l'ultima parete è quella dietro
+    strip = lambda ks: [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in ks]
+    out = lambda c: Vector((2 * c.x - middle.x, 2 * c.y - middle.y, c.z))
+    hem = lambda c: middle + (c - middle) * 0.94 - Vector((0, 0, 0.012))
+    p.shell(low + top, strip(sides) + [tuple(range(n))[::-1]], 'first', core=middle, smooth=smooth, **how)
+    p.shell(inner + floor, strip(sides if last or light else (1, 2, 3, 4, 5)), 'first', core=out, smooth=smooth, **how)
+    p.shell(floor, [tuple(range(n))], 'first', core=middle - Vector((0, 0, 1)), **how)
+    if not last:                                                        # dove manca la parete si vede lo spessore delle due ali, del bordo e del fondo
+        for i in (0, n - 1):
+            p.shell([low[i], floor[i], inner[i], top[i]], [(0, 1, 2, 3)], 'first', core=middle, **how)
+            p.shell([edge[i] - down, edge[i], top[i], top[i] - down], [(0, 1, 2, 3)], zone, core=middle, **how)
+        p.shell([low[0], low[-1], floor[-1], floor[0]], [(0, 1, 2, 3)], 'first', core=middle, **how)
+    p.shell([v - down for v in edge] + edge, strip(sides), zone, core=hem, smooth=smooth, **how)
+    p.shell(edge + inner, strip(sides), zone, core=hem, smooth=smooth, **how)
+    if not light:                                                       # il bordo è chiuso anche sotto
+        p.shell([v - down for v in top] + [v - down for v in edge], strip(sides), zone, core=lambda c: c + Vector((0, 0, 1)), **how)
+    right, left, front = ((1, 0), (5, 4), (3, 2)) if n == 6 else ((2, 1), (6, 5), (4, 3))
+    for (a, b), back in ((right, (0.79, 0.92)), (left, (0.08, 0.21))):
+        wall = low[a], low[b], top[b], top[a]
+        if first:
+            decal(p, *wall, 0.5, 0.45, q['disc'], 'second', how, m=14)
+        for u in (0.08, 0.21, 0.79, 0.92) if first else () if light and not last else back:
+            decal(p, *wall, u, 0.45, (0.034, 0.140), 'third', how)
+    if first:
+        for u in (0.12, 0.37, 0.63, 0.88):
+            decal(p, low[front[0]], low[front[1]], top[front[1]], top[front[0]], u, 0.45, (0.034, 0.120), 'third', how)
+    flat, thin = (None, None), 3 if light else 5
+    rod(p, [(-half, y, z), (half, y, z)], r, 'second', how, 5 if light else 8, flat if light and not last else ('flat', 'flat'))
+    (xb, yb), (xf, yf), wheel, across = q['wheels']
+    for x in (-1, 1):
+        rod(p, [(x * (half - 0.010), y - 0.004, z - 0.002), (x * (half - 0.004), rim[0][0] - 0.030, rim[0][2] - 0.012)], 0.0145, 'third', how, thin, flat)
+        rod(p, [(x * (base[0][1] - 0.030), base[0][0] - 0.050, base[0][2] + 0.006), (x * (xb - 0.018), yb, 0.085)], 0.0145, 'third', how, thin, flat)
+        if first:
+            rod(p, [(x * (base[1][1] - 0.030), base[1][0] + 0.050, base[1][2] + 0.006), (x * (xf - 0.018), yf + 0.010, 0.085)], 0.0145, 'third', how, thin, flat)
+            rod(p, [(x * (xb - 0.030), yb + 0.020, 0.118), (x * (xf - 0.030), yf - 0.010, 0.118)], 0.0145, 'third', how, thin)
+        for cx, cy in ((xb, yb), (xf, yf)) if first else ((xb, yb),):
+            at, m = Vector((x * cx, cy, wheel)), 5 if light else 9
+            p.loft([around(at + Vector((side * across / 2, 0, 0)), (1, 0, 0), (0, 0, 1), wheel, wheel, m, first=math.pi / m) for side in (-1, 1)], 'third', core=at, ends=('flat', 'flat'), smooth=40, **how)
+            if not light:
+                p.loft([around(at + Vector((x * t, 0, 0)), (1, 0, 0), (0, 0, 1), 0.024, 0.024, 5) for t in (across / 2 - 0.002, across / 2 + 0.005)], 'first', core=at, ends=(None, 'flat'), smooth=40, **how)
+    return p
+
+
+def far_row(count, step, light):
+    """Da lontano una fila è una vasca lunga sola, con un manico e un bordo per ogni carrello, e le zampe."""
+    p, q, how = Piece('row', 1), P.cart, HOLD
+    (y, z, half, r), rim, base = q['handle'], q['rim'], q['base']
+    end = (count - 1) * step
+
+    def ring(by, level):
+        """back, mezzo, davanti: la vasca è larga uguale fino al primo carrello, che si stringe. level: 0 sotto, 1 sul bordo."""
+        (y0, w0, z0), (y1, w1, z1) = rim if level else base
+        right = [(w0 - by, y0 - by + end, z0), (w0 - by, y0, z0), (w1 - by, y1 + by, z1)]
+        return [Vector(v) for v in right + [(-a, b, c) for a, b, c in right[::-1]]]
+    low, top, inner, floor = ring(0, 0), ring(-0.012, 1), ring(0.022, 1), [v + Vector((0, 0, 0.013)) for v in ring(0.014, 0)]
+    middle, walls = Vector((0, (rim[0][0] + end + rim[1][0]) / 2, 0.56)), [(i, (i + 1) % 6, 6 + (i + 1) % 6, 6 + i) for i in range(6)]
+    nearest = lambda c: Vector((0, c.y if abs(c.x) > 0.05 else middle.y, 0.56))
+    p.shell(low + top, walls + [tuple(range(6))], 'first', core=nearest, smooth=20, **how)
+    p.shell(top + inner, walls, 'second', core=Vector((0, middle.y, -9)), smooth=20, **how)
+    p.shell(inner + floor, walls, 'first', core=lambda c: c * 2 - nearest(c), smooth=20, **how)
+    p.shell(floor, [tuple(range(6))], 'first', core=Vector((0, middle.y, -9)), **how)
+    (xb, yb), (xf, yf), *_ = q['wheels']
+    for k in range(count):
+        by = k * step
+        rod(p, [(-half, y + by, z), (half, y + by, z)], r + 0.003, 'second', how, 3, (None, None))
+        if not light or k % 3 == 0 or k == count - 1:
+            for x in (-1, 1):
+                rod(p, [(x * (base[0][1] - 0.020), yb + by, base[0][2] + 0.01), (x * xb, yb + by, 0)], 0.030, 'third', how, 3, (None, None))
+        if k < count - 1 and not light:                                     # il davanti del carrello dietro: una costa da una parte all'altra
+            a, b = rim[1][0] + by + step, rim[1][2] + 0.004
+            p.shell([Vector((x * 0.215, a + e, b)) for e in (-0.016, 0.016) for x in (-1, 1)], [(0, 1, 3, 2)], 'second', core=Vector((0, a, 0)), **how)
+    for x in (-1, 1):
+        rod(p, [(x * (base[1][1] - 0.020), yf, base[1][2] + 0.01), (x * xf, yf, 0)], 0.030, 'third', how, 3, (None, None))
+    return p
+
+
+def corral(m, w, d, h, lanes):
+    """Ciò che tiene la fila: un cordolo a terra davanti, dietro e fra due file, largo quanto le caselle così due file accanto sono una sola; e un tubo
+    che va da terra, lungo il dietro, fino alla testa della fila, con un cartello."""
+    wide, high = CURB
+    for y in [-d / 2 + wide / 2] + [a + 0.5 for a in lanes]:
+        m.box((0, min(y, d / 2 - wide / 2), high / 2), (w, wide, high), 'structure', skip=('-z',))
+    m.box((wide / 2 - w / 2 + 0.002, 0, high / 2 - 0.001), (wide, d - 2 * wide + 0.020, high - 0.002), 'structure', skip=('-z', '-y', '+y'))
+    top, back, left, right, bend, n = h - RAIL, d / 2 - wide / 2, wide / 2 + 0.006 - w / 2, w / 2 - wide / 2 - 0.006, 0.16, 1 if m.lod else 4
+    arc = lambda at, u, v: [tuple(at[i] + bend * (u[i] * (1 - math.sin(t)) + v[i] * (1 - math.cos(t))) for i in range(3)) for t in [math.pi / 2 * k / n for k in range(n + 1)]]
+    line = [(right, back, 0.002)] + arc((right, back, top), (0, 0, -1), (-1, 0, 0)) + arc((left, back, top), (1, 0, 0), (0, -1, 0)) + arc((left, -back, top), (0, 1, 0), (0, 0, -1)) + [(left, -back, 0.002)]
+    m.tube(line, RAIL, 'structure', 8)
+    for x in [c - w / 2 for c in range(2, w, 2)] if w > 2 else []:
+        m.tube([(x, back, 0.002), (x, back, top)], RAIL * 0.9, 'structure', 8, caps=False)
+    plate(m, left + bend + 0.30, back - RAIL - 0.004, top - 0.168, 0.56 if h > 1 else 0.46, 0.33 if h > 1 else 0.27)
+
+
+def plate(m, x, y, z, wide, high):
+    """Il cartello appeso al tubo: un carrello chiaro su fondo del colore dei manici."""
+    m.prism([(a + x, b + z) for a, b in rounded(wide, high, 0.050, 1 if m.lod else 4)], 'y', y - 0.010, y + 0.022, 'handles')
+    big = high * 0.5
+    flat = lambda pts: m.add([(x + a * big, y - 0.0122, z + b * big) for a, b in pts], [(0, -1, 0)] * len(pts), [tuple(range(len(pts)))], 'structure')
+    flat([(-0.52, -0.20), (0.34, -0.20), (0.46, 0.34), (-0.66, 0.28)])
+    flat([(0.46, 0.34), (0.62, 0.62), (0.92, 0.62), (0.92, 0.50), (0.70, 0.50), (0.56, 0.24)][::-1])
+    for a in () if m.lod else (-0.34, 0.20):
+        flat([(a + 0.14 * math.cos(math.tau * k / 8), -0.48 + 0.14 * math.sin(math.tau * k / 8)) for k in range(8)])

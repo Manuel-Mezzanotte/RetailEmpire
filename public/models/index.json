@@ -29,6 +29,8 @@
     "furniture/124": {"hash": "bfffac96", "bytes": 102288, "triangles": [1978, 284], "zones": ["structure", "shelves", "steel", "shell", "inside", "dark", "ice"], "points": ["board_1_1", "board_1_2", "board_1_3", "price_1", "board_2_1", "board_2_2", "board_2_3", "price_2", "staff_1", "staff_2"]},
     "furniture/175": {"hash": "00449c0d", "bytes": 97152, "triangles": [1638, 158], "zones": ["structure", "handles", "tubs", "discs", "foot"], "points": ["take_1", "staff_1"]},
     "furniture/176": {"hash": "93210b00", "bytes": 96936, "triangles": [1608, 238], "zones": ["structure", "handles", "tubs", "discs", "foot"], "points": ["take_1", "staff_1"]},
+    "furniture/177": {"hash": "418d866c", "bytes": 207924, "triangles": [2974, 342], "zones": ["structure", "handles", "tubs", "frame"], "points": ["take_1", "take_2", "take_3", "staff_1", "staff_2", "staff_3"]},
+    "furniture/178": {"hash": "c01b7643", "bytes": 165564, "triangles": [2402, 294], "zones": ["structure", "handles", "tubs", "frame"], "points": ["take_1", "take_2", "staff_1", "staff_2"]},
     "furniture/182": {"hash": "ed38af75", "bytes": 143132, "triangles": [2366, 262], "zones": ["structure", "handles", "tubs", "discs", "foot"], "points": ["take_1", "staff_1"]},
     "furniture/260": {"hash": "f710a8eb", "bytes": 4768, "triangles": [38, 18], "zones": ["paint"], "points": []},
     "furniture/272": {"hash": "2c280bdc", "bytes": 2928, "triangles": [10, 10], "zones": ["slab", "joint"], "points": []},
