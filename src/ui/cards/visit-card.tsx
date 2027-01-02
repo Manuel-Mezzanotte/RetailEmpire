@@ -62,18 +62,20 @@ const PLACES = [
   ['left-1/2'],
   ['left-[62%]', 'left-[28%]'],
   ['left-1/2', 'left-[17%]', 'left-[84%]'],
-  ['left-[39%]', 'left-[13%]', 'left-[65%]', 'left-[88%]'],
+  ['left-[41%]', 'left-[14%]', 'left-[67%]', 'left-[88%]'],
 ] as const
 /** Chi si è cliccato, e dietro di lui, da una parte e dall'altra, chi è venuto con lui: tutti, fino a quattro persone. Un bambino sta davanti: dietro non si vedrebbe. */
 function Group({ look, person, companions }: Pick<CustomerPage, 'look' | 'person'> & { readonly companions: number }) {
   const others = Math.min(companions, PLACES.length - 1), places = PLACES[others]
+  // in quattro sono un po' più piccoli, così ci stanno anche nel riquadro più alto: nella finestra piccola è già della misura giusta
+  const height = others === 0 ? '108%' : others < 3 ? '98%' : 'min(98%, 108px)'
   return (
     <Picture className="h-33 low:h-27">
       {Array.from({ length: others }, (_, one) => {
         const member = one + 1, isSmall = person && tall(person, member) < SMALL
-        return <Shopper key={member} look={look} person={person} member={member} height="98%" className={cn('bottom-0 -translate-x-1/2', places[member], isSmall && 'z-1')} />
+        return <Shopper key={member} look={look} person={person} member={member} height={height} className={cn('bottom-0 -translate-x-1/2', places[member], isSmall && 'z-1')} />
       })}
-      <Shopper look={look} person={person} height={others ? '98%' : '108%'} className={cn('bottom-0 -translate-x-1/2', places[0])} />
+      <Shopper look={look} person={person} height={height} className={cn('bottom-0 -translate-x-1/2', places[0])} />
     </Picture>
   )
 }
