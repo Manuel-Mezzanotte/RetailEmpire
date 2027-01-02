@@ -270,6 +270,11 @@ Il controllo stampa il codice della regola quando ferma un file.
 
 *Perché M33:* la stoffa seguiva la coscia per meno di metà, e a chi si accucciava davanti a un ripiano basso la coscia usciva dal cappotto fino a 9,7 cm, con i pantaloni lunghi, e dalla gonna fino a 7,6, con un bottone rimasto per aria. ✅ La stoffa che gira con la coscia non si buca mai; quella che resta col bacino sì. Quindi davanti e di fianco la segue quasi del tutto, dietro resta appesa, e l'orlo sale in diagonale come quello di una gonna vera. In piedi non cambia niente, perché cambia solo che cosa segue ogni punto.
 
+*Difetti noti, lasciati così:* M33 guarda la gamba, non la scarpa né la pancia. Misurati sulle scarpe basse, 60 istanti per gesto.
+
+- **Il tallone buca l'orlo dietro**, in chi si accuccia, mentre il piede ci passa sotto: lo si vede solo da dietro. Al frigo basso esce fino a 13 cm dalla gonna e 11,5 dal cappotto, per circa 3 decimi di secondo, come prima di M33. Prendendo dal ripiano basso, 8 cm dalla gonna e 5,5 dal cappotto, per 4 decimi e per poco più di uno; sollevando un collo, 6,5 e 4, per mezzo secondo. In questi due gesti è da mezzo centimetro a 2 cm più di prima, perché la stoffa dietro segue un po' di più la coscia. Camminando, 2 cm dalla gonna. ✅
+- **La coscia entra nella pancia di una persona molto robusta col cappotto**, appena sopra la cintura: fino a 4 cm al frigo basso e 2 al ripiano basso, per un quarto di secondo al massimo. Prima erano 8,4 e 4,1. In chi è di corporatura media è mezzo centimetro. ✅
+
 *Perché una persona si guarda vestita:* da soli, i pantaloni sono aperti in vita e le scarpe alla caviglia, dove li copre un altro capo. Chiuderli vorrebbe dire disegnare facce che non si vedono mai. Ogni capo si controlla addosso a una figura intera: meno di un raggio su cento arriva sul rovescio. ✅
 
 **Il bagno (192, fase 4) è l'unico arredo in cui si entra** (CL-158), e il negozio si guarda dall'alto. Per questo ha un soffitto suo e una porta che si chiude: chi è dentro non si vede (AS-101). 💡
