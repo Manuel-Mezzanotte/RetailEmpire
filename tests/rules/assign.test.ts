@@ -13,6 +13,7 @@ import type { Command } from '../../src/shared/commands'
 import type { AssignPage } from '../../src/shared/pages/assign'
 import type { FurniturePage } from '../../src/shared/pages/furniture'
 import type { Reason } from '../../src/shared/reasons'
+import { SOLD_NOW } from './by-hand'
 import { assign, inHand, restock, restockProduct, standAt, whole } from './errands'
 import { S, shopWith } from './placing'
 import { at, must, pass } from './shop'
@@ -21,6 +22,9 @@ import { Viewer } from './viewer'
 
 const SHELF = 'wall-shelf-small', LARGE = 'wall-shelf-large', FRIDGE = 'fridge-double-door', RACK = 'storage-rack-small', COLD = 'cold-storage-rack'
 const PANTRY = ['spaghetti', 'penne', 'rice', 'flour', 'sugar', 'salt', 'olive-oil', 'vinegar', 'polenta', 'couscous']
+/** Gli altri reparti che si vendono, nell'ordine del catalogo: conserve, colazione e snack stanno sugli scaffali, le bevande anche al fresco (ME-18). */
+const LATER = SOLD_NOW.filter(({ fase }) => fase === '2'), DRINKS = LATER.filter(({ reparto }) => reparto === 'dept-drinks').map(({ id }) => id), JARS = LATER.map(({ id }) => id).filter((id) => !DRINKS.includes(id))
+const DRY = [...PANTRY, ...JARS, ...DRINKS]
 const CHILLED = ['fresh-milk', 'lactose-free-milk', 'yogurt', 'butter', 'cream', 'mozzarella', 'ricotta', 'eggs', 'pudding', 'fresh-pasta']
 
 /** Sei prodotti per i sei posti dello scarico: chi arriva dopo lì non ne trova. */
@@ -93,8 +97,9 @@ test('ME-13: un ripiano e un modulo tengono un prodotto solo, e due varianti son
 
 test('ME-14 e ME-15: quanti pezzi stanno su un ripiano o in un modulo: lo spazio diviso l’ingombro, senza i decimali', () => {
   const state = shopWith([SHELF, 2, 2, S], [LARGE, 4, 2, S], ['gondola-small', 4, 6, S], [FRIDGE, 8, 2, S], ['fridge-single-door', 11, 2, S], [RACK, 15, 2, S], [COLD, 17, 2, S])
-  const pieces = latest(state, 7), pages = pieces.map((id) => pageOf(state, id, 1).choices), holds = pages.map((choices) => choices.map((one) => one.holds))
-  assert.deepEqual([pages[0], pages[3], pages[5], pages[6]].map((choices) => choices.map(({ product }) => product)), [PANTRY, CHILLED, [...PANTRY, 'paper-bags'], CHILLED])
+  const pieces = latest(state, 7), pages = pieces.map((id) => pageOf(state, id, 1).choices)
+  const holds = pages.map((choices) => choices.filter(({ product }) => [...PANTRY, ...CHILLED, 'paper-bags'].includes(product)).map((one) => one.holds))
+  assert.deepEqual([pages[0], pages[3], pages[5], pages[6]].map((choices) => choices.map(({ product }) => product)), [DRY, [...DRINKS, ...CHILLED], [...DRY, 'paper-bags'], CHILLED])
   // l'unità è un pacco di spaghetti: in 30 di spazio ce ne stanno 30. L'olio ne occupa 1,5, il sale 0,8, il latte 1,25
   assert.deepEqual(holds, [
     [30, 30, 30, 30, 30, 37, 20, 24, 30, 30],
@@ -105,6 +110,9 @@ test('ME-14 e ME-15: quanti pezzi stanno su un ripiano o in un modulo: lo spazio
     [100, 100, 100, 100, 100, 125, 66, 80, 100, 100, 1_000],
     [80, 80, 200, 250, 200, 200, 166, 80, 200, 125],
   ])
+  // in 30 di spazio 200 gomme da masticare da 0,15 o 15 scatole di cereali da 2; in 10, cinque bottiglie d'acqua da 2
+  const fit = (page: number, product: CatalogId) => pages[page].find((one) => one.product === product)?.holds
+  assert.deepEqual([fit(0, 'chewing-gum'), fit(0, 'cereal'), fit(3, 'still-water'), fit(6, 'still-water')], [200, 15, 5, undefined])
   // e tanti ne entrano davvero: di 48 penne in un ripiano da 30 ne restano fuori 18
   for (const crate of [0, 1]) toDock(state, crate, 'penne', 24)
   must(state, assign(pieces[0], [1], 'penne'))
@@ -125,9 +133,10 @@ test('ME-E2: per gli spaghetti due scaffali piccoli o uno grande: 60 pacchi o 80
 
 test('ME-19: in un modulo non contano né la forma né l’altezza, bastano la temperatura e lo spazio', () => {
   const state = shopWith([FRIDGE, 4, 2, S], [RACK, 15, 2, S], [COLD, 17, 2, S]), [fridge, rack, cold] = latest(state, 3)
-  // nella fase 1 la dispensa in frigo non ci sta per la forma, e in un modulo freddo solo perché non le serve il freddo
-  assert.deepEqual(pageOf(state, fridge, 1).unfit.map(({ product, why }) => [product, why.code]), PANTRY.map((product) => [product, ['salt', 'olive-oil', 'vinegar'].includes(product) ? 'shelf.only' : 'shelf.wrongShape']))
-  assert.deepEqual(pageOf(state, cold, 1).unfit, [...PANTRY, 'paper-bags'].map((product) => ({ product, why: { code: 'shelf.only', keeps: 'cold' } })))
+  // ciò che sta all'asciutto in frigo non ci sta per la forma, o solo perché non gli serve il freddo; in un modulo freddo solo per questo. Le bevande in frigo ci stanno (ME-18)
+  const boxes = ['salt', 'olive-oil', 'vinegar', 'tomato-puree', 'tea', 'snack-bars', 'chewing-gum']
+  assert.deepEqual(pageOf(state, fridge, 1).unfit.map(({ product, why }) => [product, why.code]), [...PANTRY, ...JARS].map((product) => [product, boxes.includes(product) ? 'shelf.only' : 'shelf.wrongShape']))
+  assert.deepEqual(pageOf(state, cold, 1).unfit, [...DRY, 'paper-bags'].map((product) => ({ product, why: { code: 'shelf.only', keeps: 'cold' } })))
   assert.deepEqual(pageOf(state, rack, 1).unfit, CHILLED.map((product) => ({ product, why: { code: 'shelf.needs', keeps: 'cold' } })))
   // un sacco di crocchette è alto 60 cm: sullo scaffale in sala non passa, nel retro si sdraia. Le mele hanno la forma di una cassetta
   const [shelf, storage] = [getFurniture(LARGE), getFurniture(RACK)]
@@ -184,7 +193,7 @@ test('CO-63: una sagoma e un pacco non accettano prodotti; finito il montaggio s
 test('ME-48: un prodotto può avere più ripiani, anche in arredi diversi, e il suo posto è la somma', () => {
   const state = shopWith([SHELF, 2, 2, S], [FRIDGE, 4, 2, S], ['fridge-single-door', 7, 2, S], [SHELF, 9, 2, S]), [one, fridge, single, two] = latest(state, 4)
   // nella scheda da cui si sceglie il conto è di tutti i ripiani scelti insieme
-  const milk = (id: Id, ...shelves: readonly number[]): number => pageOf(state, id, ...shelves).choices[0].holds
+  const milk = (id: Id, ...shelves: readonly number[]): number => pageOf(state, id, ...shelves).choices.find(({ product }) => product === 'fresh-milk')!.holds
   assert.deepEqual([milk(fridge, 1), milk(fridge, 1, 2, 3, 4, 5), milk(single, 1, 2, 3, 4, 5), milk(fridge, 1, 1)], [8, 40, 40, 8])
   for (const id of [one, two]) must(state, assign(id, [1], 'spaghetti'))
   must(state, assign(fridge, [1, 6], 'fresh-milk'))
@@ -328,10 +337,10 @@ test('SC-61: l’elenco di «Assegna prodotto» è sempre nell’ordine del cata
   const page = pageOf(state, fridge, 8)
   assert.deepEqual(top(page), [['yogurt', 52], ['fresh-pasta', 12]], 'allo scarico, nei moduli e in mano; il latte un ripiano ce l’ha')
   const names = (): string[] => pageOf(state, fridge, 8).choices.map(({ product }) => product)
-  assert.deepEqual(names(), CHILLED)
+  assert.deepEqual(names(), [...DRINKS, ...CHILLED])
   // assegnandone uno, l'elenco del ripiano accanto non si muove: il clic nello stesso punto sceglie lo stesso prodotto
   must(state, assign(fridge, [7], 'yogurt'))
-  assert.deepEqual([names(), top(pageOf(state, fridge, 8))], [CHILLED, [['fresh-pasta', 12]]])
+  assert.deepEqual([names(), top(pageOf(state, fridge, 8))], [[...DRINKS, ...CHILLED], [['fresh-pasta', 12]]])
   must(state, assign(fridge, [7], null))
   assert.deepEqual([page.shelves, page.label, page.can.free], [[8], null, { code: 'impossible' }])
   // per un modulo conta chi non ha un modulo suo: qui nessuno
@@ -357,7 +366,7 @@ test('SC-61, ME-35: «Assegna prodotto» conta anche ciò che sta arrivando, e f
   onTheWay(state, 90, [['ricotta', 60], ['fresh-pasta', 12]])
   assert.deepEqual(top(fridge, 8), [['ricotta', 0, 60], ['fresh-pasta', 12, 24]], 'nell’ordine del catalogo; il latte un ripiano ce l’ha')
   assert.deepEqual(top(cold, 1), [['fresh-milk', 0, 24], ['ricotta', 0, 60], ['fresh-pasta', 12, 24]], 'per un modulo conta chi non ha un modulo suo')
-  assert.deepEqual(pageOf(state, fridge, 8).choices.map(({ product }) => product), CHILLED)
+  assert.deepEqual(pageOf(state, fridge, 8).choices.map(({ product }) => product), [...DRINKS, ...CHILLED])
   // tutto pieno: ciò che resta a bordo è ancora in arrivo, e ciò che è sceso il negozio ce l'ha
   toShelf(state, cold, 1, 'yogurt', 200)
   toShelf(state, cold, 2, 'butter', 250)

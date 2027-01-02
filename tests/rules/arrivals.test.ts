@@ -1,6 +1,7 @@
 // Chi arriva e quando: il seme decide chi verrebbe, il negozio aperto chi viene davvero.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { TREE_NODES } from '../../src/catalog'
 import { advance, fingerprint, type State } from '../../src/rules'
 import { isAtCheckout } from '../../src/rules/checkout/line'
 import { comersOf } from '../../src/rules/customers/arrivals'
@@ -9,6 +10,7 @@ import { budgetOf, isWorthIt, listOf, wishesOf } from '../../src/rules/customers
 import { closeNow, openNow } from '../../src/rules/hours/opening'
 import type { PersonState } from '../../src/rules/state'
 import { openReady } from '../../src/ready'
+import { SOLD_NOW } from './by-hand'
 import { inLot, order, pass, sound } from './shop'
 import { shopper } from './visits'
 
@@ -192,6 +194,18 @@ test('CL-40, CL-146: i giorni di apertura si contano a mezzanotte, e solo quelli
   state.visits.openDays = 7
   assert.deepEqual(comersOf(state, day), usual)
   assert.ok(many > usual.length)
+})
+
+test('SV-21, CL-39: con ogni famiglia dell’albero aperta i clienti chiedono solo ciò che si può ordinare: niente frutta, surgelati o pesce, finché non ci sono', () => {
+  const state = openReady('first-fridge')
+  state.growth.families.splice(0, Infinity, ...TREE_NODES.map(({ id }) => ({ node: id, since: 1 })), { node: 'start', since: 1 })
+  openNow(state)
+  const { asked } = state.visits.photo!
+  assert.deepEqual([...asked].sort(), SOLD_NOW.map(({ id }) => id).sort())
+  for (const product of ['apples', 'frozen-pizza', 'salmon', 'steak']) {
+    assert.ok(!asked.includes(product), product)
+    assert.deepEqual(order(state, { do: 'goods.order', lines: [{ product, crates: 1 }], cost: 1_000 }), { ok: false, why: { code: 'impossible' } }, product)
+  }
 })
 
 test('CL-38: senza una famiglia aperta nessuno chiede niente, e non entra nessuno', () => {

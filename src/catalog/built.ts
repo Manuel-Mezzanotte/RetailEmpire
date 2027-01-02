@@ -5,9 +5,21 @@ import type { Entry, Phase } from '../shared/catalog'
 
 /** La fase finita: di lei c'è tutto. Cambia quando si chiude l'ultimo giro della fase dopo. */
 const BUILT_PHASE: Phase = 1
+/**
+ * Della fase dopo, ciò che è già arrivato: un reparto intero, o un arredo. A ogni giro si aggiunge qui ciò che ha il suo modello e la sua
+ * confezione; finché un reparto non c'è nessuno lo ordina e nessuno lo cerca.
+ */
+const ARRIVED: ReadonlySet<CatalogId> = new Set([
+  // fase 2, giro 1: le confezioni, le scaffalature, e di che cosa prendere all'ingresso
+  'dept-canned-goods', 'dept-breakfast', 'dept-snacks', 'dept-drinks',
+  'wall-shelf-tall', 'display-shelf-low', 'gondola-large', 'gondola-low', 'corner-shelf-inner', 'corner-shelf-outer',
+  'end-cap', 'pegboard-panel', 'basket-shelf', 'slanted-shelf', 'heavy-duty-shelf', 'split-shelf',
+  'basket-stand-small', 'rolling-basket-stack', 'cart-row', 'kids-cart-row', 'cart-row-large', 'basket-stand-large',
+])
 
 /**
  * Se una voce c'è già nel gioco, con le sue regole, il suo modello e la sua confezione. Non dice se si può comprare: un posto auto c'è, e non
  * si compra ancora (`NOT_SOLD_YET`).
  */
-export const isBuilt = ({ phase }: Pick<Entry, 'id' | 'phase'> & { readonly department?: CatalogId | null }): boolean => phase <= BUILT_PHASE
+export const isBuilt = ({ id, phase, department }: Pick<Entry, 'id' | 'phase'> & { readonly department?: CatalogId | null }): boolean =>
+  phase <= BUILT_PHASE || (phase === BUILT_PHASE + 1 && (ARRIVED.has(id) || ARRIVED.has(department ?? id)))
