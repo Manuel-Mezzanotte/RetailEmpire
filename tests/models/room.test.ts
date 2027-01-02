@@ -22,6 +22,6 @@ test('M13: ogni prodotto ammesso su un arredo sta in piedi fra due assi, a grand
     }
   }
   assert.ok(pairs > 300, `solo ${pairs} coppie`)
-  // l'unica eccezione scritta (7): le cucce, profonde 42 cm, sulla gondola si vedono un po' più piccole
-  assert.deepEqual(small, ['pet-beds su 005'])
+  // l'unica eccezione scritta (7): le cucce, profonde 42 cm, sulle tre gondole si vedono un po' più piccole
+  assert.deepEqual(small.toSorted(), ['pet-beds su 005', 'pet-beds su 006', 'pet-beds su 007'])
 })

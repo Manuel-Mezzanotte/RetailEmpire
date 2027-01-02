@@ -15,6 +15,7 @@ const COUNT = `(() => {
     canvases: document.querySelectorAll('canvas').length,
   })
   window.__opened = () => now.contexts.length
+  window.__shown = () => now.contexts.filter((context) => !context.isContextLost() && context.canvas.isConnected).length
   window.__frames = () => now.frames
 
   const frame = window.requestAnimationFrame
@@ -60,7 +61,7 @@ export interface Runs {
   readonly drawing: boolean
 }
 
-declare const window: { __runs(): Omit<Runs, 'workers' | 'drawing'>; __frames(): number; __opened(): number }
+declare const window: { __runs(): Omit<Runs, 'workers' | 'drawing'>; __frames(): number; __opened(): number; __shown(): number }
 
 /** Ricarica la pagina con il conto dentro. */
 export async function startCounting(page: Page): Promise<void> {
@@ -76,5 +77,6 @@ export async function whatRuns(page: Page): Promise<Runs> {
   const after = await page.evaluate(() => window.__frames())
   return { ...(await page.evaluate(() => window.__runs())), workers: page.workers().length, drawing: after > before }
 }
-/** Le schede grafiche: quante se ne sono prese in tutto, e quante sono ancora in mano. */
-export const graphicsCards = (page: Page): Promise<{ taken: number; held: number }> => page.evaluate(() => ({ taken: window.__opened(), held: window.__runs().graphics }))
+/** Le schede grafiche: quante se ne sono prese in tutto, quante sono ancora in mano, e quante di queste disegnano una tela della pagina. */
+export const graphicsCards = (page: Page): Promise<{ taken: number; held: number; shown: number }> =>
+  page.evaluate(() => ({ taken: window.__opened(), held: window.__runs().graphics, shown: window.__shown() }))

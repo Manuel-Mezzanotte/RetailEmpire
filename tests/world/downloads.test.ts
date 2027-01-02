@@ -5,6 +5,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 import type { TestContext } from 'node:test'
 import type { ModelIndex } from '../../src/shared/models'
+import type { PackSheets } from '../../src/shared/symbols/pack-sheets'
 import type { Model, ModelSource, PeopleModel } from '../../src/world/model'
 import { Fetching } from '../../src/world/fetching'
 import { Furniture } from '../../src/world/furniture'
@@ -18,7 +19,7 @@ import { diskModels } from './disk'
 import { furniture } from './shop'
 
 const KEY = 'furniture/001'
-const list = { blender: '', products: {}, files: { [KEY]: { hash: 'abcd1234' } } } as unknown as ModelIndex
+const list = { blender: '', products: {}, packs: { hash: 'cafe5678' }, files: { [KEY]: { hash: 'abcd1234' } } } as unknown as ModelIndex
 const turns = async (): Promise<void> => { for (let i = 0; i < 20; i++) await Promise.resolve() }
 /** Come `turns`, ma lascia passare anche i pezzi di una risposta. */
 const settle = async (): Promise<void> => { for (let i = 0; i < 5; i++) await new Promise((wake) => setImmediate(wake)) }
@@ -136,7 +137,7 @@ test('TECNICA, 14: un file che non è in index.json non si chiede nemmeno, e lo 
 
 test('formati, 11: il caricamento conta i file uno per uno, fino all’ultimo', async () => {
   const model: Model = plainFurniture('wall-shelf-small'), told: string[] = []
-  const library = new Library({ load: () => Promise.resolve(model), pack: () => Promise.resolve(null), people: () => Promise.resolve({} as PeopleModel) }, () => {})
+  const library = new Library({ load: () => Promise.resolve(model), pack: () => Promise.resolve(null), people: () => Promise.resolve({} as PeopleModel), sheets: () => Promise.resolve({ parts: {}, packs: {} }) }, () => {})
   const ask = () => library.want({ furniture: ['wall-shelf-small', 'gondola-small', 'wall-shelf-small'], shapes: ['shapes/shape-box'], sheets: true, building: true, people: true }, (count, of) => told.push(`${count}/${of}`))
   await ask()
   // due arredi diversi, una forma, i fogli delle confezioni, i muri e le persone
@@ -144,6 +145,32 @@ test('formati, 11: il caricamento conta i file uno per uno, fino all’ultimo', 
   // ciò che c'è già non si aspetta un'altra volta
   await ask()
   assert.equal(told.length, 6)
+})
+
+const SHEETS: PackSheets = { parts: {}, packs: { flour: { size: [100, 200], second: '#222222', steps: [['fill', 'main', 'M0 0H1V1Z']] } } }
+
+test('TECNICA, 14: i fogli delle confezioni si chiedono come un modello, con la loro impronta, e il negozio li aspetta', async (context) => {
+  const { answer, send, end } = slowAnswer(), asked: string[] = [], file = new TextEncoder().encode(JSON.stringify(SHEETS))
+  context.mock.method(globalThis, 'fetch', (address: string) => { asked.push(address); return Promise.resolve(answer) })
+  const library = new Library(siteModels(list), () => {}), told: string[] = []
+  let ready = false
+  const wanted = library.want({ sheets: true }, (count, of) => told.push(`${count}/${of}`)).then(() => { ready = true })
+  for (const byte of file.subarray(0, -1)) send(byte)
+  await settle()
+  assert.deepEqual([ready, told, library.sheets.packs], [false, [], {}], 'il negozio si apre senza le stampe')
+  for (const byte of file.subarray(-1)) send(byte)
+  end()
+  await wanted
+  assert.deepEqual([asked, told, library.sheets], [['/models/cafe5678/packs.json'], ['1/1'], SHEETS])
+})
+
+test('SC-25: se i fogli non arrivano ci si ferma e si può riprovare; se il sito non li ha più si dice, e le confezioni hanno l’etichetta semplice', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] })
+  const asked = site(context, 502, 'down', 502, 404), missing: string[] = [], library = new Library(siteModels(list), (what) => missing.push(what))
+  assert.match(String(await outcome(context, library.want({ sheets: true }))), /il sito ha risposto 502 a \/models\/cafe5678\/packs\.json/)
+  assert.deepEqual([asked.length, missing], [3, []])
+  assert.equal(await outcome(context, library.want({ sheets: true })), undefined)
+  assert.deepEqual([asked.length, missing, library.sheets], [4, ['packs'], { parts: {}, packs: {} }])
 })
 
 /** Lo stesso file con un'asse che si serve da dietro, come in una gondola: cambia solo la parte scritta in JSON. */
@@ -174,7 +201,7 @@ test('TECNICA, 8: quando il modello arriva davvero, prende il posto della scatol
   context.mock.method(console, 'error', () => {})
   const real = await diskModels().load(KEY), look = furniture(7, 'wall-shelf-small', 1, [6, 6, 0])
   let down = true
-  const source: ModelSource = { load: () => (down ? Promise.reject(new Error('rete caduta')) : Promise.resolve(real)), pack: () => Promise.resolve(null), people: () => Promise.resolve(null) }
+  const source: ModelSource = { load: () => (down ? Promise.reject(new Error('rete caduta')) : Promise.resolve(real)), pack: () => Promise.resolve(null), people: () => Promise.resolve(null), sheets: () => Promise.resolve(null) }
   const library = new Library(source, () => {}), palette = new Palette(), drawn = new Furniture(library, palette, new Wardrobe(LEVELS.low, palette), () => ({ main: '#00836b', second: '#f08019' }))
   // come fa `drawing.ts`: appena c'è qualcosa di meglio, l'arredo si rimette
   const fetching = new Fetching(library, () => drawn.put(1, look)), corners = (): number | undefined => drawn.get(1)?.model.near.opaque?.at.length

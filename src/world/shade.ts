@@ -20,6 +20,7 @@ export class Shade {
   private readonly stretches = new Map<Series, Stretch>()
   private spots = new InstancedBufferAttribute(new Float32Array(0), 4)
   private sizes = new InstancedBufferAttribute(new Float32Array(0), 4)
+  private leans = new InstancedBufferAttribute(new Float32Array(0), 2)
   /** Quante scatole in tutto, contando i posti liberi: quelle sono grandi zero. */
   private total = 0
 
@@ -59,18 +60,20 @@ export class Shade {
     geometry.dispose()
     this.spots = new InstancedBufferAttribute(new Float32Array(this.total * 4), 4).setUsage(DynamicDrawUsage)
     this.sizes = new InstancedBufferAttribute(new Float32Array(this.total * 4), 4).setUsage(DynamicDrawUsage)
+    this.leans = new InstancedBufferAttribute(new Float32Array(this.total * 2), 2).setUsage(DynamicDrawUsage)
     geometry.setAttribute('aSpot', this.spots)
     geometry.setAttribute('aSize', this.sizes)
+    geometry.setAttribute('aLean', this.leans)
     for (const [series, stretch] of this.stretches) this.write(series, stretch)
   }
   private write(series: Series, stretch: Stretch): void {
     const { from, used, box } = stretch, size = series.size, most = Math.max(used, size)
     if (!most) return
-    series.boxes(this.spots.array as Float32Array, this.sizes.array as Float32Array, from, box)
+    series.boxes({ spots: this.spots.array as Float32Array, sizes: this.sizes.array as Float32Array, leans: this.leans.array as Float32Array }, from, box)
     this.sizes.array.fill(0, (from + size) * 4, (from + most) * 4)
     stretch.used = size
-    for (const attribute of [this.spots, this.sizes]) {
-      attribute.addUpdateRange(from * 4, most * 4)
+    for (const attribute of [this.spots, this.sizes, this.leans]) {
+      attribute.addUpdateRange(from * attribute.itemSize, most * attribute.itemSize)
       attribute.needsUpdate = true
     }
   }

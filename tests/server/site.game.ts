@@ -52,8 +52,10 @@ test('AS-39: un carattere solo, con la versione stretta, che arriva dal sito; le
 })
 
 test('TECNICA 14: il browser riceve ogni modello compresso, e lo apre da sé', async () => {
-  const wanted = Object.entries(models.files).map(([name, { hash, bytes }]) => ({ url: `/models/${hash}/${name}.glb`, hash, bytes }))
+  const { hash: print, bytes: weight } = models.packs, wanted = Object.entries(models.files).map(([name, { hash, bytes }]) => ({ url: `/models/${hash}/${name}.glb`, hash, bytes }))
   assert.ok(wanted.length > 0)
+  // anche i fogli stampati sulle confezioni
+  wanted.push({ url: `/models/${print}/packs.json`, hash: print, bytes: weight })
   await withPage('/', async (page) => {
     const got = await page.evaluate(
       (urls) =>

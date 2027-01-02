@@ -200,7 +200,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 ## Confezioni, cartellini e scritte
 
-**AS-32 · Confezioni come quelle vere.** Ogni prodotto ha la forma della confezione che si trova davvero al supermercato: la farina è un pacco di carta, l'olio una bottiglia. L'etichetta sembra disegnata per lui. Sopra c'è una marca inventata da noi e, più piccolo, il nome corto del catalogo (`etichetta_it`, `etichetta_en`) nella lingua del giocatore. Cambiando lingua cambia il nome, non la marca. `fase 1 · dec. 63`
+**AS-32 · Confezioni come quelle vere.** Ogni prodotto ha la forma della confezione che si trova davvero al supermercato: la farina è un pacco di carta, l'olio una bottiglia. L'etichetta sembra disegnata per lui. Sopra c'è una marca inventata da noi e, più piccolo, il nome corto del catalogo (`etichetta_it`, `etichetta_en`) nella lingua del giocatore; se il corto è un'abbreviazione, come «FETTE BISCOTT.», il nome intero. Cambiando lingua cambia il nome, non la marca. `fase 1 · dec. 63`
 
 - **Di ogni prodotto ce n'è uno solo:** non si sceglie fra più marche di riso. Nel tablet e sul cartellino resta quindi il nome del prodotto.
 - **Poche marche, ognuna per più prodotti**, come succede davvero: lo stesso pastificio fa spaghetti e penne. Somigliano a quelle vere nello stile, nei colori e nel tipo di nome. Nome e logo invece sono nostri, e non basta cambiare una lettera a una marca vera. *Perché: il gioco andrà online.*

@@ -3,11 +3,12 @@
 // fra le sue braccia quando le mani lo toccano, e resta lì, o a terra mentre fa altro; un pezzo ne esce, passa per la mano e arriva sul
 // ripiano, o il contrario. Se sono due stanno uno sopra l'altro, sopra quello che poserà per primo; a terra uno accanto all'altro. Chi ha
 // pagato ha la busta. Calcolo puro: dove sono le mani lo dice chi muove la persona.
-import { getGoods } from '../catalog'
+import { BAG_HOLDS, getGoods } from '../catalog'
 import type { CatalogId } from '../shared/basics'
 import type { Holding } from '../shared/frame'
+import { IN_HANDS } from './bag'
 import type { Goods, Loose } from './goods'
-import { turnBetween } from './motion'
+import { smooth, turnBetween } from './motion'
 
 /** Un pezzo appena preso raggiunge la mano, la segue e sparisce: quanto dura ogni parte, in secondi. Con meno tempo fa tutto più in fretta. */
 const REACHES = 0.18, FOLLOWS = 0.22, VANISHES = 0.2
@@ -33,9 +34,17 @@ const CHANGES = 0.25
 /** Due colli a terra più vicini di così, in metri, si toccano: il più grande è profondo e alto 38 centimetri. */
 const TOUCHING = 0.37
 
-export interface Spot { readonly x: number; readonly y: number; readonly z: number; readonly turn: number; readonly scale: number }
-/** Ciò che si porta con sé e non è un collo. `fill`: quanta spesa c'è dentro, da 0 a 3. */
-export interface Brings { readonly what: 'bag' | 'basket' | 'cart'; readonly fill: Holding['fill'] }
+export interface Spot { readonly x: number; readonly y: number; readonly z: number; readonly turn: number; readonly scale: number; readonly lean?: number; readonly toward?: number }
+/**
+ * Ciò che si porta con sé e non è un collo. `fill`: quanta spesa c'è dentro, da 0 a 3. `bags`: quante buste ha chi ha pagato, in mano o nel
+ * carrello (AS-90); e `out`: dal carrello le ha già prese in mano, per riportarlo.
+ */
+export interface Brings { readonly what: 'bag' | 'basket' | 'cart'; readonly fill: Holding['fill']; readonly bags: number; readonly out?: true }
+/** Quante buste ha: una ogni dieci pezzi (CL-159), due al massimo in mano; nel carrello almeno quante sono le altezze della spesa che c'era. */
+function bagsOf({ what, products, fill, paid }: Holding): number {
+  const some = Math.min(IN_HANDS, Math.max(1, Math.ceil((products?.length ?? 0) / BAG_HOLDS)))
+  return what === 'bag' ? some : what === 'cart' && paid ? Math.max(some, fill) : 0
+}
 /** Un collo sta fra le due braccia, che si muovono, o fermo in un posto. */
 export type Where = 'arms' | Spot
 /**
@@ -102,11 +111,8 @@ export class Carried {
   /** Ciò che dicono le regole. Di ciò che un cliente ha preso (`units`) non si disegna niente. */
   hold(holds: Holding | null, time: number): void {
     const { laid } = this, rest = [...this.crates]
-    const what = holds?.what === 'bag' || holds?.what === 'basket' || holds?.what === 'cart' ? holds.what : null, fill = what === 'bag' ? 0 : holds?.fill ?? 0
-    // finché è la stessa cosa resta lo stesso oggetto: chi guarda sa se è cambiata
-    if (what !== (this.with?.what ?? null) || fill !== (this.with?.fill ?? 0)) this.with = what && { what, fill }
-    if (what !== 'basket') this.own = null
-    else this.own ??= { loose: { product: '', crate: true, x: 0, y: 0, z: 0, turn: 0, scale: 0 }, where: 'arms', from: 'arms', since: time, lasts: 0, round: false, up: 0, units: 0 }
+    const what = holds?.what === 'bag' || holds?.what === 'basket' || holds?.what === 'cart' ? holds.what : null, bags = holds ? bagsOf(holds) : 0
+    this.bring(what && { what, fill: bags ? 0 : holds?.fill ?? 0, bags }, 'arms', time)
     this.crates = (holds?.what === 'crate' ? holds.products ?? [] : []).map((product): Crate => {
       const nth = rest.findIndex(({ loose }) => loose.product === product)
       if (nth >= 0) { const [one] = rest.splice(nth, 1); one.home = undefined; return one }
@@ -121,6 +127,17 @@ export class Carried {
       else this.goods.drop(one.loose)
     }
   }
+  /** Da adesso porta questo. Finché è la stessa cosa resta lo stesso oggetto: chi guarda sa se è cambiata. `from`: da dove arriva il suo cestino. */
+  private bring(brings: Brings | null, from: Where, time: number): void {
+    const { with: before } = this
+    if (before?.what !== brings?.what || before?.fill !== brings?.fill || before?.bags !== brings?.bags || before?.out !== brings?.out) this.with = brings
+    if (brings?.what !== 'basket') this.own = null
+    else this.own ??= { loose: { product: '', crate: true, x: 0, y: 0, z: 0, turn: 0, scale: 0 }, where: 'arms', from, since: time, lasts: from === 'arms' ? 0 : PICKS_UP, slow: from !== 'arms', round: false, up: 0, units: 0 }
+  }
+  /** La mano ha toccato un cestino, o un carrello, che stava lì: da adesso ce l'ha lui, vuoto. Le regole lo dicono alla fine del gesto. */
+  borrow(what: 'basket' | 'cart', from: Spot, since: number): void { this.bring({ what, fill: 0, bags: 0 }, from, since) }
+  /** Sta per lasciare il carrello: le buste che c'erano dentro le prende in mano. */
+  unload(time: number): void { if (this.with?.bags) this.bring({ ...this.with, bags: Math.min(IN_HANDS, this.with.bags), out: true }, 'arms', time) }
   /** Comincia qualcosa: gli serve il collo di questo prodotto, o nessuno. */
   use(product: CatalogId | null): void { this.used = product ? this.crates.find(({ loose }) => loose.product === product) ?? null : null }
   /**
@@ -251,6 +268,9 @@ export class Carried {
     // fra il collo e la mano fa un arco, e gira intorno a chi lavora
     if (other === 'crate' && part < 1) bend(loose, out ? hand : there, out ? there : hand, part, hands.body())
     loose.turn = turn
+    // da un ripiano che pende si raddrizza arrivando nella mano, e dalla mano si inclina arrivando sul ripiano
+    loose.lean = (there.lean ?? 0) * (out ? part : 1 - part)
+    loose.toward = there.toward
   }
   /** La persona non c'è più. */
   drop(): void {
@@ -291,8 +311,6 @@ function bend(loose: Loose, from: Spot, to: Spot, part: number, body: readonly [
   loose.z += z
   loose.y += ARC * Math.hypot(to.x - from.x, to.z - from.z) * Math.sin(Math.PI * part)
 }
-/** Da 0 a 1, piano all'inizio e alla fine. */
-const smooth = (part: number): number => { const t = Math.min(1, Math.max(0, part)); return t * t * (3 - 2 * t) }
 /** Un collo girato così, visto da chi guarda da quella parte: mezzo giro non si vede, e si prende il più vicino dei due. */
 function asSeen(from: number, turn: number): number {
   const way = turnBetween(from, turn)

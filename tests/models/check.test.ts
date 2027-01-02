@@ -53,6 +53,40 @@ test('M12: negli scaffali del magazzino sta in piedi il collo più alto, e per l
   assert.deepEqual(spoiled((model) => { model.points.push({ ...point(model, 'staff_1'), name: 'take_1' }) }), ['M14 i posti take sono 1, dovrebbero essere 0'])
 })
 
+/** Le regole che protestano per un altro arredo, con le loro parole, dopo averlo rovinato. */
+const words = (code: string) => {
+  const of = table('arredi').find((r) => r.codice === code) as Row, its = readFileSync(path.join(ROOT, `public/models/furniture/${code}.glb`))
+  return (spoil: (model: Model) => void): string[] => { const model = readGlb(its); spoil(model); return checkFurniture(model, of, null).map(({ rule, text }) => `${rule} ${text}`) }
+}
+
+test('M12: un ripiano inclinato pende verso chi compra, e davanti ha una sponda che ferma la merce', () => {
+  const spoiled = words('013')
+  assert.deepEqual(spoiled(() => {}), [])
+  // il file dice un'altra pendenza, o nessuna, o dall'altra parte: l'asse non è dove la cerca il gioco
+  assert.deepEqual(spoiled((model) => { point(model, 'board_1_1').data.lean = 15 }), ["M12 sotto board_1_1 non c'è un'asse a quella quota"])
+  assert.ok(spoiled((model) => { delete point(model, 'board_1_1').data.lean }).includes("M12 sotto board_1_1 non c'è un'asse a quella quota"))
+  assert.ok(spoiled((model) => { point(model, 'board_1_1').data.lean = -20 }).includes('M12 board_1_1 pende di -20 gradi: si può da 8 a 30, verso chi compra'))
+  // senza sponda la merce scivolerebbe via: qui si abbassa il bordo davanti dell'asse più alta
+  const at = point(readGlb(readFileSync(path.join(ROOT, 'public/models/furniture/013.glb'))), 'board_1_1').at
+  assert.ok(spoiled((model) => {
+    const { position } = near(model)
+    for (let i = 0; i < position.length; i += 3) if (position[i + 2] > at[2] + 0.235 && position[i + 1] > at[1] - 0.09 && position[i + 1] < at[1]) position[i + 1] = at[1] - 0.13
+  }).includes('M12 board_1_1 pende, e davanti non ha una sponda che ferma la merce'))
+})
+
+test('M12: da una fila di ganci la merce pende, con sotto il vuoto che serve', () => {
+  const spoiled = words('011'), size = (model: Model, name: string) => point(model, name).data.size as number[]
+  assert.deepEqual(spoiled(() => {}), [])
+  const none = 'M12 sopra board_1_1 non ci sono ganci a quella quota, o sono più larghi di 12 cm'
+  assert.deepEqual(spoiled((model) => { const p = point(model, 'board_1_1'); p.at = [p.at[0], p.at[1] - 0.02, p.at[2]] }), [none])
+  assert.deepEqual(spoiled((model) => { const p = point(model, 'board_1_1'); p.at = [p.at[0], p.at[1] + 0.05, p.at[2]] }), ['M12 board_1_1 sta a 171 cm da terra, i clienti arrivano da 40 a 170', none, 'M12 sotto board_1_1 ci sono 2.9 cm liberi, non 70 cm'])
+  // la fila alta di un ripiano ha tutta la luce del catalogo; quella sotto può averne meno, ma lì dev'esserci
+  assert.deepEqual(spoiled((model) => { size(model, 'board_1_1')[2] = 0.6 }), ['M12 board_1_1 ha 60 cm liberi sopra, ne servono 70 cm'])
+  assert.deepEqual(spoiled((model) => { size(model, 'board_1_2')[2] = 0.5 }), ['M12 sotto board_1_2 ci sono 38.9 cm liberi, non 50 cm'])
+  // senza il dato è un'asse come le altre: lì sopra non c'è
+  assert.ok(spoiled((model) => { delete point(model, 'board_1_1').data.hang }).includes("M12 sotto board_1_1 non c'è un'asse a quella quota"))
+})
+
 test('M14: il frigo a una porta è la metà sinistra di quello a due, quindi si apre con lo stesso gesto', () => {
   const half = (code: string, middle: number) => {
     const { points } = readGlb(readFileSync(path.join(ROOT, `public/models/furniture/${code}.glb`))), door = points.find((p) => p.name === 'pivot_1')

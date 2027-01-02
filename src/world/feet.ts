@@ -3,7 +3,7 @@
 import type { Acting } from './acting'
 import type { PeopleModel } from './model'
 import type { Motion } from './motion'
-import { turnBetween } from './motion'
+import { smooth, turnBetween } from './motion'
 
 /** Quanto può allungarsi la gamba, in metri: di più il ginocchio si stacca, e chi si gira fermandosi si trascina dietro un piede di traverso. */
 const REACH = 0.16
@@ -22,8 +22,6 @@ const MOST_TURN = Math.PI / 2
 const FREE = 0, DOWN = 1, STEPPING = 2
 /** Per ogni piede: dove lo si vede, x e z; da dove è partito, o di quanto era fuori posto quando si è alzato; dove va; a che punto è; quanto si alza. */
 const EACH = 8, FROM = 2, TO = 4, PART = 6, HIGH = 7
-
-const smooth = (part: number): number => { const t = Math.min(1, Math.max(0, part)); return t * t * (3 - 2 * t) }
 
 export class Feet {
   /** Per ogni riga, di quanto spostare la suola sinistra e la destra: x, z, x, z. */

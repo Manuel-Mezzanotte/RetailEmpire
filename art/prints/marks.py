@@ -167,3 +167,89 @@ def serravento(ink='#5b1530', line='#c4932a', hill='#8a1f30'):
     trees = [free(f'M{x - 1.2 * k:.2f} {y}C{x - 2.4 * k:.2f} {y - 5 * k:.2f} {x - .2 * k:.2f} {y - 9 * k:.2f} {x + 2.4 * k:.2f} {y - 13 * k:.2f}C{x + 2.8 * k:.2f} {y - 8 * k:.2f} {x + 2.6 * k:.2f} {y - 4 * k:.2f} {x + 1.2 * k:.2f} {y}Z') for x, y, k in ((-9, -23.4, .8), (-3.4, -25, 1), (2.6, -25.2, .84), (8, -24.4, .66))]
     return [(hill, trees + [free('M-22 -19C-12 -26.6 8 -27.4 22 -20.6C10 -22.6 -8 -23 -22 -19Z')]), (line, [free('M-20 -16.6C-8 -20.4 8 -20 20 -17.4')], .7),
             (ink, move(top, (0, -10.4), 3.2)), (line, [[(s * 14, -12), ((s * 24, -12),)] for s in (-1, 1)], .6), (ink, move(name, k=8.2))]
+
+
+
+# ---------------------------------------------------------------- fase 2, giro 1
+def tuffella(ink='#ffffff', edge='#8a1f30', splash='#ffffff'):
+    """Tuffella: lettere gonfie che fanno uno schizzo, come chi si tuffa nella salsa. Largo circa 66; l'origine è al centro, sulla riga di base del nome."""
+    name, _ = word('Tuffella', .28, .19, -14, 'round', None, .13, 6)
+    name = move(arched(move(name, k=13.6), -210), (0, 1.4))
+    crown = free('M-17 -10.4C-16 -16 -18.6 -20 -22 -22.6C-17.4 -22.4 -13.4 -20.4 -11.4 -17.4C-10.6 -21.6 -10.6 -25 -8.6 -28.6C-6.6 -25 -5.4 -21.6 -4 -18.6C-2 -22.6 0 -26 3.4 -28.6C3.4 -24.6 3.8 -21.4 5 -18.4C7.4 -21.4 11.4 -24 16 -24.8C13.8 -21.6 13 -17.6 13.6 -10.4Z')
+    return [(splash, [crown]), P.dots(splash, [(-14.6, -27), (9.6, -30)], 1.7), P.dots(splash, [(-2, -31.4), (20, -20)], 1.2), (edge, name, 4.8, 'chiuse'), (ink, name)]
+
+
+def buonamadia(ink='#8a3d17', crust='#e09a3e', dark='#b5651d', light='#f7c877', paper='#fff6e0'):
+    """Buonamadia: una pagnotta appena sfornata, con il nome sul nastro. Largo circa 92; l'origine è al centro, sulla riga di base del nome."""
+    name, _ = word('Buonamadia', .22, .13, -18, 'round', None, .1)
+    loaf = free('M-34 -8C-38 -22 -26 -33 0 -33C26 -33 38 -22 34 -8Z')
+    cuts = [free(f'M{x - 4} -13.6C{x - 5} -19 {x - 1} -25 {x + 5} -27.6C{x + 3.4} -22 {x + 3} -18 {x + 1.6} -13.6Z') for x in (-19, -2, 15)]
+    ribbon = free('M-46 -12.6C-28 -16.4 28 -16.4 46 -12.6V5.4C28 1.6 -28 1.6 -46 5.4Z')
+    return [(dark, [loaf]), (crust, move([loaf], (-.6, -1.2), .95)), (light, cuts), (paper, [ribbon]), (ink, [free('M-44 -10.2C-27 -13.8 27 -13.8 44 -10.2'), free('M-44 2.6C-27 -1 27 -1 44 2.6')], .7), (ink, move(arched(move(name, k=9.6), 420), (0, -2.2)))]
+
+
+def fondenera(ink='#f0cf86', pod='#d99a3c', shade='#a9672c', leaf='#7fa964'):
+    """Fondenera: la cabossa del cacao con due foglie, sopra lettere sottili. Largo circa 84; l'origine è al centro, sulla riga di base del nome."""
+    name, _ = word('FONDENERA', .19, .065, -8, 'flat', (.34, .05), .12)
+    shape = free('M0 -30C6.6 -28 9 -23 8.4 -18.6C7.8 -14.6 4 -12 0 -11C-4 -12 -7.8 -14.6 -8.4 -18.6C-9 -23 -6.6 -28 0 -30Z')
+    ribs = [free('M0 -29.4V-11.6'), free('M-3 -28C-5.6 -23 -5.4 -17 -2.6 -12.4'), free('M3 -28C5.6 -23 5.4 -17 2.6 -12.4')]
+    return P.leaf(17, 7.6, leaf, '#c9e29a', -74, (-3, -15)) + P.leaf(17, 7.6, leaf, '#c9e29a', 74, (3, -15)) + [(pod, [shape]), (shade, ribs, .9)] + [
+        (ink, [[(s * 23, -14), ((s * 41, -14),)] for s in (-1, 1)], .8), (ink, move(name, k=9.8))]
+
+
+def altafoglia(ink='#ffffff', leaf='#a4d35e', dark='#5d9a3a'):
+    """Altafoglia: il germoglio del tè, due foglie e la punta. Largo circa 80; l'origine è al centro, sulla riga di base del nome."""
+    name, _ = word('Altafoglia', .17, .09, -24, 'round', None, .1, 6)
+    bud = P.leaf(21, 7, leaf, None, 0, (0, -11)) + P.leaf(19, 9, dark, leaf, -52, (-.6, -11)) + P.leaf(19, 9, dark, leaf, 52, (.6, -11))
+    return bud + [(ink, [free('M-38 -7.6C-30 -12 -22 -12.6 -17 -12'), free('M38 -7.6C30 -12 22 -12.6 17 -12')], 1), (ink, move(name, k=11.6, at=(0, 2)))]
+
+
+def arabruna(ink='#ffffff', bean='#c98a4b', line='#4a2412', steam='#f0cf86'):
+    """Arabruna: due chicchi di caffè e il vapore, sopra lettere piene. Largo circa 80; l'origine è al centro, sulla riga di base del nome."""
+    name, _ = word('ARABRUNA', .25, .17, -10, 'flat', None, .1)
+    grain = free('M0 -8C4.6 -8 6.6 -4 6.6 0C6.6 4.4 4 8 0 8C-4 8 -6.6 4.4 -6.6 0C-6.6 -4 -4.6 -8 0 -8Z')
+    out = [(steam, [free(f'M{x} -24C{x - 3} -27 {x + 3} -30 {x} -34') for x in (-6, 0, 6)], 1.7)]
+    for x, turn in ((-6.4, 58), (6.4, -58)):
+        out += [(bean, move([grain], (x, -17), .9, turn)), (line, move([free('M0 -7.4C2.4 -3 -2.4 3 0 7.4')], (x, -17), .9, turn), 1.1)]
+    return out + [(ink, [[(s * 18, -16.6), ((s * 39, -16.6),)] for s in (-1, 1)], 1.3), (ink, move(arched(move(name, k=10.8), 260), (0, 1)))]
+
+
+def ronzalba(ink='#7a3d0e', gold='#f2a71b', wing='#dff1fa', dark='#3b2212'):
+    """Ronzalba: un'ape che arriva lasciando la scia. Largo circa 74; l'origine è al centro, sulla riga di base del nome."""
+    name, _ = word('Ronzalba', .23, .13, -20, 'round', None, .1, 4)
+    bee = [(dark, [free('M-9 .6L-13 1.4L-9 2.6Z')]), (wing, [move([circle(0, -6, 3.8, 6.2)], (1, -3), 1, 28)[0], move([circle(0, -6, 3.2, 5.4)], (-2, -3), 1, -18)[0]]), (gold, [circle(0, 0, 9.4, 6)]),
+           (dark, [free('M-3.6 -5.5C-2.4 -2 -2.4 2 -3.6 5.5H-6C-4.8 2 -4.8 -2 -6 -5.5Z'), free('M1.6 -5.9C2.8 -2 2.8 2 1.6 5.9H-1C.2 2 .2 -2 -1 -5.9Z')]), (dark, [circle(7.6, -.6, 4, 3.9)]), (WHITE, [circle(8.9, -1.4, 1)]), (dark, [free('M8.4 -4C9.4 -6.4 11 -7.2 12.6 -7')], .8)]
+    trail = [(-34 + 5 * k, -17 - 5.4 * math.sin(k * .95)) for k in range(7)]
+    return [P.dots(ink, trail, .75)] + P.moved(bee, (11, -19.6), 1, -10) + [(ink, move(name, k=12))]
+
+
+def pomalba(ink='#ffffff', edge='#1b5533', leaf='#a4d35e'):
+    """Pomalba: lettere tonde con una foglia che nasce dalla «l». Largo circa 74; l'origine è al centro, sulla riga di base del nome."""
+    name, _ = word('Pomalba', .28, .18, -12, 'round', None, .08)
+    name = move(arched(move(name, k=14.6), 300), (0, 1))
+    twig = [(edge, [free('M7 -13C6.4 -18 7.4 -21 9.6 -23.4')], 2.4)]
+    return [(edge, name, 4.6, 'chiuse')] + twig + P.leaf(21, 12, leaf, edge, 62, (9, -19)) + P.leaf(15, 9, leaf, edge, -46, (7.6, -18)) + [(ink, name)]
+
+
+def voltanera(ink='#ffffff', bolt='#f5d800', edge='#0d1b3f'):
+    """Voltanera: il nome tagliato da un fulmine. Largo circa 84; l'origine è al centro, sulla riga di base del nome."""
+    name, _ = word('VOLTANERA', .27, .17, -8, 'flat', None, .09, 14)
+    flash = free('M9 -40L-13 -11H-3L-10 14L15 -18H4Z')
+    name = move(name, k=11.6)
+    return [(bolt, [flash]), (edge, name, 4, 'chiuse'), (ink, name)]
+
+
+def birillina(ink='#ffffff', edge='#5b2f8a', sweets=('#ffd23f', '#ff7fb0', '#7fe0c0')):
+    """Birillina: lettere che saltellano, con caramelle tonde al posto dei puntini. Largo circa 78; l'origine è al centro, sulla riga di base del nome."""
+    out, spots, x, k = [], [], 0, 14.6
+    for i, one in enumerate('Bırıllına'):
+        loops, wide = word(one, .29, .2, -14, 'round', None, 0)
+        up, turn = (.03, -.05, .05, -.03, .03, -.05)[i % 6], (-4, 3, -3, 5, -2, 4)[i % 6]
+        x += wide / 2
+        out += move(loops, (x, up), 1, turn)
+        if one == 'ı':
+            spots.append((x + .02 * turn, up - .98))
+        x += wide / 2 + .12
+    put = lambda p: ((p[0] - x / 2) * k, p[1] * k)
+    name, spots = [[put(q[0])] + [tuple(put(p) for p in s) for s in q[1:]] for q in out], [put(p) for p in spots]
+    return [(edge, name, 5, 'chiuse'), P.dots(edge, spots, 4.7), (ink, name)] + [(sweets[i % 3], [circle(*p, 2.6)]) for i, p in enumerate(spots)] + [P.dots(WHITE, [(a - .8, b - .9) for a, b in spots], .7)]

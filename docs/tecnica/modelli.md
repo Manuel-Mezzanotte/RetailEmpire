@@ -42,8 +42,9 @@ art/                      ci scrive solo l'officina Modelli
   style.py                lo stile scelto da Manuel: smussi, spessori, proporzioni
   furniture/              un file per ogni kit del catalogo: door_cooler.py, shelf.py, checkout.py…
   shapes/                 packages.py, produce.py, objects.py e crate.py (i colli, la scatola degli ingombranti, il pacco)
-  prints/                 che cosa è stampato sulle confezioni: packs.py i fogli, marks.py le marche, pictures.py i disegni, page.py e pen.py
-                          gli attrezzi, letters.py le scritte dei marchi
+  prints/                 che cosa è stampato sulle confezioni: packs.py i fogli della fase 1, poi un file per reparto (meals.py,
+                          canned.py, breakfast.py, snacks.py, drinks.py); marks.py le marche, pictures.py, foods.py e treats.py i
+                          disegni, page.py e pen.py gli attrezzi, letters.py le scritte dei marchi
   people/                 skeleton.py, body.py, clips.py, wardrobe.py (l'elenco dei capi), uniforms.py, props.py. I capi stanno in tops.py,
                           bottoms.py, shoes.py, hair.py ed extras.py (cappelli e occhiali), i visi in faces.py. Sotto ci sono soft.py,
                           le forme morbide, piece.py, un pezzo con le sue ossa, girth.py, la corporatura, e assemble.py, che mette
@@ -58,7 +59,7 @@ art/                      ci scrive solo l'officina Modelli
   build.py                legge il catalogo, chiama la famiglia giusta, esporta
   preview.py  drawing.py  stock.py    le immagini di prova: mettono in scena i .glb, con merce, visi ed etichette, come fa il gioco
 src/shared/               di questi elenchi scriviamo le voci; i campi si cambiano solo con il direttore
-  symbols/                tracciati SVG di simboli, pittogrammi, visi e macchie; packs.json, i fogli delle confezioni (sezione 7)
+  symbols/                tracciati SVG di simboli, pittogrammi, visi e macchie; pack-sheets.ts, com'è fatto il foglio di una confezione
   motions.json            i movimenti (8.6)
   wardrobe.json           i vestiti e le coppie vietate (8.3)
   paint-names.json        le parti che si dipingono: nome nel codice e colore di partenza (sezione 4); lo scrivono le basi
@@ -66,6 +67,7 @@ src/shared/               di questi elenchi scriviamo le voci; i campi si cambia
 public/models/            i file pronti
   furniture/017.glb   shapes/shape-bottle.glb
   people.glb   building.glb   sign.glb   outdoor.glb   vehicles.glb
+  packs.json              i fogli stampati sulle confezioni (sezione 7)
   index.json              versione di Blender e, per ogni file, impronta, peso, triangoli, zone, punti
 public/logo/              sign.webp, l'insegna delle pagine d'ingresso; bag.webp, la busta nell'angolo del tablet
 src/app/                  favicon.ico, con dentro 16, 32 e 48 punti, e apple-icon.png, per il telefono
@@ -149,7 +151,7 @@ Sotto, il comando è questo:
 
 ### Che cosa va in git
 
-Vanno in git i programmi, i `.glb` e `index.json`. I `.glb` servono lì perché Docker costruisce il gioco senza Blender. Non ci vanno `.blend`, copie automatiche e immagini di prova.
+Vanno in git i programmi, i `.glb`, `packs.json` e `index.json`. I `.glb` servono lì perché Docker costruisce il gioco senza Blender. Non ci vanno `.blend`, copie automatiche e immagini di prova.
 
 | Peso medio di un arredo ✅ | |
 |---|---|
@@ -161,7 +163,7 @@ Vanno in git i programmi, i `.glb` e `index.json`. I `.glb` servono lì perché 
 Con 266 arredi vuol dire circa 20 MB sul disco e **5 MB di storia ogni volta che si rifanno tutti**. Da qui due regole:
 
 - `kit.py` e `style.py` si congelano dopo la scelta dello stile. Poi si toccano al massimo **una volta per giro**, tramite il direttore, perché ogni modifica riscrive tutti i file. Venti rifacimenti completi fanno circa 100 MB: accettabile. 💡
-- Programma, `.glb` e `index.json` stanno nello stesso commit (guida 106).
+- Programma, `.glb`, `packs.json` e `index.json` stanno nello stesso commit (guida 106).
 
 ### Come arriva al giocatore
 
@@ -173,7 +175,7 @@ Con 266 arredi vuol dire circa 20 MB sul disco e **5 MB di storia ogni volta che
 
 ### L'elenco dei modelli
 
-`index.json` lo scrive `build.py`. Lo leggono il gioco, per sapere a che indirizzo chiedere un modello; il sito, che manda solo i nomi scritti lì; i controlli. Il suo tipo è `src/shared/models.ts` ([formati.md](formati.md), 10). Ecco il frigo di prova, con i suoi numeri veri: 💡
+`index.json` lo scrive `build.py`. Lo leggono il gioco, per sapere a che indirizzo chiedere un modello, o i fogli delle confezioni (`packs`); il sito, che manda solo i nomi scritti lì; i controlli. Il suo tipo è `src/shared/models.ts` ([formati.md](formati.md), 10). Ecco il frigo di prova, con i suoi numeri veri: 💡
 
 ```json
 { "blender": "5.3.1",
@@ -209,7 +211,7 @@ Il controllo stampa il codice della regola quando ferma un file.
 | M9 | Il metallo di una zona non supera 0,35. | Dati della zona |
 | M10 | Le ombre cotte ci sono. Una zona di colore chiaro ha un'ombra media di almeno 0,30 (1 = in piena luce). | Media dei vertici, pesata con l'area |
 | M11 | Al massimo quattro parti mobili. Girano su un perno verticale oppure scorrono in orizzontale. Solo la piattaforma del montacarichi (135) sale e scende. | Parte di ogni vertice contro i perni |
-| M12 | Tanti ripiani quanti ne dice il catalogo. Ogni asse sta dentro l'ingombro e sopra ha libera la `luce` del catalogo, o almeno 12 cm dove il catalogo non la dice. Quelle da cui prendono i clienti stanno fra 10 cm e 1,50 m da terra, con il bordo davanti fra 5 e 22 cm dentro il filo dell'ingombro. Alle casse ci sta la pila intera delle buste, senza cartellino (3.2). Negli scaffali del magazzino, su ogni piano sta in piedi il collo più alto, 38 cm, e per largo ne stanno due medi. | Punti `board_…` |
+| M12 | Tanti ripiani quanti ne dice il catalogo. Ogni asse sta dentro l'ingombro e sopra ha libera la `luce` del catalogo, o almeno 12 cm dove il catalogo non la dice. Quelle da cui prendono i clienti stanno fra 10 cm e 1,50 m da terra, con il bordo davanti fra 5 e 22 cm dentro il filo dell'ingombro. Alle casse ci sta la pila intera delle buste, senza cartellino (3.2). Negli scaffali del magazzino, su ogni piano sta in piedi il collo più alto, 38 cm, e per largo ne stanno due medi. Un'asse con `lean` pende da 8 a 30 gradi, la si misura di traverso alla sua faccia, e davanti ha una sponda entro 6 cm dalla merce. Una fila di ganci, con `hang`, sta fra 40 cm e 1,70 m: le aste ci sono davvero, una ogni 12 cm al massimo, e sotto è libero. Solo la più alta di un ripiano deve avere tutta la `luce`. | Punti `board_…` |
 | M13 | Ogni prodotto che il catalogo ammette sta in piedi fra due assi a grandezza vera. Se i suoi pezzi non ci stanno tutti, se ne vedono meno (sezione 7). | Conto su tutte le coppie ammesse da `fits` ([formati.md](formati.md), 8) |
 | M14 | I posti delle persone sono al centro delle caselle libere davanti ai lati di accesso, uno per ogni casella di larghezza. Ognuno dice quali ripiani si usano da lì; alle casse, da quelli dei clienti, nessuno. | Punti `take_…` e `staff_…` contro `accesso_clienti` e `accesso_addetti`; i loro `boards` contro PA-124 |
 | M15 | Triangoli e peso stanno sotto i limiti della tabella 3.3. Una persona vestita a sorte sta nel suo limite in media; una sola può superarlo del 6%. *Perché:* conta quanto pesa la folla, non il singolo, e vietare delle coppie toglierebbe varietà. | Conto |
@@ -314,7 +316,7 @@ Ciò che è a parete nel catalogo ha profondità zero: si conta come se fosse un
 | Nome | Che cos'è | Dati in più |
 |---|---|---|
 | `near`, `far` | La forma da vicino e quella da lontano | – |
-| `board_3_1` | La prima asse del ripiano 3. In un collo aperto, `board_1_1` è il suo fondo 💡 | `size` (larghezza, profondità, altezza libera), `back` se guarda il lato opposto |
+| `board_3_1` | La prima asse del ripiano 3. In un collo aperto, `board_1_1` è il suo fondo 💡 | `size` (larghezza, profondità, altezza libera), `back` se guarda il lato opposto, `lean` se pende, `hang` se è una fila di ganci 💡 |
 | `price_3` | Il cartellino del ripiano 3 | – |
 | `take_1` | Il posto di un cliente | `boards`: i ripiani che raggiunge |
 | `staff_1` | Il posto di chi rifornisce | `boards` |
@@ -324,6 +326,7 @@ Ciò che è a parete nel catalogo ha profondità zero: si conta come se fosse un
 | `top_1` | Un piano su cui si può appoggiare un arredo con posa «sopra» | `size` |
 | `lamp_1` | Il punto da cui parte la luce | – |
 | `goods_1` | Dove compare la spesa di chi paga: il tappetino di una cassa, o il suo nastro 💡 | `size` (larghezza, profondità) |
+| `lend_1` | Da dove chi entra prende un cestino, o un carrello, e dove rimette il carrello: il mezzo della sua base. Ce n'è uno per pila di cestini, per quello in cima, e uno per ogni carrello di una fila. *Perché:* quello che il cliente ha in mano parte proprio da lì, e non compare dal niente ✅ | `turn`, di quanti gradi è girato rispetto al fronte |
 | `text_1` | Un rettangolo su cui il gioco scrive: insegna, reparto, numero di cassa o di corsia, targa. Sta da 1 a 5 mm davanti alla sua faccia | `size`; `show`, che cosa ci va (`number` il numero, `state` aperto o chiuso); `turn`, di quanti gradi è girato rispetto al fronte: 90 guarda alla destra di chi sta davanti, 180 dietro 💡 |
 | `mark_gaps`, `mark_arrow`, `mark_side` | Segni del piazzale che il gioco mette o toglie: ciò che rende intere le strisce di un posto auto; la freccia di una corsia; un metro della striscia ai suoi lati ([negozio-3d.md](negozio-3d.md), 4.7). 💡 | – |
 
@@ -349,6 +352,13 @@ Sulla radice ci sono il codice, le caselle occupate e, in `zones`, le zone di co
 **Una porta dice dove vanno le sue ante.** 💡 Sulle sue due forme, oltre al nome, ci sono `leaf`, il pezzo dell'anta, e `hinges`, un elenco: `x` è la distanza del cardine dal centro, `closed` di quanti gradi è girata l'anta da chiusa, `open` quanti ne gira per aprirsi verso l'interno. L'anta ha l'origine sul cardine e da ferma va verso +X. La porta interna si apre dalle due parti: verso l'altra basta cambiare il segno di `open`.
 
 **Ripiano e asse non sono la stessa cosa.** Un ripiano è il posto di un prodotto, come nel catalogo. Può essere fatto di più assi: lo scaffale 001 ha un solo ripiano e, nella prova, tre assi.
+
+**Un'asse può pendere, o essere una fila di ganci.** ✅ Sono due dati del punto `board_…`. Chi non li ha è un'asse dritta, come sempre.
+
+- **`lean`**, in gradi: di quanto l'asse pende verso chi compra, cioè con il davanti più in basso. Il punto è in mezzo alla sua faccia di sopra. `size` si misura lungo l'asse: larghezza, profondità lungo la pendenza, spazio libero di traverso alla faccia. **Che cosa fa il gioco:** calcola i posti come su un'asse dritta, poi gira tutto insieme, posti e pezzi, di `lean` gradi attorno alla riga orizzontale che passa per il punto e corre lungo la larghezza. Negli assi del gioco è una rotazione di +`lean` attorno a X, che porta la faccia di sopra verso +Z. Per un pezzo, dal primo all'ultimo: il suo giro attorno alla verticale, `lean`, poi il mezzo giro di `back`. Un posto a `z` davanti al centro e `y` sopra l'asse finisce a `z·cos + y·sin` in avanti e `y·cos − z·sin` in alto. Così un pezzo appoggia tutto sull'asse, e la sponda davanti lo ferma. Ce l'ha lo scaffale 013: 20 gradi.
+- **`hang`**, vero o assente: il punto sta sotto le aste, in mezzo alla fila, e la merce ci pende. `size` è larghezza, profondità lungo le aste, spazio libero sotto. **Che cosa fa il gioco:** mette la cima di ogni pezzo alla quota del punto, quindi la base sta a `y − altezza del pezzo ingrandito`; non ne mette mai uno sopra l'altro, nemmeno se la forma si impila; per il resto riempie come sempre, prima tutto il davanti. Anche il riquadro che si tocca con il mouse va da `y − libero` a `y`. Ce l'ha il pannello 011. Ogni suo ripiano ha due file: la più alta ha i 70 cm del catalogo, quella sotto 32, per la merce piccola; un pezzo più alto di 32 cm si appende solo a quella di sopra, e passa davanti all'altra. Le punte stanno 5 cm davanti alla merce, quindi si vedono anche quando è pieno.
+
+È così nelle anteprime (`art/stock.py`, funzioni `on` e `shelve`) e nel gioco (`src/world/shelving.ts`, `onBoard` e `offBoard`). ✅ Nel gioco pendono anche il riquadro che si tocca, il contorno e l'ombra. Un pezzo preso da lì si raddrizza mentre va verso la mano, e uno che ci si posa si inclina arrivando.
 
 **L'ordine dei ripiani** è quello della guida (pag. 24): dall'alto in basso, poi la colonna accanto verso destra, guardando il fronte. Nel frigo 017 i ripiani 1-5 stanno dietro l'anta sinistra, 6-10 dietro la destra. Se stanno su due lati, come in una gondola, la prima metà è sul fronte; l'altra è dietro, e si conta allo stesso modo guardando quel lato (CA-11, PA-124). Si contano da 1 dappertutto, anche nei messaggi ([formati.md](formati.md), 2).
 
@@ -404,6 +414,7 @@ Negli scaffali del magazzino la `luce` la dà il collo più alto. Negli altri ar
 | Scala fissa 💡 | 1.500 | 200 | – |
 | Scala mobile, ascensore 💡 | 4.500 | 600 | – |
 | `building.glb` intero 💡 | – | – | 200 kB |
+| `packs.json`, i fogli di tutte le confezioni ✅ | – | – | 450 kB |
 
 I limiti senza 💡 vengono dai modelli di prova, con un po' di margine: il frigo a tre porte ha 3.896 triangoli e pesa 24,5 kB, lo scaffale da una casella 1.018 e 7 kB, la bottiglia 162 e 3,1 kB, il carrello 556, la lettera più complicata 651. Il camion ne ha 3.338 e pesa 20,9 kB: all'inizio il limite era di 20, ma ha anche l'interno, le quattro ruote e le due porte. ✅
 
@@ -481,42 +492,53 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 - **la forma**, un `.glb` con le sue zone: il corpo, il tappo o il coperchio se c'è, e `label`, la parte stampata. *Perché tante forme:* la farina è un sacco di carta con la cima ripiegata, il riso un mattoncino sottovuoto, le penne un sacchetto con i soffietti. Con una scatola uguale per tutti si riconosceva solo la scritta;
 - **il foglio**, cioè ciò che è stampato: i colori, la marca, un disegno, il nome. Ce n'è uno per prodotto.
 
-**Il foglio è un disegno, non un'immagine.** 💡 È un elenco di passi in `src/shared/symbols/packs.json`, con le misure in millimetri: riempi questo tracciato, traccia questa linea, metti qui il nome. Il gioco lo disegna con un canvas (`src/world/pack-sheet.ts`), Blender con la stessa lista per le immagini di prova. *Perché:* il nome cambia con la lingua, e il colore principale viene dal catalogo; e tutti e venti insieme pesano 37 kB. I passi sono spiegati uno per uno accanto al tipo `Step`, in `pack-sheets.ts`.
+**Il foglio è un disegno, non un'immagine.** 💡 È un elenco di passi in `public/models/packs.json`, con le misure in millimetri: riempi questo tracciato, traccia questa linea, metti qui il nome. Il gioco lo disegna con un canvas (`src/world/pack-sheet.ts`), Blender con la stessa lista per le immagini di prova. *Perché:* il nome cambia con la lingua, e il colore principale viene dal catalogo; e tutti e venti insieme pesano 37 kB. I passi sono spiegati uno per uno accanto al tipo `Step`, in `pack-sheets.ts`.
 
 - **Come gira intorno.** Il foglio di un pacco è il davanti e, accanto, il fianco. Facendo il giro si ripete due volte: il dietro è uguale al davanti, e non è mai a specchio (guida 103). Se si vede anche il sopra, sta in cima al foglio. Su una forma tonda il nome non supera il 60% di ciò che si vede di fronte: così si legge senza girarci intorno. ✅ Oggi il più largo, quello dell'aceto, ne prende il 56%.
 - **Una cosa tonda ha tanti lati da vicino**: 16 le bottiglie, da 20 a 36 vasetti e coppette, dentro i 180 triangoli. ✅ *Perché:* in «Ordina» la confezione riempie il suo riquadro, e con 12 lati il bordo si vedeva a spigoli. Il posto si trova togliendo il fondo, che non si vede mai, e lo smusso dei coperchi: al suo posto le normali del bordo guardano un po' in su, e la luce ci gira sopra allo stesso modo.
 - **Quanto è grande lo dice la forma**, in `art/shapes/packages.py`. Il gioco lo disegna in un quadrato, e sulla confezione torna delle sue proporzioni.
 - **I disegni comuni** stanno una volta sola, in `parts`: le marche, il codice a barre, la tabella dei valori. Chi li usa decide i colori.
-- **Il nome** è quello corto del catalogo (`etichetta_it`, `etichetta_en`). Riempie il suo riquadro senza uscirne: con un nome lungo le lettere si rimpiccioliscono. ✅ Provato in due lingue con tutti e venti, anche con il più lungo, LACTOSE-FREE.
+- **Il nome** è quello corto del catalogo (`etichetta_it`, `etichetta_en`). Riempie il suo riquadro senza uscirne: con un nome lungo le lettere si rimpiccioliscono. ✅ Provato in due lingue con tutti, anche con il più lungo.
+- **Niente abbreviazioni sulla confezione.** Dove il nome corto è tagliato per stare sul cartellino («FETTE BISCOTT.», «ACQUA FRIZZ.», «LATTE SL») il foglio scrive il nome intero del catalogo, in maiuscolo: è il passo `full`, che va su due righe se così le lettere vengono più grandi. Cartellini e colli tengono il corto. Una prova ferma chi se ne dimentica. *Perché:* su una scatola vera le abbreviazioni non ci sono. 💡
 - **Dove il nome non sta:** mai su una piega, su un bordo o su una saldatura.
 
-**Le marche sono nostre, una per più prodotti.** 💡 Nella fase 1 sono nove; le altre arrivano con la fase 2:
+**Le marche sono nostre, una per più prodotti.** 💡 Nella fase 1 sono nove; con il giro 1 della fase 2 diventano ventinove:
 
 | Marca | Prodotti |
 |---|---|
 | Allegrano | Spaghetti, penne |
 | Molino Ventoro | Farina, riso, couscous, polenta |
 | Dolcemare | Zucchero, sale |
-| Collefronda | Olio, aceto |
+| Collefronda | Olio, aceto, pesto |
 | Malgabella | Latte, latte senza lattosio, panna, burro |
 | Nuvolì | Yogurt, budino |
 | Biancaperla | Mozzarella, ricotta |
 | Sfoglianna | Pasta fresca |
 | Piumetta | Uova |
-| Solcampo | Pelati |
+| Solcampo | Pelati, passata, ceci, fagioli, piselli, mais |
+| Tuffella | Ketchup, maionese |
 | Capolampo | Tonno |
+| Arabruna | Caffè |
+| Altafoglia | Tè, tè freddo |
+| Fondenera | Cacao, crema di nocciole, cioccolato |
+| Bontalba | Cereali, muesli, barrette |
+| Buonamadia | Biscotti, fette biscottate, cracker, grissini, taralli |
+| Ronzalba | Miele |
 | Moranda | Confettura |
-| Bontalba | Cereali |
-| Crocandella | Patatine |
+| Crocandella | Patatine, popcorn, arachidi |
+| Birillina | Caramelle, chewing gum |
 | Bracevera | Pizza surgelata |
 | Pratofranco | Carne in vaschetta |
 | Fontelieve | Acqua naturale e frizzante |
-| Spumarola | Cola, aranciata, limonata |
+| Spumarola | Cola, aranciata, limonata, gassosa |
+| Pomalba | Succo di mela, succo di pera |
+| Voltanera | Bevanda energetica |
 | Orsalta | Birra |
-| Tenuta Serravento | Vino rosso |
+| Tenuta Serravento | Vino rosso, vino bianco, spumante |
 
 - Somigliano a quelle vere nello stile e nei colori di genere; nome e disegno no. Non si cambia una lettera a una marca vera e non se ne ricalca il logo. *Perché:* il gioco andrà online.
-- Prima di scegliere un nome si cerca se c'è già un alimentare che si chiama così. ✅ Per questi venti una ricerca sul web non ha trovato niente. Non è un controllo sul registro dei marchi. ❓
+- **Si guarda l'insieme, non solo il nome:** colore, forma e segno, messi insieme, possono ricordare una marca vera anche se il nome è nostro. Se succede, si cambia un pezzo. ✅ È servito sei volte: la cola aveva un'onda bianca sul rosso e ora ha le bollicine; la crema di nocciole aveva coperchio e carta bianchi con la fascia rossa e ora è color cioccolato e crema; le patatine avevano il nastro rosso sul giallo e ora è verde; la bevanda energetica aveva fasce blu in diagonale e ora una scossa; il latte senza lattosio era viola con le cime bianche e ora è verde chiaro; l'aranciata aveva l'etichetta blu sull'arancione e ora è crema, con la foglia verde.
+- Prima di scegliere un nome si cerca se c'è già un alimentare che si chiama così. ✅ Per tutte queste una ricerca sul web non ha trovato niente. Non è un controllo sul registro dei marchi. ❓
 - Prima di disegnare una confezione se ne guardano alcune vere, e si annota che cosa si è preso: la forma, dove sta la marca, che disegno ha.
 
 **Un prodotto senza foglio** si vende lo stesso: porta l'etichetta semplice del collo, con il pittogramma e il nome. `npm run models:check -- --phase 2` dice quali mancano.
@@ -529,10 +551,11 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 | Lo stesso in Media e in Bassa | 17 ms | 0,13 s | 0,15 s |
 | Memoria della scheda in Alta, a 256 punti | 7 MB | 52 MB | 59 MB |
 | Memoria in Media e in Bassa, a 128 punti | 1,7 MB | 13 MB | 15 MB |
-| Da scaricare, una volta sola | 37 kB | circa 200 kB | circa 220 kB |
+| Da scaricare, una volta sola | 37 kB | circa 270 kB | circa 300 kB |
 
 - **Non sono troppi.** La memoria è la stessa delle etichette semplici: uno strato per prodotto c'era già, ed era già contato in [negozio-3d.md](negozio-3d.md), 4.3. Su questo Mac il negozio si apre in 0,3-0,8 secondi: di questi, i venti fogli ne prendono 0,02.
-- **Ciò che cresce è il file da scaricare**: 0,9 kB per ogni foglio semplice, più i disegni comuni. ✅ Con i primi quattordici della fase 2 il file è passato da 37 a 77 kB, quasi 3 kB l'uno: pizza, cereali e patatine hanno un disegno grande. Andando avanti così, a 156 fogli sarebbero circa 430 kB e non 200. 💡 Va bene fino a 450 kB a catalogo finito: se li passa, si semplificano i disegni più grandi. Per questo sta a parte, e si chiede insieme ai modelli: non pesa sulla prima pagina.
+- **Ciò che cresce è il file da scaricare**: 0,9 kB per ogni foglio semplice, più i disegni comuni. ✅ Con 66 fogli il file è di 113 kB: i 46 della fase 2 pesano in media 1,7 kB l'uno, perché frutti, biscotti e marche sono pezzi comuni. Andando avanti così, a 156 fogli sarebbero circa 270 kB e a 178 circa 300. 💡 Il limite è 450 kB: se li passa, si semplificano i disegni più grandi. Lo guardano `models:check` (M15) e, sul sito costruito, una prova di `test:limits`.
+- **Viaggia come un modello, non come programma.** ✅ Sta accanto ai `.glb`, e si chiede insieme a loro con la sua impronta nell'indirizzo: cambia un disegno, cambia l'indirizzo, e nessuno resta con le etichette vecchie. Arriva compresso. Il negozio non si mostra finché non c'è; se la rete cade si propone «Riprova», e se il sito non ce l'ha più le confezioni portano l'etichetta semplice. Il gioco lo legge come un dato e controlla ogni passo prima di disegnarlo: 2 ms in tutto. *Perché:* prima era un pezzo del programma, e con 66 fogli la prima volta si scaricavano 921 kB contro un limite di 900; ora sono 774.
 - **Se un giorno pesasse**, si disegnano solo i prodotti che il negozio vende, e gli altri quando servono. Oggi non serve. 💡
 
 **I freschi e gli oggetti** (111 prodotti) non hanno etichetta: su una mela o su un divano non c'è scritto niente. Hanno zone di colore, come gli arredi. Il nome si legge sul cartellino, sul collo e nella scheda. 💡
@@ -543,8 +566,9 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 
 - **Un disegno nuovo si guarda in fila con gli altri, piccolo.** Una prova misura quanto due pittogrammi sono diversi a 16 pixel, e ferma quelli che si somigliano. ✅ La saliera in piedi, per esempio, sembrava la bottiglia del latte: adesso si rovescia, con i granelli che cadono.
 - **Si disegna la cosa, non il suo pacco:** una spiga per la farina, le zollette per lo zucchero, l'ampolla per l'aceto. I pacchi, a 16 pixel, sono tutti rettangoli. 💡
+- **Se due si somigliano si cambia il disegno, non la misura della prova.** ✅ Riso, cereali e pesto erano tre ciotole: ora una è colma, una ha una riga e gli anelli, una è un mortaio con il bordo. Il pomodoro di passata e pelati è tagliato a metà, così quello intero resta agli ortaggi.
 
-**Quale va su quale prodotto lo dice il nome**, e lo cerca `pictogramOf` in `src/shared/symbols/pictograms.ts`, uguale per gioco e tablet: si prende quello con l'`id` del prodotto; se non c'è, quello del suo gruppo di simili (`simili` nel catalogo); se manca anche quello, quello del reparto. 💡 Così spaghetti, penne e pasta fresca ne hanno uno solo, e ogni vino ha il suo. Le buste di carta non hanno un reparto, quindi ne hanno uno loro. Per la fase 1 ne bastano 14, per tutto il catalogo circa 176, più i 24 dei reparti. ✅ contati
+**Quale va su quale prodotto lo dice il nome**, e lo cerca `pictogramOf` in `src/shared/symbols/pictograms.ts`, uguale per gioco e tablet: si prende quello con l'`id` del prodotto; se non c'è, quello del suo gruppo di simili (`simili` nel catalogo); se manca anche quello, quello del reparto. 💡 Così spaghetti, penne e pasta fresca ne hanno uno solo, e ogni vino ha il suo. Le buste di carta non hanno un reparto, quindi ne hanno uno loro. Per la fase 1 ne bastano 14; con conserve, colazione, snack e bevande sono 33, per 65 prodotti. Per tutto il catalogo ne servono circa 176, più i 24 dei reparti. ✅ contati
 
 **Due colori.** Il principale lo dice il catalogo; il secondo, per tappo e coperchio, lo decide il foglio (`second`). Dove un foglio non c'è lo calcola il gioco dal codice del prodotto, sempre uguale. La riga colorata del cartellino resta il principale; se è quasi bianco, è il secondo (AS-37). ✅ Nel catalogo di oggi non ci sono due prodotti dello stesso reparto con la stessa forma e lo stesso colore.
 
@@ -552,7 +576,7 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 
 **Quando una forma si deforma troppo si rifà su misura.** Rimpicciolire o ingrandire non fa danni; allungare un lato solo sì, perché schiaccia gli smussi. Il limite è questo: nessun lato si allunga più del doppio di un altro. 💡 Oggi lo superano 13 prodotti su 289 ✅: righelli, matite, padelle, astucci, tastiere, olive, poltrone relax, letti a castello, comodini, insalata di riso, penne stilografiche, tablet, poltrone. A questi si aggiungono gli sgabelli, che usano la forma della sedia ma non hanno lo schienale. 💡 Per tutti e quattordici `build.py` chiama la stessa funzione con le misure vere del prodotto e scrive un file in più, come `shape-cabinet--nightstands.glb`. La funzione può così cambiare anche i pezzi: un'anta per il comodino e due per l'armadio, un cuscino per la poltrona e due per il divano. `index.json` dice al gioco quali prodotti hanno un file loro. Le forme del catalogo restano le stesse.
 
-**Anche chi non somiglia alla sua forma ha un file suo.** 💡 Sono otto: vino rosso (`shape-glass-bottle`, che è una bottiglia d'olio), mele, arance e pomodori (`shape-round-produce`), carote (`shape-long-produce`), salmone e orata (`shape-fish`), cozze (`shape-seafood`). *Perché:* un filetto di salmone non è un pesce intero, e una mela rossa con un altro colore non diventa un'arancia. L'elenco è in `scripts/models/catalog.ts`.
+**Anche chi non somiglia alla sua forma ha un file suo.** 💡 Sono undici: vino rosso, vino bianco, spumante e passata (`shape-glass-bottle`, che è una bottiglia d'olio), mele, arance e pomodori (`shape-round-produce`), carote (`shape-long-produce`), salmone e orata (`shape-fish`), cozze (`shape-seafood`). *Perché:* un filetto di salmone non è un pesce intero, e una mela rossa con un altro colore non diventa un'arancia. L'elenco è in `scripts/models/catalog.ts`.
 
 **Come stanno i pezzi sulle assi (M12, M13).** Il catalogo dice quanti pezzi tiene un ripiano e quanta aria c'è sopra ogni asse, la `luce`. Il modello mette tutte le assi che ci stanno nello spazio di M12 (3.2). Il gioco poi riempie prima tutto il davanti, un pezzo accanto all'altro, e solo dopo va in profondità; e ingrandisce i pezzi finché può ([negozio-3d.md](negozio-3d.md), 4.2). ✅ Ho rifatto il conto sul catalogo del 24 dicembre, con la stessa funzione che li dispone e senza minimi di comodo: 2.329 coppie ammesse fra scaffali, frigoriferi, vetrine dei freschi e prodotti; altre 63 sono escluse perché il prodotto è più alto della `luce`. Le confezioni erano ancora le 27 di prima della decisione 63: le nuove hanno ingombri vicini, e i pezzi per ripiano non sono cambiati.
 
@@ -567,8 +591,10 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 - **Quando non si arriva al doppio**, due volte su tre è per l'altezza. Una bottiglia d'olio su uno scaffale da 33 cm cresce solo di 1,1.
 - **Le assi degli scaffali a parete sono profonde 55 cm, e il resto fino al muro è schienale.** I 26 cm dietro li riempie il fondo, chiuso sopra dalla fascia nel colore principale. Il dietro resta sulla linea (M23). *Perché:* la merce sta tutta davanti, dove arriva la mano, e il gioco si guarda dall'alto. Con le assi da 72 cm dietro ai pezzi restava una striscia bianca di 43 cm, in media, e lo scaffale sembrava mezzo vuoto; con 55 ne restano 28. ✅ Assi più profonde servono a poco: ho rifatto il conto con la funzione che dispone i pezzi, sugli scaffali 003, da 008 a 010 e 014, quelli delle cose grandi. Con 55 cm si vedono meno pezzi di quanti ne tiene il ripiano in 116 coppie su 790, con 72 in 97. ✅
 - **Il bordo davanti è pieno.** In quattro coppie su cinque i pezzi in prima fila coprono più del 70% del bordo.
-- **Le assi delle gondole vengono più avanti:** il bordo sta 7,5 cm dentro il filo, invece di 19. 💡 Ogni lato è così profondo 38 cm, e 156 dei 157 prodotti ammessi ci stanno a grandezza vera, come vuole M13. Fanno eccezione le cucce, profonde 42 cm: si vedono un po' più piccole. Con il bordo a 19 cm ne restavano fuori 18, fra cui giochi da tavolo e vestiti piegati. ✅ contati. Chi prende si sposta indietro di 11 cm ([negozio-3d.md](negozio-3d.md), 7.5).
+- **Le assi delle gondole vengono più avanti:** il bordo sta 7,5 cm dentro il filo, invece di 19. 💡 Ogni lato è così profondo 38 cm, e 156 dei 157 prodotti ammessi ci stanno a grandezza vera, come vuole M13. Fanno eccezione le cucce, profonde 42 cm: su 005, 006 e 007 si vedono un po' più piccole. Con il bordo a 19 cm ne restavano fuori 18, fra cui giochi da tavolo e vestiti piegati. ✅ contati. Chi prende si sposta indietro di 11 cm ([negozio-3d.md](negozio-3d.md), 7.5).
 - **Una gondola piena sembra piena.** ✅ Sulla 005, con otto prodotti della fase 1 su dieci, i pezzi coprono più dell'80% del bordo. Olio e aceto ne coprono un quarto: sono alti, quindi non si possono ingrandire, e la capienza è la metà di quella di uno scaffale a parete lungo uguale. In cima c'è solo una fascia stretta, così la merce più in alto si vede anche da sopra. La 007 si guarda nella fase 2. ❓
+- **Il 003 ha quattro assi, alla stessa quota di 001 e 002, anche se è alto 2,40.** 💡 Sopra c'è una fascia alta, da 1,85 in su: una quinta asse starebbe oltre la mano, e uno schienale vuoto sembrava un'asse che manca. Sopra la quarta restano 40 cm liberi, come negli altri due. *Perché non 60:* con una pila piena il pezzo in cima farebbe da solo 54 cm fino al palmo; con 40 ne fa 36, quanti ne fa già oggi su 001 e 002. ✅ calcolato
+- **Ogni scaffale si riconosce dalla sagoma.** 💡 Il 013 ha tre vassoi che pendono; il 014 gambe grosse anche davanti, due piani e niente fascia; il 015 cinque vassoi stretti che salgono a gradini, e i suoi bordi non scendono sotto l'asse, perché la luce è giusta; il 012 quattro vasche del secondo colore. Gli angoli 008 e 009 e la testata 010 hanno le assi alla quota della gondola 006, e il bordo sullo stesso filo.
 
 **Le vetrine dei freschi** (023, 024, 026 e da 050 a 054) hanno un piano solo, dritto, con i ripiani uno accanto all'altro. *Perché non inclinato:* i pezzi si posano su assi dritte, e su un piano in pendenza metà resterebbe per aria. Sopra la merce non c'è niente: così si vede tutta, anche dall'alto (AS-146). 💡 Si prende e si rifornisce da davanti, dove il vetro è basso e non intralcia la mano. Dietro sono chiuse e lisce, perché possono stare contro un muro. ✅ calcolato: tutta la capienza si vede, con i pezzi ingranditi da 1,07 a 1,87 volte. Per starci, i pesci si coprono un poco come le tegole e le vaschette della carne fanno più strati (`lay`, sezione 2); gli spicchi si impilano (`stacks`).
 
@@ -593,6 +619,14 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 **La scatola del pacco** si vede quando un arredo è arrivato ma non è ancora montato (CO-55). È una sola per tutti, `shapes/parcel`: di cartone, senza scritte, larga e profonda 90 cm e alta 80. Il gioco ne mette una per ogni casella dell'arredo ([negozio-3d.md](negozio-3d.md), 6.4). È chiusa con il nastro chiaro e legata con due reggette, e su ogni lato ha le due frecce «questo lato in alto». *Perché:* i colli hanno il nastro colorato e l'etichetta del prodotto. Una scatola senza niente, accanto a loro, sembrerebbe merce finita nel posto sbagliato. ✅ 152 triangoli da vicino e 76 da lontano
 
 I file stanno accanto alle forme: `crate-small`, `crate-medium` e `crate-large`, ognuno anche con `--open`, `crate-bulky` e `parcel`.
+
+**I cestini e i carrelli da prendere** (da 175 a 179 e 182, `art/furniture/basket_cart.py`) sono quelli che i clienti hanno in mano (decisione 105): stesse misure, da `style.people`, vuoti e infilati uno nell'altro. 💡
+
+- **I cestini** stanno a pile, uno ogni 9 cm. In quello in cima il manico è alzato, negli altri è piegato sul davanti. Il 175 ha due pile da cinque; il 182 quattro pile su due gradini; il 176 una pila da otto su un carrellino con le ruote, fra due guide a terra.
+- **I carrelli** stanno in fila lungo il lato più largo, con il manico verso destra per chi guarda: si prende l'ultimo. Il primo è intero davanti; agli altri manca la parete dietro, perché lo sportello si alza quando uno entra nell'altro. Dietro gira un tubo con il cartello, a terra un cordolo largo quanto le caselle: così due file accanto sembrano una sola. Il 177 ne ha 8, il 179 dodici per corsia, il 178 sei, otto decimi degli altri.
+- **Nella fila grande i carrelli sono più distanti**, 43 cm invece di 28, e hanno meno lati. *Perché:* sono 24, e a 28 cm l'uno il modello passava i 4.500 triangoli e i 28 kB. ✅ Guardata nelle anteprime da 15 metri, accanto alla 177, la differenza non si nota.
+- **I colori si cambiano in due punti**, la struttura e i manici. Nelle file, con i manici cambiano anche il bordo, i dischi e il cartello, come nel carrello di chi compra. Se uno li vernicia, ciò che il cliente ha in mano resta con i colori del negozio. ❓
+- **La fila è piena o vuota sempre uguale:** cestini e carrelli non finiscono, e il modello non li toglie.
 
 ---
 
@@ -642,7 +676,7 @@ Una persona è un corpo, più capelli, maglia, pantaloni e scarpe. Può avere ca
 |---|---|---|---|
 | Corporature | 4 | nessuna | Un numero dice quanto si allarga il corpo: minuta −0,3, media 0, robusta 0,5, molto robusta 1. In più l'altezza va dal 92% al 108%. |
 | Pelle | 8 | nessuna | I colori di AS-79 |
-| Acconciature | 40 | 14 | Gli 8 colori di AS-79 |
+| Acconciature | 66 | 14 | Gli 8 colori di AS-79 |
 | Espressioni | 15 | nessuna | Disegni di occhi, sopracciglia e bocca: cinque visi per tre umori (AS-87) |
 | Maglie e felpe | 50 | 10 | Colore principale e colore dei bordi |
 | Pantaloni e gonne | 30 | 6 | Colore |
@@ -664,7 +698,7 @@ Ogni voce è una riga di `src/shared/wardrobe.json`, con un codice fisso, come `
 
 **Ciò che si aggiunge.** La giacca d'inverno prende il posto della maglia (AS-75, fase 4). I segni delle feste sono in AS-77 (fase 4).
 
-**Ciò che si porta** è un pezzo anche lui. Nella fase 1 la busta con il simbolo del negozio (AS-90) e la chiave per montare; dalla 2 cestino e carrello, dove la spesa è un mucchio di confezioni in tre altezze: poche, metà, pieno ✅; dopo la cassa nel carrello ci sono le buste, una, due o tre 💡; dalla 3 scopa e mocio con secchio; dalla 5 la tavoletta (AS-94). Prodotti, colli e scatole degli ingombranti non sono pezzi nuovi: sono gli stessi dei ripiani e dello scarico ([negozio-3d.md](negozio-3d.md), 4.2). Il carrello di rifornimento (130), il transpallet (131) e il carrello per ingombranti (132) sono invece arredi del catalogo: hanno il manico alla stessa altezza degli altri carrelli (8.1), e chi li spinge usa lo stesso movimento.
+**Ciò che si porta** è un pezzo anche lui. Nella fase 1 la busta con il simbolo del negozio (AS-90) e la chiave per montare; dalla 2 cestino e carrello, dove la spesa è un mucchio di confezioni in tre altezze: poche, metà, pieno ✅; dopo la cassa nel carrello ci sono le buste, una, due o tre ✅, che il gioco fa copiando la busta; dalla 3 scopa e mocio con secchio; dalla 5 la tavoletta (AS-94). Prodotti, colli e scatole degli ingombranti non sono pezzi nuovi: sono gli stessi dei ripiani e dello scarico ([negozio-3d.md](negozio-3d.md), 4.2). Il carrello di rifornimento (130), il transpallet (131) e il carrello per ingombranti (132) sono invece arredi del catalogo: hanno il manico alla stessa altezza degli altri carrelli (8.1), e chi li spinge usa lo stesso movimento.
 
 **La busta si deve riconoscere dalla distanza normale.** Chi ha pagato ce l'ha, un ladro no, e nient'altro li distingue (AS-90, AS-95). È di carta, larga 32 cm, profonda 17 e alta 30 più i manici. Sui due lati larghi ha il simbolo del negozio in un disco del colore principale: è un disegno a parte, perché la busta di una spesa abbandonata (CL-101) è la stessa, senza. Sta nella mano sinistra, con il lato largo lungo la gamba. 💡
 
@@ -904,7 +938,7 @@ def door_cooler(m, item):
 1. Cerca in `forme.csv` una forma che va già bene. Se c'è, basta la riga del prodotto: forma, colore, etichetta nelle due lingue, misure se sono diverse da quelle della forma. Un eventuale file su misura lo fa da solo `build.py` (sezione 7). Poi vai al punto 4.
 2. Se no, chiedi al direttore la riga della forma nuova, con le misure vere in centimetri.
 3. Aggiungi la funzione in `art/shapes/packages.py`, con le zone `body`, `cap` (se c'è) e `label`. Per l'etichetta ci sono due mattoni: uno piano e uno che fa il giro.
-4. **Guarda qualche confezione vera** di quel prodotto, poi disegna il foglio: una funzione in `art/prints/packs.py`, con il nome del prodotto. La marca si sceglie fra le nostre (sezione 7); se ne serve una nuova, prima si cerca se esiste già. Un disegno che serve a due prodotti va in `PARTS`.
+4. **Guarda qualche confezione vera** di quel prodotto, poi disegna il foglio: una funzione nel file del suo reparto, in `art/prints/`, con il nome del prodotto. La marca si sceglie fra le nostre (sezione 7); se ne serve una nuova, prima si cerca se esiste già. Un disegno che serve a due prodotti va in `PARTS`.
 5. Se il prodotto non ha un pittogramma, né suo né del suo gruppo, disegnalo in `labels.json` (sezione 7).
 6. `npm run models -- packages`, poi `npm run models:check`: M27 guarda il foglio, M18 se è dritto. Per ritoccare solo il disegno basta `npm run models -- packs`.
 7. Guardala sul ripiano, accanto alle altre della stessa marca e dello stesso reparto: da 12 metri si riconoscono la forma e il colore, da 5 si leggono la marca e il nome, in italiano e in inglese, davanti e dietro.

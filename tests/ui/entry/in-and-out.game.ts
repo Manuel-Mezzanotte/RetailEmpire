@@ -43,7 +43,7 @@ test('SC-22: chi esce da «Nuova partita» prima che arrivi il modello dell’in
     const { taken } = await graphicsCards(page)
     for (let times = 0; times < 3; times++) await inAndOut(page)
     await page.waitForTimeout(2_500)
-    assert.deepEqual(await graphicsCards(page), { taken, held: 0 })
+    assert.deepEqual(await graphicsCards(page), { taken, held: 0, shown: 0 })
   })
 })
 
@@ -111,6 +111,21 @@ test('SC-25: se il negozio 3D non si è scaricato per colpa della rete, tornata 
     await button(page, 'Riprova').click()
     await inShop(page)
   }, /ERR_INTERNET_DISCONNECTED|ChunkLoadError|Failed to fetch/)
+})
+
+test('SC-25: il negozio non si mostra finché non sono arrivati anche i disegni delle confezioni: niente scatole bianche', async () => {
+  await withNewGame(async (page) => {
+    const late = Promise.withResolvers<void>(), loading = page.getByText('Scarico i modelli', { exact: true })
+    await page.route('**/packs.json', async (route) => { await late.promise; await route.continue() })
+    await nameField(page).fill('Via Roma')
+    const drawings = page.waitForRequest('**/packs.json'), people = page.waitForResponse('**/people.glb')
+    await create(page).click()
+    await Promise.all([drawings, people])
+    await page.waitForTimeout(1_500)
+    assert.ok(await loading.isVisible(), 'il negozio si vede senza le stampe')
+    late.resolve()
+    await inShop(page)
+  }, '/')
 })
 
 test('SC-25: se i modelli smettono di rispondere il caricamento non resta lì per sempre: dopo dieci secondi si può tornare al menu, o riprovare', async () => {

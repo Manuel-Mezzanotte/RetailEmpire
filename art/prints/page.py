@@ -1,6 +1,6 @@
 """Il foglio di una confezione: ciò che il gioco ci disegna sopra, passo per passo, in millimetri (docs/tecnica/modelli.md, 7).
 
-I passi, come stanno in src/shared/symbols/packs.json:
+I passi, come stanno in public/models/packs.json:
 - ["fill", colore, tracciato]
 - ["line", colore, spessore, tracciato]: con le punte e gli angoli tondi
 - ["dots", colore, raggio, [x, y, x, y, …]]: tanti tondini uguali
@@ -8,6 +8,7 @@ I passi, come stanno in src/shared/symbols/packs.json:
 - ["tile", passo in x, passo in y, volte in x, volte in y, passi]: un motivo che si ripete
 - ["use", pezzo, x, y, grandezza, gradi, colori]: un disegno di `parts`, con i suoi colori scritti qui
 - ["name", colore, x, y, larghezza, altezza, dove, carattere]: il nome corto del prodotto, nella lingua di chi gioca
+- ["full", come "name"]: il nome intero in maiuscolo, per chi sul cartellino ha un'abbreviazione; va su due righe, se così viene più grande
 - ["text", scritta, colore, x, y, larghezza, altezza, dove, carattere]: una scritta uguale in tutte le lingue («1 kg»)
 Un colore è esadecimale, «main» o «second» (i due del prodotto), oppure un nome che `use` traduce.
 «dove»: left, center o right. «carattere»: normal o narrow. Una scritta riempie il suo riquadro e non ne esce: `altezza` è quella delle maiuscole.
@@ -17,6 +18,8 @@ import math
 import re
 
 from . import pen, pictures
+
+GAP = 0.35                                         # fra due righe di una scritta, rispetto a una maiuscola: come in src/world/pack-sheet.ts
 
 
 class Page:
@@ -58,6 +61,11 @@ class Page:
 
     def name(self, color, x, y, wide, tall, where='center', face='normal'):
         self.steps.append(['name', color, *(round(v, 1) for v in (x + self.at[0], y + self.at[1], wide, tall)), where, face])
+
+    def full(self, *args):
+        """Il nome intero, per i prodotti che nel catalogo hanno un nome corto con un'abbreviazione. Si chiama come `name`."""
+        self.name(*args)
+        self.steps[-1][0] = 'full'
 
     def text(self, text, color, x, y, wide, tall, where='center', face='normal'):
         self.steps.append(['text', text, color, *(round(v, 1) for v in (x + self.at[0], y + self.at[1], wide, tall)), where, face])
@@ -109,9 +117,9 @@ def stroke(points, wide, closed):
     return out
 
 
-def paint(sheet, data, colors, name, write, parts):
+def paint(sheet, data, colors, names, write, parts):
     """Il foglio su un'immagine, come lo dipinge il gioco. `write(testo, carattere)`: i contorni alti 1 come una maiuscola, con la riga di
-    base a 0 e la y verso il basso, e quanto è larga la scritta."""
+    base a 0 e la y verso il basso, e quanto è larga la scritta. `names`: il nome corto e quello intero."""
     from drawing import outlines
     kx, ky = sheet.wide / data['size'][0], sheet.tall / data['size'][1]
 
@@ -144,12 +152,16 @@ def paint(sheet, data, colors, name, write, parts):
                 _, part, x, y, k, more, own = step
                 draw(parts[part], (x0 + x * c - y * s, y0 + x * s + y * c, size * k, turn + more), tint | {key: look(v) for key, v in own.items()}, within)
             else:
-                words, rest = (name, step[1:]) if kind == 'name' else (step[1], step[2:])
-                color, x, y, wide, tall, where, face = rest
-                loops, long = write(words, face)
-                k = min(tall, wide / long)
-                start = x + {'left': 0, 'center': (wide - long * k) / 2, 'right': wide - long * k}[where]
-                sheet.fill(here([[(start + a * k, y + (tall + k) / 2 + b * k) for a, b in q] for q in loops]), look(color), within)
+                words = {'name': names[0], 'full': names[1].upper()}.get(kind) or step[1]
+                color, x, y, wide, tall, where, face = step[2:] if kind == 'text' else step[1:]
+                cuts, high = words.split(' ') if kind == 'full' else [words], lambda lines: len(lines) + GAP * (len(lines) - 1)
+                fit = lambda lines: min(tall / high(lines), wide / max(write(line, face)[1] for line in lines))
+                lines = max(([' '.join(part) for part in (cuts[:i], cuts[i:]) if part] for i in range(len(cuts))), key=fit)
+                k = fit(lines)
+                for i, line in enumerate(lines):
+                    loops, long = write(line, face)
+                    start, base = x + {'left': 0, 'center': (wide - long * k) / 2, 'right': wide - long * k}[where], y + (tall - high(lines) * k) / 2 + k * (1 + i * (1 + GAP))
+                    sheet.fill(here([[(start + a * k, base + b * k) for a, b in q] for q in loops]), look(color), within)
     draw(data['steps'], (0, 0, 1, 0), dict(colors), None)
     return sheet
 

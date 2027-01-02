@@ -6,7 +6,9 @@ import labels from '@/shared/symbols/labels.json'
 import { pictogramOf } from '@/shared/symbols/pictograms'
 import shop from '@/shared/symbols/shop.json'
 
-const sold = [...PRODUCTS, ...SUPPLIES].filter(({ phase }) => phase === 1), drawn = Object.entries(labels)
+/** I reparti della fase 2 che hanno già i loro pittogrammi: gli altri arrivano un giro alla volta. */
+const READY = new Set(['dept-canned-goods', 'dept-breakfast', 'dept-snacks', 'dept-drinks'])
+const sold = [...PRODUCTS, ...SUPPLIES].filter(({ phase, department }) => phase === 1 || (department !== null && READY.has(department))), drawn = Object.entries(labels)
 type Point = readonly [x: number, y: number]
 
 /** Un tracciato come spezzate chiuse. Le curve diventano otto pezzi: a 16 punti non si vede la differenza. */
@@ -51,17 +53,20 @@ function apart(a: readonly number[], b: readonly number[]): number {
   return sum(a.map((x, i) => Math.abs(x - b[i]))) / (sum(a) + sum(b))
 }
 
-test('AS-34: ogni prodotto della fase 1 ha il suo pittogramma, e i simili hanno lo stesso; le buste di carta hanno il loro', () => {
-  assert.equal(sold.length, 21)
+test('AS-34: ogni prodotto dei reparti pronti ha il suo pittogramma, e i simili hanno lo stesso; i quattro alcolici e le buste di carta hanno ognuno il suo', () => {
+  assert.equal(sold.length, 65)
   const users = new Map<string, string[]>()
   for (const goods of sold) users.set(pictogramOf(goods), [...(users.get(pictogramOf(goods)) ?? []), goods.id])
   assert.ok(!users.has(shop.basket), `senza pittogramma: ${users.get(shop.basket)?.join(', ')}`)
   // chi compra una cosa al posto dell'altra (CA-28) le vede con lo stesso disegno
   assert.deepEqual([...users.values()].filter((ids) => ids.length > 1).map((ids) => ids.sort().join(' ')).sort(), [
-    'couscous polenta rice', 'fresh-milk lactose-free-milk', 'fresh-pasta penne spaghetti', 'mozzarella ricotta', 'pudding yogurt',
+    'apple-juice pear-juice', 'beans chickpeas peas sweetcorn', 'breadsticks crackers peanuts popcorn potato-chips taralli', 'candy chewing-gum chocolate snack-bars', 'cereal cookies muesli rusks',
+    'cola energy-drink iced-tea lemon-lime-soda lemonade orange-soda', 'couscous polenta rice', 'fresh-milk lactose-free-milk', 'fresh-pasta penne spaghetti', 'hazelnut-spread honey jam',
+    'ketchup mayonnaise', 'mozzarella ricotta', 'peeled-tomatoes tomato-puree', 'pudding yogurt', 'sparkling-water still-water',
   ])
-  assert.equal(users.size, 14)
-  assert.equal(drawn.length, 14)                                       // nessuno che non serva
+  assert.deepEqual(['beer', 'red-wine', 'white-wine', 'sparkling-wine'].map((id) => users.get(labels[id as 'beer'])), [['beer'], ['red-wine'], ['white-wine'], ['sparkling-wine']])
+  assert.equal(users.size, 33)
+  assert.equal(drawn.length, 33)                                       // nessuno che non serva
 })
 
 test('AS-34: chi non ha ancora un pittogramma, né suo né del suo gruppo né del reparto, porta il cestino', () => {
