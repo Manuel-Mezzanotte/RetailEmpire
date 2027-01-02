@@ -26,7 +26,7 @@ import { diskModels } from './disk'
 import { pen } from './pen'
 import { furniture } from './shop'
 
-const DARK = '#103536', BLUE = '#1f58b5', PINK = '#f08bb0', PURPLE = '#7a49ad'
+const DARK = '#103536', BLUE = '#1f58b5', PINK = '#f08bb0', LIME = '#a4d35e'
 /** Gli arredi della fase che hanno un ripiano, senza le casse: lì ci sono le buste, che non si vendono. */
 const SHELVED = FURNITURE.filter(({ phase, shelves, category }) => phase <= BUILT_PHASE && shelves > 0 && category !== 'checkouts').map(({ id }) => id)
 const library = new Library(diskModels(), () => {})
@@ -72,7 +72,7 @@ const near = (is: number, wanted: number, why: string): void => { assert.ok(Math
 test('AS-37: ogni ripiano assegnato ha il suo cartellino, bianco con le cifre scure, il prezzo del prodotto e una riga del suo colore', () => {
   const { on } = shop({ 1: ['fridge-single-door', [milk(8), { product: 'yogurt', units: 3 }, { product: null, units: 0 }, { product: 'lactose-free-milk', units: 1 }, milk(2)]] })
   assert.deepEqual(on(1).map(({ text, ink, card }) => [text, ink, card?.line, card?.cut]), [
-    ['1,60\u00a0€', DARK, BLUE, undefined], ['1,10\u00a0€', DARK, PINK, undefined], ['2,10\u00a0€', DARK, PURPLE, undefined], ['1,60\u00a0€', DARK, BLUE, undefined],
+    ['1,60\u00a0€', DARK, BLUE, undefined], ['1,10\u00a0€', DARK, PINK, undefined], ['2,10\u00a0€', DARK, LIME, undefined], ['1,60\u00a0€', DARK, BLUE, undefined],
   ])
   assert.ok(on(1).every(({ width, height }) => width === 0.17 && height === 0.075))
   // una gondola ne ha uno per lato, e ognuno guarda dalla sua parte
