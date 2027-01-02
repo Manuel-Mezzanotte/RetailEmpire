@@ -27,6 +27,8 @@ export function stockIn(shop: FakeShop): (product: CatalogId) => Stock | undefin
     return { ...needed(product, { have: inBack, min, max }), space, module: true }
   }
 }
+/** «Da riordinare». */
+export const isShort = (stock: Stock | undefined): boolean => stock !== undefined && stock.crates > 0
 /** I colli interi che ci stanno fra ciò che c'è e il massimo, ma almeno uno; nessuno, finché non si arriva al minimo. */
 function needed(product: CatalogId, { have, min, max }: Limits & { readonly have: number }): Pick<Stock, 'have' | 'min' | 'max' | 'crates'> {
   return { have, min, max, crates: have > min ? 0 : Math.max(1, Math.floor((max - have) / getGoods(product).crate)) }

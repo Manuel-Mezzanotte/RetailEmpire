@@ -103,20 +103,20 @@ test('TECNICA 11: un ordine si paga al prezzo che si è letto; poi si vede in vi
     goods: [{ product: 'spaghetti', units: 40, crates: 2 }, { product: 'butter', units: 20, crates: 1 }, { product: 'fresh-milk', units: 48, crates: 2 }],
   }])
   // 27 + 30 + 35 sui ripiani e 60 nel retro
-  assert.deepEqual(item('spaghetti'), { product: 'spaghetti', group: 'dept-pantry', crate: 20, cost: 2_000, have: 152, coming: 40 })
+  assert.deepEqual(item('spaghetti'), { product: 'spaghetti', group: 'dept-pantry', crate: 20, cost: 2_000, have: 152, coming: 40, stock: { have: 100, min: 20, max: 80, space: 100, module: true, crates: 0 } })
   assert.equal(ask<OrderPage>(shop, 'order').sent, 1)
   const { room, goods } = ask<StockroomPage>(shop, 'stockroom')
-  assert.deepEqual(goods.filter(({ coming }) => coming), [
+  assert.deepEqual(goods.filter(({ coming }) => coming).map(({ stock, ...one }) => { assert.equal(stock?.crates, 0); return one }), [
     { product: 'spaghetti', stockroom: 60, dock: 0, coming: 40 }, { product: 'fresh-milk', stockroom: 0, dock: 0, coming: 48 }, { product: 'butter', stockroom: 0, dock: 0, coming: 20 },
   ])
-  // dieci moduli da 10.000, e il posto della merce in viaggio è già preso: 6.000 + 7.200 + 4.000 + 3.600 + 3.600 + 4.800 + 4.800, più 4.000
-  assert.deepEqual(room, { space: 100_000, free: 62_000 })
+  // dieci moduli da 10.000, e il posto della merce in viaggio è già preso: 6.000 + 7.200 + 4.000 + 3.600 + 3.600 + 1.800 + 4.800, più 4.000
+  assert.deepEqual(room, { space: 100_000, free: 65_000 })
 })
 
 test('TECNICA 11: in magazzino si legge anche ciò che ha solo un modulo vuoto; uno scaffale conta da quando è montato', () => {
   const shop = newShop(), page = (): StockroomPage => ask<StockroomPage>(shop, 'stockroom')
   shop.setShelf({ slot: 24, shelf: 1 }, { product: 'salt', units: 0 })
-  assert.deepEqual(page().goods.find(({ product }) => product === 'salt'), { product: 'salt', stockroom: 0, dock: 0, coming: 0 })
+  assert.deepEqual(page().goods.find(({ product }) => product === 'salt'), { product: 'salt', stockroom: 0, dock: 0, coming: 0, stock: { have: 0, min: 25, max: 100, space: 125, module: true, crates: 5 } })
   shop.setShelf({ slot: 24, shelf: 1 }, { product: 'salt', units: 0, label: null })
   assert.equal(page().goods.find(({ product }) => product === 'salt'), undefined)
   assert.equal(page().racks.length, 5)
@@ -221,7 +221,7 @@ test('TECNICA 11: la scheda di un prodotto dice dov’è ogni pezzo, e quanti se
   const { shelves, ...spaghetti } = product('spaghetti')
   assert.deepEqual(spaghetti, {
     page: 'product', at: shop.now, product: 'spaghetti', coming: [], dock: 0, stockroom: 60, displayed: 92, soldToday: 0, soldInWeek: 0, carried: 0, withCustomers: 0,
-    price: { cost: 100, advised: 140, price: 140 }, can: { order: null, restock: null },
+    stock: { have: 60, min: 20, max: 80, space: 100, module: true, crates: 0 }, price: { cost: 100, advised: 140, price: 140 }, can: { order: null, restock: null },
   })
   assert.deepEqual(shelves.map(({ furniture: { model, number }, shelf, units, holds, assigned }) => [model, number, shelf, units, holds, assigned]), [
     ['wall-shelf-small', 8, 1, 27, 30, true], ['wall-shelf-small', 11, 1, 30, 30, true], ['gondola-small', 1, 1, 35, 35, true],

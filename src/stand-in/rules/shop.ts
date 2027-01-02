@@ -23,6 +23,7 @@ import { endSkip, type Skip, type Skipped } from './skip'
 import { SHELVES } from './stock'
 import { Stores } from './stores'
 import type { Listed } from './task-list'
+import { handsOf, type FakeVisit } from './visit'
 import { firstTrip, type Job } from './work'
 
 /** Ciò che fa una persona, scritto come un elenco di cose da fare: ogni `yield` aspetta tanti millesimi di minuto. */
@@ -40,6 +41,8 @@ export interface Person {
   cell: Cell; doing: Moment
   /** Ciò che ha preso, pezzo per pezzo; il proprietario, i pezzi del collo che porta. */
   goods: CatalogId[]
+  /** La sua visita, se è un cliente. */
+  readonly visit?: FakeVisit
 }
 /** Un arredo. `shelf`: di quale ripiano parla l'icona; 0 se di nessuno. */
 export interface Piece { readonly slot: Slot; look: FurnitureLook; icon: Icon; shelf: number }
@@ -170,7 +173,7 @@ export class FakeShop {
 
     this.roads = this.findRoads()
 
-    this.enter(OWNER, { kind: 'owner', look: game.avatar, wardrobe: 1, companions: 0 }, this.station.stand, this.station.look)
+    this.enter(OWNER, { kind: 'owner', look: game.avatar, wardrobe: 1, companions: 0 }, this.station.stand, undefined, this.station.look)
     this.start(owner(this))
     for (let who = 1; who <= CUSTOMERS; who++) this.start(customer(this, who, CUSTOMERS))
     this.start(truck(this))
@@ -261,10 +264,10 @@ export class FakeShop {
     })
   }
 
-  enter(who: Slot, about: Omit<PersonLook, 'id'>, cell: Cell, look = cellCenter(cell)): void {
+  enter(who: Slot, about: Omit<PersonLook, 'id'>, cell: Cell, visit?: FakeVisit, look = cellCenter(cell)): void {
     const person: PersonLook = { id: this.nextId++, ...about }, at = cellCenter(cell)
     const doing: Moment = { who, action: ACTION.idle, atOnce: false, puts: false, furniture: NONE, shelf: NO_SHELF, units: 0, from: at, to: look, start: this.now, end: this.now }
-    this.people.set(who, { who, look: person, holds: null, face: 'calm', cell, doing, goods: [] })
+    this.people.set(who, { who, look: person, holds: null, face: 'calm', cell, doing, goods: [], ...(visit && { visit }) })
     this.moments.push(doing)
     this.tell({ is: 'enter', who, person })
   }
@@ -481,9 +484,14 @@ export class FakeShop {
     this.joined.set(who, this.now)
     this.tellLine()
   }
+  /** È il suo turno: la spesa passa già sulla cassa. */
+  pays(who: Slot): void {
+    const { visit } = this.person(who)
+    if (visit) visit.doing = { is: 'paying' }
+  }
   /** Il pagamento: succede tutto insieme, una volta sola (CL-92). */
   cash(who: Slot): void {
-    const person = this.person(who), { goods } = person, total = goods.reduce((sum, product) => sum + getProduct(product).price, 0), { day } = this
+    const person = this.person(who), { goods, visit } = person, total = goods.reduce((sum, product) => sum + getProduct(product).price, 0), { day } = this
     for (const product of goods) this.sold.set(`${day} ${product}`, this.soldToday(product) + 1)
     // pagati, non sono più merce del negozio
     person.goods = []
@@ -493,7 +501,10 @@ export class FakeShop {
     this.earn(total)
     this.receipts++
     this.tell({ is: 'receipt', checkout: this.checkout, total })
-    this.hold(who, { what: 'bag', products: goods.slice(0, 12), fill: 1 })
+    if (visit) {
+      visit.doing = { is: 'leaving', why: null }
+      this.hold(who, handsOf(visit, true))
+    }
     this.feel(who, 'happy')
     this.tellLine()
   }
@@ -577,7 +588,8 @@ export class FakeShop {
     const needed = moments.length * SEGMENT_BYTES
     const segments = spare && spare.byteLength >= needed ? spare : new ArrayBuffer(Math.max(needed, 16 * SEGMENT_BYTES)), view = new DataView(segments)
     moments.forEach(({ from, to, start, end, ...rest }, i) => writeSegment(view, i, {
-      ...rest, floor: 0, cart: null,
+      // chi ha un carrello lo spinge davanti a sé: qui le caselle occupate non si guardano
+      ...rest, floor: 0, cart: this.people.get(rest.who)?.holds?.what === 'cart' ? 'ahead' : null,
       fromX: from.x, fromZ: from.z, toX: to.x, toZ: to.z, start: (start - this.now) / minutes(1), end: (end - this.now) / minutes(1),
     }))
     return { segments, count: moments.length }

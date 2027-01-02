@@ -910,7 +910,11 @@ export interface Zone {
 // src/shared/dress.ts
 export interface Wardrobe {
   readonly edition: number
-  readonly items: readonly { id: string; part: string; shape: string; colors: readonly string[]; since: number; for?: readonly string[] }[]
+  readonly items: readonly {
+    id: string; part: string; shape: string; colors: readonly string[]; since: number
+    for?: readonly string[]                                                // solo per loro, e loro in quella parte scelgono solo fra queste
+    not?: readonly string[]                                                // a chi non va mai: un profilo, `child`, `woman`, `man`
+  }[]
   readonly never: readonly { shapes: readonly [string, string]; since: number }[]
   readonly share: Readonly<Record<'hat' | 'glasses', PerMille>>            // quanti li hanno
   readonly outfits: Readonly<Record<string, readonly string[]>>            // i vestiti completi della fase 1: 'owner-0', 'customer-3'
