@@ -2,7 +2,7 @@
 import math
 
 import kit
-from furniture.emblem import SHOP, emblem
+from furniture.emblem import emblem, flat_emblem
 from style import fixtures as S
 
 READY = ['108', '109', '110', '111']
@@ -98,14 +98,6 @@ def express(m, item):
     number_sign(m, (0.330, -0.300), item.height)
     spare(m, (0.190, -0.080))
     emblem(m, 'basket', (0, -0.485, 0.420), 0.250, 'counter')
-
-
-def flat_emblem(m, name, at, size, zone):
-    """Un simbolo dipinto su un piano, dritto per chi guarda dal davanti."""
-    x, y, z = at
-    for outline, holes in kit.figures(kit.symbol_outlines(SHOP[name], 0.040 if m.lod else 0.014)):
-        put = lambda loop: [(x + a * size, y + b * size) for a, b in loop]
-        m.prism(put(outline), 'z', z - 0.001, z, zone, ch=0, skip=('lo',), holes=[] if m.lod else [put(o) for o in holes], detail=True)
 
 
 def plate(m, c, size, zone, side='+z', detail=False):

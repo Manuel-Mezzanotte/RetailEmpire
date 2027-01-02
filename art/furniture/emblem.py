@@ -26,6 +26,14 @@ def emblem(m, name, at, size, zone, depth=0.004):
         m.prism(put(outline), 'y', y - depth, y + 0.004, zone, ch=0, skip=('hi',), holes=[put(o) for o in holes])
 
 
+def flat_emblem(m, name, at, size, zone):
+    """Un simbolo dipinto su un piano, dritto per chi guarda dal davanti."""
+    x, y, z = at
+    for outline, holes in kit.figures(kit.symbol_outlines(SHOP[name], 0.040 if m.lod else 0.014)):
+        put = lambda loop: [(x + a * size, y + b * size) for a, b in loop]
+        m.prism(put(outline), 'z', z - 0.001, z, zone, ch=0, skip=('lo',), holes=[] if m.lod else [put(o) for o in holes], detail=True)
+
+
 def snowflake(m, at, size, zone):
     """Un fiocco di neve: dice da lontano che lì dentro c'è il gelo. È dipinto sulla faccia: sei braccia e, da vicino, le punte a freccia."""
     x, y, z = at
