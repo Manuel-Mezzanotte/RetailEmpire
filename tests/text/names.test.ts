@@ -1,7 +1,7 @@
 // Come si chiamano le cose. La tabella è quella di CO-123: il codice non sta nei nomi delle prove, perché chi dà i numeri agli arredi sono le regole, e `rules:missing` la crederebbe costruita.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { FURNITURE, isBuilt, nameOf, PRODUCTS } from '@/catalog'
+import { FURNITURE, nameOf, PRODUCTS } from '@/catalog'
 import { endingOf, finance, furnitureName, sayCard, sayNotice } from '@/text'
 
 /** Il nome di un arredo dal suo codice in arredi.csv, con un numero. */
@@ -30,17 +30,20 @@ test('i nomi degli arredi: anche colonne, scale e ascensori hanno un numero', ()
   assert.deepEqual(names, ['Colonna 1', 'Scala fissa 1', 'Ascensore 1'])
 })
 
-test('SC-182: di ogni prodotto della fase la parola che ne parla si accorda con il suo nome', () => {
-  const said = PRODUCTS.filter(isBuilt).map(({ id }) => {
+/** I prodotti delle prime due fasi, secondo la parola che li accompagna. */
+const ENDINGS = [
+  ['finito', 'caro', 'Aceto, Branzino, Budino, Burro, Cacao, Caffè, Cioccolato, Couscous, Ketchup, Latte fresco, Latte senza lattosio, Macinato, Mais, Merluzzo, Miele, Minestrone, Muesli, Olio d’oliva, Pesto, Pollo, Popcorn, Riso, Sale, Salmone, Sorbetto, Spumante, Succo di mela, Succo di pera, Tonno, Tè, Tè freddo, Vino bianco, Vino rosso, Yogurt, Zucchero'],
+  ['finita', 'cara', 'Acqua frizzante, Acqua naturale, Aranciata, Bevanda energetica, Birra, Bistecca, Cola, Confettura, Crema di nocciole, Farina, Gassosa, Lattuga, Limonata, Maionese, Mozzarella, Orata, Panna, Passata, Pasta fresca, Pizza surgelata, Polenta, Ricotta, Uva'],
+  ['finiti', 'cari', 'Bastoncini di pesce, Biscotti, Broccoli, Calamari, Ceci, Cereali, Cornetti gelato, Cracker, Fagioli, Gamberi, Ghiaccioli, Grissini, Hamburger, Kiwi, Limoni, Meloni, Pelati, Peperoni, Piselli, Pomodori, Spaghetti, Spinaci, Taralli'],
+  ['finite', 'care', 'Angurie, Arachidi, Arance, Banane, Barrette, Caramelle, Carote, Cipolle, Cozze, Fette biscottate, Fragole, Gomme da masticare, Lasagne, Melanzane, Mele, Patate, Patatine, Patatine da forno, Penne, Pere, Salsicce, Uova, Zucchine'],
+] as const
+
+test('SC-182: di ogni prodotto la parola che ne parla si accorda con il suo nome', () => {
+  const said = PRODUCTS.filter(({ phase }) => phase <= 2).map(({ id }) => {
     const { first } = sayNotice({ code: 'product.missing', about: id, data: { then: 'order' } }, 'it')
     assert.equal(sayCard({ code: 'product.missing', product: id }, 'it'), `${first}.`, 'la scheda e l’avviso dicono la stessa cosa')
     return `${first} | ${nameOf(id).it} · ${finance.it.account.words.price[endingOf(id)]}`
   })
-  const expected = [
-    ['Aceto', 'finito', 'caro'], ['Budino', 'finito', 'caro'], ['Burro', 'finito', 'caro'], ['Couscous', 'finito', 'caro'], ['Farina', 'finita', 'cara'],
-    ['Latte fresco', 'finito', 'caro'], ['Latte senza lattosio', 'finito', 'caro'], ['Mozzarella', 'finita', 'cara'], ['Olio d’oliva', 'finito', 'caro'], ['Panna', 'finita', 'cara'],
-    ['Pasta fresca', 'finita', 'cara'], ['Penne', 'finite', 'care'], ['Polenta', 'finita', 'cara'], ['Ricotta', 'finita', 'cara'], ['Riso', 'finito', 'caro'],
-    ['Sale', 'finito', 'caro'], ['Spaghetti', 'finiti', 'cari'], ['Uova', 'finite', 'care'], ['Yogurt', 'finito', 'caro'], ['Zucchero', 'finito', 'caro'],
-  ]
-  assert.deepEqual(said.sort(), expected.map(([name, out, dear]) => `${name}: ${out} in sala | ${name} · Troppo ${dear}`))
+  const expected = ENDINGS.flatMap(([out, dear, names]) => names.split(', ').map((name) => `${name}: ${out} in sala | ${name} · Troppo ${dear}`))
+  assert.deepEqual(said.sort(), expected.sort())
 })
