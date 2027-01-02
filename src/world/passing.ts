@@ -12,6 +12,8 @@ const AIR = 0.06
 export const MOST = 0.35, BESIDE = 0.2
 /** Chi cammina e in tre non ci sta, perché uno è in mezzo agli altri due, va più in là: fin qui, e solo dove la casella accanto è libera. */
 const FARTHER = 0.85
+/** Chi aspetta lo si può sfiorare: quanto gli si resta lontano, in metri, quando non c'è posto per di più. */
+const BRUSH = 0.38
 /** Quanto prima si guarda se lì c'è ancora posto, in secondi: basta per tornare indietro in tempo. */
 export const SOON = 0.3
 /** Chi si muove meno di così rispetto all'altro ci cammina insieme; e chi si muove ancora meno, aspetta come lui. */
@@ -266,7 +268,8 @@ function across(one: Passer, other: Passer, room: Room, company: ReadonlyMap<Pas
   const x1 = rightX * way, z1 = rightZ * way, road = -side * way
   face(one, other, near, Math.abs(side), -x1, -z1)
   face(other, one, near, Math.abs(side), x1, z1)
-  return road < wide ? { one, other, x: x1, z: z1, road, wants: road + (wide - road) * near, mine, his } : null
+  // chi non è sulla sua strada ma lì accanto conta lo stesso: se altri lo spingono da quella parte, non gli finisce addosso
+  return road < wide + FARTHER ? { one, other, x: x1, z: z1, road, wants: road < wide ? road + (wide - road) * near : (both ? wide : BRUSH) * near, mine, his } : null
 }
 
 /** Da che parte vanno insieme: la strada gira prima del corpo, e ci si scosta in tempo. */
