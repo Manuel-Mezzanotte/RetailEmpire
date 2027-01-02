@@ -315,7 +315,7 @@ Di Bevande e di Forno e dolci se ne prende il doppio: l'acqua si compra a confez
 
 **CL-48 · 💡 Essenziale, normale, facoltativo.** Il primo articolo della lista è sempre essenziale. Degli altri, 20 su 100 sono essenziali, 45 normali e 35 facoltativi. `fase 2 · guida 37, 39`
 
-**CL-49 · 💡 Il budget.** A ogni visita si sorteggia fra i due valori del profilo. Se la lista ai prezzi consigliati costa di più, diventa quel costo più il 10%. *Perché: chi vuole un televisore esce con i soldi per comprarlo. Se non gli bastano è perché i prezzi sono alti, non per sfortuna.* `fase 2 · guida 37, 39, 44`
+**CL-49 · 💡 Il budget.** A ogni visita si sorteggia fra i due valori del profilo, in euro interi. Se la lista ai prezzi consigliati costa di più, diventa quel costo più il 10%, arrotondato all'euro sopra, mai sotto. *Perché: chi vuole un televisore esce con i soldi per comprarlo. Se non gli bastano è perché i prezzi sono alti, non per sfortuna. Gli euro sono interi perché nella scheda si legge quanto ha deciso di spendere, non quanti spiccioli ha in tasca: 24 €, non 23,66 €.* Chi era già in negozio quando gli euro sono diventati interi tiene i soldi che aveva. `fase 2 · guida 37, 39, 44`
 
 **CL-50 · Se i soldi non bastano.** Il cliente tiene sempre da parte i soldi per gli essenziali che gli mancano. Se per un articolo non ne restano abbastanza, si comporta come se il prezzo fosse troppo alto. `fase 2 · guida 39, 46`
 

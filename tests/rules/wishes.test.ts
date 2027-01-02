@@ -234,16 +234,16 @@ test('CL-48: il primo articolo è sempre essenziale; degli altri 20 su 100 sono 
   for (const [matters, wanted] of [['essential', 20], ['normal', 45], ['optional', 35]] as const) near(often(others, (one) => one.matters === matters), wanted, 1.5, matters)
 })
 
-test('CL-49: il budget è fra i due numeri del profilo, e se la lista costa di più è quel costo più il 10%', () => {
+test('CL-49: il budget è in euro interi fra i due numeri del profilo, e se la lista costa di più è quel costo più il 10%, all’euro sopra', () => {
   const one = (product: string, units = 1): readonly Article[] => [{ product, units, matters: 'essential' }]
   for (const [groups, least, most] of [[STUDENTS, 800, 2_000], [WORKERS, 1_200, 4_000], [FAMILIES, 6_000, 18_000], [SENIORS, 2_000, 6_000], [WEALTHY, 10_000, 40_000], [VISITORS, 1_500, 6_000], [TECH, 20_000, 150_000]] as const) {
     const all = visits(groups, 20).map((visit) => budgetOf(7, visit, one('rice')))
-    assert.ok(Math.min(...all) >= least && Math.max(...all) <= most, `${least}–${most}`)
+    assert.ok(Math.min(...all) >= least && Math.max(...all) <= most && all.every((budget) => budget % 100 === 0), `${least}–${most}`)
     near((all.reduce((sum, budget) => sum + budget, 0) * 100) / all.length / ((least + most) / 2), 100, 1.5, `la metà fra ${least} e ${most}`)
   }
-  // un televisore costa 549 €: uno studente esce con 603,90 €. Cento bottiglie di latte, 160 €
-  assert.deepEqual([budgetOf(7, { group: 3, day: 1 }, one('televisions')), budgetOf(7, { group: 3, day: 1 }, one('fresh-milk', 100))], [60_390, 17_600])
-  for (const visit of visits(TECH, 1)) { const budget = budgetOf(7, visit, one('televisions')), drawn = budgetOf(7, visit, []); assert.equal(budget, drawn < 54_900 ? 60_390 : drawn) }
+  // un televisore costa 549 €: uno studente esce con 604 €, e non con 603,90 €. Cento bottiglie di latte costano 160 €: 176 € è già intero, e resta quello
+  assert.deepEqual([budgetOf(7, { group: 3, day: 1 }, one('televisions')), budgetOf(7, { group: 3, day: 1 }, one('fresh-milk', 100))], [60_400, 17_600])
+  for (const visit of visits(TECH, 1)) { const budget = budgetOf(7, visit, one('televisions')), drawn = budgetOf(7, visit, []); assert.equal(budget, drawn < 54_900 ? 60_400 : drawn) }
 })
 
 test('CL-21: gli appassionati di tecnologia non vengono senza Elettronica né Elettrodomestici; il primo articolo è sempre di lì, e solo lì guardano per decidere', () => {

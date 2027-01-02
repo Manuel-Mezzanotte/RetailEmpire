@@ -2,7 +2,7 @@
 // della partita, il giorno e il numero del gruppo, più la fotografia dell'apertura. Rifare il conto dà sempre la stessa risposta (CL-14): per
 // questo niente di ciò si salva.
 import {
-  ALWAYS_NEEDED, BIG_SHOP, BUDGET_OVER_LIST, COMES_ANYWAY, DAY_BANDS, DEMAND, DEPARTMENT_WEIGHTS, FAMILY_WEEKEND, FIRST_LIST, LIST_LENGTH, MATTERS, MORE_PIECES, NEW_SHOP,
+  ALWAYS_NEEDED, BIG_SHOP, BUDGET_OVER_LIST, COMES_ANYWAY, DAY_BANDS, DEMAND, DEPARTMENT_WEIGHTS, EURO, FAMILY_WEEKEND, FIRST_LIST, LIST_LENGTH, MATTERS, MORE_PIECES, NEW_SHOP,
   PIECES, PREFERENCE, PREFERRED, PROFILE_NUMBERS, TECH_DEPARTMENTS, USUAL_LIST, WEEKDAYS, WEEKDAY_HOURS, WEEKEND_FROM, WEEKEND_HOURS, WHOLE, ZONES, getProduct, type BornProfile,
 } from '../../catalog'
 import type { CatalogId, Cents, Time } from '../../shared/basics'
@@ -111,9 +111,9 @@ function mattersTo(seed: number, { group, day }: Visit, product: CatalogId): Art
   return (['essential', 'normal', 'optional'] as const)[weighted([essential, normal, optional], seed, STREAM.matters, group, day, textId(product))]
 }
 
-/** Quanti soldi ha (CL-49): bastano sempre per la sua lista ai prezzi consigliati. */
+/** Quanti soldi ha, in euro interi (CL-49): bastano sempre per la sua lista ai prezzi consigliati, e per questo si arrotonda in su. */
 export function budgetOf(seed: number, { group, day }: Visit, list: readonly Article[]): Cents {
-  const [least, most] = PROFILE_NUMBERS[homeOf(group).profile].budget, budget = least + pick(most - least + 1, seed, STREAM.budget, group, day)
+  const [least, most] = PROFILE_NUMBERS[homeOf(group).profile].budget, budget = least + pick((most - least) / EURO + 1, seed, STREAM.budget, group, day) * EURO
   const cost = list.reduce((sum, { product, units }) => sum + units * getProduct(product).price, 0)
-  return cost > budget ? share(cost, BUDGET_OVER_LIST) : budget
+  return cost > budget ? Math.ceil((cost * BUDGET_OVER_LIST) / (WHOLE * EURO)) * EURO : budget
 }
