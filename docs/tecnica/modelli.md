@@ -552,7 +552,7 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 | Lo stesso in Media e in Bassa | 17 ms | 0,13 s | 0,15 s |
 | Memoria della scheda in Alta, a 256 punti | 7 MB | 52 MB | 59 MB |
 | Memoria in Media e in Bassa, a 128 punti | 1,7 MB | 13 MB | 15 MB |
-| Da scaricare, una volta sola | 37 kB | circa 270 kB | circa 300 kB |
+| Da scaricare, una volta sola | 37 kB | circa 290 kB | circa 335 kB |
 
 - **Non sono troppi.** La memoria è la stessa delle etichette semplici: uno strato per prodotto c'era già, ed era già contato in [negozio-3d.md](negozio-3d.md), 4.3. Su questo Mac il negozio si apre in 0,3-0,8 secondi: di questi, i venti fogli ne prendono 0,02.
 - **Ciò che cresce è il file da scaricare**: 0,9 kB per ogni foglio semplice, più i disegni comuni. ✅ Con 79 fogli il file è di 139 kB: i 46 del giro 1 della fase 2 pesano in media 1,7 kB l'uno, perché frutti, biscotti e marche sono pezzi comuni; i 13 di surgelati e carne 2, perché quasi ogni piatto è un disegno suo. Andando avanti così, a 156 fogli sarebbero circa 290 kB e a 178 circa 335. 💡 Il limite è 450 kB: se li passa, si semplificano i disegni più grandi. Lo guardano `models:check` (M15) e, sul sito costruito, una prova di `test:limits`.
