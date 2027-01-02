@@ -117,6 +117,8 @@ test('un controllo sullo sviluppo si accorge di XP e livelli che non esistono, d
   breaks('un prezzo più di dieci volte il consigliato', ['SO-04'], ({ state }) => { state.money.prices.push({ product: 'rice', price: 3_001 }) })
   breaks('il consigliato, scritto come se fosse una scelta', ['SO-03'], ({ state }) => { state.money.prices.push({ product: 'rice', price: 300 }) })
   breaks('due prezzi per un prodotto', ['SO-05'], ({ state }) => { state.money.prices.push({ product: 'rice', price: 290 }, { product: 'rice', price: 280 }) })
+  breaks('due minimi e massimi per un prodotto', ['ME-68'], ({ state }) => { state.limits.push({ product: 'rice', min: 0, max: 20 }, { product: 'rice', min: 5, max: 30 }) })
+  breaks('fra il minimo e il massimo non ci sta un collo', ['ME-69'], ({ state }) => { state.limits.push({ product: 'rice', min: 15, max: 20 }) })
   breaks('le buste con un prezzo', ['SO-05'], ({ state }) => { state.money.prices.push({ product: 'paper-bags', price: 5 }) })
   breaks('gli XP', ['SV-01'], ({ state }) => { state.growth.xp = -1 })
   breaks('il livello', ['SV-01'], ({ state }) => { state.growth.level = 0 })
@@ -176,7 +178,7 @@ test('un controllo sulle cause si accorge di una contata due volte, di una lista
 })
 
 test('un controllo sui gruppi si accorge di chi non abita nel quartiere, di uno che c’è due volte e di orari che non vengono uno dopo l’altro (CL-02, CL-14, CL-143)', () => {
-  const party = { people: 1, travel: 'foot', budget: 3_000, carrier: 'hand', came: 420_000, entered: null, paid: null } as const
+  const party = { people: 1, travel: 'foot', budget: 3_000, carrier: 'hand', errand: null, came: 420_000, entered: null, paid: null } as const
   const coming = (what: string, rules: readonly string[], ...visits: readonly Partial<VisitState>[]): void => breaks(what, rules, ({ state }) => {
     for (const visit of visits) {
       const person = come(state, { ...visit, group: 5 })
@@ -193,6 +195,15 @@ test('un controllo sui gruppi si accorge di chi non abita nel quartiere, di uno 
   coming('arrivato da un’ora che deve ancora venire', ['CL-143'], { party: { ...party, came: 430_000 } })
   coming('entrato prima di arrivare', ['CL-143'], { party: { ...party, entered: 419_999 } })
   coming('ha pagato, e non ha preso niente', ['CL-143'], { leaving: true, party: { ...party, entered: 420_050, paid: 420_060 } })
+  // cestini e carrelli: quanto si porta, e che cosa resta da fare
+  const inside = { ...party, entered: 420_050 }
+  coming('va a prendere un cestino', [], { party: { ...inside, errand: 'basket' } })
+  coming('esce, e ha ancora il carrello da riportare', [], { leaving: true, party: { ...inside, carrier: 'cart', errand: 'return' } })
+  coming('va a prendere un cestino, e ne ha già uno', ['CL-70'], { party: { ...inside, carrier: 'basket', errand: 'basket' } })
+  coming('riporta un carrello, e sta ancora facendo la spesa', ['CL-70'], { party: { ...inside, carrier: 'cart', errand: 'return' } })
+  coming('riporta un carrello che non ha', ['CL-70'], { leaving: true, party: { ...inside, errand: 'return' } })
+  coming('esce, e va a prendere un cestino', ['CL-70'], { leaving: true, party: { ...inside, errand: 'basket' } })
+  coming('cerca ancora ciò che non gli sta in mano', ['CL-65'], { party: inside, list: [{ product: 'rice', units: 4, matters: 'normal', went: null }, { product: 'salt', units: 1, matters: 'normal', went: 'noRoom' }, { product: 'flour', units: 1, matters: 'normal', went: null }] })
   breaks('in mezzo alla sala, e non è mai entrato', ['CL-143'], ({ state }) => { setWake(state, 'person', come(state, { group: 5, party }), state.now + 1_000) })
   breaks('deve arrivare un gruppo che non c’è', ['CL-02'], ({ state }) => {
     toShelf(state, put(state, ['checkout-compact', 9, 9, E]), 1, 'paper-bags', 5)
@@ -202,11 +213,11 @@ test('un controllo sui gruppi si accorge di chi non abita nel quartiere, di uno 
 })
 
 test('un controllo sui ricordi si accorge di una visita senza il suo gruppo, di un gruppo senza visite e di una storia che non può essere (CL-132)', () => {
-  const visit = { id: 1, look: 0, wardrobe: 1, group: 5, day: 1, people: 1, travel: 'foot', budget: 3_000, carrier: 'hand', came: 420_000, entered: 420_010, paid: 420_060, left: 420_090, moment: null } as const
+  const visit = { id: 1, look: 0, wardrobe: 1, group: 5, day: 1, people: 1, travel: 'foot', budget: 3_000, carrier: 'hand', came: 420_000, entered: 420_010, paid: 420_060, left: 420_090, impulse: null, moment: null } as const
   const group = { id: 5, wardrobe: 1, visits: 1, first: 1, last: 1, days: 1, spent: 300, departments: [{ department: 'dept-pantry', units: 1 }], recent: ['rice'] }
   const past = (what: string, rules: readonly string[], visitChange: object | null = {}, groupChange: object | null = {}): void => breaks(what, rules, ({ state }) => {
     const id = newId(state)
-    if (visitChange) state.history.visits.push({ ...visit, list: [], taken: [{ product: 'rice', units: 1, price: 300 }], id, ...visitChange })
+    if (visitChange) state.history.visits.push({ ...visit, list: [], swaps: [], lacked: [], browse: null, taken: [{ product: 'rice', units: 1, price: 300 }], id, ...visitChange })
     if (groupChange) state.groups.push({ ...structuredClone(group), ...groupChange })
   })
   past('una visita, e il suo gruppo', [])
@@ -214,7 +225,7 @@ test('un controllo sui ricordi si accorge di una visita senza il suo gruppo, di 
   past('una visita di nessuno', ['CL-132'], {}, null)
   past('di un gruppo che non c’è', ['CL-132'], { group: 99_999 }, { id: 99_999 })
   breaks('di chi è ancora nel lotto', ['CL-132'], ({ state, owner }) => {
-    state.history.visits.push({ ...visit, list: [], taken: [{ product: 'rice', units: 1, price: 300 }], id: owner.id })
+    state.history.visits.push({ ...visit, list: [], swaps: [], lacked: [], browse: null, taken: [{ product: 'rice', units: 1, price: 300 }], id: owner.id })
     state.groups.push(structuredClone(group))
   })
   past('di chi deve ancora nascere', ['CL-132'], { id: 99_999 })

@@ -42,7 +42,7 @@ async function doings(from: number, seconds: number, rules: RealShop): Promise<D
 const spread = (values: readonly number[]): number => Math.max(...values) - Math.min(...values)
 
 test('AS-97: chi trova il ripiano vuoto, o un prezzo troppo alto, si ferma, lo guarda, scuote la testa e riparte; chi non l’avrebbe preso comunque guarda e riparte, e basta', async () => {
-  const all = await doings(330, 110, new RealShop('full-plan', [[0, { do: 'shop.open' }]]))
+  const all = await doings(540, 110, new RealShop('full-plan', [[0, { do: 'shop.open' }]]))
   const shook = all.filter(({ action, turns }) => action === ACTION.miss && turns.length > 30), looked = all.filter(({ action, turns }) => action === ACTION.idle && turns.length > 30)
   assert.ok(shook.length >= 3 && looked.length >= 3, `${shook.length} scuotono la testa, ${looked.length} guardano soltanto`)
   /** Quante volte la testa passa da una parte all'altra. */

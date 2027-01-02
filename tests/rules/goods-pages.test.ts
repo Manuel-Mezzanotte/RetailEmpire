@@ -187,16 +187,19 @@ test('ME-37: «Magazzino» mostra tutto ciò che c’è nel retro, un prodotto p
   assert.equal(page().room.space, 2 * shelves * space)
   // pasta e riso occupano cento, anche i dieci in arrivo; una busta dieci
   assert.equal(page().room.free, 2 * shelves * space - (100 + 40 + 10 + 30) * 100 - 100 * 10)
-  // un modulo assegnato ha la sua riga anche da vuoto; le buste sono in fondo, il resto è com'è scritto nel catalogo
+  // un modulo assegnato ha la sua riga anche da vuoto: lo yogurt è da riordinare, e sta in cima (ME-70); le buste sono in fondo, il resto è com'è scritto nel catalogo
   const cold = put(state, ['cold-storage-rack', 16, 9, S])
   toShelf(state, cold, 1, 'butter', 1)
   label(state, cold, 2, 'yogurt')
   assert.deepEqual(page().goods.map(({ product, stockroom, dock, coming }) => [product, stockroom, dock, coming]), [
-    ['spaghetti', 130, 0, 0], ['rice', 40, 0, 10], ['flour', 0, 18, 0], ['fresh-milk', 0, 0, 48], ['yogurt', 0, 0, 0], ['butter', 1, 0, 0], ['paper-bags', 100, 0, 0],
+    ['yogurt', 0, 0, 0], ['spaghetti', 130, 0, 0], ['rice', 40, 0, 10], ['flour', 0, 18, 0], ['fresh-milk', 0, 0, 48], ['butter', 1, 0, 0], ['paper-bags', 100, 0, 0],
   ])
-  // ciò che è in sala qui non si vede: il magazzino è il retro
-  toShelf(state, put(state, ['wall-shelf-small', 2, 2, S]), 1, 'vinegar', 5)
+  // ciò che è in sala qui non si vede: il magazzino è il retro. Si vede solo quando è da riordinare: su quel ripiano ne stanno 24 (ME-105)
+  const shelf = put(state, ['wall-shelf-small', 2, 2, S])
+  toShelf(state, shelf, 1, 'vinegar', 13)
   assert.ok(!page().goods.some(({ product }) => product === 'vinegar'))
+  buyFrom(state, shelf, 1, 'vinegar', 1)
+  assert.deepEqual(page().goods.find(({ product }) => product === 'vinegar'), { product: 'vinegar', stockroom: 0, dock: 0, coming: 0, stock: { have: 12, min: 12, max: 24, space: 24, module: false, crates: 1 } })
 })
 
 test('la scheda dello scarico: i sei posti uno per uno, quanto posto resta in magazzino, e prima di tutto ciò che è rimasto sul camion (SC-59)', () => {

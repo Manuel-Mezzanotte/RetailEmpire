@@ -17,6 +17,7 @@ import type { OwnerPage } from '../../src/shared/pages/owner'
 import type { ParcelPage } from '../../src/shared/pages/parcel'
 import type { ProductPage } from '../../src/shared/pages/product'
 import type { SalePage } from '../../src/shared/pages/sale'
+import type { Stock } from '../../src/shared/pages/stock'
 import type { StockroomPage } from '../../src/shared/pages/stockroom'
 import type { TruckPage } from '../../src/shared/pages/truck'
 import type { NoOrder, Remedy } from '../../src/shared/notices'
@@ -65,13 +66,26 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
   // i ripiani che restano a chi rifornisce: un ordine per un prodotto solo salta quelli che intanto ne hanno preso un altro (ME-54)
   const work = book.job?.work, toFill = (book.job?.list ?? []).filter((one) => work?.kind !== 'restockProduct' || (book.pieces.some(({ id }) => one.startsWith(`${id}.`)) && book.shelf(one).label === work.product))
 
+  /** La scorta, finché nessuno cambia i due numeri (ME-67, ME-70, ME-71): con un modulo contano i moduli e ciò che sta nel retro; senza, i ripiani e tutto ciò che non è dei clienti (ME-105). */
+  const stockOf = (product: CatalogId): Stock | null => {
+    const its = book.pieces.filter(({ stage }) => stage === 'ready').flatMap((piece) => piece.shelves.filter(({ label }) => label === product).map(() => ({ rack: isRack(piece), fits: fitsIn(piece.model, product) })))
+    if (product === BAGS || its.length === 0) return null
+    const inBack = its.some(({ rack }) => rack), space = its.filter(({ rack }) => rack === inBack).reduce((total, { fits }) => total + fits, 0), { crate } = PRODUCTS[product]
+    const { dock, stockroom, coming, displayed, carried } = where(product), have = dock + stockroom + coming + (inBack ? 0 : displayed + carried)
+    const min = Math.floor(inBack ? space / 5 : space / 2), max = inBack ? Math.ceil((space * 4) / 5) : space
+    let crates = have <= min ? 1 : 0
+    while (crates > 0 && have + (crates + 1) * crate <= max) crates++
+    return { have, min, max, space, module: inBack, crates }
+  }
+  const isShort = (product: CatalogId): boolean => (stockOf(product)?.crates ?? 0) > 0
+
   // ------------------------------------------------------------ dov'è la merce
 
   const buttons = (can: object): void => { for (const [key, why] of Object.entries(can)) told(BUTTONS[key] ?? key, why as Reason | null) }
   const orderPage = read<OrderPage>({ page: 'order' })
-  same('order', byName(orderPage.items.map(({ product, crate, cost, have, coming }) => ({ product, crate, cost, have, coming }))), byName(products.map((product) => {
+  same('order', byName(orderPage.items.map(({ product, crate, cost, have, coming, stock = null }) => ({ product, crate, cost, have, coming, stock }))), byName(products.map((product) => {
     const { crate, cost } = PRODUCTS[product], { dock, stockroom, displayed, carried, withCustomers, coming } = where(product)
-    return { product, crate, cost: crate * cost, have: dock + stockroom + displayed + carried + withCustomers, coming }
+    return { product, crate, cost: crate * cost, have: dock + stockroom + displayed + carried + withCustomers, coming, stock: stockOf(product) }
   })))
   assert.equal(orderPage.sent, book.deliveries.length)
   const left = (arrives: number, here: boolean): number => (here ? 0 : Math.ceil((arrives - now) / 1_000) * 1_000)
@@ -94,10 +108,15 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
       },
     }
   }
-  const { room: left1, goods: rows, racks } = read<StockroomPage>({ page: 'stockroom' }), labels = book.pieces.filter(isRack).flatMap(({ shelves }) => shelves.map(({ label }) => label))
+  assert.equal(read<BarPage>({ page: 'bar' }).toReorder ?? 0, products.filter(isShort).length, `${game.where()}\nquanti sono da riordinare`)
+  const { room: left1, goods: rows, racks, freeModules } = read<StockroomPage>({ page: 'stockroom' }), labels = book.pieces.filter(isRack).flatMap(({ shelves }) => shelves.map(({ label }) => label))
   same('stockroom', left1, room)
-  same('stockroom', byName(rows), byName(products.map((product) => { const { stockroom, dock, coming } = where(product); return { product, stockroom, dock, coming } })
-    .filter(({ product, stockroom, dock, coming }) => stockroom + dock + coming > 0 || labels.includes(product))))
+  same('stockroom', byName(rows.map(({ stock = null, ...row }) => ({ ...row, stock }))), byName(products.map((product) => { const { stockroom, dock, coming } = where(product); return { product, stockroom, dock, coming, stock: stockOf(product) } })
+    .filter(({ product, stockroom, dock, coming }) => stockroom + dock + coming > 0 || labels.includes(product) || isShort(product))))
+  // prima ciò che è da riordinare (SC-80)
+  assert.deepEqual(rows.map(({ product }) => isShort(product)), rows.map(({ product }) => isShort(product)).sort((a, b) => Number(b) - Number(a)), game.where())
+  const inRacks = book.pieces.filter((piece) => isRack(piece) && piece.stage === 'ready').flatMap(({ shelves }) => shelves)
+  assert.equal(freeModules, inRacks.length > 0 ? inRacks.filter(({ label, units }) => label === null && units === 0).length : undefined, `${game.where()}\ni moduli liberi`)
   assert.ok(rows.every(({ product }, index) => product !== BAGS || index === rows.length - 1), 'i materiali sono in fondo')
   same('stockroom', racks, book.pieces.filter((piece) => isRack(piece) && piece.stage === 'ready').map((piece) => ({ ...named(piece), shelves: piece.shelves.map((_, index) => card(piece, index)) })))
 

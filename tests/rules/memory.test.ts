@@ -14,7 +14,7 @@ import { toShelf } from './stock'
 import { come, sala, shopper } from './visits'
 
 const DAY = 1_440_000
-const party = (state: State, more: Partial<PartyState> = {}): PartyState => ({ people: 2, travel: 'foot', budget: 3_000, carrier: 'hand', came: state.now, entered: null, paid: null, ...more })
+const party = (state: State, more: Partial<PartyState> = {}): PartyState => ({ people: 2, travel: 'foot', budget: 3_000, carrier: 'hand', errand: null, came: state.now, entered: null, paid: null, ...more })
 /** Un gruppo del quartiere che comincia adesso la spesa da quella casella, e prende volentieri quei prodotti. */
 function neighbour(state: State, group: number, products: readonly string[], from: readonly [number, number]): PersonState {
   const person = shopper(state, products, from)
@@ -31,15 +31,15 @@ function served(): State {
 }
 
 test('CL-132, CL-143: di chi ha comprato resta la visita intera, con gli orari, e il ricordo del gruppo: quando, quanto, dove e che cosa', () => {
-  const state = served(), came = state.now, one = neighbour(state, 5_800, ['rice', 'penne'], [4, 6])
+  const state = served(), came = state.now, one = neighbour(state, 5_801, ['rice', 'penne'], [4, 6])
   while (one.visit!.party!.entered === null) pass(state, 0.1)
   while (state.people.includes(one)) pass(state, 0.1)
   const [visit] = state.history.visits, { entered, paid, left } = visit
   assert.equal(state.history.visits.length, 1)
   assert.ok(came <= entered && entered < paid! && paid! < left && left <= state.now, JSON.stringify(visit))
-  assert.deepEqual([visit.id, visit.group, visit.day, visit.people, visit.travel, visit.budget, visit.carrier, visit.look], [one.id, 5_800, 1, 2, 'foot', 3_000, 'hand', one.look])
+  assert.deepEqual([visit.id, visit.group, visit.day, visit.people, visit.travel, visit.budget, visit.carrier, visit.look], [one.id, 5_801, 1, 2, 'foot', 3_000, 'hand', one.look])
   assert.deepEqual([visit.list.map(({ product, went }) => `${product} ${went}`), visit.taken.map(({ product, units }) => `${units} ${product}`).sort()], [['rice taken', 'penne taken'], ['1 penne', '1 rice']])
-  assert.deepEqual(state.groups, [{ id: 5_800, wardrobe: 1, visits: 1, first: 1, last: 1, days: 1, spent: 300 + 110, departments: [{ department: 'dept-pantry', units: 2 }], recent: visit.taken.map(({ product }) => product).reverse() }])
+  assert.deepEqual(state.groups, [{ id: 5_801, wardrobe: 1, visits: 1, first: 1, last: 1, days: 1, spent: 300 + 110, departments: [{ department: 'dept-pantry', units: 2 }], recent: visit.taken.map(({ product }) => product).reverse() }])
   // si salva e si riapre
   assert.deepEqual(unpack(JSON.parse(JSON.stringify(pack(state)))).history.visits, state.history.visits)
 })

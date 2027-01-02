@@ -30,6 +30,7 @@ export interface State {
   readonly furniture: FurnitureState[]
   readonly deliveries: DeliveryState[]
   readonly dock: (Stack | null)[]        // i sei posti dello scarico, nell'ordine di `plan.crates`; un settimo solo finché serve (ME-113)
+  readonly limits: LimitState[]          // il minimo e il massimo nel retro, solo dei prodotti in cui li ha scelti il giocatore (ME-68)
   readonly truck: TruckState
   readonly people: PersonState[]         // chi è nel lotto adesso
   readonly tasks: TaskState[]            // che cosa sta facendo chi lavora (regole.md, 10)
@@ -107,6 +108,9 @@ export interface DeliveryState extends Awake {
   readonly goods: Stack[]                // nell'ordine in cui sono stati aggiunti al carrello (ME-36)
 }
 
+/** Come li ha scelti: se poi i moduli non bastano più, quelli che valgono scendono (ME-69, goods/reorder.ts). */
+export interface LimitState { readonly product: CatalogId; readonly min: number; readonly max: number }
+
 /** Il camion delle consegne: è uno solo, e la merce non lo aspetta (ME-34). Sta qui perché si vede e si clicca, anche riaprendo la partita. */
 export interface TruckState extends Awake {
   doing: 'away' | 'coming' | 'here' | 'leaving'
@@ -160,6 +164,16 @@ export interface VisitState {
   readonly taken: Line[]
   /** Il ripiano a cui sta andando, o davanti a cui sta; `null` se adesso non ne cerca nessuno. */
   aim: AimState | null
+  /** L'articolo che mancava o costava troppo, e al cui posto cerca adesso un prodotto simile (CL-52); `null` se nessuno. */
+  swap: CatalogId | null
+  /** Che cosa ha preso al posto di un articolo, nell'ordine in cui l'ha preso. */
+  readonly swaps: SwapState[]
+  /** L'acquisto d'impulso (CL-56): un prodotto che non era in lista. C'è da quando decide di prenderlo; `null` se non ne ha fatti. */
+  impulse: CatalogId | null
+  /** Ciò che non ha portato via, con il ripiano e l'ora (CL-54, CL-63). Se invece paga il resto sono articoli persi, non una rinuncia. */
+  readonly lacked: LackState[]
+  /** Il suo giro, se in sala non c'è un ripiano per niente di ciò che cercava (CL-147); se no `null`. */
+  browse: BrowseState | null
   /** Com'era il negozio quando si è accorto di ciò che finora, se poi non compra niente, è la causa (CL-97, CL-99); `null` se non gli è mancato niente. */
   moment: Moment | null
   /** Se ne sta andando: ha pagato, oppure esce senza niente. */
@@ -172,8 +186,10 @@ export interface PartyState {
   /** Con che mezzo sono arrivati (CL-03). Finché non ci sono le automobili vengono tutti a piedi. */
   readonly travel: Travel
   readonly budget: Cents
-  /** Come portano la spesa adesso (CL-65): si entra a mani vuote. */
+  /** Con che cosa portano la spesa (CL-65): a mano, finché non hanno preso altro. Resta scritto anche dopo che l'hanno riportato. */
   carrier: Carrier
+  /** Che cosa gli resta da fare con cestini e carrelli: andare a prenderne uno (CL-65), o riportare il carrello (CL-70); `null` se niente. */
+  errand: Exclude<Carrier, 'hand'> | 'return' | null
   /** Quando sono arrivati sulla strada, quando sono entrati, e quando hanno pagato; `null` se non è ancora successo. */
   readonly came: Time
   entered: Time | null
@@ -181,12 +197,18 @@ export interface PartyState {
 }
 /**
  * Un articolo della lista, e com'è andata: `null` se lo deve ancora cercare; `taken` l'ha preso; `missing` manca (CL-59); `price` costa troppo
- * (CL-51); `without` ne fa a meno, perché non lo avrebbe preso nemmeno al prezzo consigliato (CL-149). `matters`: quanto gli importa (CL-48).
+ * (CL-51); `similar` ha preso un simile (CL-52); `without` ne fa a meno, perché non lo avrebbe preso nemmeno al prezzo consigliato (CL-149);
+ * `noRoom` non ci sta, e non lo cerca (CL-68). `matters`: quanto gli importa (CL-48).
  */
 export interface ArticleState {
   readonly product: CatalogId; readonly units: number; readonly matters: 'essential' | 'normal' | 'optional'
-  went: 'taken' | 'missing' | 'price' | 'without' | null
+  went: 'taken' | 'similar' | 'missing' | 'price' | 'without' | 'noRoom' | null
 }
+export interface SwapState { readonly product: CatalogId; readonly instead: CatalogId }
+/** `sold`: che cosa si vendeva quando se n'è accorto, la fotografia di questa causa (CL-99). `seen`: i ripiani che ha già guardato. */
+export interface BrowseState { readonly at: Time; readonly sold: readonly CatalogId[]; readonly seen: Pick<Browsing, 'furniture' | 'shelf'>[] }
+/** Quanti pezzi, e quanto costava uno (CL-55). `shelf`: davanti a quale ripiano se n'è accorto; `null` se non ne aveva uno. */
+export interface LackState { readonly product: CatalogId; readonly units: number; readonly price: Cents; readonly at: Time; readonly shelf: ShelfMoment['shelf'] }
 /** Per quale articolo. Lì davanti non prenota niente: ci sta chiunque arriva (CL-60). */
 export interface AimState { readonly furniture: Id; readonly shelf: number; readonly product: CatalogId }
 
@@ -206,7 +228,7 @@ export interface PhotoState { readonly asked: readonly CatalogId[]; readonly sho
 export interface LateState { readonly group: number; readonly day: number; readonly at: Time }
 
 /** Un gesto: ciò che una persona fa da ferma. Chi lavora è davanti alla cosa su cui lavora (regole.md, 10), un cliente davanti a un ripiano. */
-export type Gesture = Building | Handling | Scanning | Picking | Missing | Paying
+export type Gesture = Building | Handling | Scanning | Picking | Missing | Browsing | Paying | Lending
 export interface Building { readonly kind: 'build'; readonly furniture: Id }
 /** Prendere o posare della merce. Più posti a cui si arriva da dove si sta fanno un gesto solo (ME-63). */
 export interface Handling { readonly kind: 'take' | 'put'; readonly product: CatalogId; readonly parts: readonly Part[] }
@@ -223,6 +245,10 @@ export interface Picking { readonly kind: 'pick'; readonly product: CatalogId; r
 export interface Missing {
   readonly kind: 'miss'; readonly product: CatalogId; readonly went: 'missing' | 'price' | 'without'; readonly price: Cents | null; readonly place: OnShelf | null
 }
+/** Un cliente che non trova niente di ciò che cercava guarda un ripiano (CL-147). */
+export interface Browsing { readonly kind: 'browse'; readonly furniture: Id; readonly shelf: number }
+/** Un cliente prende un cestino o un carrello, o rimette il carrello nella sua fila (CL-61, CL-65, CL-70). */
+export interface Lending { readonly kind: 'borrow' | 'giveBack'; readonly furniture: Id }
 /** Un ripiano in sala. */
 export type OnShelf = Readonly<{ at: 'onShelf'; furniture: Id; shelf: number }>
 
@@ -333,6 +359,7 @@ export interface NoticeFacts {
   readonly 'delivery.arrived': { readonly about: null; data: { readonly crates: number; readonly stockroom: number; readonly dock: number } }
   /** `money`: i soldi di quel giorno, non l'utile (SO-34). */
   readonly 'day.closed': { readonly about: null; data: { readonly day: number; readonly money: Cents } }
+  readonly 'customers.foundNothing': { readonly about: null; data: { readonly customers: number; readonly product: CatalogId } }
 }
 export type NoticeCode = keyof NoticeFacts
 /**
@@ -372,7 +399,7 @@ export interface HistoryState {
   visits: PastVisit[]
 }
 /** Una visita finita: chi era, com'è andata e quando è uscito. `id` è quello che aveva da cliente. Perché non ha comprato si ricava dalla lista, come finché è dentro (CL-97). */
-export interface PastVisit extends PartyState, Pick<VisitState, 'group' | 'day' | 'list' | 'taken' | 'moment'> {
+export interface PastVisit extends Omit<PartyState, 'errand'>, Pick<VisitState, 'group' | 'day' | 'list' | 'taken' | 'swaps' | 'impulse' | 'lacked' | 'browse' | 'moment'> {
   readonly id: Id
   readonly look: number
   readonly wardrobe: number

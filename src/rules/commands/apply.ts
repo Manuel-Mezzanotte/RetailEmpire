@@ -28,6 +28,7 @@ import { shopColors } from './shop-colors'
 import { shopHours } from './shop-hours'
 import { shopName } from './shop-name'
 import { shopOpen } from './shop-open'
+import { stockLimits } from './stock-limits'
 import { timePause } from './time-pause'
 import { timeSkip } from './time-skip'
 import { wallMove } from './wall-move'
@@ -38,7 +39,7 @@ import { wallRemove } from './wall-remove'
 const RULES: { readonly [Name in CommandName]?: Rule<Name> } = {
   'time.pause': timePause, 'time.skip': timeSkip, 'shop.open': shopOpen, 'shop.close': shopClose, 'shop.hours': shopHours, 'furniture.buy': furnitureBuy, 'furniture.move': furnitureMove, 'furniture.sell': furnitureSell,
   'shop.name': shopName, 'shop.colors': shopColors, paint, 'wall.put': wallPut, 'wall.move': wallMove, 'wall.remove': wallRemove,
-  'goods.order': goodsOrder, 'price.set': priceSet, 'shelf.assign': shelfAssign, 'owner.go': ownerGo, 'owner.stop': ownerStop, 'owner.work': ownerWork,
+  'goods.order': goodsOrder, 'price.set': priceSet, 'stock.limits': stockLimits, 'shelf.assign': shelfAssign, 'owner.go': ownerGo, 'owner.stop': ownerStop, 'owner.work': ownerWork,
   'owner.sort': ownerSort, 'owner.drop': ownerDrop, 'notice.read': noticeRead,
 }
 /** `null` se una mossa così non c'è, o se è fatta male: è un difetto di chi la manda, non delle regole. */

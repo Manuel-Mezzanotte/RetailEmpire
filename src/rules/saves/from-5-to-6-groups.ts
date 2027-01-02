@@ -23,9 +23,11 @@ export function withGroups(old: Plain): Plain {
       wake: isOpen ? old.now : null, order: isOpen ? nextOrder : visits.order,
     },
     groups: [],
+    // nessuno li aveva ancora scelti (ME-68)
+    limits: [],
     history: { ...history, visits: [] },
   }
 }
 interface Account { readonly receipts: number; readonly causes: readonly unknown[]; readonly closing: number }
 const hadCustomers = ({ receipts, causes, closing }: Account): boolean => receipts + causes.length + closing > 0
-const asPassing = (visit: Plain): Plain => ({ ...visit, party: null, list: (visit.list as readonly Plain[]).map((article) => ({ ...article, matters: 'normal' })) })
+const asPassing = (visit: Plain): Plain => ({ ...visit, party: null, swap: null, swaps: [], impulse: null, lacked: [], browse: null, list: (visit.list as readonly Plain[]).map((article) => ({ ...article, matters: 'normal' })) })

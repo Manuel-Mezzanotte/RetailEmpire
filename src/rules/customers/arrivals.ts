@@ -1,14 +1,13 @@
 // Chi arriva, e quando (CL-13…18, CL-39, CL-146; docs/tecnica/regole.md, 10). C'è una sveglia sola, quella del prossimo cliente, e suona solo a
 // negozio aperto: chi vorrebbe venire quando è chiuso non esce di casa.
-import { COMES_ANYWAY, FIRST_DAYS, HALF_HOUR, NEW_SHOP, PRODUCTS, PROVISIONAL_ATTRACTION, WARDROBE, getFurniture, getProduct } from '../../catalog'
+import { COMES_ANYWAY, FIRST_DAYS, HALF_HOUR, NEW_SHOP, PRODUCTS, PROVISIONAL_ATTRACTION, WARDROBE, getFurniture } from '../../catalog'
 import type { CatalogId, Facing, Time } from '../../shared/basics'
 import { STREAM, pick } from '../../shared/dice'
 import { beside } from '../beside'
 import { goToCheckout, isAtCheckout } from '../checkout/line'
 import { isStorage } from '../goods/storage'
 import { canBuy, isAsked, isOver, leftovers } from '../growth/open'
-import { priceOf } from '../money/prices'
-import { accepts, type Visit } from '../money/accept'
+import type { Visit } from '../money/accept'
 import { sentAway } from '../money/days'
 import { enter } from '../people/people'
 import { planOf, roomUse } from '../plan/plan'
@@ -17,8 +16,9 @@ import { findById, type PhotoState, type State } from '../state'
 import { leaveGesture } from '../tasks/gestures'
 import { dayOf } from '../time/clock'
 import { setWake } from '../time/wakes'
+import { chooseCarrier } from './lend'
 import { lookOf, peopleOf } from './neighbourhood'
-import { basketOf, goHome } from './visit'
+import { basketOf, goHome, stopLooking } from './visit'
 import { budgetOf, isWorthIt, listOf, wishesOf, type Wish } from './wishes'
 
 /**
@@ -60,7 +60,9 @@ export function closing(state: State): void {
   const plan = planOf(state)
   for (const person of state.people) if (person.visit && !person.visit.leaving && !isAtCheckout(state, person)) {
     leaveGesture(state, person)
-    person.visit.aim = null
+    stopLooking(person.visit)
+    // chi guardava in giro non aveva ancora finito: lo manda via la chiusura, non ciò che non vendi
+    person.visit.browse = null
     if (basketOf(person).length > 0) goToCheckout(state, person)
     else {
       if (roomUse(plan, person.cell) !== 'outside') sentAway(state)
@@ -114,9 +116,7 @@ function photograph(state: State): PhotoState {
 const TO_THE_SHOP: Facing = 0
 
 /**
- * Esce di casa solo se gli serve qualcosa (CL-39…46), e se ne prenderebbe almeno una ai prezzi di oggi o a quelli consigliati: chi trova tutto più
- * caro viene, e se ne va per il prezzo. 💡 Questo viene dai passanti (CL-12), e resta finché quanto si accetta di pagare è il loro. Chi è ancora nel
- * lotto, perché ieri aveva trovato chiuso, non torna prima di essere uscito. 💡 La fotografia di un giorno in cui nessuna famiglia aveva ancora
+ * Esce di casa solo se gli serve qualcosa (CL-39…46). I prezzi li scopre in negozio (CL-149). Chi è ancora nel lotto, perché ieri aveva trovato chiuso, non torna prima di essere uscito. 💡 La fotografia di un giorno in cui nessuna famiglia aveva ancora
  * avuto un ripiano si rifà: chi assegna il primo scaffale a negozio aperto vede entrare qualcuno. La merce rimasta che intanto è finita si
  * toglie dalla lista già scritta, e non dalla fotografia: così gli altri articoli, e gli altri clienti, restano quelli.
  */
@@ -126,14 +126,15 @@ function setOff(state: State, visit: Visit): void {
   if (!visits.photo || visits.photo.asked.length === 0) visits.photo = photograph(state)
   const known = findById(state.groups, group), today = { isNew: visits.openDays < FIRST_DAYS, knows: known !== undefined && known.last >= dayOf(now) - COMES_ANYWAY.remembers }
   const list = listOf(seed, visit, visits.photo, today).filter(({ product }) => !isOver(state, product))
-  if (!list.some(({ product }) => accepts(state, visit, product, Math.min(priceOf(state, product), getProduct(product).price)))) return
+  if (list.length === 0) return
   const person = enter(state, {
     kind: 'customer', look: lookOf(seed, group), wardrobe: known?.wardrobe ?? WARDROBE, cell: wayInTo(planOf(state)), facing: TO_THE_SHOP,
     visit: {
-      group, day, list: list.map((article) => ({ ...article, went: null })), taken: [], aim: null, moment: null, leaving: false,
+      group, day, list: list.map((article) => ({ ...article, went: null })), taken: [], aim: null, swap: null, swaps: [], impulse: null, lacked: [], browse: null, moment: null, leaving: false,
       // finché non ci sono le automobili vengono tutti a piedi (docs/fasi/fase-2.md, 6), e si entra a mani vuote
-      party: { people: peopleOf(seed, visit), travel: 'foot', budget: budgetOf(seed, visit, list), carrier: 'hand', came: now, entered: null, paid: null },
+      party: { people: peopleOf(seed, visit), travel: 'foot', budget: budgetOf(seed, visit, list), carrier: 'hand', errand: null, came: now, entered: null, paid: null },
     },
   })
+  chooseCarrier(state, person)
   setWake(state, 'person', person, now)
 }

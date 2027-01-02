@@ -1,4 +1,4 @@
-// I tre avvisi che raccontano una cosa successa (docs/tecnica/regole.md, 10): li apre chi la fa succedere.
+// I quattro avvisi che raccontano una cosa successa (docs/tecnica/regole.md, 10): li apre chi la fa succedere.
 import type { Time } from '../../shared/basics'
 import type { NoticeData } from '../../shared/notices'
 import { moneyOf } from '../money/days'
@@ -12,6 +12,13 @@ export const dayClosed = (state: State, account: DayAccount): void => open(state
 
 /** Un arredo è montato (CO-63). */
 export const furnitureReady = (state: State, piece: FurnitureState): void => open(state, { code: 'furniture.ready', about: piece.id, data: { furniture: named(piece) } })
+
+/** Chi è uscito senza trovare niente di ciò che cercava (CL-145): uno al giorno, con quanti sono. 💡 Il numero cresce da solo, e non torna da leggere: la notizia è la stessa. */
+export function foundNothing(state: State, data: NoticeData['customers.foundNothing']): void {
+  const today = state.notices.find((notice) => notice.code === 'customers.foundNothing' && dayOf(notice.since) === dayOf(state.now))
+  if (today) today.data = data
+  else open(state, { code: 'customers.foundNothing', about: null, data })
+}
 
 type Arrived = NoticeData['delivery.arrived']
 /** Quanti colli sono scesi dal camion, e dove sono finiti. */

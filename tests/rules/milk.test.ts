@@ -65,7 +65,7 @@ test('CL-14: lo stesso negozio, aperto due volte, fa la stessa giornata; e i sol
   }
   const sold = sales(state).reduce((sum, { lines }) => sum + (lines ?? []).reduce((all, { product, units }) => (product === MILK ? all + units : all), 0), 0)
   // le 24 bottiglie si vendono tutte, da una a quattro per volta; alle 20:00 si chiude con della gente dentro: alle 21:00 non c'è più nessuno
-  assert.deepEqual([milk(state), sold, sales(state).length, bags(state)], [0, 24, 15, 85])
+  assert.deepEqual([milk(state), sold, sales(state).length, bags(state)], [0, 24, 16, 84])
   assert.equal(state.money.balance - balance, 24 * 160)
   assert.deepEqual([state.shop.state, state.people.length, state.lines], ['closed', 1, []])
 })

@@ -1,16 +1,20 @@
 // I controlli sempre accesi (docs/tecnica/regole.md, 12). Nelle prove girano dopo ogni comando e a ogni minuto di gioco, in sviluppo a
 // ogni minuto. Quelli che guardano regole non ancora costruite si aggiungono con loro. I primi stanno in possible.ts: sono ciò senza cui una
 // partita non può andare avanti, e online si guardano quando si apre e quando si salva.
-import { LAST_LEVEL, LEDGER_DAYS, PAYING, PRODUCTS, REMEMBERED, STEP_ASIDE, VISITS_KEPT, getStructure } from '../catalog'
+import { CUSTOMER_TIMES, LAST_LEVEL, LEDGER_DAYS, PAYING, PRODUCTS, REMEMBERED, STEP_ASIDE, VISITS_KEPT, getGoods, getStructure } from '../catalog'
 import type { CatalogId, Time } from '../shared/basics'
 import { beside } from './beside'
 import { scanningOf } from './checkout/serve'
 import { nextArrival as nextVisitor } from './customers/arrivals'
+import { roomIn, sharesOf } from './customers/carries'
+import { isBrowsing } from './customers/browse'
 import { worstOf } from './customers/cause'
+import { isLending } from './customers/lend'
 import { isShopping, shoppingLasts } from './customers/shopping'
 import { inOrder, loadsOf } from './goods/arrivals'
 import { everyStack } from './goods/count'
 import { handsOf, tripsOf } from './goods/hands'
+import { sumOf } from './goods/parts'
 import { reservesOf } from './goods/reserved'
 import { capacityOf, contentsOf, keyOf } from './goods/stay'
 import { stow } from './goods/stow'
@@ -119,6 +123,14 @@ function* pricesHold(state: State): Iterable<Problem> {
   }
 }
 
+/** I due numeri scelti sono di un prodotto già costruito, una volta sola, e fra loro ci sta almeno un collo (ME-68, ME-69). Se i moduli bastano ancora non si guarda: quelli che valgono scendono da soli. */
+function* limitsHold({ limits }: State): Iterable<Problem> {
+  for (const [index, { product, min, max }] of limits.entries()) {
+    if (!PRODUCTS.some(({ id }) => id === product && isBuilt(id)) || limits.findIndex((one) => one.product === product) !== index) yield { rule: 'ME-68', says: `${product} ha un minimo e un massimo di troppo` }
+    else if (max < 1 || min < 0 || min > Math.max(0, max - getGoods(product).crate)) yield { rule: 'ME-69', says: `${product}: da ${min} a ${max}` }
+  }
+}
+
 /** Saldo = capitale iniziale + i soldi di tutti i giorni, e ogni movimento è in una casella del Conto (SO-34); ogni riga dice i suoi pezzi, e il conto di un giorno è la somma delle sue (SO-16, SO-29). */
 function* moneyAdds({ money }: State): Iterable<Problem> {
   const all = money.days.reduce((sum, day) => sum + moneyOf(day), money.start)
@@ -194,11 +206,13 @@ function* timesRight(state: State): Iterable<Problem> {
   // se tocca a qualcuno proprio adesso, può essere già entrato o no; e una sveglia che suona adesso, come in una partita appena convertita, cerca da sé il prossimo
   if (shop.state === 'open' && wake !== now && ![nextVisitor(state, now), nextVisitor(state, now + 1)].includes(wake)) yield { rule: 'CL-13', says: `il prossimo cliente è a ${wake}, e doveva essere a ${nextVisitor(state, now)}` }
 }
-const RULE_OF: Partial<Record<Gesture['kind'], string>> = { pick: 'CL-61', miss: 'CL-61', scan: 'CL-86', pay: 'CL-86' }
+const RULE_OF: Partial<Record<Gesture['kind'], string>> = { pick: 'CL-61', miss: 'CL-61', browse: 'CL-147', borrow: 'CL-61', giveBack: 'CL-61', scan: 'CL-86', pay: 'CL-86' }
 /** Quanto durerebbe se cominciasse adesso; `null` se non lo si può dire, e allora se ne accorge un altro controllo. */
 function lastsNow(state: State, person: PersonState, gesture: Gesture): Time | null {
   if (isShopping(gesture)) return gesture.place && !contentsOf(state, gesture.place) ? null : shoppingLasts(state, gesture)
   if (gesture.kind === 'pay') return PAYING
+  if (isLending(gesture)) return CUSTOMER_TIMES.lend
+  if (isBrowsing(gesture)) return CUSTOMER_TIMES.browse
   if (gesture.kind === 'scan') { const customer = findById(state.people, gesture.customer); return customer ? scanningOf(customer) + PAYING : null }
   const task = taskOf(state, person), next = task && nextFor(state, person, task)
   return next && 'lasts' in next ? next.lasts : null
@@ -214,6 +228,7 @@ function* visitsAdd(state: State): Iterable<Problem> {
   for (const { id, cell, from, visit } of people) if (visit?.party) {
     const { party: { came, entered, paid }, leaving, taken } = visit
     if (!rising(came, entered, paid) || (paid !== null && (entered === null || !leaving || taken.length === 0))) yield { rule: 'CL-143', says: `il cliente ${id} è arrivato a ${came}, entrato a ${entered}, e ha pagato a ${paid}` }
+    if (roomIn(visit) < 0 || (!leaving && visit.list.some(({ went }) => went === 'noRoom') && [...sharesOf(visit).values()].includes(0))) yield { rule: 'CL-65', says: `il cliente ${id} ha ${sumOf(taken)} pezzi, e li porta con «${visit.party.carrier}»` }
     if (entered === null && from === null && roomUse(plan, cell) !== 'outside') yield { rule: 'CL-143', says: `il cliente ${id} è dentro, e non è mai entrato` }
   }
   for (const { id, came, entered, paid, left, taken } of history.visits) {
@@ -233,8 +248,8 @@ function* visitsAdd(state: State): Iterable<Problem> {
  * futuro, dopo sette giorni non c'è più, e dice un prezzo più alto di quanto avrebbe pagato; un cliente ne ha una solo se qualcosa non l'ha
  * preso, ed è di quella causa (CL-99).
  */
-function* causesHold({ now, money, people }: State): Iterable<Problem> {
-  const today = money.days.at(-1)?.day ?? 0, wrong = (moment: Moment): boolean => moment.at > now || ('most' in moment && moment.most >= moment.price)
+function* causesHold(state: State): Iterable<Problem> {
+  const { now, money, people } = state, today = money.days.at(-1)?.day ?? 0, wrong = (moment: Moment): boolean => moment.at > now || ('most' in moment && moment.most >= moment.price)
   for (const { day, causes } of money.days) for (const [index, { cause, product, customers, lost, moment }] of causes.entries()) {
     const name = `giorno ${day}, ${cause} di ${product}`
     if (customers < 1 || causes.findIndex((one) => one.cause === cause && one.product === product) !== index) yield { rule: 'CL-97', says: `${name}: è una riga di troppo, con ${customers} clienti` }
@@ -242,7 +257,7 @@ function* causesHold({ now, money, people }: State): Iterable<Problem> {
     if (moment && (wrong(moment) || day < today - LEDGER_DAYS)) yield { rule: 'CL-99', says: `${name}: la fotografia non può essere ${JSON.stringify(moment)}` }
   }
   for (const { id, visit } of people) if (visit?.moment) {
-    const { moment } = visit, went = worstOf(visit)?.went
+    const { moment } = visit, went = worstOf(state, visit)?.went
     if (wrong(moment) || !went || (went === 'missing') !== ('owner' in moment)) yield { rule: 'CL-99', says: `il cliente ${id} ha una fotografia, ${JSON.stringify(moment)}, e la sua causa è ${went}` }
   }
 }
@@ -324,5 +339,5 @@ function* savesAgain(state: State): Iterable<Problem> {
 }
 
 const CHECKS: readonly Check[] = [
-  ...POSSIBLE, goodsAdd, truckGoesOn, promisesKept, growthAdds, pricesHold, moneyAdds, causesHold, visitsAdd, tripsGoOn, timesRight, shopGoesOn, noticesClose, buildingHolds, derivedAgain, savesAgain,
+  ...POSSIBLE, goodsAdd, truckGoesOn, promisesKept, growthAdds, pricesHold, limitsHold, moneyAdds, causesHold, visitsAdd, tripsGoOn, timesRight, shopGoesOn, noticesClose, buildingHolds, derivedAgain, savesAgain,
 ]

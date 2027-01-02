@@ -5,6 +5,8 @@ import { planOf, roomUse } from '../plan/plan'
 import { wayOutFrom } from '../plan/street'
 import type { PersonState, State } from '../state'
 import { stepOn } from '../walk/walk'
+import { finishLooking, isBrowsing } from './browse'
+import { finishLending, isLending, runsErrand } from './lend'
 import { remember } from './memory'
 import { finishShopping, goShopping } from './shopping'
 import { visitOf } from './visit'
@@ -17,12 +19,15 @@ export function customerWakes(state: State, person: PersonState): void {
   const party = person.visit?.party
   if (party && party.entered === null && roomUse(planOf(state), person.cell) !== 'outside') party.entered = state.now
   if (gesture?.kind === 'pick' || gesture?.kind === 'miss') finishShopping(state, person, gesture)
+  if (gesture && isBrowsing(gesture)) finishLooking(person, gesture)
+  if (gesture && isLending(gesture)) finishLending(state, person)
   if (visitOf(person).leaving) walkHome(state, person)
   else goShopping(state, person)
 }
 
-/** Un passo verso la strada; arrivato, sparisce (CO-51). La casella si cerca a ogni passo: se la pianta è cambiata può essere un'altra (CO-53). */
+/** Un passo verso la strada; arrivato, sparisce (CO-51). Chi ha un carrello prima lo riporta (CL-70). La casella si cerca a ogni passo: se la pianta è cambiata può essere un'altra (CO-53). */
 function walkHome(state: State, person: PersonState): void {
+  if (runsErrand(state, person)) return
   person.goal = wayOutFrom(planOf(state), person.cell, person.heading)
   if (stepOn(state, person)) return
   remember(state, person)
