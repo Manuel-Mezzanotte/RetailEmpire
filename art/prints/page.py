@@ -23,25 +23,29 @@ GAP = 0.35                                         # fra due righe di una scritt
 
 
 class Page:
-    def __init__(self, wide, tall, second, paper='main'):
-        self.wide, self.tall, self.second, self.steps, self.at = wide, tall, second, [], (0, 0)
-        self.fill(paper, [pen.rect(-1, -1, wide + 2, tall + 2)])
+    def __init__(self, wide, tall, second, paper='main', k=1):
+        """Largo e alto come lo vuole la forma. `k`: quante volte la forma è più grande del prodotto; con `k` si disegna nelle misure vere del prodotto."""
+        self.wide, self.tall, self.second, self.steps, self.at, self.k = wide, tall, second, [], (0, 0), k
+        self.fill(paper, [pen.rect(-1, -1, wide / k + 2, tall / k + 2)])
 
     def origin(self, x, y):
         """Da qui in poi le misure si contano da questo punto: il fianco, il sopra."""
         self.at = (x, y)
 
     def _path(self, loops, close=True):
-        return pen.write(pen.move(loops, at=self.at), close)
+        return pen.write(pen.move(loops, self._spot((0, 0)), self.k), close)
+
+    def _spot(self, at):
+        return tuple((a + b) * self.k for a, b in zip(at, self.at))
 
     def fill(self, color, loops):
         self.steps.append(['fill', color, self._path(loops)])
 
     def line(self, color, wide, loops, close=False):
-        self.steps.append(['line', color, round(wide, 2), self._path(loops, close)])
+        self.steps.append(['line', color, round(wide * self.k, 2), self._path(loops, close)])
 
     def dots(self, color, spots, r):
-        self.steps += steps([pictures.dots(color, spots, r)], self.at)
+        self.steps += steps([pictures.dots(color, spots, r)], self._spot((0, 0)), self.k)
 
     def inside(self, loops):
         """with p.inside(forma): ciò che si disegna dentro resta dentro."""
@@ -49,18 +53,21 @@ class Page:
 
     def tiles(self, dx, dy, nx, ny):
         """with p.tiles(…): ciò che si disegna dentro si ripete."""
-        return Inside(self, ['tile', dx, dy, nx, ny])
+        return Inside(self, ['tile', *(short(v * self.k, 3) for v in (dx, dy)), nx, ny])
 
     def use(self, part, at=(0, 0), k=1.0, turn=0.0, **colors):
-        self.steps.append(['use', part, *(round(a + b, 1) for a, b in zip(at, self.at)), round(k, 3), round(turn, 1), colors])
+        self.steps.append(['use', part, *(round(v, 1) for v in self._spot(at)), round(k * self.k, 3), round(turn, 1), colors])
 
     def put(self, picture, at=(0, 0), k=1.0, turn=0.0, flip=False):
         """Un disegno che serve una volta sola: resta scritto per intero nel foglio."""
-        for step in steps(picture, tuple(a + b for a, b in zip(at, self.at)), k, turn, flip):
+        for step in steps(picture, self._spot(at), k * self.k, turn, flip):
             self.steps.append(step)
 
     def name(self, color, x, y, wide, tall, where='center', face='normal'):
-        self.steps.append(['name', color, *(round(v, 1) for v in (x + self.at[0], y + self.at[1], wide, tall)), where, face])
+        self.steps.append(['name', color, *self._box(x, y, wide, tall), where, face])
+
+    def _box(self, x, y, wide, tall):
+        return (round(v, 1) for v in (*self._spot((x, y)), wide * self.k, tall * self.k))
 
     def full(self, *args):
         """Il nome intero, per i prodotti che nel catalogo hanno un nome corto con un'abbreviazione. Si chiama come `name`."""
@@ -68,7 +75,7 @@ class Page:
         self.steps[-1][0] = 'full'
 
     def text(self, text, color, x, y, wide, tall, where='center', face='normal'):
-        self.steps.append(['text', text, color, *(round(v, 1) for v in (x + self.at[0], y + self.at[1], wide, tall)), where, face])
+        self.steps.append(['text', text, color, *self._box(x, y, wide, tall), where, face])
 
     def data(self):
         return {'size': [round(self.wide, 1), round(self.tall, 1)], 'second': self.second, 'steps': self.steps}

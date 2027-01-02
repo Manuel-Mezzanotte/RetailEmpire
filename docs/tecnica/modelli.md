@@ -43,8 +43,8 @@ art/                      ci scrive solo l'officina Modelli
   furniture/              un file per ogni kit del catalogo: door_cooler.py, shelf.py, checkout.py…
   shapes/                 packages.py, produce.py, objects.py e crate.py (i colli, la scatola degli ingombranti, il pacco)
   prints/                 che cosa è stampato sulle confezioni: packs.py i fogli della fase 1, poi un file per reparto (meals.py,
-                          canned.py, breakfast.py, snacks.py, drinks.py); marks.py le marche, pictures.py, foods.py e treats.py i
-                          disegni, page.py e pen.py gli attrezzi, letters.py le scritte dei marchi
+                          canned.py, breakfast.py, snacks.py, drinks.py, frozen.py); marks.py le marche, pictures.py, foods.py, treats.py
+                          e cold.py i disegni, page.py e pen.py gli attrezzi, letters.py le scritte dei marchi
   people/                 skeleton.py, body.py, clips.py, wardrobe.py (l'elenco dei capi), uniforms.py, props.py. I capi stanno in tops.py,
                           bottoms.py, shoes.py, hair.py ed extras.py (cappelli e occhiali), i visi in faces.py. Sotto ci sono soft.py,
                           le forme morbide, piece.py, un pezzo con le sue ossa, girth.py, la corporatura, e assemble.py, che mette
@@ -496,13 +496,13 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 
 - **Come gira intorno.** Il foglio di un pacco è il davanti e, accanto, il fianco. Facendo il giro si ripete due volte: il dietro è uguale al davanti, e non è mai a specchio (guida 103). Se si vede anche il sopra, sta in cima al foglio. Su una forma tonda il nome non supera il 60% di ciò che si vede di fronte: così si legge senza girarci intorno. ✅ Oggi il più largo, quello dell'aceto, ne prende il 56%.
 - **Una cosa tonda ha tanti lati da vicino**: 16 le bottiglie, da 20 a 36 vasetti e coppette, dentro i 180 triangoli. ✅ *Perché:* in «Ordina» la confezione riempie il suo riquadro, e con 12 lati il bordo si vedeva a spigoli. Il posto si trova togliendo il fondo, che non si vede mai, e lo smusso dei coperchi: al suo posto le normali del bordo guardano un po' in su, e la luce ci gira sopra allo stesso modo.
-- **Quanto è grande lo dice la forma**, in `art/shapes/packages.py`. Il gioco lo disegna in un quadrato, e sulla confezione torna delle sue proporzioni.
+- **Quanto è grande lo dice la forma**, in `art/shapes/packages.py`. Il gioco lo disegna in un quadrato, e sulla confezione torna delle sue proporzioni. Un prodotto più piccolo della sua forma si può disegnare nelle sue misure vere: `Page(…, k=…)` le porta a quelle della forma.
 - **I disegni comuni** stanno una volta sola, in `parts`: le marche, il codice a barre, la tabella dei valori. Chi li usa decide i colori.
 - **Il nome** è quello corto del catalogo (`etichetta_it`, `etichetta_en`). Riempie il suo riquadro senza uscirne: con un nome lungo le lettere si rimpiccioliscono. ✅ Provato in due lingue con tutti, anche con il più lungo.
 - **Niente abbreviazioni sulla confezione.** Dove il nome corto è tagliato per stare sul cartellino («FETTE BISCOTT.», «ACQUA FRIZZ.», «LATTE SL») il foglio scrive il nome intero del catalogo, in maiuscolo: è il passo `full`, che va su due righe se così le lettere vengono più grandi. Cartellini e colli tengono il corto. Una prova ferma chi se ne dimentica. *Perché:* su una scatola vera le abbreviazioni non ci sono. 💡
 - **Dove il nome non sta:** mai su una piega, su un bordo o su una saldatura.
 
-**Le marche sono nostre, una per più prodotti.** 💡 Nella fase 1 sono nove; con il giro 1 della fase 2 diventano ventinove:
+**Le marche sono nostre, una per più prodotti.** 💡 Nella fase 1 sono nove; con il giro 1 della fase 2 diventano ventinove, e con il giro 2 trenta:
 
 | Marca | Prodotti |
 |---|---|
@@ -515,9 +515,9 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 | Biancaperla | Mozzarella, ricotta |
 | Sfoglianna | Pasta fresca |
 | Piumetta | Uova |
-| Solcampo | Pelati, passata, ceci, fagioli, piselli, mais |
+| Solcampo | Pelati, passata, ceci, fagioli, piselli, mais, minestrone, patatine da forno |
 | Tuffella | Ketchup, maionese |
-| Capolampo | Tonno |
+| Capolampo | Tonno, bastoncini di pesce, merluzzo, gamberi |
 | Arabruna | Caffè |
 | Altafoglia | Tè, tè freddo |
 | Fondenera | Cacao, crema di nocciole, cioccolato |
@@ -527,7 +527,8 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 | Moranda | Confettura |
 | Crocandella | Patatine, popcorn, arachidi |
 | Birillina | Caramelle, chewing gum |
-| Bracevera | Pizza surgelata |
+| Bracevera | Pizza surgelata, lasagne |
+| Brinaluna | Coni gelato, ghiaccioli, sorbetto |
 | Pratofranco | Carne in vaschetta |
 | Fontelieve | Acqua naturale e frizzante |
 | Spumarola | Cola, aranciata, limonata, gassosa |

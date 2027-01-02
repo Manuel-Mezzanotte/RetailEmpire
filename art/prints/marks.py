@@ -137,6 +137,13 @@ def pratofranco(ink='#ffffff', grass='#a4d35e', horn='#f7ebc8'):
     return [(grass, blades), (horn, horns), (ink, [head]), (ink, move(name, k=10.6))]
 
 
+def brinaluna(ink='#ffffff', moon='#ffd75e', frost='#bfe3f2'):
+    """Brinaluna: una falce di luna con la brina attorno, sopra il nome. Largo circa 78; l'origine è al centro, sulla riga di base del nome."""
+    name, _ = word('Brinaluna', .24, .14, -14, 'round', None, .1)
+    rays = [[(x - math.cos(a) * r, -25 + y - math.sin(a) * r), ((x + math.cos(a) * r, -25 + y + math.sin(a) * r),)] for x, y, r in ((21, 0, 4.4), (-21, 1, 4.4), (32, 4.6, 2.8), (-32, 5.6, 2.8)) for a in (0, math.pi / 3, 2 * math.pi / 3)]
+    return [(moon, [free('M4 -36.6C-3.6 -38.6 -11.6 -33 -11.6 -25C-11.6 -17 -3.6 -11.6 4 -13.6C-1 -16 -3.6 -20 -3.6 -25C-3.6 -30 -1 -34.2 4 -36.6Z')]), (frost, rays, 1.3), (ink, move(name, k=11.6))]
+
+
 def fontelieve(ink='#1f4f8f', wave='#4aaee6', light='#ffffff'):
     """Fontelieve: la sorgente che esce dalla roccia e diventa un filo d'acqua sotto il nome. Largo circa 80; l'origine è al centro, sulla riga di base del nome."""
     name, _ = word('Fontelieve', .19, .09, -22, 'round', None, .09, 9)
