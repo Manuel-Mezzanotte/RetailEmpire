@@ -10,8 +10,10 @@ import type { Snapshot } from '../../shared/snapshot'
 import { PROFILES } from '../../shared/visitors'
 import type { AnyShop } from './real-shop'
 
-/** Quanto è grande una scena: clienti, arredi, forme diverse fra le confezioni. */
-export interface Size { readonly people: number; readonly furniture: number; readonly shapes: number }
+/** Quanto è grande una scena: clienti, arredi, forme diverse fra le confezioni. `groups`: una parte di loro fa la spesa con un altro, e gli va dietro. */
+export interface Size { readonly people: number; readonly furniture: number; readonly shapes: number; readonly groups?: boolean }
+/** Quanti vanno dietro a uno di loro, in media come in un negozio vero (CL-05): una famiglia ogni sette, e una coppia ogni tre degli altri. */
+const withHim = (who: Slot): number => (PROFILES[who % PROFILES.length] === 'family' ? 2 : who % 3 ? 0 : 1)
 
 const at = (col: number, row: number): Cell => ({ col, row, floor: 0 })
 /** La sala: quella di partenza, e una grande dietro, sui terreni piccoli e medi. */
@@ -26,7 +28,7 @@ const LASTS = { walk: 0.4, take: 1.5, swing: 3, wait: 6, pay: 3 }
 interface Piece { readonly slot: Slot; look: FurnitureLook; readonly cells: readonly Cell[] }
 /** Dove ci si ferma, verso dove ci si gira, e per fare che cosa. */
 interface Spot { readonly stand: Cell; readonly look: { readonly x: number; readonly z: number }; readonly piece: Piece }
-interface Walker { readonly who: Slot; readonly look: number; cell: Cell; way: Cell[]; spot: Spot | null; toTake: number; goods: CatalogId[]; holds: Holding | null; doing: Tract; then: (() => void) | null }
+interface Walker { readonly who: Slot; readonly look: number; readonly companions: number; cell: Cell; way: Cell[]; spot: Spot | null; toTake: number; goods: CatalogId[]; holds: Holding | null; doing: Tract; then: (() => void) | null }
 type Tract = Omit<Segment, 'start' | 'end'> & { readonly start: Time; readonly end: Time }
 
 const middle = ({ col, row }: Cell): { x: number; z: number } => ({ x: col - 0.5, z: row - 0.5 })
@@ -49,15 +51,17 @@ export class Crowd implements AnyShop {
   private readonly tracts: Tract[] = []
   private changes: Change[] = []
 
-  constructor({ people, furniture, shapes }: Size) {
+  constructor({ people, furniture, shapes, groups = false }: Size) {
     this.furnish(furniture, shelved(shapes))
     this.free = this.floor()
     this.packs = this.pieces.reduce((sum, { look }) => sum + look.shelves.reduce((all, { units }) => all + units, 0), 0)
     const spots = this.shelves.filter(({ stand }) => this.free[cellNumber(stand)])
     this.shelves.splice(0, Infinity, ...spots)
-    for (let i = 0; i < people; i++) {
+    for (let i = 0, seen = 0; seen < people; i++) {
       const { stand } = this.pick(this.shelves), still = this.tract(i + 1, ACTION.idle, stand, middle(stand), 0)
-      const walker: Walker = { who: i + 1, look: this.below(2 ** 31), cell: stand, way: [], spot: null, toTake: 1 + this.below(6), goods: [], holds: null, doing: still, then: null }
+      const companions = groups ? Math.min(withHim(i + 1), people - seen - 1) : 0
+      seen += 1 + companions
+      const walker: Walker = { who: i + 1, companions, look: this.below(2 ** 31), cell: stand, way: [], spot: null, toTake: 1 + this.below(6), goods: [], holds: null, doing: still, then: null }
       this.walkers.push(walker)
       this.go(walker)
       this.next(walker)
@@ -215,7 +219,7 @@ export class Crowd implements AnyShop {
       now: this.now, paused: this.paused, shop: { name: 'Scena di carico', symbol: 0, main: 24, second: 25, sign: 'structure-store-sign', state: 'open' }, balance: 0, structure: this.structure,
       furniture: this.pieces.map(({ slot, look }) => ({ slot, now: look, icon: null })), prices: Object.fromEntries([...products].map((id) => [id, 199])),
       dock: START_PLAN.crates.map(() => ({ product: 'rice', units: getGoods('rice').crate })), cargo: [],
-      people: this.walkers.map(({ who, look, holds: held }) => ({ who, person: { id: 100_000 + who, kind: 'customer', look, profile: PROFILES[who % PROFILES.length], wardrobe: 2, companions: 0 }, holds: held, face: 'calm', hurry: false })),
+      people: this.walkers.map(({ who, look, companions, holds: held }) => ({ who, person: { id: 100_000 + who, kind: 'customer', look, profile: PROFILES[who % PROFILES.length], wardrobe: 2, companions }, holds: held, face: 'calm', hurry: false })),
       vehicles: [], ground: [], segments: this.write(this.walkers.map(({ doing }) => doing)), count: this.walkers.length, path: new Uint16Array(),
     }
   }

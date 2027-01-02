@@ -62,7 +62,8 @@ export function borrowed(): ModelSource {
     },
   }
 }
-export const crowded = (scene: keyof typeof SCENES): Crowd => new Crowd(SCENES[scene])
+/** Le persone sono quelle che si vedono: una parte va dietro a un'altra, come in un negozio vero (AS-82). */
+export const crowded = (scene: keyof typeof SCENES): Crowd => new Crowd({ ...SCENES[scene], groups: true })
 
 /** `says`: a chi dire a che punto siamo. `memory`: quanta memoria della scheda è occupata adesso. */
 export async function measure(gauge: Gauge, shop: AnyShop, memory: () => number, says: (what: string) => void, crowd: boolean): Promise<Measures> {

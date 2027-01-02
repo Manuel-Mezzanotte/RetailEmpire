@@ -131,11 +131,12 @@ def far_stack(m, at, count):
     p.shell(inner + bed, walls, 'first', core=lambda c: Vector((c.x * 2, c.y * 2, c.z)), smooth=20, **HOLD)
     p.shell(bed, [(0, 1, 2, 3)], 'first', core=Vector((0, 0, -9)), **HOLD)
     wall = first[3], first[2], edge[2], edge[3]
-    decal(p, *wall, 0.5, 0.080 / top, P.basket['disc'], 'second', HOLD, m=6)
-    for k in range(count - 1):                                          # una riga scura sopra ogni bordo
-        z = high + k * PITCH + 0.012
-        x = b + (b1 + 0.011 - b) * z / top
-        p.shell([Vector((-x - d, y * 0.19, z + e)) for d, e in ((0.004, -0.014), (0.014, 0.014)) for y in (-1, 1)], [(0, 1, 3, 2)], 'third', core=Vector((0, 0, z)), **HOLD)
+    decal(p, *wall, 0.5, 0.080 / top, P.basket['disc'], 'second', HOLD, m=5)
+    # una fascia scura sopra ogni bordo, davanti e sui fianchi: sono i manici piegati, che da vicino fanno metà del colore della pila
+    for k in range(count - 1):
+        z = high + k * PITCH + 0.006
+        ring = [(u * (b + (b1 + 0.011 - b) * (z + e) / top + 0.006), v * (a + (a1 + 0.011 - a) * (z + e) / top + 0.006), z + e) for e in (-0.014, 0.034) for u, v in ((0.9, -1), (-1, -1), (-1, 1), (0.9, 1))]
+        p.shell([Vector(q) for q in ring], [(n, n + 1, n + 5, n + 4) for n in range(3)], 'third', core=Vector((0, 0, z)), smooth=20, **HOLD)
     rod(p, [(0, y, top + z) for y, z in ((a1, 0), (0.13, 0.110), (-0.13, 0.110), (-a1, 0))], 0.015, 'third', HOLD, 3, ends=(None, None))
     put(m, p, BASKET, at, 90)
 
