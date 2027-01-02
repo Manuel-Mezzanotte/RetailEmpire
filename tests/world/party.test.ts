@@ -101,7 +101,7 @@ test('AS-82, AS-86: nel negozio vero una famiglia gira unita, non tocca mai un a
       return onGrid(from) && z + BODY < maxZ && (from.col !== to.col || from.row !== to.row) && !(exits.squad[cellNumber(from)] & side)
     })
     const before = new Map<number, Point>()
-    let followed = 0, longest = 0, fastest = 0, most = 0
+    let followed = 0, longest = 0, fastest = 0, most = 0, frames = 0, paused = 0
     shop.run(seconds, () => {
       const rows = new Set(cast.standing.flatMap(({ row }) => cast.together(row).slice(1).map((mate) => `${row} ${mate}`)))
       most = Math.max(most, rows.size)
@@ -116,8 +116,14 @@ test('AS-82, AS-86: nel negozio vero una famiglia gira unita, non tocca mai un a
       for (const mate of before.keys()) if (!motion.isUsed(mate)) before.delete(mate)
       // nessuna riga resta presa da chi non c'è più
       assert.equal(cast.shown.length, cast.standing.length + rows.size)
+      // se si ridisegna in pausa nessuno fa un altro pezzo di passo: i piedi andrebbero avanti da soli (PA-46)
+      const walking = [...before.keys()].filter((mate) => motion.way[mate] > 0)
+      if (frames++ % 30 || !walking.length) return
+      paused++
+      cast.update(0, true)
+      assert.ok(walking.every((mate) => motion.way[mate] === 0), `${game}: in pausa i piedi di un compagno vanno avanti`)
     })
-    assert.ok(followed > 2000 && most >= 2, `${game}: ${followed} posti guardati, ${most} insieme`)
+    assert.ok(followed > 2000 && most >= 2 && paused > 3, `${game}: ${followed} posti guardati, ${most} insieme, ${paused} volte in pausa`)
     assert.ok(longest < 3.5, `${game}: uno resta indietro di ${longest.toFixed(2)} metri`)
     assert.ok(fastest < 6, `${game}: uno va a ${fastest.toFixed(1)} metri al secondo`)
   }

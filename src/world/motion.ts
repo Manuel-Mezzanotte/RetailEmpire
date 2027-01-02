@@ -212,6 +212,9 @@ export class Motion {
     this.step[row] = (this.step[row] + this.way[row]) % 1
   }
 
+  /** In pausa chi segue resta a metà del suo passo: se il negozio si ridisegna i suoi piedi non vanno avanti. */
+  holds(row: number): void { this.way[row] = 0 }
+
   /** È già in fondo al suo tratto, fermo e girato da quella parte: alla ripresa non torna indietro. */
   private arrive(row: number, at: number): void {
     const x = this.to[at * 2], z = this.to[at * 2 + 1]

@@ -571,6 +571,7 @@ export class Cast {
       else if (mate.speed < CHILD_WALKS) mates[i].runs = false
       const walks = mate.speed > WALKS, name = acting.has(...movementFor(walks ? (mates[i].runs ? ACTION.run : ACTION.walk) : ACTION.idle, 'nothing')), entry = motionOf(name)
       if (fresh || seconds > 0) motion.follows(its, mate, floor, fresh ? 0 : seconds, entry?.stride ?? STRIDE)
+      else motion.holds(its)
       acting.play(its, name, walks ? motion.step[its] : (time / (entry?.seconds ?? 1) + its * 0.37) % 1, seconds)
       if (near) this.feet.update(its, motion, acting, look.height, walks ? entry?.footDown ?? null : null, seconds)
       else this.feet.forget(its)
