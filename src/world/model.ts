@@ -45,6 +45,8 @@ export interface Panel {
 }
 /** Un posto a terra davanti all'arredo, e i ripiani che si raggiungono da lì. */
 export interface Stand { readonly x: number; readonly z: number; readonly boards: readonly number[] }
+/** Da dove parte un cestino o un carrello da prendere: il mezzo della sua base, e di quanti radianti è girato rispetto al fronte. */
+export interface Lend { readonly x: number; readonly y: number; readonly z: number; readonly turn: number }
 
 export interface Model {
   readonly zones: readonly Zone[]
@@ -57,6 +59,8 @@ export interface Model {
   readonly panels: readonly Panel[]
   readonly doors: readonly Door[]
   readonly takes: readonly Stand[]
+  /** Solo un portacestini o una fila di carrelli: dove sta ognuno di quelli che si possono prendere. */
+  readonly lends?: readonly Lend[]
   /** Solo le confezioni: un pezzo può stare sopra un altro. */
   readonly stacks: boolean
   /** Solo i freschi: come stanno sul ripiano, a mucchio, a tegole o a strati. */

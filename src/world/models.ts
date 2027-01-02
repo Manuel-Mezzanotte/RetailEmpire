@@ -7,6 +7,7 @@ import { getFurniture } from '../catalog'
 import type { CatalogId } from '../shared/basics'
 import type { ModelIndex, Zone } from '../shared/models'
 import type { PackSheets } from '../shared/symbols/pack-sheets'
+import { withBags } from './bag'
 import type { Board, Clip, Door, Form, Model, ModelSource, Pack, PeopleModel, Point, Shape, Stand, Wear } from './model'
 import { EMPTY, OPEN } from './model'
 import { bytesOf, fromNetwork } from './network'
@@ -156,7 +157,7 @@ export async function readModel(file: ArrayBuffer): Promise<Model> {
       const { kind, amount } = node.userData as Pick<Door, 'kind' | 'amount'>
       return { kind, amount, ...placeOf(node), boards: listOf(node) }
     }),
-    takes: stands('take'), stacks: false,
+    takes: stands('take'), lends: numbered('lend').map(({ node }) => ({ ...placeOf(node), turn: ((node.userData as { turn: number }).turn * Math.PI) / 180 })), stacks: false,
   }
 }
 
@@ -236,7 +237,7 @@ export async function readPeople(file: ArrayBuffer): Promise<PeopleModel> {
     const wear = wearOf(skin, names, hip)
     pieces.set(name, { near: wear, far: wear, ...pieces.get(name), [detail]: wear })
   }
-  return { zones, pieces, bones: names, poses, clips, palms: [[palms[0], palms[1], palms[2]], [palms[3], palms[4], palms[5]]], prop: rest, soles: solesOf(pieces) }
+  return { zones, pieces: withBags(pieces, names), bones: names, poses, clips, palms: [[palms[0], palms[1], palms[2]], [palms[3], palms[4], palms[5]]], prop: rest, soles: solesOf(pieces) }
 }
 
 /** Il centro di ciò che segue il piede fino in fondo, cioè delle scarpe: a sinistra e a destra. */

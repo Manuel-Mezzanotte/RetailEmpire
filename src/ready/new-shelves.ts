@@ -1,10 +1,19 @@
-// Gli scaffali che arrivano con la fase 2, tutti insieme e pieni, alle 07:00 del primo giorno: quelli ad angolo, la gondola doppia con le sue
-// testate, i ripiani che pendono, i ganci e i cestelli. Serve a guardarli, e a vedere come ci si prende la merce.
+// Gli scaffali che arrivano con la fase 2, tutti insieme: quelli ad angolo, la gondola doppia con le sue testate, i ripiani che pendono, i ganci
+// e i cestelli, con i prodotti nuovi. È giovedì, il giorno 4, alle 08:05: il negozio è aperto, e fra poco chi ha una lista lunga prende un carrello,
+// fa la spesa, paga e lo riporta. Chi viene lo decidono il seme e l'ora: se cambiano le regole dei clienti, si cambiano qui.
+import { START_TIME, minutes } from '../catalog'
 import { furnished, type Furnished } from './furnished'
-import type { ReadyGame } from './replay'
+import type { Move, ReadyGame } from './replay'
+
+/** Un'ora di un giorno, contando i giorni da 1. */
+const on = (day: number, hour: number, minute: number, command: Move['command']): Move => ({ at: START_TIME + minutes(((day - 1) * 24 + hour - 7) * 60 + minute), command })
+/** Il numero della cassa: lo danno le regole. */
+const CHECKOUT = 54
 
 const PLAN: readonly Furnished[] = [
-  ['checkout-compact', 9, 10, 1, ['paper-bags', 500]],
+  ['checkout-compact', 9, 9, 1, ['paper-bags', 500]],
+  ['cart-row', 5, 12, 2],
+  ['basket-stand-small', 7, 11, 0],
   ['corner-shelf-inner', 2, 2, 2, ['cookies', 30]],
   ['slanted-shelf', 3, 2, 2, ['white-wine', 16], ['potato-chips', 12], ['apple-juice', 20]],
   ['pegboard-panel', 5, 2, 2, ['candy', 24], ['chewing-gum', 80], ['snack-bars', 24], ['peanuts', 17]],
@@ -24,5 +33,13 @@ const PLAN: readonly Furnished[] = [
 export const newShelves: ReadyGame = {
   name: 'new-shelves',
   start: { shop: 'Bottega di prova', symbol: 0, main: 27, second: 24, avatar: 0, difficulty: 'normal', seed: 2, game: 'ready-new-shelves' },
-  moves: furnished(2_000_000, PLAN),
+  moves: [
+    ...furnished(2_000_000, PLAN),
+    on(1, 7, 0, { do: 'shop.open' }),
+    on(1, 7, 0, { do: 'owner.work', work: { kind: 'serve', station: CHECKOUT } }),
+    // «Servi» finisce quando il negozio chiude (PA-34): ogni mattina va premuto di nuovo. E ogni mattina i ripiani sono pieni
+    ...[2, 3, 4].flatMap((day) => [on(day, 6, 0, { do: 'dev.refill' }), on(day, 7, 0, { do: 'owner.work', work: { kind: 'serve', station: CHECKOUT } })]),
+    // non fa niente: è solo l'ora in cui la partita comincia
+    on(4, 8, 5, { do: 'notice.read', notices: [] }),
+  ],
 }

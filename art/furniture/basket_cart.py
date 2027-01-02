@@ -100,9 +100,16 @@ def nested(lod, last):
     return p
 
 
+def lends(m, at, turn):
+    """Da dove se ne prende uno: il mezzo della sua base. turn: di quanti gradi è girato rispetto a come lo porta chi guarda dal fronte, visto dal gioco."""
+    m.hook(f"lend_{1 + sum(h['name'].startswith('lend_') for h in m.hooks)}", at, turn=turn)
+
+
 def stack(m, at, count):
-    """Una pila di cestini, con il lato lungo verso chi arriva. at: dove poggia."""
+    """Una pila di cestini, con il lato lungo verso chi arriva. at: dove poggia. Si prende quello in cima."""
     rim = at[2] + P.basket['high']
+    if not m.lod:
+        lends(m, (at[0], at[1], at[2] + (count - 1) * PITCH), 90)
     if m.lod:
         return far_stack(m, at, count)
     for k in range(count):
@@ -208,6 +215,7 @@ def row(m, item):
         for k in range(count):
             at = (start - LONG[0] * small + k * step, y, 0)
             if not m.lod:
+                lends(m, (at[0] + (LONG[0] + LONG[1]) / 2 * small, y, 0), -90)
                 put(m, nested_cart(k == 0, k == count - 1, len(lanes) > 1), CART, at, -90, small)
         if m.lod:
             put(m, far_row(count, step / small, len(lanes) > 1), CART, (start - LONG[0] * small, y, 0), -90, small)

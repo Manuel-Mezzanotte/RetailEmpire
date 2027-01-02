@@ -2,6 +2,7 @@
 // Le voci di prova sono scritte qui: quelle vere cambiano, e nella fase 1 non tutti hanno tutto.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { Vector3 } from 'three'
 import type { BufferAttribute, DataTexture, Mesh } from 'three'
 import { dress } from '../../src/shared/dress'
 import type { PersonLook } from '../../src/shared/frame'
@@ -36,6 +37,14 @@ async function people(): Promise<PeopleModel> {
   const model = await diskModels().people()
   assert.ok(model, 'manca public/models/people.glb')
   return model
+}
+/** Quante facce di un pezzo guardano dalla parte della loro normale, da 0 a 1. */
+function outward({ at, normals, index }: Wear): number {
+  const point = (i: number): Vector3 => new Vector3(...at.subarray(i * 3, i * 3 + 3)), count = index.length / 3
+  return Array.from({ length: count }, (_, face): number => {
+    const [a, b, c] = index.subarray(face * 3, face * 3 + 3), from = point(a)
+    return Number(point(b).sub(from).cross(point(c).sub(from)).dot(new Vector3(...normals.subarray(a * 4, a * 4 + 3))) > 0)
+  }).reduce((sum, one) => sum + one, 0) / count
 }
 /** Le persone vere, con una forma qualsiasi al posto dei cappelli e degli occhiali che nel file possono non esserci. */
 async function crowd(casts = false) {
@@ -83,7 +92,7 @@ test('modelli, 8.2: l’oggetto del profilo si porta insieme a cestino e carrell
   const { all, model, put, color } = await crowd(), its = { main: '#212121', second: '#222222' }
   const gear = item('gear', 'gear_backpack', '#141414', '#151515', '#161616'), loads = ['', '_few', '_half', '_full']
   for (const what of ['basket', 'cart'] as const) for (const fill of [0, 1, 2, 3] as const) {
-    const more = broughtBy({ what, fill }, its)
+    const more = broughtBy({ what, fill, bags: 0 }, its)
     assert.deepEqual(more.map(({ part, shape }) => [part, shape]), [['more', what], ...(fill ? [['load', `${what}${loads[fill]}`]] : [])])
     for (const { shape } of more) assert.ok(model.pieces.has(shape), `in people.glb non c’è «${shape}»`)
     put(3, [...EVERYTHING, gear], more)
@@ -97,8 +106,43 @@ test('modelli, 8.2: l’oggetto del profilo si porta insieme a cestino e carrell
     // la spesa non prende i colori di nessun altro, e ogni sua zona ne ha uno
     if (fill) for (const one of colors(more[1].shape)) assert.ok(more[1].colors.includes(one), `${more[1].shape}: ${one}`)
   }
-  assert.equal(broughtBy({ what: 'basket', fill: 3 }, its)[1].colors.length, 6)
-  assert.deepEqual(broughtBy({ what: 'bag', fill: 0 }, its).map(({ shape }) => shape), ['bag'])
+  assert.equal(broughtBy({ what: 'basket', fill: 3, bags: 0 }, its)[1].colors.length, 6)
+})
+
+test('AS-90: chi ha pagato ha una busta o due in mano, e nel carrello una, due o tre al posto del mucchio; hanno il disco con il simbolo', async () => {
+  const { all, model, put, color } = await crowd(), its = { main: '#212121', second: '#222222' }
+  const shapes = (brings: Parameters<typeof broughtBy>[0]): string[] => broughtBy(brings, its).map(({ shape }) => shape)
+  assert.deepEqual([1, 2].map((bags) => shapes({ what: 'bag', fill: 0, bags })), [['bag'], ['bag', 'bag_right']])
+  assert.deepEqual([1, 2, 3].map((bags) => shapes({ what: 'cart', fill: 0, bags })), [['cart', 'cart_bags_1'], ['cart', 'cart_bags_2'], ['cart', 'cart_bags_3']])
+  // lo sta riportando: il carrello è vuoto, e le buste sono nelle mani
+  assert.deepEqual(shapes({ what: 'cart', fill: 0, bags: 2, out: true }), ['cart', 'bag', 'bag_right'])
+  const more = broughtBy({ what: 'cart', fill: 0, bags: 3 }, its)
+  put(3, EVERYTHING, more)
+  for (const { shape, colors } of more) {
+    const mesh = (all.group.children as Mesh[]).find((one) => one.name === shape), wear = model.pieces.get(shape)
+    assert.ok(mesh && wear, shape)
+    const part = (mesh.geometry.getAttribute('aPart') as BufferAttribute).array[0]
+    for (const zone of [...zonesOf(wear.near), ...zonesOf(wear.far)]) assert.ok(colors.includes(color(3, columnAt(zone, part))), `${shape}, zona ${zone}`)
+  }
+})
+
+test('AS-90: nel carrello le buste stanno tutte nella vasca, in piedi; quella della mano destra è la stessa, vista allo specchio', async () => {
+  const { model } = await crowd(), edges = (at: Float32Array): number[][] => [0, 1, 2].map((k) => { const along = at.filter((_, i) => i % 3 === k); return [Math.min(...along), Math.max(...along)] })
+  const pieceOf = (name: string): { near: Wear; far: Wear } => { const its = model.pieces.get(name); assert.ok(its, name); return its }
+  for (const detail of ['near', 'far'] as const) {
+    const [load] = [edges(pieceOf('cart_few')[detail].at)], bag = pieceOf('bag')[detail], other = pieceOf('bag_right')[detail]
+    for (const count of [1, 2, 3]) {
+      const wear = pieceOf(`cart_bags_${count}`)[detail], [x, y, z] = edges(wear.at)
+      assert.equal(wear.at.length, bag.at.length * count)
+      assert.ok(Math.max(...wear.index) < wear.at.length / 3)
+      assert.ok(x[0] > -0.172 && x[1] < 0.172 && z[0] > 0.525 && z[1] < 1.055, `${count} buste: x ${x}, z ${z}`)
+      assert.ok(Math.abs(y[0] - load[1][0]) < 0.01, 'poggiano dove poggia la spesa')
+    }
+    assert.deepEqual(edges(other.at)[0], edges(bag.at)[0].map((value) => -value).reverse())
+    assert.deepEqual([...new Set(other.bones.filter((_, i) => i % 4 === 0))], [model.bones.indexOf('hand_r')])
+    // le facce restano girate in fuori: la normale dei tre punti va dalla parte di quella scritta
+    for (const wear of [bag, other, pieceOf('cart_bags_2')[detail]]) assert.ok(outward(wear) > 0.98, 'facce girate in dentro')
+  }
 })
 
 test('negozio-3d, 5.3: occhiali, scarpe e spesa non fanno un’ombra loro: sta già in quella di testa, gambe, cestino e carrello', async () => {

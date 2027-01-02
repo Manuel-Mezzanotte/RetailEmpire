@@ -10,7 +10,7 @@ export interface Limit { near: number; far: number; packed: number }
 
 const MM = 0.001
 const names = {
-  furniture: /^(near|far|board_\d+_\d+|price_\d+|take_\d+|staff_\d+|stand_\d+|seat_\d+|goods_\d+|pay_\d+|pivot_\d+|top_\d+|lamp_\d+|text_\d+|mark_(gaps|arrow|side))$/,
+  furniture: /^(near|far|board_\d+_\d+|price_\d+|take_\d+|staff_\d+|stand_\d+|seat_\d+|goods_\d+|lend_\d+|pay_\d+|pivot_\d+|top_\d+|lamp_\d+|text_\d+|mark_(gaps|arrow|side))$/,
   shape: /^(near|far)$/,
   open: /^(near|far|board_1_1)$/,             // un collo aperto dice dov'è il suo fondo
 }
