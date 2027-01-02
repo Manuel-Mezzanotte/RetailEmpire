@@ -28,8 +28,18 @@ export function Catalog({ columns, children, point, className }: CatalogProps) {
   return <Scroller point={point}><ul className={cn('grid gap-x-3.25 gap-y-3.5', COLUMNS[columns], className)}>{children}</ul></Scroller>
 }
 
+interface CatalogTitleProps {
+  readonly children: string
+  /** Resta in cima finché non arriva il prossimo: accanto c'è posto per altro, che sta fermo anche lui. */
+  readonly stays?: boolean
+}
 /** Il nome di un reparto in mezzo a un catalogo, «Banco frigo»: largo quanto la pagina. */
-export const CatalogTitle = ({ children }: { readonly children: string }) => <li className="strong col-span-full pt-1 pl-1 text-[21px] not-first:pt-3 leading-none">{children}</li>
+export const CatalogTitle = ({ children, stays = false }: CatalogTitleProps) => (
+  // se resta, sta attaccato al bordo di ciò che scorre, che comincia 8 px più su, copre anche ciò che sporge dalle tessere, e arriva fino alla prima fila
+  <li className={cn('strong col-span-full leading-none', stays ? 'catalog-title sticky -top-2 z-10 -mx-2 -mt-2 -mb-3.5 h-17 text-[22px] low:h-15.5 low:text-[21px]' : 'pt-1 pl-1 text-[21px] not-first:pt-3')}>
+    {stays ? <span className="flex size-full items-center px-3 pt-2 pb-3.5">{children}</span> : children}
+  </li>
+)
 
 /**
  * I nomi di prima, per `build-section.tsx` e `product-grid.tsx`: tutto l'elenco sta in una pagina sola e scorre, quindi `GridPager` non mostra

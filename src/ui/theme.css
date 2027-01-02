@@ -431,6 +431,18 @@
   }
   .card-tiles > * { grid-column: 1 / -1; }
 
+  /* Il titolo di un reparto che resta in cima. Il fondo, del colore del vassoio lì dietro, c'è solo mentre è fermo in alto: sotto ci passano le
+     tessere. Un browser che non sa dire quando è fermo lo mostra sempre. Chi si sposta con Tab non finisce mai lì sotto. */
+  .catalog-title > span { background: linear-gradient(180deg, color-mix(in srgb, var(--color-tray) 76%, var(--color-tray-low)) 78%, transparent); }
+  .scrolls:has(.catalog-title) { scroll-padding-top: 68px; }
+  @supports (container-type: scroll-state) {
+    .catalog-title { container-type: scroll-state; }
+    .catalog-title > span { background: none; }
+    @container scroll-state(stuck: top) {
+      .catalog-title > span { background: linear-gradient(180deg, color-mix(in srgb, var(--color-tray) 76%, var(--color-tray-low)) 78%, transparent); }
+    }
+  }
+
   /* Ciò che scorre dentro una pagina: la barra è larga 10, a 12 da ciò che scorre. */
   .scrolls {
     overflow-y: auto;

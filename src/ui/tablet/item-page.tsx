@@ -98,7 +98,7 @@ function contentsOf(model: FurnitureModel, language: Language): FactProps | null
   if (category === 'checkouts' && fits(model, bags)) return { picture: <Cutout model={PAPER_BAGS} />, title: words.bags({ units: shelves * holds(model, bags) }), children: words.forBags }
   const example = exampleFor(model)
   if (!example) return null
-  return { picture: <Cutout model={example.id} />, title: words.pieces({ units: holds(model, example) }), children: category === 'stockroom' ? words.perModule({ product: example.id }) : words.perShelf({ product: example.id, shelves }) }
+  return { picture: <Cutout model={example.id} />, title: words.pieces({ units: holds(model, example), product: example.id }), children: category === 'stockroom' ? words.perModule({ product: example.id }) : category === 'produce' ? words.perBin({ product: example.id, bins: shelves }) : words.perShelf({ product: example.id, shelves }) }
 }
 
 /** Il prezzo, che cosa resta dopo, e «Compra»; o quanto manca. Invio preme «Compra» (SC-165). */

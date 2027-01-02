@@ -44,7 +44,7 @@ function OnTheRoad({ delivery: { arrives, left, goods }, now, wide }: { readonly
         {some.map(({ product, units }) => (
           <li key={product} className={cn('flex min-w-0 items-center gap-2.25 low:gap-1.75', wide ? 'pr-6.5' : 'pr-2.5 low:pr-0')}>
             <Miniature model={product} className={cn('shrink-0', wide ? 'h-14.5 w-16.5 low:h-10.5 low:w-12' : 'h-11 w-12 low:h-8.5 low:w-10')} />
-            <div className="min-w-0"><ShownName product={product} /><p className="text-muted-foreground">{words.units({ units })}</p></div>
+            <div className="min-w-0"><ShownName product={product} /><p className="text-muted-foreground">{words.units({ units, product })}</p></div>
           </li>
         ))}
         {others.length > 0 && <li title={others.map(({ product }) => nameOf(product)[language]).join(', ')} className="strong flex items-center">+{count(others.length)}</li>}

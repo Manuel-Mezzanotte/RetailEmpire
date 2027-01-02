@@ -3,6 +3,7 @@
 import { nameOf } from '../../catalog'
 import type { CatalogId, Cents, Size, Time } from '../../shared/basics'
 import { format, plural, thePercent } from '../format'
+import { packOf } from '../packs'
 import type { Topic } from '../sentences'
 import { theProduct } from './endings'
 
@@ -19,7 +20,9 @@ const otherDay = (at: Time, now: Time): string | null => {
 const when = (at: Time, now: Time): string => [otherDay(at, now), `alle ${hour(at)}`].filter(Boolean).join(' ')
 const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1)
 const crateCount = (crates: number): string => plural(crates, '1 collo', `${count(crates)} colli`)
-const unitCount = (units: number): string => plural(units, '1 pezzo', `${count(units)} pezzi`)
+const PACKS = { item: ['pezzo', 'pezzi'], bag: ['sacchetto', 'sacchetti'], bunch: ['casco', 'caschi'], punnet: ['vaschetta', 'vaschette'] } as const
+/** «20 pezzi», «20 sacchetti» (SC-209). */
+const unitCount = (units: number, product?: CatalogId): string => plural(units, `1 ${PACKS[packOf(product)][0]}`, `${count(units)} ${PACKS[packOf(product)][1]}`)
 /** Che cosa manca in sala per un prodotto, dalla categoria del catalogo (ME-24). */
 const LACKING: Readonly<Record<string, string>> = { shelving: 'uno scaffale', refrigeration: 'un frigo', checkouts: 'una cassa' }
 
@@ -59,8 +62,9 @@ export const tablet = {
       // quanti ne tiene, accanto alle misure (SC-74): su un ripiano ce ne sta uno
       products: ({ products }: { products: number }) => plural(products, 'un prodotto', `fino a ${count(products)} prodotti`),
       // la pagina di un arredo (SC-75): una tessera per cosa, con la cifra grande e sotto che cos’è. Quanto contiene, con un prodotto che ci va
-      pieces: ({ units }: { units: number }) => unitCount(units),
+      pieces: ({ units, product }: { units: number; product: CatalogId }) => unitCount(units, product),
       perShelf: ({ product, shelves }: { product: CatalogId; shelves: number }) => `di ${inside(product)}${shelves > 1 ? ' per ripiano' : ''}`,
+      perBin: ({ product, bins }: { product: CatalogId; bins: number }) => `di ${inside(product)}${bins > 1 ? ' per cassetta' : ''}`,
       perModule: ({ product }: { product: CatalogId }) => `di ${inside(product)} per modulo`,
       bags: ({ units }: { units: number }) => plural(units, '1 busta', `${count(units)} buste`),
       forBags: 'per chi paga',
@@ -83,7 +87,7 @@ export const tablet = {
   },
   products: {
     buttons: {
-      // le pagine, accanto ai nomi delle sezioni (SC-70); «Ordini inviati» sta in fondo ai reparti (SC-77)
+      // le pagine, accanto ai nomi delle sezioni (SC-70); «Ordini inviati» sta accanto alla ricerca (SC-77)
       order: 'Ordina',
       stockroom: 'Magazzino',
       sent: 'Ordini inviati',
@@ -125,10 +129,14 @@ export const tablet = {
       pages: 'Pagine',
       groups: 'Reparti',
       supplies: 'Materiali',
+      // sul tasto di un reparto, sotto l’immagine, se il suo nome intero in una delle due lingue non ci sta: al massimo 16 caratteri
+      shortGroups: { 'dept-canned-goods': 'Conserve e salse', 'dept-snacks': 'Snack e dolci', 'dept-chilled': 'Banco frigo' },
       search: 'Cerca un prodotto',
+      // il titolo di ciò che si è trovato, al posto del reparto
+      found: 'Prodotti trovati',
       // sotto il nome di un prodotto (SC-77): quanti pezzi arrivano ogni volta, e quanti ce ne sono nel negozio. Quelli in viaggio sono accanto a un camioncino
-      have: ({ crate, have }: { crate: number; have: number }) => `${unitCount(crate)}, ne hai ${count(have)}`,
-      units: ({ units }: { units: number }) => unitCount(units),
+      have: ({ crate, have, product }: { crate: number; have: number; product: CatalogId }) => `${unitCount(crate, product)}, ne hai ${count(have)}`,
+      units: ({ units, product }: { units: number; product: CatalogId }) => unitCount(units, product),
       // chi legge ad alta voce sente di che prodotto sono «Aggiungi», «−» e «+»
       first: ({ product }: { product: CatalogId }) => `Aggiungi ${nameOf(product).it}`,
       less: ({ product }: { product: CatalogId }) => `Un collo in meno: ${nameOf(product).it}`,
@@ -137,7 +145,6 @@ export const tablet = {
       // il carrello (SC-77, SC-78, SC-201)
       cart: 'Carrello',
       emptyCart: 'Il carrello è vuoto.',
-      inCart: ({ products, crates }: { products: number; crates: number }) => `${plural(products, '1 prodotto', `${count(products)} prodotti`)}, ${crateCount(crates)}`,
       withTransport: 'trasporto compreso',
       receipt: 'Scontrino dell’ordine',
       line: ({ product, crates }: { product: CatalogId; crates: number }) => `${count(crates)} × ${nameOf(product).it}`,

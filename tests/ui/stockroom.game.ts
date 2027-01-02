@@ -1,13 +1,12 @@
 // Gli ordini inviati e il magazzino, nel tablet (capitolo 8, SC-79, SC-80), e la tabella degli ordini (SC-72).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { Locator, Page } from 'playwright-core'
+import type { Page } from 'playwright-core'
 import { resize, where, whereStill } from './looking'
-import { add, departments, inOrder, pages, tablet, tiles } from './products-page'
+import { add, inOrder, pages, sent, tablet, tiles } from './products-page'
 import { balance, button, lines, tablet as anySection } from './shop-page'
 
 const goTo = (page: Page, name: 'Ordina' | 'Magazzino'): Promise<void> => pages(page).getByRole('button', { name }).click()
-const sent = (page: Page): Locator => departments(page).getByRole('button', { name: /^Ordini inviati/ })
 /** Ordina un collo di ogni prodotto, e paga. Lo stesso nome due volte sono due colli. */
 async function order(page: Page, products: readonly string[]): Promise<void> {
   for (const name of products) await add(page, name)
@@ -38,7 +37,7 @@ test('SC-70: in alto ci sono le pagine della sezione aperta, e si vede quale si 
     await goTo(page, 'Ordina')
     await sent(page).click()
     await tablet(page).getByText('Nessun ordine in viaggio.').waitFor()
-    assert.deepEqual([await lit(), await sent(page).getAttribute('aria-current')], [['Ordina'], 'page'])
+    assert.deepEqual([await lit(), await tablet(page).getByRole('heading', { name: 'Ordini inviati' }).count()], [['Ordina'], 1])
     // in Costruisci, allo stesso posto, ci sono le categorie
     await tablet(page).getByRole('button', { name: 'Costruisci' }).click()
     await anySection(page).getByRole('listitem').first().waitFor()
@@ -56,7 +55,6 @@ test('SC-79: un camion per consegna, dal primo che arriva, con l’ora, quanto m
   // e con le regole vere: pagato, si vede subito
   await inOrder(async (page) => {
     await order(page, ['Spaghetti', 'Spaghetti', 'Sale', 'Buste di carta'])
-    assert.deepEqual([await sent(page).innerText(), await sent(page).getAttribute('aria-current')], ['Ordini inviati 1', 'page'])
     assert.deepEqual(await trucks(page), [['09:00', 'tra 2 ore', '4 colli', 'Spaghetti', '40 pezzi', 'Sale', '20 pezzi', 'Buste di carta', '100 pezzi']])
     await page.keyboard.press('Space')
     await tablet(page).getByText('tra 1 ora e 59 minuti', { exact: true }).waitFor()
@@ -80,6 +78,7 @@ test('SC-79: un camion per consegna, dal primo che arriva, con l’ora, quanto m
     assert.deepEqual((await moves(0.5)).filter((step) => step !== 0), [])
     // chi parte dopo sta più indietro
     await goTo(page, 'Ordina')
+    assert.deepEqual(await lines(sent(page)), ['Ordini inviati', '1'])
     await order(page, ['Farina'])
     await tablet(page).locator('[style*="truck-side"]').nth(1).waitFor()
     const [near, far] = await Promise.all((await tablet(page).locator('[style*="truck-side"]').all()).map(where))
@@ -114,8 +113,8 @@ test('SC-80: in alto quanto posto resta, contando ciò che è in viaggio; sotto,
 
 test('SC-11: senza ordini e senza merce si legge che cosa ci sarà, e un pulsante solo porta a «Ordina»; senza uno scaffale nel retro lo si legge in alto', async () => {
   await inOrder(async (page) => {
-    await sent(page).click()
     assert.equal(await sent(page).innerText(), 'Ordini inviati')
+    await sent(page).click()
     await tablet(page).getByText('Nessun ordine in viaggio.').waitFor()
     await button(page, 'Ordina merce').click()
     await button(page, 'Aggiungi Spaghetti').waitFor()

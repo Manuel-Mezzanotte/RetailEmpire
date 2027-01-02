@@ -8,4 +8,9 @@ export const SUPPLIES = 'supplies'
 
 /** Sotto quale voce si trova un prodotto. */
 export const groupOf = (product: CatalogId): string => getGoods(product).department ?? SUPPLIES
+/** Il nome sul suo tasto, che è stretto. */
+export const shortGroupName = (group: string, language: Language): string => {
+  const { shortGroups } = tablet[language].products.words
+  return group in shortGroups ? shortGroups[group as keyof typeof shortGroups] : groupName(group, language)
+}
 export const groupName = (group: string, language: Language): string => (group === SUPPLIES ? tablet[language].products.words.supplies : nameOf(group)[language])
