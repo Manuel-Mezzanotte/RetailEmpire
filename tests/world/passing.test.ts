@@ -256,6 +256,29 @@ test('AS-145, AS-142: nemmeno fra quattrocento persone due camminano una dentro 
   assert.deepEqual(pairs, [])
 })
 
+test('AS-145, CL-05: con le regole vere, in quattro negozi, chi cammina non resta mai addosso a un altro per più di mezzo secondo, da qualunque parte vadano', async () => {
+  // nella folla inventata si accetta una coppia che si tocca più a lungo: qui no, con profili, file e arredi del gioco
+  for (const [game, from, seconds] of [['first-fridge', 0, 200], ['two-checkouts', 0, 150], ['neighbourhood', 0, 150], ['full-plan', 300, 100]] as const) {
+    const shop = await runningShop(from, new RealShop(game, game === 'first-fridge' || game === 'full-plan' ? [[0, { do: 'shop.open' }]] : [])), { play: { motion, rows, clock } } = shop, since = new Map<string, number>()
+    let close = 0, longest = 0
+    shop.run(seconds, () => {
+      const all = [...rows]
+      all.forEach(([who, row], i) => {
+        for (const [other, its] of all.slice(i + 1)) {
+          const far = Math.hypot(motion.x[row] - motion.x[its], motion.z[row] - motion.z[its]), pair = `${who} ${other}`
+          if (far < 0.8) close++
+          if (far >= 0.35 || (motion.action(row) !== ACTION.walk && motion.action(its) !== ACTION.walk)) { since.delete(pair); continue }
+          const start = since.get(pair) ?? clock.time
+          since.set(pair, start)
+          longest = Math.max(longest, clock.time - start)
+        }
+      })
+    })
+    assert.ok(close > 500, `${game}: vicini solo per ${close} fotogrammi`)
+    assert.ok(longest < 0.5, `${game}: due si toccano per ${longest.toFixed(2)} secondi`)
+  }
+})
+
 test('AS-145, CL-78: chi è in fila resta al suo posto e guarda chi passa: si scosta soltanto chi cammina, di quanto basta a stargli a 35 centimetri', () => {
   const waits = { ...passer(0.02, 0, 0, 0), gives: 0 }, { least, aside: [walks, stands] } = meet(passer(0, 2, 0, -2.5), waits)
   assert.equal(stands, 0)
