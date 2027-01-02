@@ -34,7 +34,7 @@ test('le parole di una visita: sotto il nome si legge chi è e quante volte è v
   for (const profile of PROFILES) for (const woman of [true, false]) assert.ok(said(profile, woman, 0, 1).every((text) => !text.includes('undefined')))
 })
 
-test('SC-186, e le parole di una visita: che cosa fa sta in due righe, una fila lunga è in ore e minuti, e chi va via senza comprare dice subito perché', () => {
+test('SC-186: in una visita che cosa fa sta in due righe, una fila lunga è in ore e minuti, e chi va via senza comprare dice subito perché', () => {
   const list: readonly ListItem[] = [{ product: 'rice', units: 1, went: 'taken', cost: 300 }]
   const said = (doing: Visit['doing'], carrier: Visit['carrier'] = 'hand', its = list) => { const { small, strong } = sayDoing({ doing, carrier, list: its }, 'it'); return [small, strong?.replaceAll('\u00a0', ' ') ?? null] }
   assert.deepEqual(said({ is: 'seeking', product: 'fresh-milk' }), ['Cerca', 'Latte fresco'])
