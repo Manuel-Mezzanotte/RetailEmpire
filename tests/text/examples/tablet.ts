@@ -61,6 +61,7 @@ export const tablet: Examples<typeof texts.it> = {
       freeModules: [{ modules: 6 }, { modules: 1 }, { modules: 0 }],
       outOf: [{ space: 80 }],
       whereToPut: [{ product: 'spaghetti' }, { product: 'eggs' }],
+      noPlaceFor: [{ product: 'chickpeas' }, { product: 'olive-oil' }],
       fitHere: [{ units: 125 }, { units: 1 }],
     },
   },

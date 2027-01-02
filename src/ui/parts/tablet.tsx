@@ -13,9 +13,10 @@ import { Icon } from './icon'
 import { PageGuard } from './page-guard'
 import { TileButton } from './tile'
 import { Balance, PauseButton } from './top-bar'
+import { WaitingCount, type Waiting } from './waiting'
 
 interface TabletProps<Section extends string> {
-  readonly sections: readonly { readonly id: Section; readonly name: string; readonly icon: LucideIcon }[]
+  readonly sections: readonly { readonly id: Section; readonly name: string; readonly icon: LucideIcon; readonly waiting?: Waiting }[]
   /** La sezione aperta e come si chiama. Le impostazioni e il manuale non stanno fra le sezioni a sinistra: lì allora nessuna è scelta. */
   readonly open: Section
   readonly name: string
@@ -68,11 +69,12 @@ export function Tablet<Section extends string>({ sections, open, name, onSection
           <nav className="flex flex-col gap-4 low:gap-3">
             {sections.map((section) => (
               <TileButton
-                key={section.id} as="page" chosen={section.id === open} onClick={() => onSection(section.id)}
-                className="grid h-22 place-content-center place-items-center gap-1.75 text-base leading-tight tracking-[-0.02em] low:h-20"
+                key={section.id} as="page" chosen={section.id === open} title={section.waiting?.words} onClick={() => onSection(section.id)}
+                className="relative grid h-22 place-content-center place-items-center gap-1.75 text-base leading-tight tracking-[-0.02em] low:h-20"
               >
                 <Icon of={section.icon} size={30} />
                 <span>{section.name}</span>
+                {section.waiting && <WaitingCount of={section.waiting} className="absolute top-1.5 right-1.5" />}
               </TileButton>
             ))}
           </nav>

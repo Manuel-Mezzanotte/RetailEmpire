@@ -10,10 +10,11 @@ const COLUMNS = {
   order: 'grid-cols-5 narrow:grid-cols-4 min-[1560px]:grid-cols-6 min-[1840px]:grid-cols-7',
   wide: 'grid-cols-3 narrow:grid-cols-2 min-[1840px]:grid-cols-4',
   half: 'grid-cols-2',
+  racks: 'grid-cols-3 min-[1840px]:grid-cols-4',
 } as const
 
 interface CatalogProps {
-  /** `build` per gli arredi, `order` per i prodotti da ordinare, `wide` per prezzi e magazzino, `half` accanto a un pannello. */
+  /** `build` per gli arredi, `order` per i prodotti da ordinare, `wide` per prezzi e magazzino, `half` accanto a un pannello, `racks` per gli scaffali del retro. */
   readonly columns: keyof typeof COLUMNS
   /** Ogni tessera è un `<li className="tile …">`, o un `<li>` con dentro un `TileButton`. */
   readonly children: ReactNode
@@ -28,7 +29,7 @@ export function Catalog({ columns, children, point, className }: CatalogProps) {
 }
 
 /** Il nome di un reparto in mezzo a un catalogo, «Banco frigo»: largo quanto la pagina. */
-export const CatalogTitle = ({ children }: { readonly children: string }) => <li className="strong col-span-full pt-1 pl-1 text-[21px] leading-none">{children}</li>
+export const CatalogTitle = ({ children }: { readonly children: string }) => <li className="strong col-span-full pt-1 pl-1 text-[21px] not-first:pt-3 leading-none">{children}</li>
 
 /**
  * I nomi di prima, per `build-section.tsx` e `product-grid.tsx`: tutto l'elenco sta in una pagina sola e scorre, quindi `GridPager` non mostra

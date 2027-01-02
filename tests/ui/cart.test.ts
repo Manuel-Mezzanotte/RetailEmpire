@@ -1,7 +1,7 @@
 // Il carrello del tablet, senza browser: come cambiano i colli e che cosa si legge prima di pagare. Come si vede lo guarda order.game.ts.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { withCrate } from '@/ui/tablet/products/use-cart'
+import { withAtLeast, withCrate } from '@/ui/tablet/products/use-cart'
 import { warningsOf, type Warning } from '@/ui/tablet/products/warnings'
 
 test('il carrello: un prodotto nuovo va in fondo, uno che c’è già resta al suo posto, e tolto l’ultimo collo la riga se ne va', () => {
@@ -10,6 +10,8 @@ test('il carrello: un prodotto nuovo va in fondo, uno che c’è già resta al s
   assert.deepEqual(withCrate(two, 'rice', -1), [{ product: 'rice', crates: 1 }, { product: 'fresh-milk', crates: 1 }])
   assert.deepEqual(withCrate(two, 'fresh-milk', -1), [{ product: 'rice', crates: 2 }])
   assert.deepEqual(withCrate(one, 'rice', -1), [])
+  // «Ordina 60» dal Magazzino porta ciò che manca: premuto due volte non lo raddoppia, e non toglie ciò che si è già scelto
+  assert.deepEqual([withAtLeast(one, 'eggs', 3), withAtLeast(two, 'rice', 5), withAtLeast(two, 'rice', 1)], [[...one, { product: 'eggs', crates: 3 }], [{ product: 'rice', crates: 5 }, two[1]], two])
 })
 
 test('SC-201: prima di pagare si legge quale arredo manca, che di buste non ce n’è, e per che cosa non basteranno i soldi', () => {

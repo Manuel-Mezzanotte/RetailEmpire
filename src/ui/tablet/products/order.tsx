@@ -1,5 +1,6 @@
 'use client'
 
+import { cn } from 'cn'
 import { Plus, ShoppingCart, Truck } from 'lucide-react'
 import { useLayoutEffect, useRef } from 'react'
 import { nameOf } from '@/catalog'
@@ -110,8 +111,8 @@ interface ProductTileProps {
 }
 
 /** Un prodotto (SC-77). I colli si aggiungono e si tolgono qui; sull'immagine, i pezzi che sono già nel carrello. */
-function ProductTile({ item: { product, crate, cost, have, coming }, group, crates, onChange }: ProductTileProps) {
-  const { fullMoney, count } = format[useLanguage()], { buttons, words } = useTexts(tablet).products, box = useRef<HTMLDivElement>(null), byKeys = useRef(false), inCart = crates > 0
+function ProductTile({ item: { product, crate, cost, have, coming, stock }, group, crates, onChange }: ProductTileProps) {
+  const { fullMoney, count } = format[useLanguage()], { buttons, words } = useTexts(tablet).products, box = useRef<HTMLDivElement>(null), byKeys = useRef(false), inCart = crates > 0, isShort = (stock?.crates ?? 0) > 0
   // chi usa la tastiera resta qui anche quando «Aggiungi» lascia il posto al numero, e quando il numero lo lascia ad «Aggiungi»
   useLayoutEffect(() => {
     if (byKeys.current) box.current?.querySelector<HTMLElement>('button:last-of-type')?.focus()
@@ -129,7 +130,8 @@ function ProductTile({ item: { product, crate, cost, have, coming }, group, crat
         <b className="strong whitespace-nowrap">{fullMoney(cost)}</b>
       </div>
       <p className="flex gap-2 px-1 whitespace-nowrap text-muted-foreground">
-        <span className="truncate">{words.have({ crate, have })}</span>
+        {/* in rosso se è «Da riordinare» (ME-70) */}
+        <span className={cn('truncate', isShort && 'font-semibold text-loss')}>{words.have({ crate, have })}{isShort && <span className="sr-only">, {words.toReorder}</span>}</span>
         {coming > 0 && <b className="strong flex shrink-0 gap-1 text-foreground"><Icon of={Truck} size={18} /><span className="sr-only">{words.coming}</span>{count(coming)}</b>}
       </p>
       <div ref={box} data-again className="grid items-center">

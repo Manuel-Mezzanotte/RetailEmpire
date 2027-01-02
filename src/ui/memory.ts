@@ -36,6 +36,8 @@ export interface Remembered {
     readonly price: CatalogId | null
     /** I moduli scelti fra gli scaffali del retro, e di quale scaffale. `null`: il primo, tutto intero. */
     readonly modules: { readonly rack: Id; readonly shelves: readonly number[] } | null
+    /** Il prodotto a cui si sta assegnando un modulo (SC-224): ogni modulo libero ha «Metti qui». `null`: gli scaffali si guardano e basta. */
+    readonly assign: CatalogId | null
   }
   readonly finance: {
     readonly page: 'account' | 'ledger'
@@ -68,7 +70,7 @@ export interface Memory {
 export function createMemory(): Memory {
   let now: Remembered = {
     build: { category: 'all', search: '', first: 0, of: null },
-    products: { page: 'order', group: null, search: '', first: 0, modules: null, price: null },
+    products: { page: 'order', group: null, search: '', first: 0, modules: null, assign: null, price: null },
     finance: { page: 'account', day: null, show: null },
     settings: { page: 'game' },
     manual: { entry: 'first-steps', search: '', of: null },

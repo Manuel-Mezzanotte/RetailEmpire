@@ -68,6 +68,7 @@ export const tablet: typeof italian = {
       leaveFree: 'Leave it free',
       orderUnits: ({ units }) => `Order ${count(units)}`,
       assignModule: 'Assign a module',
+      assign: 'Assign',
       putHere: 'Put it here',
     },
     info: {
@@ -164,6 +165,7 @@ export const tablet: typeof italian = {
       lessMaximum: 'Lower the maximum',
       moreMaximum: 'Raise the maximum',
       noModule: 'No module',
+      noPlaceFor: ({ product }) => `There’s no free module for the ${inside(product)}.`,
       whereToPut: ({ product }) => `Where do we put the ${inside(product)}?`,
       fitHere: ({ units }) => plural(units, '1 fits', `${count(units)} fit`),
     },

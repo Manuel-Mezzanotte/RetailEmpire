@@ -93,6 +93,8 @@ export const tablet = {
       orderUnits: ({ units }: { units: number }) => `Ordina ${count(units)}`,
       // un prodotto senza un modulo: apre gli scaffali del retro, e ogni modulo libero ha «Metti qui» (SC-224)
       assignModule: 'Assegna un modulo',
+      // lo stesso, dove accanto si legge già «Nessun modulo»
+      assign: 'Assegna',
       putHere: 'Metti qui',
     },
     info: {
@@ -212,6 +214,8 @@ export const tablet = {
       moreMaximum: 'Alza il massimo',
       // al posto di minimo e massimo (SC-224), e mentre se ne sceglie uno
       noModule: 'Nessun modulo',
+      // il prodotto c'è, ma non un posto per lui: accanto c'è «Aggiungi uno scaffale»
+      noPlaceFor: ({ product }: { product: CatalogId }) => `Non c’è un modulo libero per ${theProduct(product)}.`,
       whereToPut: ({ product }: { product: CatalogId }) => `Dove mettiamo ${theProduct(product)}?`,
       fitHere: ({ units }: { units: number }) => plural(units, 'ce ne sta 1', `ce ne stanno ${count(units)}`),
     },

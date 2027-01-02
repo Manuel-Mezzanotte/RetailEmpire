@@ -5,7 +5,7 @@ import { BrickWall, Hammer, Maximize, ShoppingBasket, Store, UserRound, Wallet }
 import { useEffect, useRef, type ReactNode } from 'react'
 import type { Notice } from '@/shared/notices'
 import type { BarPage } from '@/shared/pages/bar'
-import { bars, bell } from '@/text'
+import { bars, bell, tablet as tabletTexts } from '@/text'
 import { BrokenCard, CardOf } from '../cards/card-of'
 import { FinanceSection, FinanceTabs } from '../finance/section'
 import { useHeldKeys, useKeys, type HeldKeys } from '../keys'
@@ -21,6 +21,7 @@ import { BrokenRow, PageGuard } from '../parts/page-guard'
 import { Avatar } from '../parts/picture'
 import { Tablet } from '../parts/tablet'
 import { TopBar } from '../parts/top-bar'
+import type { Waiting } from '../parts/waiting'
 import { SettingsSection, SettingsTabs } from '../settings/section'
 import { BuildSection, BuildTabs } from '../tablet/build-section'
 import { ProductTabs } from '../tablet/products/product-tabs'
@@ -61,7 +62,9 @@ interface ShopViewProps {
 export function ShopView({ shop, gamePage, accountPage, notices: given = NONE, onReload, cloud }: ShopViewProps) {
   const { controls } = shop, now = useControls(shop), { open, back, beside } = now, bar = usePage<BarPage>(shop, { page: 'bar' }) ?? null
   const { sections } = useTexts(bars), { notices } = useTexts(bell).words, tablet = open.is === 'tablet', skipping = now.skipping, pause = (on: boolean): void => controls.pause(on), oneClick = useOneClick(controls), own = readHere(given, now.readHere)
-  const reached = useNewLevel(bar)
+  const reached = useNewLevel(bar), { reorderCount } = useTexts(tabletTexts).products.words, toReorder = bar?.toReorder ?? 0
+  // quante decisioni aspettano in ogni sezione (SC-33)
+  const waiting: Partial<Record<Section, Waiting>> = toReorder > 0 ? { products: { count: toReorder, words: reorderCount({ products: toReorder }) } } : {}
   useDrawnAhead(shop, bar?.level)
   // una partita si apre in pausa (PA-48): finché la barra non risponde vale quella
   useShopSounds(shop.sounds, { skipping: !!skipping, paused: bar?.paused ?? true, tablet }, reached)
@@ -89,7 +92,7 @@ export function ShopView({ shop, gamePage, accountPage, notices: given = NONE, o
             {!tablet && <PageGuard instead={(retry) => <BrokenRow onRetry={retry} />}><TaskList /></PageGuard>}
             {isInHand(open) ? <PlacingBar open={open} grid={now.grid} /> : isWallInHand(open) ? <WallsBar open={open} grid={now.grid} /> : (
               <nav className="mb-3.5 flex gap-2.5">
-                {SECTIONS.map(({ id, icon }) => <BarButton key={id} icon={icon} onClick={() => controls.openTablet(id)} className="min-h-12.5 gap-2.5 rounded-2xl px-5 text-lg [--thick:6px]">{sections.buttons[id]}</BarButton>)}
+                {SECTIONS.map(({ id, icon }) => <BarButton key={id} icon={icon} waiting={waiting[id]} onClick={() => controls.openTablet(id)} className="min-h-12.5 gap-2.5 rounded-2xl px-5 text-lg [--thick:6px]">{sections.buttons[id]}</BarButton>)}
               </nav>
             )}
           </div>
@@ -104,7 +107,7 @@ export function ShopView({ shop, gamePage, accountPage, notices: given = NONE, o
           {open.is === 'tablet' && (
             <Tablet
               bar={bar} onPause={pause} open={open.section} name={sections.buttons[open.section]}
-              sections={SECTIONS.map(({ id, icon }) => ({ id, icon, name: sections.buttons[id] }))}
+              sections={SECTIONS.map(({ id, icon }) => ({ id, icon, name: sections.buttons[id], waiting: waiting[id] }))}
               onSection={(section) => controls.openTablet(section)} onClose={() => controls.close()} news={<NewLevel inTablet reached={reached} />} first={open.section === 'products' && <ToCart className="top-10 left-4" />}
               pages={{ build: <BuildTabs />, products: <ProductTabs />, finance: <FinanceTabs />, settings: <SettingsTabs account={!!accountPage} />, manual: null }[open.section]}
             >

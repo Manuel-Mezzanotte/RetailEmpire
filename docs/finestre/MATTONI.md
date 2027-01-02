@@ -4,7 +4,7 @@
 
 - **Vederli:** `npm run dev`, poi `/dev/ui`. Ci sono tutti, in ogni stato. Con `?window=card`, `sale`, `pick`, `order`, `build` ci sono cinque finestre intere montate solo con loro, da mettere accanto alla tavola; il loro codice, in `src/app/dev/ui/windows.tsx`, è l'esempio più completo.
 - **Dove stanno:** `src/ui/parts/`, `src/ui/tablet/grid.tsx`, `src/ui/game/miniature.tsx`. Colori, spessori e misure stanno solo in `src/ui/theme.css`.
-- **Le varianti dello spazio** sono due: `low:` se la finestra è alta meno di 700, `narrow:` se è larga meno di 1300. *Perché due:* a 1152 × 620 valgono insieme, ma una finestra larga e bassa deve stringere solo le altezze. Una terza, `middling:`, vale fra 700 e 760 di altezza, e serve solo alle tessere dei cataloghi: a 1280 × 720 l'ultima fila finiva giusto in fondo, e l'elenco sembrava finito (SC-72). Una quarta, `short:`, vale sotto 890 di altezza e serve solo alle pagine d'ingresso, che sono le più alte.
+- **Le varianti dello spazio** sono due: `low:` se la finestra è alta meno di 700, `narrow:` se è larga meno di 1300. *Perché due:* a 1152 × 620 valgono insieme, ma una finestra larga e bassa deve stringere solo le altezze. Una terza, `middling:`, vale fra 700 e 760 di altezza, e serve solo alle tessere dei cataloghi: a 1280 × 720 l'ultima fila finiva giusto in fondo, e l'elenco sembrava finito (SC-72). Una quarta, `short:`, vale sotto 890 di altezza e serve alle pagine più alte: quelle d'ingresso e quella di un prodotto. Se più d'una vale insieme vince la più bassa: `low:`, poi `middling:`, poi `short:`.
 
 ## I contenitori
 
@@ -14,7 +14,7 @@
 | `Card width` | `notices` è larga 470, `opening` 560, senza 432 | `<Card width="opening" beside={<span>Aperto 12 ore</span>} …>` |
 | `Card head` | Al posto della riga del titolo, ✕ compresa: il cartello «Chiuso» degli orari, «‹ Settimana». `name` resta, e si sente e basta | `<Card width="opening" name={…} head={<Sign … />}>` |
 | `Tablet` | La pagina grande, con la tenda. Nell'angolo c'è l'icona del gioco, la busta-corona. Le pagine o le categorie vanno in `pages`; senza, si legge il nome | `<Tablet pages={<Tabs … />} …>` |
-| `Catalog` | Le tessere di un catalogo, che scorre dentro la pagina: `build`, `order`, `wide`, `half` dicono quante colonne | `<Catalog columns="order">{tiles}</Catalog>` |
+| `Catalog` | Le tessere di un catalogo, che scorre dentro la pagina: `build`, `order`, `wide`, `half`, `racks` dicono quante colonne | `<Catalog columns="order">{tiles}</Catalog>` |
 | `CatalogTitle` | Il nome di un reparto in mezzo al catalogo | `<CatalogTitle>Banco frigo</CatalogTitle>` |
 | `Scroller` | Ogni altra cosa che scorre. Vuole un genitore `flex` con un'altezza | `<Scroller point={point}>…</Scroller>` |
 
@@ -46,13 +46,15 @@ Due tessere affiancate in una `Card`: `className="col-span-3"`; tre: `"col-span-
 | `IconButton` | La sola icona, solo per i segni di AS-138 | `<IconButton icon={X} label={close} onClick={…} />` |
 | `Choices`, `Confirm` | «Annulla» e il principale; la conferma prende il posto di ciò che c'era | `<Choices wide other={…} main={…} />` |
 | `Quantity` | «−, numero, +»; a 1 il «−» diventa il cestino. `size`: `small`, `normal`, `large`, `huge` | `<Quantity size="large" value={2} unit="48 pezzi" less={…} more={…} />` |
-| `Stepper` | Lo stesso con altro in mezzo: un prezzo, un'ora | `<Stepper less={…} more={…}><PriceTag>1,30 €</PriceTag></Stepper>` |
+| `Stepper` | Lo stesso con altro in mezzo: un prezzo, un'ora; `size="limit"` per il minimo e il massimo, due nella stessa riga | `<Stepper less={…} more={…}><PriceTag>1,30 €</PriceTag></Stepper>` |
 | `Tabs` | Pagine, categorie, reparti (`tall`), voci in colonna (`list`) | `<Tabs label="Reparti" size="tall" chosen={id} onChoose={…} all={…} />` |
 | `Segments` | Una scelta che cambia ciò che si vede, non la pagina | `<Segments size="small" label="Quali avvisi" chosen={id} onChoose={…} all={…} />` |
 | `Swatch` | Un colore | `<Swatch color={tint.color} ink={tint.ink} name="Blu" chosen onClick={…} />`; spento, `why="già scelto nell’altra riga"` |
 | `SearchField`, `TextField` | Cercare, scrivere. `most` mostra «20 su 24» | `<TextField alone label="Nome" most={24} value={…} onChange={…} />` |
 
 **Un pulsante spento dice sempre perché** (SC-10): l'unico modo di spegnerlo è `why`. `Button` scrive il motivo accanto da solo. `TileButton`, `ActionTile`, `Swatch`, `Tabs` e «−, +» non hanno posto: il motivo si legge fermando il mouse e lo dice chi legge ad alta voce. Se la tavola lo mostra, lo scrive la finestra.
+
+**Il posto che aspetta ciò che si è scelto** è una `TileButton` con la classe `invites`: gialla come una scelta, ma spessa, perché si deve ancora premere («Metti qui»).
 
 ## Le immagini e i segni
 
@@ -65,7 +67,8 @@ Due tessere affiancate in una `Card`: `className="col-span-3"`; tre: `"col-span-
 | `Photo` | Le foto del negozio: `truck`, `openTruck` (ritagliato: si vede intero, come `checkout`, `door` e `shelf`), `crates`, `stockroom`, `line`, `sign`, `floor`, `owner`, `basket` e `cart` (il cestino e il carrello pieni, ritagliati). `owner` è il proprietario scelto: lo dice `Avatar`, una volta sola, intorno al negozio | `<Picture className="h-24"><Photo of="truck" /></Picture>` |
 | `Customer`, `Owner` | Un cliente dalla vita in su, con il `look` che arriva dalle regole; il proprietario in piedi, `idle`, `carry` o `scan`. Sono immagini pronte in `public/people`: non fanno disegnare niente al negozio. **Vogliono un posto e un'altezza** | `<Picture className="h-33"><Customer look={15} className="bottom-0 aspect-square h-[108%]" /></Picture>` |
 | `Shelf` | La mensola magenta sotto un prodotto | `<Picture><Shelf /><Cutout … /></Picture>` |
-| `FillBar` | Quanto è pieno; `plain` per tutto ciò che non è merce; `well`, `so` e `badly` per come sta una persona | `<FillBar value={11} of={20} />` |
+| `FillBar` | Quanto è pieno; `plain` per tutto ciò che non è merce; `well`, `so` e `badly` per come sta una persona. `marks`: le tacche del minimo e del massimo di una scorta | `<FillBar value={44} of={80} marks={[16, 64]} />` |
+| `WaitingCount` | Quante decisioni aspettano dietro un pulsante (SC-33). Si dà a `BarButton` e alle sezioni di `Tablet` con `waiting`, che mettono anche le parole | `<BarButton waiting={{ count: 3, words: '3 prodotti da riordinare' }} …>` |
 | `Amount` | Una cifra di soldi con segno e colore; lo zero è normale | `<Amount cents={11780} />` |
 | `PriceTag`, `Badge` | Il prezzo di vendita; un numero accanto a un nome | `<PriceTag>1,30 €</PriceTag>` |
 | `NoticeMark` | Il segno di un avviso; `corner` lo mette nell'angolo | `<NoticeMark level="urgent" corner />` |

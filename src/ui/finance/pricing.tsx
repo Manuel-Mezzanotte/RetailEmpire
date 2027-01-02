@@ -53,7 +53,7 @@ export function usePricing(items: readonly Priced[]): Pricing {
 /** Le colonne, la cifra e i segni: in «Prezzi», e più grande nella pagina di un prodotto. */
 const SIZES = {
   normal: { row: 'grid-cols-[42px_84px_42px]', price: 'py-2.25 text-[21px]', icon: 20 },
-  large: { row: 'grid-cols-[54px_116px_54px] low:grid-cols-[44px_92px_44px]', price: 'py-1.5 text-[26px] low:py-2.25 low:text-[21px]', icon: 22 },
+  large: { row: 'grid-cols-[54px_116px_54px] narrow:grid-cols-[44px_92px_44px] low:grid-cols-[44px_92px_44px]', price: 'py-1.5 text-[26px] narrow:py-2.25 narrow:text-[21px] low:py-2.25 low:text-[21px]', icon: 22 },
 } as const
 
 interface PriceFieldProps {

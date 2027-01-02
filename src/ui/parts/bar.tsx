@@ -5,6 +5,7 @@ import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Icon } from './icon'
 import { TileButton } from './tile'
+import { WaitingCount, type Waiting } from './waiting'
 
 interface BarButtonProps {
   readonly children: ReactNode
@@ -14,18 +15,20 @@ interface BarButtonProps {
   readonly byKey?: string
   /** Un pulsante che resta acceso, come «Muri» e «Griglia». */
   readonly on?: boolean
+  readonly waiting?: Waiting
   readonly className?: string
 }
 
 const KEY = 'rounded-md bg-current/12 px-1.5 font-sans text-base leading-6'
 
 /** Un pulsante sopra il negozio (AS-27): una tessera bianca, bassa. Acceso è giallo e abbassato, come tutto ciò che è scelto. */
-export function BarButton({ children, onClick, icon, byKey, on, className }: BarButtonProps) {
+export function BarButton({ children, onClick, icon, byKey, on, waiting, className }: BarButtonProps) {
   return (
-    <TileButton onClick={onClick} chosen={on} className={cn('flex min-h-9.5 items-center gap-2 rounded-[13px] px-3.25 [--thick:5px]', className)}>
+    <TileButton onClick={onClick} chosen={on} title={waiting?.words} className={cn('flex min-h-9.5 items-center gap-2 rounded-[13px] px-3.25 [--thick:5px]', className)}>
       {icon && <Icon of={icon} />}
       {byKey && <kbd className={KEY}>{byKey}</kbd>}
       <span>{children}</span>
+      {waiting && <WaitingCount of={waiting} />}
     </TileButton>
   )
 }

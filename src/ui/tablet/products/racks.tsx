@@ -1,15 +1,16 @@
 'use client'
 
 import { cn } from 'cn'
-import { ArrowRight, Truck, X } from 'lucide-react'
-import { useId, useRef } from 'react'
-import { nameOf } from '@/catalog'
+import { ArrowDown, ArrowRight, Truck, X } from 'lucide-react'
+import { use, useId, useRef, type ReactNode } from 'react'
+import { fits, getFurniture, getGoods, holds as holdsIn, nameOf } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
 import type { AssignPage, Suitable } from '@/shared/pages/assign'
 import type { ShelfCard } from '@/shared/pages/furniture'
 import type { Rack } from '@/shared/pages/stockroom'
-import { format, furnitureName, sayReason, tablet } from '@/text'
+import { format, furnitureName, parts, sayReason, tablet } from '@/text'
 import { placeName } from '../../cards/chosen-name'
+import { AddRack } from '../../game/add-rack'
 import { Cutout, Miniature } from '../../game/miniature'
 import { ThingName } from '../../game/names'
 import { usePage, useShop } from '../../game/shop'
@@ -17,15 +18,24 @@ import { useKeys } from '../../keys'
 import { useLanguage, useTexts } from '../../language'
 import { useMemory } from '../../memory'
 import { Badge } from '../../parts/amount'
-import { IconButton } from '../../parts/button'
+import { CameFrom } from '../../parts/back'
+import { Button, IconButton } from '../../parts/button'
 import { Icon } from '../../parts/icon'
+import { Picture } from '../../parts/picture'
 import { ModuleTile, ProductTile } from '../../parts/product-tiles'
 import { Scroller } from '../../parts/scroller'
-import { EmptySpot, TileButton } from '../../parts/tile'
+import { EmptySpot, Tile, TileButton } from '../../parts/tile'
 import { Catalog } from '../grid'
 
+interface RacksProps {
+  readonly racks: readonly Rack[]
+  /** Il prodotto a cui si sta assegnando un modulo (SC-224). */
+  readonly assign: CatalogId | null
+}
+export const Racks = ({ racks, assign }: RacksProps) => (assign ? <WhereToPut racks={racks} product={assign} /> : <AllRacks racks={racks} />)
+
 /** Gli scaffali del retro (SC-81), uno per uno, con i loro moduli. Scelto un modulo, a destra si legge che cosa ci si può mettere. */
-export function Racks({ racks }: { readonly racks: readonly Rack[] }) {
+function AllRacks({ racks }: Pick<RacksProps, 'racks'>) {
   const { memory } = useShop(), [{ modules }, keep] = useMemory(memory, 'products')
   // se quello scelto è stato venduto non c'è più niente di scelto
   const rack = racks.find(({ id }) => id === modules?.rack), shelf = rack && modules?.shelves.at(0)
@@ -39,30 +49,87 @@ export function Racks({ racks }: { readonly racks: readonly Rack[] }) {
     <div ref={page} className="flex min-h-0 flex-1 gap-4 pb-1.75 narrow:gap-2.5">
       {/* due colonne anche senza il riquadro a destra: chi sceglie un modulo lo ritrova dov'era */}
       <Catalog columns="half" point={memory.point('racks')}>
-        {racks.map((one) => <RackTile key={one.id} rack={one} chosen={one === rack ? shelf : undefined} onChoose={(at) => keep({ modules: { rack: one.id, shelves: [at] } })} />)}
+        {racks.map((one) => (
+          <RackBox key={one.id} rack={one}>
+            {(its, at) => <Module rack={one} shelf={its} at={at} isChosen={one === rack && shelf === at} onClick={() => keep({ modules: { rack: one.id, shelves: [at] } })} />}
+          </RackBox>
+        ))}
       </Catalog>
       {rack && shelf !== undefined && <Pick rack={rack} shelf={shelf} onClose={close} />}
     </div>
   )
 }
 
-interface RackTileProps {
-  readonly rack: Rack
-  /** Il suo modulo scelto, da 1. */
-  readonly chosen: number | undefined
-  readonly onChoose: (shelf: number) => void
+/** Un modulo che può diventare di quel prodotto: nessuno l'ha prenotato, e dentro non c'è niente, o c'è già lui (ME-39). */
+const isFreeFor = (product: CatalogId, { product: inside, label }: ShelfCard): boolean => label === null && (inside === null || inside === product)
+
+/** «Dove mettiamo i ceci?» (SC-224): gli scaffali in cui può stare, e ogni modulo libero ha «Metti qui». Scelto, si torna da dove si era venuti. */
+function WhereToPut({ racks, product }: { readonly racks: readonly Rack[]; readonly product: CatalogId }) {
+  const { memory } = useShop(), [, keep] = useMemory(memory, 'products'), { words } = useTexts(tablet).products, { cancel } = useTexts(parts).buttons, way = use(CameFrom)
+  const mine = racks.filter(({ model }) => fits(getFurniture(model), getGoods(product))), isPlace = mine.some(({ shelves }) => shelves.some((shelf) => isFreeFor(product, shelf)))
+  const leave = (): void => (way ? way.go() : keep({ page: 'stockroom', assign: null }))
+  useKeys('confirm', ({ key }) => {
+    if (key === 'Escape') leave()
+    return key === 'Escape'
+  })
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-3.5 low:gap-2.5">
+      <Tile className="flex shrink-0 items-center gap-4 p-2 pr-3.5 pb-2.5">
+        <Picture className="h-15.5 w-24 shrink-0 low:h-13 low:w-20"><Cutout model={product} /></Picture>
+        <h3 className="strong mr-auto text-[23px] leading-[1.2] low:text-xl low:leading-[1.2]">{isPlace ? words.whereToPut({ product }) : words.noPlaceFor({ product })}</h3>
+        {!isPlace && <AddRack />}
+        <Button onClick={leave}>{cancel}</Button>
+      </Tile>
+      <Catalog columns="racks" point={memory.point('racks to put')}>
+        {mine.map((rack) => (
+          <RackBox key={rack.id} rack={rack}>
+            {(shelf, at) => isFreeFor(product, shelf)
+              ? <PutHere rack={rack} at={at} product={product} onDone={leave} />
+              : <div inert className="opacity-55"><Module rack={rack} shelf={shelf} at={at} isChosen={false} isBusy /></div>}
+          </RackBox>
+        ))}
+      </Catalog>
+    </div>
+  )
 }
-function RackTile({ rack, chosen, onChoose }: RackTileProps) {
+
+interface RackBoxProps {
+  readonly rack: Rack
+  /** Che cosa si vede al posto di ogni modulo, che si conta da 1. */
+  readonly children: (shelf: ShelfCard, at: number) => ReactNode
+}
+/** Uno scaffale: il nome, l'immagine, e i suoi moduli uno sotto l'altro. */
+function RackBox({ rack, children }: RackBoxProps) {
   return (
     <li className="tile p-2.5 pb-4 leading-tight">
       <h3 className="mb-2 pl-1 text-lg leading-tight"><ThingName of={rack} className="strong -my-0.5" /></h3>
       <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-3 narrow:grid-cols-[60px_minmax(0,1fr)] narrow:gap-2.25">
         <Miniature model={rack.model} className="h-full" />
         <ul className="grid gap-3 low:gap-2.5">
-          {rack.shelves.map((shelf, index) => <li key={index}><Module rack={rack} shelf={shelf} at={index + 1} isChosen={chosen === index + 1} onClick={() => onChoose(index + 1)} /></li>)}
+          {rack.shelves.map((shelf, index) => <li key={index}>{children(shelf, index + 1)}</li>)}
         </ul>
       </div>
     </li>
+  )
+}
+
+interface PutHereProps {
+  readonly rack: Rack
+  readonly at: number
+  readonly product: CatalogId
+  readonly onDone: () => void
+}
+/** «Metti qui»: il modulo diventa di quel prodotto. Sotto, quanti ce ne stanno. */
+function PutHere({ rack, at, product, onDone }: PutHereProps) {
+  const { controls } = useShop(), { buttons, words } = useTexts(tablet).products, box = useRef<HTMLButtonElement>(null), units = holdsIn(getFurniture(rack.model), getGoods(product))
+  const put = (): void => {
+    if (box.current) controls.give({ do: 'shelf.assign', furniture: rack.id, shelves: [at], product }, box.current.getBoundingClientRect(), (done) => { if (done) onDone() })
+  }
+  return (
+    <TileButton ref={box} label={`${buttons.putHere}: ${placeName(rack.model, at, useLanguage())}`} onClick={put} className="invites grid h-22 w-full place-content-center justify-items-center gap-0.5 rounded-[15px] text-lg leading-[1.2] [--thick:5px] low:h-20">
+      <span className="flex items-center gap-2.25"><Icon of={ArrowDown} size={22} bold />{buttons.putHere}</span>
+      <span className="text-base leading-[1.2] font-normal">{words.fitHere({ units })}</span>
+    </TileButton>
   )
 }
 
@@ -71,13 +138,15 @@ interface ModuleProps {
   readonly shelf: ShelfCard
   readonly at: number
   readonly isChosen: boolean
-  readonly onClick: () => void
+  /** Si guarda e basta: se ne sta cercando un altro, libero. */
+  readonly isBusy?: boolean
+  readonly onClick?: () => void
 }
 /** Un modulo: ciò che contiene, o il posto vuoto. Il lucchetto dice che aspetta solo quel prodotto (ME-39). */
-function Module({ rack, shelf: { product, label, units, holds, can }, at, isChosen, onClick }: ModuleProps) {
+function Module({ rack, shelf: { product, label, units, holds, can }, at, isChosen, isBusy = false, onClick = () => {} }: ModuleProps) {
   const language = useLanguage(), { buttons, words } = useTexts(tablet).products, place = placeName(rack.model, at, language)
   if (!product) return <EmptySpot chosen={isChosen} icon={isChosen ? ArrowRight : undefined} label={`${buttons.fill}: ${place}`} onClick={onClick} className="h-22 w-full low:h-20">{isChosen ? buttons.choose : buttons.fill}</EmptySpot>
-  const only = label === null ? undefined : label === product ? words.only : words.onlyLater({ product: label })
+  const only = label === null || isBusy ? undefined : label === product ? words.only : words.onlyLater({ product: label })
   return (
     <ModuleTile
       picture={<Cutout model={product} />} name={nameOf(product)[language]} units={units} holds={holds} amount={<span className="font-normal tabular-nums">{words.filled({ units, holds })}</span>}
