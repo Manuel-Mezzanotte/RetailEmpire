@@ -93,6 +93,8 @@ Il giro 3 è il più pieno, e le finestre nuove sono quasi tutte nel 3 e nel 4. 
 
 **L'edizione 2 del guardaroba va dentro prima del primo salvataggio della fase.** *Perché:* un gruppo nato prima cambierebbe vestiti.
 
+**Le basi non vanno in vetrina; il formato 6 si mette da parte alla fine del giro 1, prima di aggiornarla.** *Perché:* il giro 1 allarga ancora quel formato. Finché Manuel non ci salva una partita si può fare senza un formato 7, e le partite di formato 6 si aggiungono a `tests/saves/` una volta sola, quando non cambia più.
+
 ---
 
 ## 3. Che cosa scrive ogni apertura
