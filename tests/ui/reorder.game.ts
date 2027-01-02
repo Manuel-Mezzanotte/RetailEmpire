@@ -16,7 +16,7 @@ const inStockroom = (run: (page: Page) => Promise<void>): Promise<void> => inSho
 /** Il numero sul pulsante «Prodotti», nella colonna del tablet; `null` se non c'è. */
 const count = async (page: Page): Promise<string | null> => tablet(page).getByRole('button', { name: 'Prodotti', exact: true }).first().getAttribute('title')
 
-test('SC-80: in cima ciò che è da riordinare, con quanti ne servono; «Ordina» li mette nel carrello una volta sola, e poi ci porta', async () => {
+test('SC-33, SC-80: in cima ciò che è da riordinare, con quanti ne servono; «Ordina» li mette nel carrello una volta sola, e poi ci porta', async () => {
   await inStockroom(async (page) => {
     assert.deepEqual([await count(page), await lines(tile(page, 'Zucchero')), await lines(tile(page, 'Burro'))], ['3 prodotti da riordinare', ['Zucchero', '18', 'minimo 20', 'Ordina 60'], ['Burro', '0', 'Nessun modulo', 'Ordina 20']])
     await button(page, 'Ordina 60: Zucchero').click()
