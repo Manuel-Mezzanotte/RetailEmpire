@@ -31,6 +31,17 @@ test('chi prende tre articoli al prezzo consigliato pensa che i prezzi sono buon
   assert.deepEqual(thoughts.map(({ goTo }) => goTo), [{}, {}], 'non c’è niente da sistemare')
 })
 
+test('CL-63, CL-52: chi di un articolo ha preso meno pezzi di quanti ne voleva l’ha trovato, ma non pensa di aver trovato tutto; con un simile preso per intero sì', () => {
+  const ends = (units: number, ...on: readonly (readonly [number, string, number])[]): readonly [string[], number, string | null] => {
+    const { state } = sala(...on), person = comesFor(state, [['spaghetti', units]], undefined, { takesSimilar: true }), thoughts = shops(state, person)
+    return [thoughts.map(({ thought }) => thought.is).filter((is) => is === 'foundAll'), (readPage(state, { page: 'customer', of: person.id }) as CustomerPage).visit!.found, person.visit!.list[0].went]
+  }
+  assert.deepEqual(ends(3, [4, 'spaghetti', 3]), [['foundAll'], 1, 'taken'])
+  assert.deepEqual(ends(3, [4, 'spaghetti', 1]), [[], 1, 'taken'], '1 su 3')
+  assert.deepEqual(ends(3, [4, 'spaghetti', 0], [7, 'penne', 3]), [['foundAll'], 1, 'similar'])
+  assert.deepEqual(ends(3, [4, 'spaghetti', 0], [7, 'penne', 1]), [[], 1, 'similar'], 'un simile, ma 1 su 3')
+})
+
 test('un prezzo sopra il consigliato non è un buon prezzo, anche se lo paga', () => {
   const { state } = sala([4, 'rice', 9], [6, 'penne', 9], [13, 'salt', 9])
   must(state, { do: 'price.set', product: 'salt', price: getProduct('salt').price + 1 })

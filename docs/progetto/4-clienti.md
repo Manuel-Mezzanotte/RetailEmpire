@@ -613,7 +613,7 @@ Chi non è entrato non ha visto né la sala né la pulizia: per lui quelle righe
 | Nel carrello | Il valore dei pezzi presi. Non è ancora un incasso |
 | Trovati | Quanti articoli su quelli della lista |
 | Trasporto | A mano, cestino o carrello |
-| Lista | Ogni articolo: da cercare, in ricerca, preso, preso un simile, manca, troppo caro, non ci sta (CL-68) |
+| Lista | Ogni articolo: da cercare, in ricerca, preso, preso un simile, manca, troppo caro, non ci sta (CL-68); finita la visita, ciò che non ha cercato è «non preso» |
 
 **CL-130 · 💡 I pensieri.** La scheda mostra gli ultimi quattro. Ne nasce uno ogni volta che succede una cosa della tabella. Chi non ha in lista nemmeno un articolo con un ripiano in sala, di ciò che manca pensa solo «Qui non c'è niente che mi serve.» `fase 2 · guida 44`
 
@@ -627,7 +627,7 @@ Chi non è entrato non ha visto né la sala né la pulizia: per lui quelle righe
 | Nessun articolo della lista ha un ripiano in sala | «Qui non c'è niente che mi serve.» |
 | È in fila da 15 minuti | «Questa fila non finisce più.» |
 | È in fila a una cassa senza buste | «Qui sono finite le buste.» |
-| Ha trovato tutta la lista | «Ho trovato tutto.» |
+| Di ogni riga della lista ha preso tutti i pezzi, suoi o di un simile. Se ne ha presi meno (CL-63), no | «Ho trovato tutto.» |
 | Entra, e non può portare tutta la lista (CL-67, CL-68) | «Con un cestino prenderei altro.», o «Con un carrello prenderei altro.» |
 | Entra, e la sala curata è meno di un terzo (CL-162) | «Qui non c'è nemmeno una pianta.» |
 | Va via perché il parcheggio è pieno | «Nemmeno un posto libero.» |
