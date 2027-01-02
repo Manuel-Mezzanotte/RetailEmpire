@@ -86,6 +86,8 @@ const HALF_CRATE: Place = [0.26, 0.19], HIGH_CRATE = 0.38
 const BASKET_AIR = 0.48
 /** Chi prende un carrello arriva al manico in così poco, in secondi, e poi fa un passo indietro di tanti metri per tirarlo fuori. */
 const GRABS = 0.12, BACKS = 0.45
+/** Chi non può stare dietro il manico resta di lato alla fila, e il carrello passa dalle mani al suo posto in così poco, in secondi. */
+const SLIPS = 0.2
 /** E ci va svelto come camminando, in metri al secondo. */
 const TO_HANDLE = 3.2
 /** Ciò che si fa stando in un posto dove ci può essere già qualcuno. In cassa no: lì ognuno ha il suo. */
@@ -660,9 +662,9 @@ export class Cast {
       // chi lo prende lo trova nella fila, e lo tiene per il manico da quando si muove; chi lo riporta ce lo spinge dentro, e poi lo lascia
       const passed = this.passed(row, gesture), touch = touchAt(0, gesture.motion, gesture.times), { at, from, side, grips } = lends, { puts, yaw } = gesture, turned = smooth(passed / touch)
       // quanto è già nella fila, invece che davanti a lui
-      const part = puts ? (grips ? smooth((passed - touch) / GRABS + 1) : turned) : 1 - smooth((passed - touch) / (grips ? GRABS : Math.max(GRABS, gesture.end - gesture.start - touch)))
+      const slips = grips ? GRABS : SLIPS, part = puts ? smooth((passed - touch) / slips + 1) : 1 - smooth((passed - touch) / slips)
       const angle = puts ? side + turnBetween(side, yaw) * turned : yaw, far = MIDDLE * cart.size, between = (a: number, b: number): number => a + (b - a) * part
-      const turn = puts && from ? from.turn + turnBetween(from.turn, at.turn) * turned : angle + turnBetween(angle, at.turn) * part
+      const held = puts && from ? angle + turnBetween(angle, from.turn) * (1 - turned) : angle, turn = held + turnBetween(held, at.turn) * part
       cart.holds({ x: between(x + Math.sin(angle) * far, at.x), z: between(z + Math.cos(angle) * far, at.z), turn }, x, z)
       return
     }
