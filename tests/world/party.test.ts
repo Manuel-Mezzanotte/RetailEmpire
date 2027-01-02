@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { cellNumber } from '../../src/shared/basics'
 import { RealShop } from '../../src/stand-in/world'
+import { LONG } from '../../src/world/cart'
 import { cellAt, landOf, onGrid } from '../../src/world/grid'
 import type { Free, Lead, Point } from '../../src/world/party'
 import { Party } from '../../src/world/party'
@@ -126,5 +127,27 @@ test('AS-82, AS-86: nel negozio vero una famiglia gira unita, non tocca mai un a
     assert.ok(followed > 2000 && most >= 2 && paused > 3, `${game}: ${followed} posti guardati, ${most} insieme, ${paused} volte in pausa`)
     assert.ok(longest < 3.5, `${game}: uno resta indietro di ${longest.toFixed(2)} metri`)
     assert.ok(fastest < 6, `${game}: uno va a ${fastest.toFixed(1)} metri al secondo`)
+  }
+})
+
+test('AS-82, AS-89: nel negozio vero chi accompagna gira intorno al carrello della sua famiglia, e non ci passa in mezzo', async () => {
+  for (const [game, seconds] of [['everything', 40], ['neighbourhood', 50], ['new-shelves', 30]] as const) {
+    const shop = await runningShop(0, new RealShop(game)), { motion } = shop.play, since = new Map<number, number>()
+    let looked = 0, longest = 0
+    shop.run(seconds, () => {
+      for (const { row, what, at: { x, z, turn, scale } } of shop.cast.brought) {
+        if (what !== 'cart') continue
+        for (const mate of shop.cast.together(row).slice(1)) {
+          looked++
+          const dx = motion.x[mate] - x, dz = motion.z[mate] - z, ahead = Math.abs(dx * Math.sin(turn) + dz * Math.cos(turn)), across = Math.abs(dx * Math.cos(turn) - dz * Math.sin(turn))
+          // mezzo corpo dentro la vasca, o di più
+          const into = Math.hypot(Math.max(0, ahead - (LONG * scale) / 2), Math.max(0, across - 0.25)) < BODY / 2
+          since.set(mate, into ? (since.get(mate) ?? 0) + 1 : 0)
+          longest = Math.max(longest, since.get(mate) ?? 0)
+        }
+      }
+    })
+    assert.ok(looked > 1_000, `${game}: guardati ${looked} fotogrammi`)
+    assert.ok(longest * FRAME < 0.11, `${game}: uno resta nel carrello per ${(longest * FRAME).toFixed(2)} secondi`)
   }
 })

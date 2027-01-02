@@ -208,8 +208,8 @@ test('AS-96: in tre minuti di negozio nessuna mano fa uno scatto, e nessuno camm
       const hands = bodies.palms(row).map(([x, y, z]) => { const dx = x - motion.x[row], dz = z - motion.z[row]; return [dx * cos - dz * sin, y, dx * sin + dz * cos] })
       before.get(row)?.forEach((old, side) => {
         const speed = Math.hypot(...hands[side].map((value, k) => value - old[k])) / FRAME
-        // camminando le braccia vanno avanti e indietro a 3,7; il resto è di chi comincia un gesto mentre fa l'ultimo passo. Il più alto ha le braccia più lunghe dell'8%
-        assert.ok(speed < 5 * 1.08, `${who}, ${doing}: una mano va a ${speed.toFixed(1)} metri al secondo`)
+        // camminando le braccia vanno avanti e indietro a 3,7; il resto è di chi comincia un gesto mentre fa l'ultimo passo. Chi è più alto ha le braccia più lunghe, e chi è più basso più corte
+        assert.ok(speed < 5 * motion.height[row], `${who}, ${doing}, alto ${motion.height[row].toFixed(2)}: una mano va a ${speed.toFixed(1)} metri al secondo`)
         watched++
       })
       before.set(row, hands)

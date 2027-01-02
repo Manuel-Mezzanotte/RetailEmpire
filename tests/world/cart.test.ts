@@ -1,8 +1,11 @@
 // Cestini e carrelli di chi compra (docs/tecnica/negozio-3d.md, 7.5; docs/tecnica/regole.md, 9).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { openReady } from '../../src/ready'
+import { apply } from '../../src/rules'
 import { cellNumber } from '../../src/shared/basics'
 import { ACTION, NO_SHELF } from '../../src/shared/frame'
+import { RealShop } from '../../src/stand-in/world'
 import { Cart, LONG, WIDE } from '../../src/world/cart'
 import { cellAt, onGrid } from '../../src/world/grid'
 import { Library } from '../../src/world/models'
@@ -111,6 +114,61 @@ test('AS-89, AS-145: con le strade vere il carrello non entra negli arredi, non 
     // le strade sono quelle di chi non ha il carrello: agli spigoli li sfiora per un attimo
     assert.ok(into / looked < 0.02 && far / looked < 0.006, `${game}: entra in un arredo ${((into / looked) * 100).toFixed(1)} volte su cento, e ${((far / looked) * 100).toFixed(1)} di più di 15 centimetri; al massimo ${deepest.toFixed(2)}`)
     assert.ok(fastest < 9 && spins < 8 && pushed < 6, `${game}: va a ${fastest.toFixed(1)} metri al secondo, gira a ${spins.toFixed(1)} radianti, e chi lo spinge va a ${pushed.toFixed(1)}`)
+  }
+})
+
+test('AS-89: sulla porta e in ogni curva il carrello volta dalla parte corta, con la fila dei carrelli a sinistra e a destra', async () => {
+  const mirrored = openReady('everything'), carts = mirrored.furniture.find(({ model }) => model === 'cart-row')
+  assert.ok(carts && apply(mirrored, { do: 'furniture.move', furniture: carts.id, place: { ...carts.place, col: 63 } }).ok)
+  for (const state of [openReady('everything'), mirrored]) {
+    const shop = await runningShop(0, new RealShop(state)), { motion } = shop.play, turned = new Map<number, number[]>()
+    let most = 0
+    shop.run(30, () => {
+      const rows = new Set<number>()
+      for (const { row, what, at } of shop.cast.brought) {
+        if (what !== 'cart' || motion.action(row) !== ACTION.walk) continue
+        rows.add(row)
+        // da che parte ce l'ha, contando i giri interi: in due secondi non fa mai più di mezzo giro, e un po'
+        const angle = Math.atan2(at.x - motion.x[row], at.z - motion.z[row]), last = turned.get(row) ?? [angle], before = last[last.length - 1]
+        turned.set(row, [...last, before + turnBetween(before, angle)].slice(-120))
+        most = Math.max(most, Math.max(...turned.get(row) ?? []) - Math.min(...turned.get(row) ?? []))
+      }
+      for (const row of turned.keys()) if (!rows.has(row)) turned.delete(row)
+    })
+    assert.ok(most > HALF_TURN / 3 && most < HALF_TURN * 1.15, `gira di ${((most / HALF_TURN) * 180).toFixed(0)} gradi intorno a chi lo porta`)
+  }
+})
+
+test('AS-100: un carrello si muove solo con le mani sul manico, quando esce dalla fila e quando ci torna', async () => {
+  const library = new Library(diskModels(), () => {})
+  await library.want({ furniture: [], shapes: [], building: false, people: true })
+  assert.ok(library.people)
+  for (const [game, seconds] of [['new-shelves', 40], ['everything', 42]] as const) {
+    const shop = await runningShop(0, new RealShop(game)), { motion } = shop.play, bodies = bodiesOf(shop.cast, library.people)
+    const was = new Map<number, readonly [x: number, z: number]>(), near = new Map<number, number>(), alone = new Map<number, number>(), rows = new Set<number>()
+    let longest = 0, looked = 0
+    shop.run(seconds, () => {
+      for (const { row, what, at: { x, z, turn, scale } } of shop.cast.brought) {
+        if (what !== 'cart' || scale < 0.9) continue
+        // alla fila si fa un gesto senza ripiano; poi si guarda ancora per un secondo e mezzo
+        if (motion.action(row) === ACTION.take && motion.shelf(row) === NO_SHELF) { near.set(row, 1.5); rows.add(row) }
+        const before = was.get(row), left = near.get(row) ?? 0
+        was.set(row, [x, z])
+        near.set(row, left - FRAME)
+        if (!before || left <= 0) continue
+        looked++
+        const moves = Math.hypot(x - before[0], z - before[1]) / FRAME > 0.3, [sin, cos] = [Math.sin(turn), Math.cos(turn)]
+        const free = (['hand_l', 'hand_r'] as const).some((bone) => {
+          const [handX, , handZ] = bodies.point(row, bone, [0, 0, 0]), dx = handX - x, dz = handZ - z
+          return Math.hypot(dx * sin + dz * cos + (LONG * scale) / 2, Math.max(0, Math.abs(dx * cos - dz * sin) - 0.25)) > 0.2
+        })
+        alone.set(row, moves && free ? (alone.get(row) ?? 0) + FRAME : 0)
+        longest = Math.max(longest, alone.get(row) ?? 0)
+      }
+      for (const row of was.keys()) if (!shop.cast.brought.some((one) => one.row === row)) was.delete(row)
+    })
+    assert.ok(rows.size > 0 && looked > 100, `${game}: ${rows.size} carrelli, ${looked} fotogrammi`)
+    assert.ok(longest < 0.2, `${game}: un carrello va da solo per ${longest.toFixed(2)} secondi`)
   }
 })
 
