@@ -80,6 +80,7 @@ const COMMANDS: { readonly [Name in Exclude<Command['do'], 'owner.work'>]: Field
   'wall.put': { piece, at: edge, cost: euros, value: euros }, 'wall.move': { from: edge, to: edge }, 'wall.remove': { at: edge, value: euros },
   'paint': { spots: json('[{"floor":{"col":60,"row":77,"floor":0}}]'), tint },
   'goods.order': { lines, cost: euros }, 'shelf.assign': { furniture: thing, shelves: numbers, product: productOrNone }, 'price.set': { product, price: euros },
+  'stock.limits': { product, min: whole, max: whole },
   'owner.go': { to: cell }, 'owner.stop': {}, 'owner.sort': { task: thing, before: thingOrNone }, 'owner.drop': { task: thing },
   'notice.read': { notices: things },
 }

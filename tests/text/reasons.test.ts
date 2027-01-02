@@ -14,7 +14,7 @@ const wholeQuotesOf = (rule: string): readonly string[] =>
   quotesOf(rule).map((quote, at, all) => (quote.startsWith('…') ? quote.replace('…', all[at - 1].slice(0, all[at - 1].indexOf(':') + 1)) : quote))
 
 /** Queste frasi non sono in nessun capitolo: le ho scritte io, e le deve approvare il direttore. */
-const NOT_IN_CHAPTERS = ['cost.changed', 'gone', 'notReady', 'takeBack.nothing', 'store.nothing', 'putBack.nothing', 'skip.passed', 'price.range']
+const NOT_IN_CHAPTERS = ['cost.changed', 'gone', 'notReady', 'takeBack.nothing', 'store.nothing', 'putBack.nothing', 'skip.passed', 'price.range', 'stock.range']
 
 test('le parole dei rifiuti: ciò che si legge quando un arredo non si può posare è la tabella del capitolo 2, tutta', () => {
   assert.deepEqual(new Set([...startsWith('place.').map(said), 'Ti mancano 120 €']), new Set(quotesOf('CO-54')))

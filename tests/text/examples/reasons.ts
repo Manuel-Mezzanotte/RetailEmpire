@@ -84,6 +84,7 @@ export const reasons: Examples = {
   'name.malformed': [{ is: 'short' }],
   'name.notOnSign': [{ signs: ['@'] }],
   'price.range': [{ min: 1, max: 1_600 }],
+  'stock.range': [{ which: 'max', from: 20, to: 1_000 }, { which: 'min', from: 0, to: 60 }],
 }
 
 /** Altri casi, che i capitoli non scrivono: uno solo invece di tanti, e una colonna al posto di un arredo. */

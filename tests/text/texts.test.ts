@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { BUILT_PHASE, CARRIED_BY_HAND, FURNITURE, nameOf, NOT_SOLD_YET } from '@/catalog'
 import type { Named } from '@/shared/basics'
-import { bars, bell, cards, entry, finance, furniture, furnitureName, manual, manualPage, parts, saves, tablet, type Language, type ManualEntry } from '@/text'
+import { bars, bell, cards, entry, finance, furniture, furnitureName, manual, manualPage, parts, saves, tablet, visit, type Language, type ManualEntry } from '@/text'
 import { notices as noticesEn } from '@/text/en/notices'
 import { reasons as reasonsEn } from '@/text/en/reasons'
 import { notices as noticesIt } from '@/text/it/notices'
@@ -21,6 +21,7 @@ import * as partsExamples from './examples/parts'
 import { moreReasons, reasons } from './examples/reasons'
 import * as savesExamples from './examples/saves'
 import * as tabletExamples from './examples/tablet'
+import * as visitExamples from './examples/visit'
 import { manualProblems } from './manual'
 
 type Lines = NoticeLines | ((facts: never) => NoticeLines)
@@ -53,7 +54,7 @@ test('SC-181, SC-187: barre, avvisi, tablet, schede, pezzi comuni, ciò che vien
     ...topicProblems('bell', bell, bellExamples.bell),
     ...topicProblems('tablet', tablet, tabletExamples.tablet), ...topicProblems('cards', cards, cardsExamples.cards),
     ...topicProblems('parts', parts, partsExamples.parts), ...topicProblems('saves', saves, savesExamples.saves),
-    ...topicProblems('finance', finance, financeExamples.finance),
+    ...topicProblems('finance', finance, financeExamples.finance), ...topicProblems('visit', visit, visitExamples.visit),
   ], [])
 })
 

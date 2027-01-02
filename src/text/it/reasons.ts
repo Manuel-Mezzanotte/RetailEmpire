@@ -131,4 +131,7 @@ export const reasons: ReasonTexts = {
 
   // prezzi: SO-04
   'price.range': ({ min, max }) => `Il prezzo va da ${money(min)} a ${money(max)}`,
+
+  // la scorta in magazzino: ME-69
+  'stock.range': ({ which, from, to }) => `Il ${{ min: 'minimo', max: 'massimo' }[which]} va da ${count(from)} a ${count(to)}`,
 }
