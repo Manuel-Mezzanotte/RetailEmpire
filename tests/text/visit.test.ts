@@ -65,8 +65,8 @@ test('le parole di una visita: ogni prodotto delle fasi 1 e 2 ha il suo articolo
     'limoni', 'meloni', 'pelati', 'peperoni', 'piselli', 'pomodori', 'taralli',
   ])
   assert.deepEqual(starts('le '), [
-    'angurie', 'arachidi', 'arance', 'banane', 'barrette', 'caramelle', 'carote', 'cipolle', 'cozze', 'fette biscottate', 'fragole', 'gomme da masticare', 'lasagne', 'mele',
-    'melanzane', 'patate', 'patatine', 'patatine da forno', 'penne', 'pere', 'salsicce', 'uova', 'zucchine',
+    'angurie', 'arachidi', 'arance', 'banane', 'barrette', 'caramelle', 'carote', 'cipolle', 'cozze', 'fette biscottate', 'fragole', 'gomme da masticare', 'lasagne', 'melanzane',
+    'mele', 'patate', 'patatine', 'patatine da forno', 'penne', 'pere', 'salsicce', 'uova', 'zucchine',
   ])
   assert.deepEqual(starts('la '), [
     'bevanda energetica', 'birra', 'bistecca', 'cola', 'confettura', 'crema di nocciole', 'farina', 'gassosa', 'lattuga', 'limonata', 'maionese', 'mozzarella', 'panna',
