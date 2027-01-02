@@ -316,16 +316,26 @@ export type Edge = readonly [x1: number, z1: number, x2: number, z2: number]
  */
 export function stayOut(one: Passer, seconds: number, [roadX, roadZ]: At, edgesBy: (x: number, z: number) => readonly Edge[]): void {
   if (!one.asideX && !one.asideZ) return
-  for (const part of one.ahead ? [0, 0.5, 1] : [0]) {
-    const x = roadX + Math.sin(one.points) * one.ahead * part, z = roadZ + Math.cos(one.points) * one.ahead * part
+  /** Di quanto portarlo in là perché quel punto del carrello, o lui, resti fuori da tutti i lati. */
+  const clear = (ahead: number): void => {
+    const x = roadX + Math.sin(one.points) * ahead, z = roadZ + Math.cos(one.points) * ahead
     for (const edge of edgesBy(x + one.asideX, z + one.asideZ)) {
       const [nearX, nearZ] = awayFrom(edge, x + one.asideX, z + one.asideZ), far = Math.hypot(nearX, nearZ), road = Math.hypot(...awayFrom(edge, x, z)), least = Math.min(one.half, road * 2 - one.half)
       if (far >= least || far < 1e-3) continue
-      const by = part ? Math.min(least - far, FASTEST * seconds) / far : least / far - 1
-      one.asideX += nearX * by
-      one.asideZ += nearZ * by
+      one.asideX += nearX * (least / far - 1)
+      one.asideZ += nearZ * (least / far - 1)
     }
   }
+  // l'ultima parola è di chi cammina: il carrello potrebbe spingerlo dentro uno stipite, e uscirne il fotogramma dopo sarebbe uno scatto
+  if (one.ahead) {
+    const { asideX, asideZ } = one
+    clear(one.ahead)
+    clear(one.ahead / 2)
+    const far = Math.hypot(one.asideX - asideX, one.asideZ - asideZ), part = Math.min(1, (FASTEST * seconds) / Math.max(far, 1e-6))
+    one.asideX = asideX + (one.asideX - asideX) * part
+    one.asideZ = asideZ + (one.asideZ - asideZ) * part
+  }
+  clear(0)
 }
 /** Da quel lato fin qui, per la strada più corta. */
 const awayFrom = ([x1, z1, x2, z2]: Edge, x: number, z: number): At => [x - Math.max(x1, Math.min(x2, x)), z - Math.max(z1, Math.min(z2, z))]
