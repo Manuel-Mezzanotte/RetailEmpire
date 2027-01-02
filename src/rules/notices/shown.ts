@@ -3,7 +3,7 @@ import { FRESH_NOTICE, MINUTE, PAPER_BAGS } from '../../catalog'
 import { cellFrom, type CatalogId, type Cell, type Id } from '../../shared/basics'
 import type { GoTo, Notice, NoticeLevel } from '../../shared/notices'
 import type { Bell } from '../../shared/pages/bar'
-import type { NoOrderState, NoticeState, RemedyState, State } from '../state'
+import type { CauseTotal, NoOrderState, NoticeState, RemedyState, State } from '../state'
 import { isOpen, levelOf, nextStep } from './notices'
 import { displaysOf } from './troubles'
 
@@ -50,8 +50,10 @@ function whereToGet(state: State, then: (RemedyState | NoOrderState)['then'], pr
 }
 /** La sua scheda, dove c'è «Ordina» (SC-160). */
 export const toGoods = (product: CatalogId): GoTo => ({ page: { page: 'product', of: product } })
-/** Dove manca: il suo ripiano in sala, o la sua scheda se non ne ha uno. È anche il «Portami lì» del conto di un giorno (CL-98). */
-export const toMissing = (state: State, product: CatalogId): GoTo => toShelf(state, product) ?? toGoods(product)
+/** Dove manca: il suo ripiano in sala, o la sua scheda se non ne ha uno. */
+const toMissing = (state: State, product: CatalogId): GoTo => toShelf(state, product) ?? toGoods(product)
+/** Il «Portami lì» di una causa (CL-98): per ciò che mancava dove porta anche il suo avviso; per un prezzo a «Prezzi», già su quel prodotto (SC-161). */
+export const toCause = (state: State, { cause, product }: Pick<CauseTotal, 'cause' | 'product'>): GoTo => (cause === 'missing' ? toMissing(state, product) : { page: { page: 'prices', of: product } })
 const toDock = ({ plan }: State): GoTo => ({ cell: middleOf(plan.crates), page: { page: 'dock' } })
 const toPiece = ({ furniture }: State, id: Id): GoTo => (furniture.some((piece) => piece.id === id) ? { furniture: id } : {})
 /** Il primo arredo in sala con un ripiano di quel prodotto; `null` se intanto non ce n'è più uno. */

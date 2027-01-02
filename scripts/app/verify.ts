@@ -3,7 +3,7 @@
 import { spawnSync } from 'node:child_process'
 
 /** La fase in cui si è: la cambia chi fa le basi di quella dopo. */
-const PHASE = '1'
+const PHASE = '2'
 const COMMANDS = [['check'], ['test'], ['test:server'], ['models:check'], ['test:limits'], ['rules:missing', '--', '--phase', PHASE]]
 
 const failed: string[] = []

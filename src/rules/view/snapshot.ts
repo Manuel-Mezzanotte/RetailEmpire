@@ -32,7 +32,7 @@ export function snapshot(state: State): Omit<Snapshot, 'step' | 'pace'> {
     prices: Object.fromEntries(PRODUCTS.filter(({ id }) => isBuilt(id)).map(({ id }) => [id, priceOf(state, id)])),
     dock: crateLooks(state),
     cargo: aboard(state),
-    people: state.people.map((person) => ({ who: people.of(person.id), person: personLook(person), holds: holdingOf(state, person), face: faceOf(person), hurry: false })),
+    people: state.people.map((person) => ({ who: people.of(person.id), person: personLook(state, person), holds: holdingOf(state, person), face: faceOf(person), hurry: false })),
     vehicles: [], ground: [],                                    // non ancora
     segments: writeTracts(tracts, now), count: tracts.length,
     path: Uint16Array.from(roadLeft(state, ownerOf(state))),

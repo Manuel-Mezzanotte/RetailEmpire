@@ -2,6 +2,7 @@
 import { SHOWN_GOODS, WHOLE } from '../../catalog'
 import type { CatalogId } from '../../shared/basics'
 import type { FurnitureLook, Holding, PersonLook } from '../../shared/frame'
+import { whoIs } from '../../shared/names'
 import type { Snapshot } from '../../shared/snapshot'
 import { isCheckout } from '../plan/kinds'
 import { waitingFor } from '../plan/waiting'
@@ -9,10 +10,14 @@ import { boxesOf } from '../goods/hands'
 import { homeOf } from '../customers/neighbourhood'
 import type { FurnitureState, PersonState, ShelfState, State, VisitState } from '../state'
 
-/** Chi è, per vestirlo (AS-82, AS-84). Di un gruppo si dice il profilo con cui è nato, anche se poi è diventato abituale. */
-export function personLook({ id, kind, look, wardrobe, visit }: PersonState): PersonLook {
+/**
+ * Chi è, per vestirlo (AS-82, AS-84). Di un gruppo si dice il profilo con cui è nato, anche se poi è diventato abituale, e se chi fa la spesa è una
+ * donna, d'accordo con il suo nome. Di un passante della fase 1 non si sa: non è di nessun gruppo (CL-12).
+ */
+export function personLook({ seed }: State, { id, kind, look, wardrobe, visit }: PersonState): PersonLook {
   const person = { id, kind, look, wardrobe }
-  return visit?.party ? { ...person, profile: homeOf(visit.group).profile, travel: visit.party.travel, companions: visit.party.people - 1 } : { ...person, companions: 0 }
+  if (!visit?.party) return { ...person, companions: 0 }
+  return { ...person, profile: homeOf(visit.group).profile, woman: whoIs(seed, visit.group).woman, travel: visit.party.travel, companions: visit.party.people - 1 }
 }
 
 /**
