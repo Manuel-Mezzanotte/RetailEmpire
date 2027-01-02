@@ -1,13 +1,14 @@
-"""Cesti e cestelli (kit-basket): 012. Vasche di plastica con il bordo tondo e le fessure, come il cestino di chi compra, ma grandi."""
+"""Cesti e cestelli (kit-basket): 012, 042. Vasche di plastica con il bordo tondo e le fessure, come il cestino di chi compra, ma grandi."""
 import math
 
 from mathutils import Vector
 
+from furniture.produce_crate import around, flat
 from furniture.shelf import BACK, skeleton
 from kit import board_levels, rounded
 from style import fixtures as S
 
-READY = ['012']
+READY = ['012', '042']
 SLOT = '#4b5558'                                # le fessure, del colore di quelle del carrello
 THICK, LIP, FLOOR = 0.014, (0.014, 0.030), 0.022      # quanto sono spesse le pareti, di quanto sporge e quanto è alto il bordo, quanto è spesso il fondo
 LOW, HIGH = 0.085, 0.140                        # quanto è alta una vasca davanti e dietro: davanti è bassa, e la merce si vede
@@ -19,9 +20,39 @@ def basket(m, item):
     m.define_zone('back', '#d5dbdb', rough=0.75)
     m.define_zone('foot', '#4d585c', rough=0.8)
     m.define_zone('slots', SLOT, rough=0.8)
+    if item.code == '042':
+        return bin(m, item)
     tiers(m, item)
     for name in ('take', 'staff'):
         m.hook(f'{name}_1', (0, -item.depth / 2 - 0.5, 0), boards=list(range(1, item.shelves + 1)))
+
+
+
+def bin(m, item):
+    """Il cestone di angurie e meloni: otto lati, il fondo alto, così i frutti arrivano alla mano, e un bordo grosso. Ci si gira intorno."""
+    w, h, bed, cut = item.width, item.height, 0.560, 0.180
+    m.define_zone('liner', '#d8b25f', rough=0.9)                # la paglia sul fondo
+    loop = lambda by: rounded(w - 2 * by, w - 2 * by, cut - 0.586 * by, 1)
+    m.prism(loop(0.045), 'z', 0, 0.075, 'foot', ch=S.soft)
+    m.prism(loop(0.016), 'z', 0.065, bed - 0.016, 'structure', ch=0, skip=('hi',))
+    m.prism(loop(0.016), 'z', bed - 0.016, h - 0.060, 'structure', ch=0, skip=('lo', 'hi'), holes=[loop(0.050)])
+    flat(m, loop(0.046), bed, 'liner')
+    m.prism(loop(0), 'z', h - 0.075, h, 'baskets', ch=S.bevel, holes=[loop(0.064)])
+    m.prism(loop(0.004), 'z', 0.110, 0.175, 'baskets', ch=S.soft)
+    if not m.lod:
+        up, flank, slant = Vector((0, 0, 1)), w / 2 - 0.016, (w - cut) / 2 - 0.0113
+        for k in range(4):                                      # le fessure: tre sui lati dritti, una sugli angoli
+            a = k * math.pi / 2
+            out, side = Vector((math.sin(a), -math.cos(a), 0)), Vector((math.cos(a), math.sin(a), 0))
+            for x in (-0.19, 0, 0.19):
+                slot(m, out * flank + side * x + up * 0.445, side, up, (0.050, 0.300))
+            out, side = (out + side).normalized(), (side - out).normalized()
+            slot(m, out * slant * math.sqrt(2) + up * 0.445, side, up, (0.050, 0.300))
+    m.hook('board_1_1', (0, 0, bed), size=[0.660, 0.660, 0.45])
+    m.hook('price_1', (0, -w / 2 - 0.0005, h - 0.0375))
+    for name in ('take', 'staff'):
+        for k, (x, y) in enumerate(around(item), 1):
+            m.hook(f'{name}_{k}', (x, y, 0), boards=[1])
 
 
 def tiers(m, item):

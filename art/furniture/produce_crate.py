@@ -1,9 +1,7 @@
 """Espositori di cassette per l'ortofrutta (kit-produce-crate): 034-040, 043, 045."""
-import json
 import math
-import os
 
-import kit
+from furniture.emblem import emblem
 from kit import rounded, shelf_cell
 from style import fixtures as S
 
@@ -174,11 +172,17 @@ def island(m, item):
     under = lambda d: q + (y - d) * math.tan(a) - 0.052         # la quota sotto le cassette, a `d` metri dal mezzo
     roof = [(-0.83, 0.535), (0.83, 0.535), (0.83, under(0.83)), (0.045, under(0.045)), (-0.045, under(0.045)), (-0.83, under(0.83))]
     m.prism(roof, 'x', -w / 2 + 0.075, w / 2 - 0.075, 'inside', ch=0.004)
+    # Le due testate: un fianco di legno da bordo a bordo, che sale fin sotto le cassette. Senza, di lato si vedrebbe il vuoto sotto la pendenza.
+    over = lambda d: under(d) + 0.014
+    cheek = [(-0.845, 0.560), (0.845, 0.560), (0.845, over(0.845)), (0.030, over(0.030)), (-0.030, over(0.030)), (-0.845, over(0.845))]
+    for s in (-1, 1):
+        m.prism(cheek, 'x', s * (w / 2 - 0.0795) - 0.017, s * (w / 2 - 0.0795) + 0.017, 'crates', ch=0.004)
+        m.box((s * (w / 2 - 0.0795), 0, (0.750 + h - 0.055) / 2), (0.039, 0.160, h - 0.055 - 0.750), 'structure', ch=0, skip=('-y', '+y', '-z', '+z', '+x' if s < 0 else '-x'))
     lane = (w - 0.130) / (item.shelves // 2)
     own = item.shelves // 2
     for side in (0, 1):
         row(m, (0, y if side else -y, q), lane, deep, [side * own + k + 1 for k in range(own)], lean, 180 * side, price=False)
-    m.box((0, 0, (0.72 + h - 0.05) / 2), (w - 0.144, 0.070, h - 0.05 - 0.72), 'structure', ch=0.004, skip=('+z',))
+    m.box((0, 0, (0.765 + h - 0.055) / 2), (w - 0.144, 0.070, h - 0.055 - 0.765), 'structure', ch=0, skip=('-z', '+z'))
     m.box((0, 0, h - 0.0275), (w - 0.120, 0.110, 0.055), 'edges', ch=S.soft)
 
 
@@ -226,7 +230,7 @@ def organic(m, item):
     z0, z1 = under(half - 0.110) + 0.01, h - 0.055
     m.box((0, half - 0.0335, (0.112 + z1) / 2), (w - 0.100, 0.061, z1 - 0.112), 'slate', ch=0, skip=('-x', '+x', '+z'), cuts=((), (), (z0 + 0.03,)))
     m.box((0, half - 0.040, h - 0.0275), (w, 0.080, 0.055), 'edges', ch=S.soft)
-    leaf(m, (0, half - 0.064, (z0 + 0.03 + z1) / 2), 0.245)
+    emblem(m, 'leaf', (0, half - 0.064, (z0 + 0.03 + z1) / 2), 0.245, 'chalk')
     lane = (w - 0.110) / item.shelves
     for k in range(item.shelves):
         x = -w / 2 + 0.055 + lane * (k + 0.5)
@@ -249,16 +253,6 @@ def basket(m, at, wide, deep, lean, high=0.090):
             ring(0.0, 0.020, z, z + 0.040, 'crates', ch=0, skip=('lo',))
         ring(-0.006, 0.030, q + high - 0.034, q + high, 'crates', ch=0.010)
     m.tilt(since, at, lean)
-
-
-def leaf(m, at, size):
-    """Una foglia di gesso sulla lavagna: il simbolo è quello del gioco."""
-    x, y, z = at
-    with open(os.path.join(kit.ROOT, 'src/shared/symbols/shop.json'), encoding='utf-8') as f:
-        path = json.load(f)['leaf']
-    for outline, holes in kit.figures(kit.symbol_outlines(path if isinstance(path, str) else path['path'], 0.060 if m.lod else 0.014)):
-        put = lambda loop: [(x + a * size, z + b * size) for a, b in loop]
-        m.prism(put(outline), 'y', y - 0.004, y + 0.004, 'chalk', ch=0, skip=('hi',), holes=[] if m.lod else [put(o) for o in holes])
 
 
 def herbs(m, item):
