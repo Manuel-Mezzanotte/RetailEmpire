@@ -41,7 +41,7 @@ shape-round-tub;Vaschetta tonda;Round tub;11;11;7;confezione;1;0;1;001-010,013-0
 shape-upright-tray;Vaschetta in piedi;Upright tray;17;5.5;14;confezione;1;0;1;001-010,013-020,025-033,052-054,097,098;proposta;Fatta come la confezione vera (decisione 63).
 shape-round-produce;Frutto tondo;Round produce;8;8;8;fresco;12;3;2;034-041,043,107;proposta;
 shape-large-produce;Frutto grande;Large produce;28;28;25;fresco;2;0;2;034,036-040,042,043;proposta;
-shape-long-produce;Ortaggio lungo;Long produce;5;5;22;fresco;4;1;2;034-041,043,107;proposta;
+shape-long-produce;Ortaggio lungo;Long produce;5;22;5;fresco;4;1;2;034-041,043,107;proposta;
 shape-leafy;Cespo;Leafy head;18;16;12;fresco;3;0;2;034-041,043,045;proposta;
 shape-bananas;Casco di banane;Banana bunch;20;12;10;fresco;1;0;2;034-040,043,044;proposta;
 shape-grapes;Grappolo;Grape bunch;14;9;20;fresco;1;0;2;034-040,043;proposta;
@@ -54,7 +54,7 @@ shape-ring;Ciambella;Ring;10;10;4;fresco;1;0;4;048,049;proposta;
 shape-muffin;Dolcetto nel pirottino;Muffin;7;7;8;fresco;1;0;4;048,049;proposta;
 shape-cake;Torta;Cake;26;26;6;fresco;2;0;4;048;proposta;
 shape-fish;Pesce intero;Whole fish;35;12;6;fresco;3;0;2;024;proposta;
-shape-seafood;Mucchio sul ghiaccio;Seafood pile;20;15;6;fresco;2;0;2;024;proposta;
+shape-seafood;Mucchio sul ghiaccio;Seafood pile;15;20;6;fresco;2;0;2;024;proposta;
 shape-broom;Scopa;Broom;30;6;130;oggetto;1;0;3;001-003,011,101,102;proposta;È alta: ci sta solo nella rastrelliera per attrezzi (101).
 shape-dish;Piatto o ciotola;Dish;24;24;8;oggetto;2;0;3;001-010,013-015,097,098;proposta;
 shape-pet-bed;Cuccia;Pet bed;60;42;22;oggetto;1;0;3;001-010,013-015;proposta;

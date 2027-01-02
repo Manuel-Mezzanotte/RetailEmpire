@@ -19,8 +19,8 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
 BLENDER = '5.3.1'
-PHASE = 1                   # la fase in corso: gli arredi delle fasi dopo non si fanno ancora
-PEOPLE = 2                  # i movimenti delle persone sono già quelli della fase dopo: spingere il carrello serve alla sosta della fase 2
+PHASE = 1                   # la fase finita: di questa non può mancare niente
+NEXT = 2                    # quella che si sta disegnando: arredi, forme, fogli e movimenti si fanno man mano, e quelli che mancano si elencano
 
 
 def options(argv):
@@ -72,11 +72,12 @@ class Fixture:
 
 
 class Shape:
-    """Una riga di forme.csv: le misure vere, in metri."""
+    """Una riga di forme.csv: le misure vere, in metri. Con un prodotto accanto, le misure sono le sue."""
 
-    def __init__(self, row):
+    def __init__(self, row, product=None):
         self.id, self.phase, self.group = row['id'], int(row['fase']), row['gruppo']
-        self.width, self.depth, self.height = (float(row[k]) / 100 for k in ('larga_cm', 'profonda_cm', 'alta_cm'))
+        own = words(product['dati']).get('misure') if product else None
+        self.width, self.depth, self.height = (float(v) / 100 for v in (own.split('x') if own else (row[k] for k in ('larga_cm', 'profonda_cm', 'alta_cm'))))
 
 
 # ---------------------------------------------------------------- che cosa c'è da fare
@@ -94,31 +95,41 @@ def jobs():
     out = []
     for row in table('arredi'):
         family = row['kit'].removeprefix('kit-').replace('-', '_')
-        if int(row['fase']) > PHASE:
+        if int(row['fase']) > NEXT:
             continue
         module = importlib.import_module('furniture.' + family) if os.path.exists(os.path.join(HERE, 'furniture', family + '.py')) else None
         ready = module and row['codice'] in getattr(module, 'READY', [row['codice']])
         out.append(Job('furniture', family, row['codice'], fixture(getattr(module, family), Fixture(row)) if ready else None))
-    packages, crates = importlib.import_module('shapes.packages'), importlib.import_module('shapes.crate')
-    for row in table('forme'):
-        if int(row['fase']) <= PHASE:
-            build = package(packages, row['id'])
-            out.append(Job('shapes', 'packages', row['id'], build and thing(row['id'], lambda m, build=build, item=Shape(row): build(m, item))))
+    crates, forms = importlib.import_module('shapes.crate'), {row['id']: row for row in table('forme')}
+    for family, module in families().items():
+        for name, row in forms.items():
+            if int(row['fase']) <= NEXT and (row['gruppo'] == 'fresco') == (family == 'produce'):
+                build = drawer(module, name)
+                out.append(Job('shapes', family, name, build and thing(name, lambda m, build=build, item=Shape(row): build(m, item))))
+        for product, build in module.OWN.items():
+            row = next(row for row in table('prodotti') if row['id'] == product)
+            name, item = f"{row['forma']}--{product}", Shape(forms[row['forma']], row)
+            out.append(Job('shapes', family, name, thing(name, lambda m, build=build, item=item: build(m, item))))
     for name, size in crates.SIZES.items():
         out.append(Job('shapes', 'crate', name, thing(name, lambda m, size=size: crates.crate(m, *size))))
         out.append(Job('shapes', 'crate', f'{name}--open', thing(f'{name}--open', lambda m, size=size: crates.opened(m, *size))))
     out.append(Job('shapes', 'crate', 'parcel', thing('parcel', crates.parcel)))
     out.append(Job('', 'building', 'building', building))
-    out.append(Job('', 'people', 'people', lambda: importlib.import_module('people.assemble').people(PEOPLE)))
+    out.append(Job('', 'people', 'people', lambda: importlib.import_module('people.assemble').people(NEXT)))
     out.append(Job('', 'sign', 'sign', lambda: many('sign', *importlib.import_module('store_sign').sign())))
     out.append(Job('', 'outdoor', 'outdoor', lambda: many('outdoor', importlib.import_module('outdoor').outdoor(kit.Model), {})))
     out.append(Job('', 'vehicles', 'vehicles', lambda: many('vehicles', *importlib.import_module('vehicles').vehicles())))
     return [job for job in out if job.wanted()]
 
 
-def package(packages, shape):
+def families():
+    """I due programmi delle forme: le confezioni e i freschi."""
+    return {name: importlib.import_module('shapes.' + name) for name in ('packages', 'produce')}
+
+
+def drawer(module, shape):
     """La funzione che fa questa forma: ha il suo stesso nome. `None` se non c'è ancora."""
-    return getattr(packages, shape.removeprefix('shape-').replace('-', '_'), None)
+    return getattr(module, shape.removeprefix('shape-').replace('-', '_'), None)
 
 
 def thing(name, build):
@@ -193,7 +204,7 @@ def single(near, far, **extras):
     root['zones'] = [near.zone_info[z] for z in near.zones]
     entry = {'triangles': [near.triangles(), far.triangles()], 'zones': near.zones,
              'points': [h['name'] for h in near.hooks] + [p['name'] for p in near.pivots]}
-    return (entry | {'stacks': True} if near.stacks else entry), {'export_animations': False, 'export_texcoords': any(near.uv)}
+    return entry | ({'stacks': True} if near.stacks else {}) | ({'lay': near.lay} if near.lay else {}), {'export_animations': False, 'export_texcoords': any(near.uv)}
 
 
 def export(path, texcoords=False, **more):
@@ -233,25 +244,29 @@ def shorten(path):
 
 
 def write_index(done, whole):
+    """L'elenco dei file. `products`: chi ha un file suo invece di quello della sua forma."""
     path = os.path.join(OUT, 'index.json')
     old = {'files': {}, 'products': {}}
     if os.path.exists(path) and not whole:
         with open(path, encoding='utf-8') as f:
             old = json.load(f)
     files = dict(sorted((old['files'] | done).items()))
+    own = {key.split('--')[1]: key for key in files if '--' in key and not key.endswith('--open')}
     line = lambda k, v: f'    {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}'
     body = lambda d: '{\n' + ',\n'.join(line(k, v) for k, v in d.items()) + '\n  }' if d else '{}'
     with open(path, 'w', encoding='utf-8') as f:
-        f.write(f'{{\n  "blender": "{BLENDER}",\n  "files": {body(files)},\n  "products": {body(dict(sorted(old["products"].items())))}\n}}\n')
+        f.write(f'{{\n  "blender": "{BLENDER}",\n  "files": {body(files)},\n  "products": {body(dict(sorted(own.items())))}\n}}\n')
 
 
 def write_sheets():
-    """Che cosa è stampato sulle confezioni della fase. Il foglio di un prodotto dev'essere grande quanto vuole la sua forma, se no la stampa si stira."""
+    """Che cosa è stampato sulle confezioni. Il foglio di un prodotto dev'essere grande quanto vuole la sua forma, se no la stampa si stira."""
     packages, packs, page = (importlib.import_module(name) for name in ('shapes.packages', 'prints.packs', 'prints.page'))
-    pages, shapes, wanted = packs.pages(), {row['id']: Shape(row) for row in table('forme')}, {}
+    pages, shapes, wanted, later = packs.pages(), {row['id']: Shape(row) for row in table('forme')}, {}, []
     for row in table('prodotti'):
-        build = package(packages, row['forma'])
-        if int(row['fase']) <= PHASE and build:
+        build = packages.OWN.get(row['id']) or drawer(packages, row['forma'])
+        if build and PHASE < int(row['fase']) <= NEXT and row['id'] not in pages:
+            later.append(row['id'])
+        elif build and int(row['fase']) <= NEXT:
             m = kit.Model(row['forma'], 0)
             build(m, shapes[row['forma']])
             wanted[row['id']] = m.sheet
@@ -260,6 +275,8 @@ def write_sheets():
               for name, size in wanted.items() if name not in pages or (pages[name].wide, pages[name].tall) != size]
     if wrong:
         sys.exit('Fogli delle confezioni, art/prints/packs.py:\n  ' + '\n  '.join(wrong))
+    if later:
+        print(f'· {len(later)} fogli ancora da disegnare: ' + ', '.join(later), flush=True)
     page.save(SHEETS, packs.parts(), pages)
     print(f'· packs: {len(pages)} fogli, {os.path.getsize(SHEETS) / 1024:.0f} kB', flush=True)
 

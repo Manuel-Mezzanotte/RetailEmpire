@@ -241,13 +241,10 @@ Una sola, all'inizio del giro 1 💡: guarda un esempio di ogni famiglia prima c
 
 - Otto clienti, uno per profilo, con un anziano e una famiglia con un bambino (AS-86). Al posto dell'appassionato di tecnologia, che arriva nella fase 4, una seconda famiglia o un abituale.
 - Cestino e carrello vuoti, a metà e pieni, in mano a qualcuno.
+- Quattordici confezioni, anche di bevande; i freschi sfusi; i banchi di frutta e verdura, del pesce e della carne.
+- Un'automobile, in tre colori.
 
-**Questi li ha approvati** (decisione 105 👤), e per i bambini ha scelto la testa a 1,2. Restano da vedere:
-
-- Dieci confezioni, una per forma nuova; un banco di frutta e verdura e uno del pesce; uno scaffale di bevande.
-- Un'automobile.
-
-**Finché non risponde** i Modelli fanno etichette e pittogrammi, e Regole e Sito e tablet vanno avanti: l'aspetto non cambia il loro lavoro. Sera e notte le vede nel giro 3, quando ci sono davvero. 💡
+**Li ha approvati tutti** (decisioni 105 e 106 👤). Per i bambini ha scelto la testa a 1,2; le automobili hanno colori vivi. Gli altri si fanno nello stesso stile. Sera e notte le vede nel giro 3, quando ci sono davvero. 💡
 
 ---
 

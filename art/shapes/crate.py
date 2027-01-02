@@ -44,7 +44,7 @@ def marks(m, w, d, h):
 def opened(m, w, d, h):
     """Lo stesso collo, aperto e vuoto: i pezzi ce li mette il gioco. Le falde stanno quasi dritte, perché accanto può esserci un muro."""
     zones(m)
-    thick, c = S.board, 0 if m.lod else S.carton
+    thick, c = S.card, 0 if m.lod else S.carton
     long = d / 2                                            # quanto è lunga una falda: chiuse, le due grandi si toccano in mezzo
     x, y = w / 2 - thick, d / 2 - thick
     m.box((0, 0, h / 2), (w, d, h), 'body', ch=S.carton, skip=('+z',))

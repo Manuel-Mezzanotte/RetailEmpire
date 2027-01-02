@@ -1,5 +1,5 @@
 // Il camion (docs/tecnica/modelli.md, 3, M31; docs/progetto, ME-34 e CO-87). Le misure sono riscritte a mano: il passaggio è largo 4 caselle, e
-// lo scarico comincia al suo bordo.
+// lo scarico comincia al suo bordo. In fondo ci sono le automobili (AS-69).
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -91,4 +91,20 @@ test('M31: il camion è lungo circa sei metri, largo poco più di due e alto men
   assert.ok(high[2] - low[2] > 5.8 && high[2] - low[2] < 6.6 && high[0] - low[0] > 2 && high[0] - low[0] < 2.4 && high[1] > 2.6 && high[1] < 2.9)
   // AS-19: lo scarico non porta i colori del negozio, e i cinque di AS-17 restano riconoscibili come suoi
   for (const { start } of model.zones) assert.ok(/^#[0-9a-f]{6}$/.test(start) && !['#008577', '#ff9433', '#225787', '#a73d63', '#6b599b'].includes(start), start)
+})
+
+test('M31, AS-69: l’automobile sta nel suo posto di 3 × 5 caselle, poggia su due assi che girano, e cambia colore in una zona sola', () => {
+  const model = readGlb(file), pivots = model.points.filter(({ name }) => name.startsWith('car_small_pivot_'))
+  assert.deepEqual(pivots.map(({ data }) => data.kind), ['roll', 'roll'])
+  for (const name of ['car_small_near', 'car_small_far']) {
+    const shape = shapeOf(model, name), { low, high } = bounds(shape), paint = model.zones.findIndex((zone) => zone.name === 'paint')
+    assert.ok(high[0] - low[0] < 2.1 && high[2] - low[2] < 4 && high[1] > 1.4 && high[1] < 1.6, `${name}: ${low} ${high}`)
+    assert.ok(Math.abs(low[0] + high[0]) < 0.01 && Math.abs(low[2] + high[2]) < 0.06, `${name}: l’origine non è al centro`)
+    // la vernice è la sua: il camion non la usa, e la carrozzeria non prende i colori del camion
+    const zones = (piece: string): Set<number> => new Set(Array.from({ length: shapeOf(model, piece).position.length / 3 }, (_, i) => Math.round(shapeOf(model, piece).data[i * 4])))
+    assert.ok(zones(name).has(paint) && !zones(name).has(model.zones.findIndex((zone) => zone.name === 'cab')) && !zones(name.replace('car_small', 'truck')).has(paint))
+  }
+  // con le ruote più grandi di come sono disegnate, l’auto si fa notare
+  const wrong = after((spoiled) => { pointOf(spoiled, 'car_small_pivot_2').data.radius = 0.4 })
+  assert.ok(wrong.some((text) => text.startsWith('M31 car_small: la ruota 2 ha l\'asse a 315 mm')), wrong.join('\n'))
 })

@@ -24,7 +24,7 @@ class fixtures:
     pack = 0.004        # smusso di una confezione piatta
     carton = 0.010      # smusso di un collo di cartone
     tape = 0.050        # quanto è largo il nastro di un collo
-    board = 0.007       # quanto è spesso il cartone di un collo aperto
+    card = 0.007        # quanto è spesso il cartone di un collo aperto
     flaps = 0.074       # quanto sporge al massimo una falda aperta: accanto può esserci un muro
     # le forme tonde: (raggio, quota), in parti della mezza larghezza e dell'altezza
     bottle = {'base': [(0.90, 0), (1.0, 0.020)], 'label': (0.10, 0.62), 'neck': [(0.90, 0.71), (0.62, 0.80), (0.42, 0.87)],
