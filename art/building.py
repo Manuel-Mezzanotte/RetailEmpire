@@ -14,17 +14,20 @@ from style import fixtures as S
 
 HIGH = 3.2
 OUTER, INNER = 0.08, 0.04                                       # mezzo spessore di un muro esterno, e di uno di dentro
-INSIDE = {'partition', 'partition-corner', 'interior-door'}
+INSIDE = {'partition', 'partition-corner', 'interior-door', 'low-wall', 'glass-partition', 'partition-with-window', 'interior-double-door'}
 PIECES = {'wall': 1.0, 'partition': 1.0, 'wall-corner': 2 * OUTER - 0.002, 'partition-corner': 2 * INNER - 0.002, 'wall-with-window': 1.0, 'wall-with-large-window': 2.0,      # quanto è largo ognuno
-          'window': 1.0, 'door': 2.0, 'interior-door': 1.0, 'door-leaf': 0.915, 'interior-door-leaf': 0.845}
+          'window': 1.0, 'door': 2.0, 'interior-door': 1.0, 'door-leaf': 0.915, 'interior-door-leaf': 0.845,
+          'low-wall': 1.0, 'glass-partition': 1.0, 'partition-with-window': 1.0, 'interior-double-door': 2.0, 'interior-double-door-leaf': 0.915}
 HEAD, LOW_HEAD = 2.40, 2.10                                     # dove finiscono in alto le aperture: verso fuori e dentro
+LOW = 0.86                                                      # quanto è alto il muretto: sta tutto sotto il taglio dei muri, e così non cambia mai
 FRAME, PROUD = 0.06, 0.02                                       # il telaio: quanto è largo, e quanto sporge dal muro
 SLIM, POST = 0.06, 0.04                                         # le vetrate: mezzo spessore, e mezzo montante (l'altra metà sta nella vetrata vicina)
 # il quarto numero: un taglio scuro, un taglio azzurro, e ciò che c'è solo quando il muro è alto
 WALL_CUT, GLASS_CUT, HIGH_ONLY = 0.0, 1.0, 0.4
 # le ante di una porta: a che distanza dal centro sta il cardine, di quanti gradi è girata da chiusa, e quanti ne gira per aprirsi verso l'interno
 LEAVES = {'door': {'leaf': 'door-leaf', 'hinges': [{'x': -0.925, 'closed': 0, 'open': 95}, {'x': 0.925, 'closed': 180, 'open': -95}]},
-          'interior-door': {'leaf': 'interior-door-leaf', 'hinges': [{'x': -0.4275, 'closed': 0, 'open': 95}]}}
+          'interior-door': {'leaf': 'interior-door-leaf', 'hinges': [{'x': -0.4275, 'closed': 0, 'open': 95}]},
+          'interior-double-door': {'leaf': 'interior-double-door-leaf', 'hinges': [{'x': -0.925, 'closed': 0, 'open': 95}, {'x': 0.925, 'closed': 180, 'open': -95}]}}
 
 
 def zones(m):
@@ -180,7 +183,8 @@ def framed(m, half, bottom, top_):
     if low:
         cut(m, -half, half, -0.015, 0.015, top_ + FRAME / 2, GLASS_CUT)
     else:                                                       # il taglio passa nel parapetto: i due fili del muro, e il vetro in mezzo
-        for y0, y1, mark in ((-m.half, -0.045, WALL_CUT), (-0.045, 0.045, GLASS_CUT), (0.045, m.half, WALL_CUT)):
+        slot = 0.045 if m.half == OUTER else 0.0225
+        for y0, y1, mark in ((-m.half, -slot, WALL_CUT), (-slot, slot, GLASS_CUT), (slot, m.half, WALL_CUT)):
             cut(m, -o + 0.02, o - 0.02, y0, y1, bottom - 0.02, mark)
 
 
@@ -230,12 +234,12 @@ def reveal(m, half, z0, z1):
     m.mark = WALL_CUT
 
 
-def with_window(m, w, half, bottom):
-    hole = (half + FRAME - 0.02, bottom - 0.03, HEAD + FRAME - 0.02)
+def with_window(m, w, half, bottom, head=HEAD):
+    hole = (half + FRAME - 0.02, bottom - 0.03, head + FRAME - 0.02)
     opened(m, w, hole)
     if not m.lod:
-        framed(m, half, bottom, HEAD)
-        pane(m, -half - 0.005, half + 0.005, bottom - 0.005, HEAD + 0.005)
+        framed(m, half, bottom, head)
+        pane(m, -half - 0.005, half + 0.005, bottom - 0.005, head + 0.005)
         return
     reveal(m, *hole)
     pane(m, -hole[0], hole[0], hole[1], hole[2])
@@ -244,7 +248,25 @@ def with_window(m, w, half, bottom):
 
 
 def wall_with_window(m, w):
-    with_window(m, w, w / 2 - 0.15, 1.0)
+    """Anche il divisorio con finestra: dentro, in alto finisce in riga con le porte interne."""
+    with_window(m, w, w / 2 - 0.15, 1.0, LOW_HEAD if m.half == INNER else HEAD)
+
+
+def low_wall(m, w):
+    """Il muretto: battiscopa e fascia come gli altri muri, e sopra un piano chiaro che sporge un poco."""
+    x, (skirt, skirt_out, _), (band, band_out, _) = w / 2, S.skirting, S.band
+    for side, sign in (('out', -1), ('in', 1)):
+        part = lambda z0, z1, zone: flat(m, [(a, sign * m.half, z) for a, z in ((-x, z0), (x, z0), (x, z1), (-x, z1))], (0, sign, 0), zone)
+        if m.lod:
+            for z0, z1, what in rows(0, LOW - 0.04):
+                part(z0, z1, f'{side}_{what}')
+            continue
+        strip(m, f'{side}_skirting', sign, 'x', -x, x, ledge(0, skirt, skirt_out))
+        strip(m, f'{side}_band', sign, 'x', -x, x, ledge(skirt - band_out, band, band_out), False, skirt)
+        part(band - 0.03, LOW - 0.035, f'{side}_wall')
+    for s in (-1, 1):
+        flat(m, [(s * x, y, z) for y, z in ((-m.half, 0), (m.half, 0), (m.half, LOW - 0.04), (-m.half, LOW - 0.04))], (s, 0, 0), 'in_wall')
+    bar(m, 'x', -x, x, (-m.deep, m.deep), (LOW - 0.04, LOW), ends=True)
 
 
 def wall_with_large_window(m, w):
@@ -257,7 +279,12 @@ def wall_with_large_window(m, w):
         cut(m, -0.022, 0.022, -0.045, 0.045, HEAD + 0.02, WALL_CUT)
 
 
-def window(m, w):
+def glass_wall(m, w):
+    """La parete di vetro interna: una vetrata con la traversa all'altezza delle porte di dentro."""
+    window(m, w, LOW_HEAD)
+
+
+def window(m, w, head=HEAD):
     """Una vetrata da terra al soffitto. I due montanti sono larghi la metà: l'altra metà sta nel pezzo vicino, e in fila sembra una sola."""
     half = w / 2 - POST
     for s, square in ((-1, (0, 3)), (1, (1, 2))):               # verso il pezzo vicino lo spigolo è vivo
@@ -267,7 +294,7 @@ def window(m, w):
     bar(m, 'x', -half, half, (-SLIM, SLIM), (0, 0.08), square=(0, 1))
     m.mark = HIGH_ONLY
     if not m.lod:                                               # la traversa, all'altezza delle porte e delle finestre
-        bar(m, 'x', -half, half, (-0.045, 0.045), (HEAD, HEAD + FRAME))
+        bar(m, 'x', -half, half, (-0.045, 0.045), (head, head + FRAME))
     bar(m, 'x', -half, half, (-SLIM, SLIM), (HIGH - 0.08, HIGH), square=(2, 3))
     m.mark = WALL_CUT
     pane(m, -half - 0.005, half + 0.005, 0.075, HIGH - 0.075)
@@ -293,6 +320,10 @@ def door(m, w):
 
 
 def interior_door(m, w):
+    doorway(m, w, LOW_HEAD)
+
+
+def interior_double_door(m, w):
     doorway(m, w, LOW_HEAD)
 
 
@@ -336,6 +367,11 @@ def interior_door_leaf(m, w):
     for s in (-1, 1):
         flat(m, [(x, s * (thick + 0.002), z) for x, z in ((0.03, 0.04), (w - 0.03, 0.04), (w - 0.03, 0.34), (0.03, 0.34))], (0, s, 0), 'plate')
     cut(m, 0, w, -thick, thick, high - 0.03, WALL_CUT)
+
+
+def interior_double_door_leaf(m, w):
+    """La stessa anta, larga metà dell'ingresso interno."""
+    interior_door_leaf(m, w)
 
 
 def even(m, wall_):

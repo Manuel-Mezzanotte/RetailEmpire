@@ -90,13 +90,13 @@ tests/models/             il controllo, in Node: non gli serve Blender
 
 **Com'è fatto un pezzo di muro.** 💡 Verso fuori è spesso 16 cm, fra due stanze 8. Arriva fino al soffitto (3.1) ed è largo quanto dice `largo`. Le altezze del vetro sono in CO-127. Il davanti è la faccia che dà fuori. I pezzi si giudicano in fila, uno accanto all'altro, mai da soli.
 
-- **Una linea sola.** Ingresso e finestre finiscono in alto a 2,40 m, e lì le vetrate hanno una traversa. La porta interna finisce a 2,10. Fra le aperture e il soffitto c'è il posto dell'insegna.
+- **Una linea sola.** Ingresso e finestre finiscono in alto a 2,40 m, e lì le vetrate hanno una traversa. Dentro tutto finisce a 2,10: la porta interna, l'ingresso a due ante, il divisorio con finestra e la traversa della parete di vetro. 💡 Il muretto è alto 86 cm: sta sotto il taglio dei muri (0,9 m), così si vede sempre intero. Fra le aperture e il soffitto c'è il posto dell'insegna.
 - **I telai** sono bianchi, larghi 6 cm, e sporgono dal muro di 2 cm da tutte e due le parti.
 - **Due vetrate vicine devono sembrarne una lunga:** ognuna ha mezzo montante per lato, 4 cm, e l'altra metà sta in quella accanto.
 - **Sul vetro che scende sotto i 60 cm** passa un filo del colore della fascia, alla quota del suo bordo. *Perché:* la fascia non si interrompe, e da lontano si capisce che lì c'è un vetro.
 - **L'ombra cotta delle pareti è uguale in tutti i pezzi**, alla stessa quota: altrimenti fra uno e l'altro si vede la giuntura. ✅
 
-**Le ante sono pezzi a parte.** 💡 `door` e `interior-door` sono solo il telaio, con il muro sopra: l'apertura è libera, e da lì si passa sempre. Le ante sono `door-leaf`, di vetro con il maniglione nel secondo colore, e `interior-door-leaf`, bianca con l'oblò e la lamiera in basso. Sono uguali davanti e dietro, quindi la stessa fa da sinistra e da destra. Il gioco le mette sui cardini scritti nella porta (3.2) e le gira.
+**Le ante sono pezzi a parte.** 💡 `door` e `interior-door` sono solo il telaio, con il muro sopra: l'apertura è libera, e da lì si passa sempre. Le ante sono `door-leaf`, di vetro con il maniglione nel secondo colore, e `interior-door-leaf`, bianca con l'oblò e la lamiera in basso. Per l'ingresso interno c'è `interior-double-door-leaf`, la stessa larga come quella dell'ingresso. Sono uguali davanti e dietro, quindi la stessa fa da sinistra e da destra. Il gioco le mette sui cardini scritti nella porta (3.2) e le gira.
 
 **Il muro abbassato si disegna apposta**, perché è così che si guarda quasi sempre (AS-54). Il gioco taglia a 0,9 m, e il quarto numero di ogni vertice (3.4) dice che cosa farne. Dentro i pezzi pieni ci sono facce nascoste, che si vedono solo al taglio: scure sul muro e sui montanti, azzurre dove c'è un vetro. ✅ Sopra 0,9 m niente spigoli tondi: solo facce verticali, o smussi piani a 45 gradi. ✅
 
