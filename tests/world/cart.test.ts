@@ -75,6 +75,14 @@ const depth = (exits: Uint8Array, x: number, z: number): number => {
   return onGrid(cell) && !exits[cellNumber(cell)] ? Math.min(west, 1 - west, north, 1 - north) : 0
 }
 
+test('AS-89: se intorno al ripiano non c’è posto da nessuna parte, il carrello fermo tocca una persona e non il mobile', () => {
+  // lo scaffale comincia mezzo metro davanti a lui, e tutto il resto è pieno di gente
+  const shelf = (_: number, z: number): boolean => z > -0.5, cart = new Cart(0, 0, HALF_TURN)
+  for (let i = 0; i < 60; i++) cart.rests([0, 0], [0, 0], false, FRAME, () => false, shelf)
+  const tip = cart.z + (Math.cos(cart.turn) * LONG) / 2
+  assert.ok(cart.z > -0.5 && tip > -0.5, `il mezzo sta a ${cart.z.toFixed(2)} e la punta a ${tip.toFixed(2)}`)
+})
+
 test('AS-89, AS-145: con le strade vere il carrello non entra negli arredi, non fa scatti e non sposta di scatto chi lo spinge', async () => {
   for (const [game, from] of [['full-plan', 0], ['neighbourhood', 60], ['neighbourhood', 120], ['neighbourhood', 300]] as const) {
     const shop = await runningShop(from, new LoadedShop(game, 'cart', from ? [] : [[0, { do: 'shop.open' }]])), { motion, plan } = shop.play, last = new Map<number, readonly [x: number, z: number, turn: number, personX: number, personZ: number]>()

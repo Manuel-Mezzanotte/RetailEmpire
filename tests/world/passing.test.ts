@@ -237,6 +237,18 @@ test('AS-145, CL-78: due clienti entrati nello stesso istante non camminano mai 
   assert.deepEqual(pairs, [])
 })
 
+test('AS-145: in tre, due insieme e uno che viene incontro, si prendono più posto e non si toccano; dopo ognuno torna sulla sua strada', () => {
+  // i due sono già uno di fianco all'altro
+  const three = [{ ...passer(0, 0, 0, 2.66), asideX: 0.3 }, { ...passer(0, 0.2, 0, 2.9), asideX: -0.3 }, passer(0, 8, 0, -2.9)], { least, fastest } = walkTogether(three, 4)
+  assert.ok(least > 0.49 && fastest < 1.81, `si avvicinano a ${least.toFixed(2)} metri, e di lato vanno a ${fastest.toFixed(2)}`)
+  assert.ok(Math.hypot(three[2].asideX, three[2].asideZ) < 0.02, 'è rimasto spostato')
+  // dove le caselle accanto non sono libere nessuno esce dal suo posto
+  let most = 0
+  const narrow = [passer(0, 0, 0, 2.66), passer(0, 0.2, 0, 2.9), passer(0, 8, 0, -2.9)]
+  walkTogether(narrow, 4, { room: () => 0.2, each: () => { most = Math.max(most, ...narrow.map(({ asideX }) => Math.abs(asideX))) } })
+  assert.ok(most < 0.201, `in una corsia stretta si scosta di ${most.toFixed(2)}`)
+})
+
 test('AS-145, AS-142: nemmeno fra quattrocento persone due camminano una dentro l’altra', async () => {
   // qui le strade passano anche dentro gli arredi, e chi ne ha uno accanto non si scosta: una coppia si tocca per sei decimi
   const { pairs, walkers } = fused(await runningShop(60, new Crowd({ people: 400, furniture: 300, shapes: 40 })), 15, 0.75)
