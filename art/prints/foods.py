@@ -97,14 +97,6 @@ def kernel(body='#f8cb30', dark='#d6921a', light='#fff0a0'):
     return [(dark, move([shape], (.2, .9))), (body, [shape]), (light, [circle(-1.4, -2.6, 2.8, 1.5)])]
 
 
-def mortar(stone='#eef0ea', shade='#c3c9c2', wood='#b97a3e', dark='#8a5526', paste='#5da53c', bright='#9ccc5a'):
-    """Un mortaio di marmo pieno di pesto, con il pestello di legno: largo 46 e alto 46, con la base nell'origine."""
-    return [(dark, [free('M7 -25L19 -47C20.6 -49.6 25 -47.4 23.6 -44.6L13 -23Z')]), (wood, [free('M8 -25L19.6 -46.4C20.8 -48 23.4 -46.6 22.6 -44.8L12 -23Z')]),
-            (shade, [free('M-9 -3H9L12 0H-12Z'), free('M-23 -25H23C23 -12 14 -2.4 0 -2.4C-14 -2.4 -23 -12 -23 -25Z')]), (stone, [free('M-23 -25H14C15 -13 7 -4 -6 -3C-16.6 -5.4 -23 -14 -23 -25Z')]),
-            (shade, [circle(0, -25, 23.4, 5.4)]), (stone, [circle(0, -25.6, 23.4, 5)]), ('#3d7a2c', [circle(0, -25.4, 19, 3.6)]), (paste, [free('M-18.6 -25.6C-14 -31 -6 -32.4 1 -30.6C8 -32 15 -29.4 18.6 -25.6C12 -22 -12 -22 -18.6 -25.6Z')]),
-            (bright, [free('M-12 -27.6C-8 -30 -4 -30 -.6 -28.6'), free('M4 -27C7 -28.8 10 -28.6 12.6 -27')], 1.4), ('#fff3d0', [circle(-4.6, -26.4, 2.4, 1.5), circle(8.4, -25.2, 2.2, 1.4)])]
-
-
 def pine_nut(body='#f6e3b4', dark='#cfa964'):
     """Un pinolo, lungo 12: il centro è nell'origine."""
     shape = free('M-6 .4C-5 -2.6 0 -3.6 3.6 -2.4C6 -1.4 6 1.6 3.6 2.4C0 3.6 -5 3 -6 .4Z')
