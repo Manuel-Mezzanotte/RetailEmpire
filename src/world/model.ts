@@ -1,6 +1,7 @@
 // Un modello come lo usa il disegno (docs/tecnica/modelli.md, 3): solo numeri, niente three.js e niente pagina. Così si prova in Node,
 // e le scatole di `src/stand-in/world` ne danno uno uguale senza passare da Blender.
 import type { FreshLay, Zone } from '../shared/models'
+import type { PackSheets } from '../shared/symbols/pack-sheets'
 
 /** Una forma. Ogni vertice porta posto, normale e i quattro numeri di modelli.md, 3.4. */
 export interface Shape {
@@ -100,4 +101,6 @@ export interface ModelSource {
   load(key: string): Promise<Model | null>
   pack(key: string): Promise<Pack | null>
   people(): Promise<PeopleModel | null>
+  /** Ciò che è stampato sulle confezioni. */
+  sheets(): Promise<PackSheets | null>
 }

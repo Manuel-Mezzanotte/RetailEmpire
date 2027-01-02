@@ -42,8 +42,9 @@ art/                      ci scrive solo l'officina Modelli
   style.py                lo stile scelto da Manuel: smussi, spessori, proporzioni
   furniture/              un file per ogni kit del catalogo: door_cooler.py, shelf.py, checkout.py…
   shapes/                 packages.py, produce.py, objects.py e crate.py (i colli, la scatola degli ingombranti, il pacco)
-  prints/                 che cosa è stampato sulle confezioni: packs.py i fogli, marks.py le marche, pictures.py i disegni, page.py e pen.py
-                          gli attrezzi, letters.py le scritte dei marchi
+  prints/                 che cosa è stampato sulle confezioni: packs.py i fogli della fase 1, poi un file per reparto (meals.py,
+                          canned.py, breakfast.py, snacks.py, drinks.py); marks.py le marche, pictures.py, foods.py e treats.py i
+                          disegni, page.py e pen.py gli attrezzi, letters.py le scritte dei marchi
   people/                 skeleton.py, body.py, clips.py, wardrobe.py (l'elenco dei capi), uniforms.py, props.py. I capi stanno in tops.py,
                           bottoms.py, shoes.py, hair.py ed extras.py (cappelli e occhiali), i visi in faces.py. Sotto ci sono soft.py,
                           le forme morbide, piece.py, un pezzo con le sue ossa, girth.py, la corporatura, e assemble.py, che mette
@@ -58,7 +59,7 @@ art/                      ci scrive solo l'officina Modelli
   build.py                legge il catalogo, chiama la famiglia giusta, esporta
   preview.py  drawing.py  stock.py    le immagini di prova: mettono in scena i .glb, con merce, visi ed etichette, come fa il gioco
 src/shared/               di questi elenchi scriviamo le voci; i campi si cambiano solo con il direttore
-  symbols/                tracciati SVG di simboli, pittogrammi, visi e macchie; packs.json, i fogli delle confezioni (sezione 7)
+  symbols/                tracciati SVG di simboli, pittogrammi, visi e macchie; pack-sheets.ts, com'è fatto il foglio di una confezione
   motions.json            i movimenti (8.6)
   wardrobe.json           i vestiti e le coppie vietate (8.3)
   paint-names.json        le parti che si dipingono: nome nel codice e colore di partenza (sezione 4); lo scrivono le basi
@@ -66,6 +67,7 @@ src/shared/               di questi elenchi scriviamo le voci; i campi si cambia
 public/models/            i file pronti
   furniture/017.glb   shapes/shape-bottle.glb
   people.glb   building.glb   sign.glb   outdoor.glb   vehicles.glb
+  packs.json              i fogli stampati sulle confezioni (sezione 7)
   index.json              versione di Blender e, per ogni file, impronta, peso, triangoli, zone, punti
 public/logo/              sign.webp, l'insegna delle pagine d'ingresso; bag.webp, la busta nell'angolo del tablet
 src/app/                  favicon.ico, con dentro 16, 32 e 48 punti, e apple-icon.png, per il telefono
@@ -149,7 +151,7 @@ Sotto, il comando è questo:
 
 ### Che cosa va in git
 
-Vanno in git i programmi, i `.glb` e `index.json`. I `.glb` servono lì perché Docker costruisce il gioco senza Blender. Non ci vanno `.blend`, copie automatiche e immagini di prova.
+Vanno in git i programmi, i `.glb`, `packs.json` e `index.json`. I `.glb` servono lì perché Docker costruisce il gioco senza Blender. Non ci vanno `.blend`, copie automatiche e immagini di prova.
 
 | Peso medio di un arredo ✅ | |
 |---|---|
@@ -161,7 +163,7 @@ Vanno in git i programmi, i `.glb` e `index.json`. I `.glb` servono lì perché 
 Con 266 arredi vuol dire circa 20 MB sul disco e **5 MB di storia ogni volta che si rifanno tutti**. Da qui due regole:
 
 - `kit.py` e `style.py` si congelano dopo la scelta dello stile. Poi si toccano al massimo **una volta per giro**, tramite il direttore, perché ogni modifica riscrive tutti i file. Venti rifacimenti completi fanno circa 100 MB: accettabile. 💡
-- Programma, `.glb` e `index.json` stanno nello stesso commit (guida 106).
+- Programma, `.glb`, `packs.json` e `index.json` stanno nello stesso commit (guida 106).
 
 ### Come arriva al giocatore
 
@@ -173,7 +175,7 @@ Con 266 arredi vuol dire circa 20 MB sul disco e **5 MB di storia ogni volta che
 
 ### L'elenco dei modelli
 
-`index.json` lo scrive `build.py`. Lo leggono il gioco, per sapere a che indirizzo chiedere un modello; il sito, che manda solo i nomi scritti lì; i controlli. Il suo tipo è `src/shared/models.ts` ([formati.md](formati.md), 10). Ecco il frigo di prova, con i suoi numeri veri: 💡
+`index.json` lo scrive `build.py`. Lo leggono il gioco, per sapere a che indirizzo chiedere un modello, o i fogli delle confezioni (`packs`); il sito, che manda solo i nomi scritti lì; i controlli. Il suo tipo è `src/shared/models.ts` ([formati.md](formati.md), 10). Ecco il frigo di prova, con i suoi numeri veri: 💡
 
 ```json
 { "blender": "5.3.1",
@@ -411,6 +413,7 @@ Negli scaffali del magazzino la `luce` la dà il collo più alto. Negli altri ar
 | Scala fissa 💡 | 1.500 | 200 | – |
 | Scala mobile, ascensore 💡 | 4.500 | 600 | – |
 | `building.glb` intero 💡 | – | – | 200 kB |
+| `packs.json`, i fogli di tutte le confezioni ✅ | – | – | 450 kB |
 
 I limiti senza 💡 vengono dai modelli di prova, con un po' di margine: il frigo a tre porte ha 3.896 triangoli e pesa 24,5 kB, lo scaffale da una casella 1.018 e 7 kB, la bottiglia 162 e 3,1 kB, il carrello 556, la lettera più complicata 651. Il camion ne ha 3.338 e pesa 20,9 kB: all'inizio il limite era di 20, ma ha anche l'interno, le quattro ruote e le due porte. ✅
 
@@ -488,42 +491,53 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 - **la forma**, un `.glb` con le sue zone: il corpo, il tappo o il coperchio se c'è, e `label`, la parte stampata. *Perché tante forme:* la farina è un sacco di carta con la cima ripiegata, il riso un mattoncino sottovuoto, le penne un sacchetto con i soffietti. Con una scatola uguale per tutti si riconosceva solo la scritta;
 - **il foglio**, cioè ciò che è stampato: i colori, la marca, un disegno, il nome. Ce n'è uno per prodotto.
 
-**Il foglio è un disegno, non un'immagine.** 💡 È un elenco di passi in `src/shared/symbols/packs.json`, con le misure in millimetri: riempi questo tracciato, traccia questa linea, metti qui il nome. Il gioco lo disegna con un canvas (`src/world/pack-sheet.ts`), Blender con la stessa lista per le immagini di prova. *Perché:* il nome cambia con la lingua, e il colore principale viene dal catalogo; e tutti e venti insieme pesano 37 kB. I passi sono spiegati uno per uno accanto al tipo `Step`, in `pack-sheets.ts`.
+**Il foglio è un disegno, non un'immagine.** 💡 È un elenco di passi in `public/models/packs.json`, con le misure in millimetri: riempi questo tracciato, traccia questa linea, metti qui il nome. Il gioco lo disegna con un canvas (`src/world/pack-sheet.ts`), Blender con la stessa lista per le immagini di prova. *Perché:* il nome cambia con la lingua, e il colore principale viene dal catalogo; e tutti e venti insieme pesano 37 kB. I passi sono spiegati uno per uno accanto al tipo `Step`, in `pack-sheets.ts`.
 
 - **Come gira intorno.** Il foglio di un pacco è il davanti e, accanto, il fianco. Facendo il giro si ripete due volte: il dietro è uguale al davanti, e non è mai a specchio (guida 103). Se si vede anche il sopra, sta in cima al foglio. Su una forma tonda il nome non supera il 60% di ciò che si vede di fronte: così si legge senza girarci intorno. ✅ Oggi il più largo, quello dell'aceto, ne prende il 56%.
 - **Una cosa tonda ha tanti lati da vicino**: 16 le bottiglie, da 20 a 36 vasetti e coppette, dentro i 180 triangoli. ✅ *Perché:* in «Ordina» la confezione riempie il suo riquadro, e con 12 lati il bordo si vedeva a spigoli. Il posto si trova togliendo il fondo, che non si vede mai, e lo smusso dei coperchi: al suo posto le normali del bordo guardano un po' in su, e la luce ci gira sopra allo stesso modo.
 - **Quanto è grande lo dice la forma**, in `art/shapes/packages.py`. Il gioco lo disegna in un quadrato, e sulla confezione torna delle sue proporzioni.
 - **I disegni comuni** stanno una volta sola, in `parts`: le marche, il codice a barre, la tabella dei valori. Chi li usa decide i colori.
-- **Il nome** è quello corto del catalogo (`etichetta_it`, `etichetta_en`). Riempie il suo riquadro senza uscirne: con un nome lungo le lettere si rimpiccioliscono. ✅ Provato in due lingue con tutti e venti, anche con il più lungo, LACTOSE-FREE.
+- **Il nome** è quello corto del catalogo (`etichetta_it`, `etichetta_en`). Riempie il suo riquadro senza uscirne: con un nome lungo le lettere si rimpiccioliscono. ✅ Provato in due lingue con tutti, anche con il più lungo.
+- **Niente abbreviazioni sulla confezione.** Dove il nome corto è tagliato per stare sul cartellino («FETTE BISCOTT.», «ACQUA FRIZZ.», «LATTE SL») il foglio scrive il nome intero del catalogo, in maiuscolo: è il passo `full`, che va su due righe se così le lettere vengono più grandi. Cartellini e colli tengono il corto. Una prova ferma chi se ne dimentica. *Perché:* su una scatola vera le abbreviazioni non ci sono. 💡
 - **Dove il nome non sta:** mai su una piega, su un bordo o su una saldatura.
 
-**Le marche sono nostre, una per più prodotti.** 💡 Nella fase 1 sono nove; le altre arrivano con la fase 2:
+**Le marche sono nostre, una per più prodotti.** 💡 Nella fase 1 sono nove; con il giro 1 della fase 2 diventano ventinove:
 
 | Marca | Prodotti |
 |---|---|
 | Allegrano | Spaghetti, penne |
 | Molino Ventoro | Farina, riso, couscous, polenta |
 | Dolcemare | Zucchero, sale |
-| Collefronda | Olio, aceto |
+| Collefronda | Olio, aceto, pesto |
 | Malgabella | Latte, latte senza lattosio, panna, burro |
 | Nuvolì | Yogurt, budino |
 | Biancaperla | Mozzarella, ricotta |
 | Sfoglianna | Pasta fresca |
 | Piumetta | Uova |
-| Solcampo | Pelati |
+| Solcampo | Pelati, passata, ceci, fagioli, piselli, mais |
+| Tuffella | Ketchup, maionese |
 | Capolampo | Tonno |
+| Arabruna | Caffè |
+| Altafoglia | Tè, tè freddo |
+| Fondenera | Cacao, crema di nocciole, cioccolato |
+| Bontalba | Cereali, muesli, barrette |
+| Buonamadia | Biscotti, fette biscottate, cracker, grissini, taralli |
+| Ronzalba | Miele |
 | Moranda | Confettura |
-| Bontalba | Cereali |
-| Crocandella | Patatine |
+| Crocandella | Patatine, popcorn, arachidi |
+| Birillina | Caramelle, chewing gum |
 | Bracevera | Pizza surgelata |
 | Pratofranco | Carne in vaschetta |
 | Fontelieve | Acqua naturale e frizzante |
-| Spumarola | Cola, aranciata, limonata |
+| Spumarola | Cola, aranciata, limonata, gassosa |
+| Pomalba | Succo di mela, succo di pera |
+| Voltanera | Bevanda energetica |
 | Orsalta | Birra |
-| Tenuta Serravento | Vino rosso |
+| Tenuta Serravento | Vino rosso, vino bianco, spumante |
 
 - Somigliano a quelle vere nello stile e nei colori di genere; nome e disegno no. Non si cambia una lettera a una marca vera e non se ne ricalca il logo. *Perché:* il gioco andrà online.
-- Prima di scegliere un nome si cerca se c'è già un alimentare che si chiama così. ✅ Per questi venti una ricerca sul web non ha trovato niente. Non è un controllo sul registro dei marchi. ❓
+- **Si guarda l'insieme, non solo il nome:** colore, forma e segno, messi insieme, possono ricordare una marca vera anche se il nome è nostro. Se succede, si cambia un pezzo. ✅ È servito sei volte: la cola aveva un'onda bianca sul rosso e ora ha le bollicine; la crema di nocciole aveva coperchio e carta bianchi con la fascia rossa e ora è color cioccolato e crema; le patatine avevano il nastro rosso sul giallo e ora è verde; la bevanda energetica aveva fasce blu in diagonale e ora una scossa; il latte senza lattosio era viola con le cime bianche e ora è verde chiaro; l'aranciata aveva l'etichetta blu sull'arancione e ora è crema, con la foglia verde.
+- Prima di scegliere un nome si cerca se c'è già un alimentare che si chiama così. ✅ Per tutte queste una ricerca sul web non ha trovato niente. Non è un controllo sul registro dei marchi. ❓
 - Prima di disegnare una confezione se ne guardano alcune vere, e si annota che cosa si è preso: la forma, dove sta la marca, che disegno ha.
 
 **Un prodotto senza foglio** si vende lo stesso: porta l'etichetta semplice del collo, con il pittogramma e il nome. `npm run models:check -- --phase 2` dice quali mancano.
@@ -536,10 +550,11 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 | Lo stesso in Media e in Bassa | 17 ms | 0,13 s | 0,15 s |
 | Memoria della scheda in Alta, a 256 punti | 7 MB | 52 MB | 59 MB |
 | Memoria in Media e in Bassa, a 128 punti | 1,7 MB | 13 MB | 15 MB |
-| Da scaricare, una volta sola | 37 kB | circa 200 kB | circa 220 kB |
+| Da scaricare, una volta sola | 37 kB | circa 270 kB | circa 300 kB |
 
 - **Non sono troppi.** La memoria è la stessa delle etichette semplici: uno strato per prodotto c'era già, ed era già contato in [negozio-3d.md](negozio-3d.md), 4.3. Su questo Mac il negozio si apre in 0,3-0,8 secondi: di questi, i venti fogli ne prendono 0,02.
-- **Ciò che cresce è il file da scaricare**: 0,9 kB per ogni foglio semplice, più i disegni comuni. ✅ Con i primi quattordici della fase 2 il file è passato da 37 a 77 kB, quasi 3 kB l'uno: pizza, cereali e patatine hanno un disegno grande. Andando avanti così, a 156 fogli sarebbero circa 430 kB e non 200. 💡 Va bene fino a 450 kB a catalogo finito: se li passa, si semplificano i disegni più grandi. Per questo sta a parte, e si chiede insieme ai modelli: non pesa sulla prima pagina.
+- **Ciò che cresce è il file da scaricare**: 0,9 kB per ogni foglio semplice, più i disegni comuni. ✅ Con 66 fogli il file è di 113 kB: i 46 della fase 2 pesano in media 1,7 kB l'uno, perché frutti, biscotti e marche sono pezzi comuni. Andando avanti così, a 156 fogli sarebbero circa 270 kB e a 178 circa 300. 💡 Il limite è 450 kB: se li passa, si semplificano i disegni più grandi. Lo guardano `models:check` (M15) e, sul sito costruito, una prova di `test:limits`.
+- **Viaggia come un modello, non come programma.** ✅ Sta accanto ai `.glb`, e si chiede insieme a loro con la sua impronta nell'indirizzo: cambia un disegno, cambia l'indirizzo, e nessuno resta con le etichette vecchie. Arriva compresso. Il negozio non si mostra finché non c'è; se la rete cade si propone «Riprova», e se il sito non ce l'ha più le confezioni portano l'etichetta semplice. Il gioco lo legge come un dato e controlla ogni passo prima di disegnarlo: 2 ms in tutto. *Perché:* prima era un pezzo del programma, e con 66 fogli la prima volta si scaricavano 921 kB contro un limite di 900; ora sono 774.
 - **Se un giorno pesasse**, si disegnano solo i prodotti che il negozio vende, e gli altri quando servono. Oggi non serve. 💡
 
 **I freschi e gli oggetti** (111 prodotti) non hanno etichetta: su una mela o su un divano non c'è scritto niente. Hanno zone di colore, come gli arredi. Il nome si legge sul cartellino, sul collo e nella scheda. 💡
@@ -550,8 +565,9 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 
 - **Un disegno nuovo si guarda in fila con gli altri, piccolo.** Una prova misura quanto due pittogrammi sono diversi a 16 pixel, e ferma quelli che si somigliano. ✅ La saliera in piedi, per esempio, sembrava la bottiglia del latte: adesso si rovescia, con i granelli che cadono.
 - **Si disegna la cosa, non il suo pacco:** una spiga per la farina, le zollette per lo zucchero, l'ampolla per l'aceto. I pacchi, a 16 pixel, sono tutti rettangoli. 💡
+- **Se due si somigliano si cambia il disegno, non la misura della prova.** ✅ Riso, cereali e pesto erano tre ciotole: ora una è colma, una ha una riga e gli anelli, una è un mortaio con il bordo. Il pomodoro di passata e pelati è tagliato a metà, così quello intero resta agli ortaggi.
 
-**Quale va su quale prodotto lo dice il nome**, e lo cerca `pictogramOf` in `src/shared/symbols/pictograms.ts`, uguale per gioco e tablet: si prende quello con l'`id` del prodotto; se non c'è, quello del suo gruppo di simili (`simili` nel catalogo); se manca anche quello, quello del reparto. 💡 Così spaghetti, penne e pasta fresca ne hanno uno solo, e ogni vino ha il suo. Le buste di carta non hanno un reparto, quindi ne hanno uno loro. Per la fase 1 ne bastano 14, per tutto il catalogo circa 176, più i 24 dei reparti. ✅ contati
+**Quale va su quale prodotto lo dice il nome**, e lo cerca `pictogramOf` in `src/shared/symbols/pictograms.ts`, uguale per gioco e tablet: si prende quello con l'`id` del prodotto; se non c'è, quello del suo gruppo di simili (`simili` nel catalogo); se manca anche quello, quello del reparto. 💡 Così spaghetti, penne e pasta fresca ne hanno uno solo, e ogni vino ha il suo. Le buste di carta non hanno un reparto, quindi ne hanno uno loro. Per la fase 1 ne bastano 14; con conserve, colazione, snack e bevande sono 33, per 65 prodotti. Per tutto il catalogo ne servono circa 176, più i 24 dei reparti. ✅ contati
 
 **Due colori.** Il principale lo dice il catalogo; il secondo, per tappo e coperchio, lo decide il foglio (`second`). Dove un foglio non c'è lo calcola il gioco dal codice del prodotto, sempre uguale. La riga colorata del cartellino resta il principale; se è quasi bianco, è il secondo (AS-37). ✅ Nel catalogo di oggi non ci sono due prodotti dello stesso reparto con la stessa forma e lo stesso colore.
 
@@ -559,7 +575,7 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 
 **Quando una forma si deforma troppo si rifà su misura.** Rimpicciolire o ingrandire non fa danni; allungare un lato solo sì, perché schiaccia gli smussi. Il limite è questo: nessun lato si allunga più del doppio di un altro. 💡 Oggi lo superano 13 prodotti su 289 ✅: righelli, matite, padelle, astucci, tastiere, olive, poltrone relax, letti a castello, comodini, insalata di riso, penne stilografiche, tablet, poltrone. A questi si aggiungono gli sgabelli, che usano la forma della sedia ma non hanno lo schienale. 💡 Per tutti e quattordici `build.py` chiama la stessa funzione con le misure vere del prodotto e scrive un file in più, come `shape-cabinet--nightstands.glb`. La funzione può così cambiare anche i pezzi: un'anta per il comodino e due per l'armadio, un cuscino per la poltrona e due per il divano. `index.json` dice al gioco quali prodotti hanno un file loro. Le forme del catalogo restano le stesse.
 
-**Anche chi non somiglia alla sua forma ha un file suo.** 💡 Sono otto: vino rosso (`shape-glass-bottle`, che è una bottiglia d'olio), mele, arance e pomodori (`shape-round-produce`), carote (`shape-long-produce`), salmone e orata (`shape-fish`), cozze (`shape-seafood`). *Perché:* un filetto di salmone non è un pesce intero, e una mela rossa con un altro colore non diventa un'arancia. L'elenco è in `scripts/models/catalog.ts`.
+**Anche chi non somiglia alla sua forma ha un file suo.** 💡 Sono undici: vino rosso, vino bianco, spumante e passata (`shape-glass-bottle`, che è una bottiglia d'olio), mele, arance e pomodori (`shape-round-produce`), carote (`shape-long-produce`), salmone e orata (`shape-fish`), cozze (`shape-seafood`). *Perché:* un filetto di salmone non è un pesce intero, e una mela rossa con un altro colore non diventa un'arancia. L'elenco è in `scripts/models/catalog.ts`.
 
 **Come stanno i pezzi sulle assi (M12, M13).** Il catalogo dice quanti pezzi tiene un ripiano e quanta aria c'è sopra ogni asse, la `luce`. Il modello mette tutte le assi che ci stanno nello spazio di M12 (3.2). Il gioco poi riempie prima tutto il davanti, un pezzo accanto all'altro, e solo dopo va in profondità; e ingrandisce i pezzi finché può ([negozio-3d.md](negozio-3d.md), 4.2). ✅ Ho rifatto il conto sul catalogo del 24 dicembre, con la stessa funzione che li dispone e senza minimi di comodo: 2.329 coppie ammesse fra scaffali, frigoriferi, vetrine dei freschi e prodotti; altre 63 sono escluse perché il prodotto è più alto della `luce`. Le confezioni erano ancora le 27 di prima della decisione 63: le nuove hanno ingombri vicini, e i pezzi per ripiano non sono cambiati.
 
@@ -921,7 +937,7 @@ def door_cooler(m, item):
 1. Cerca in `forme.csv` una forma che va già bene. Se c'è, basta la riga del prodotto: forma, colore, etichetta nelle due lingue, misure se sono diverse da quelle della forma. Un eventuale file su misura lo fa da solo `build.py` (sezione 7). Poi vai al punto 4.
 2. Se no, chiedi al direttore la riga della forma nuova, con le misure vere in centimetri.
 3. Aggiungi la funzione in `art/shapes/packages.py`, con le zone `body`, `cap` (se c'è) e `label`. Per l'etichetta ci sono due mattoni: uno piano e uno che fa il giro.
-4. **Guarda qualche confezione vera** di quel prodotto, poi disegna il foglio: una funzione in `art/prints/packs.py`, con il nome del prodotto. La marca si sceglie fra le nostre (sezione 7); se ne serve una nuova, prima si cerca se esiste già. Un disegno che serve a due prodotti va in `PARTS`.
+4. **Guarda qualche confezione vera** di quel prodotto, poi disegna il foglio: una funzione nel file del suo reparto, in `art/prints/`, con il nome del prodotto. La marca si sceglie fra le nostre (sezione 7); se ne serve una nuova, prima si cerca se esiste già. Un disegno che serve a due prodotti va in `PARTS`.
 5. Se il prodotto non ha un pittogramma, né suo né del suo gruppo, disegnalo in `labels.json` (sezione 7).
 6. `npm run models -- packages`, poi `npm run models:check`: M27 guarda il foglio, M18 se è dritto. Per ritoccare solo il disegno basta `npm run models -- packs`.
 7. Guardala sul ripiano, accanto alle altre della stessa marca e dello stesso reparto: da 12 metri si riconoscono la forma e il colore, da 5 si leggono la marca e il nome, in italiano e in inglese, davanti e dietro.

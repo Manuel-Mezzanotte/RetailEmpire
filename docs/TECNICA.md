@@ -122,7 +122,7 @@ Con due correzioni imposte ai pacchetti degli altri (`overrides`): in `@prisma/c
 docs/                 i documenti; docs/catalogo/ è la fonte di arredi, prodotti e nodi
 docs/fasi/            per ogni fase, chi costruisce quale regola e in quale giro
 art/                  i programmi di Blender
-public/models/        i .glb e index.json
+public/models/        i .glb, packs.json (i disegni delle confezioni) e index.json
 public/logo/          il logo che sta accanto al nome
 public/               anche fonts/, music/ e manual/: caratteri, brani, immagini del manuale; e menu/shop.webp, l'immagine del menu
 prisma/               tabelle del database e migrazioni
@@ -481,7 +481,8 @@ Tutti qui, tranne quelli del disegno e dei modelli, che sono in [negozio-3d.md](
 | Memoria del processo delle regole | 250 MB | 39 MB per mille mappe delle strade |
 | Una partita salvata, compressa | 2,5 MB in prova; il sito ne accetta 3 | 1,92 nel caso peggiore |
 | L'immagine di uno slot | 40 kB | 27, con il negozio pieno |
-| Programma da scaricare la prima volta (JavaScript e stile, compressi) | 900 kB | – (AI Giants ne pesa 907) |
+| Programma da scaricare la prima volta (JavaScript e stile, compressi) | 900 kB | 774 (AI Giants ne pesa 907) |
+| I disegni di tutte le confezioni, compressi: un dato, che arriva con i modelli ([modelli.md](tecnica/modelli.md), 7) | 450 kB | 113, con 66 confezioni su 178 |
 
 - I tempi valgono su questo Mac. La prova prende il migliore di tre giri e fallisce a **cinque volte** il numero di oggi, o al limite se è più basso. *Perché:* con altri programmi aperti un tempo può raddoppiare da solo.
 - **Si conta il tempo di processore, non l'orologio** (`lasts`, in `tests/rules/timing.ts`). *Perché:* con più officine che provano insieme un programma aspetta il suo turno, e l'orologio conta anche l'attesa. ✅ Con il Mac carico l'orologio ha dato tre falsi allarmi su tre, il processore nessuno; un rallentamento messo apposta lo vede.
@@ -733,7 +734,7 @@ A differenza di AI Giants **non c'è `password`**: chi la dimentica può solo fa
 
 | Che cosa | Qui | Perché |
 |---|---|---|
-| I modelli | Si chiedono a `/models/<impronta>/<nome>.glb`. Il sito accetta solo i nomi scritti in `index.json` e manda la versione brotli preparata durante la costruzione. Chi non legge brotli riceve l'originale. Con un'impronta che non è quella di adesso risponde «non trovato» | Cambia il modello, cambia l'indirizzo: nessuno vede mai un modello vecchio con un gioco nuovo (guida 108). Per questo il gioco porta con sé `index.json`, con un import, e non lo scarica |
+| I modelli | Si chiedono a `/models/<impronta>/<nome>.glb`. Il sito accetta solo i nomi scritti in `index.json` e manda la versione brotli preparata durante la costruzione. Chi non legge brotli riceve l'originale. Allo stesso modo viaggiano i disegni delle confezioni, `/models/<impronta>/packs.json`: sono un dato, che il gioco legge e controlla passo per passo, e mai un pezzo di programma Con un'impronta che non è quella di adesso risponde «non trovato» | Cambia il modello, cambia l'indirizzo: nessuno vede mai un modello vecchio con un gioco nuovo (guida 108). Per questo il gioco porta con sé `index.json`, con un import, e non lo scarica |
 | La strada dei modelli | Sta in `src/pages/api/models/`, l'unica di quel tipo | Alle strade di `src/app` e a `src/proxy.ts` Next 16.5.3 toglie sempre l'intestazione `Content-Encoding`: il browser riceverebbe un file compresso senza saperlo. ✅ Provato in Chromium: lo scaffale 001 viaggia in 7 kB invece di 50 |
 | La cache | `Cache-Control: public, max-age=31536000, immutable`, nessun cookie, e una regola di Cloudflare per `/models/*` | Cloudflare tiene da solo immagini, stile e JavaScript, ma i `.glb` non sono nel suo elenco. 📖 [Cloudflare, Default cache behavior](https://developers.cloudflare.com/cache/concepts/default-cache-behavior/) |
 | Il peso dei salvataggi | Fino a 3 MB, contro i 30 kB di AI Giants, con un limite allo spazio che Manuel cambia quando vuole | Una partita da ipermercato pesa 1,92 MB dopo 365 giorni ✅. Quando lo spazio sta per finire arriva un avviso a lui; quando finisce si fermano solo le registrazioni nuove. Se il disco è quasi pieno il sito smette di salvare, e le copie aspettano nei browser (PA-126; [salvataggi.md](tecnica/salvataggi.md), 10) |

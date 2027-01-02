@@ -73,14 +73,14 @@ function drawable(path: string): boolean {
 
 /** Ciò che ogni foglio deve avere (AS-32, AS-33): il colore del prodotto e il nome, dentro il foglio. */
 function sheetWrong({ size: [wide, high], second, steps }: PackSheet): string[] {
-  const wrong: string[] = [], names = steps.filter((step) => step[0] === 'name')
+  const wrong: string[] = [], names = steps.filter((step) => step[0] === 'name' || step[0] === 'full')
   if (!isHex(second)) wrong.push(`il secondo colore è «${second}»`)
   if (!steps.flatMap(paintsOf).includes('main')) wrong.push('non usa il colore del prodotto')
   if (!names.length) wrong.push('non c’è il nome del prodotto')
   for (const step of steps) {
-    if (step[0] !== 'name' && step[0] !== 'text') continue
-    const [x, y, w, h] = step[0] === 'name' ? step.slice(2, 6) as number[] : step.slice(3, 7) as number[]
-    if (x < 0 || y < 0 || x + w > wide || y + h > high) wrong.push(`${step[0] === 'name' ? 'il nome' : `«${step[1]}»`} esce dal foglio`)
+    if (step[0] !== 'name' && step[0] !== 'full' && step[0] !== 'text') continue
+    const [x, y, w, h] = step[0] === 'text' ? step.slice(3, 7) as number[] : step.slice(2, 6) as number[]
+    if (x < 0 || y < 0 || x + w > wide || y + h > high) wrong.push(`${step[0] === 'text' ? `«${step[1]}»` : 'il nome'} esce dal foglio`)
   }
   return wrong
 }

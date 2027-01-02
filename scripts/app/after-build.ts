@@ -1,5 +1,5 @@
 // L'ultimo pezzo di `npm run build`, dopo Next:
-// 1. prepara la versione brotli di ogni modello, che il sito manda al posto dell'originale (docs/TECNICA.md, 14);
+// 1. prepara la versione brotli di ogni modello e dei fogli delle confezioni, che il sito manda al posto dell'originale (docs/TECNICA.md, 14);
 // 2. controlla che nel gioco per il sito non sia finita nessuna controfigura (docs/TECNICA.md, 11).
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -14,14 +14,14 @@ const MODELS = 'public/models'
 /** Le compresse stanno in `.next/models`, che la costruzione dopo cancella; una copia resta in `.next/cache`, che non cancella. */
 async function compressModels(): Promise<void> {
   if (!existsSync(`${MODELS}/index.json`)) return console.log('Modelli: ancora nessuno.')
-  const { files } = JSON.parse(readFileSync(`${MODELS}/index.json`, 'utf8')) as ModelIndex
+  const { files, packs } = JSON.parse(readFileSync(`${MODELS}/index.json`, 'utf8')) as ModelIndex
   mkdirSync('.next/models', { recursive: true })
   mkdirSync('.next/cache/models', { recursive: true })
   const weights = await Promise.all(
-    Object.entries(files).map(async ([name, { hash }]) => {
-      const original = readFileSync(`${MODELS}/${name}.glb`)
+    [...Object.entries(files).map(([name, { hash }]) => ({ name: `${name}.glb`, hash })), { name: 'packs.json', hash: packs.hash }].map(async ({ name, hash }) => {
+      const original = readFileSync(`${MODELS}/${name}`)
       const found = createHash('sha256').update(original).digest('hex').slice(0, hash.length)
-      if (found !== hash) throw new Error(`${name}.glb ha impronta ${found}, ma in index.json c'è ${hash}: rilancia npm run models.`)
+      if (found !== hash) throw new Error(`${name} ha impronta ${found}, ma in index.json c'è ${hash}: rilancia npm run models.`)
       const kept = `.next/cache/models/${hash}.br`
       if (!existsSync(kept)) {
         writeFileSync(kept, await compress(original, { params: { [constants.BROTLI_PARAM_QUALITY]: constants.BROTLI_MAX_QUALITY, [constants.BROTLI_PARAM_SIZE_HINT]: original.length } }))
@@ -32,7 +32,7 @@ async function compressModels(): Promise<void> {
     }),
   )
   const total = (which: 0 | 1) => Math.round(weights.reduce((sum, weight) => sum + weight[which], 0) / 1000)
-  console.log(`Modelli: ${weights.length}, da ${total(0)} a ${total(1)} kB con brotli.`)
+  console.log(`Modelli, con i fogli delle confezioni: ${weights.length} file, da ${total(0)} a ${total(1)} kB con brotli.`)
 }
 
 function refuseStandIns(): void {

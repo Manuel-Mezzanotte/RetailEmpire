@@ -1,19 +1,46 @@
-// Disegna ciò che è stampato su una confezione (docs/tecnica/modelli.md, 7; AS-32, AS-33): il foglio del suo prodotto, con il nome corto nella
+// Disegna ciò che è stampato su una confezione (docs/tecnica/modelli.md, 7; AS-32, AS-33): il foglio del suo prodotto, con il nome nella
 // lingua di chi gioca. Il foglio riempie tutto il quadrato; sulla confezione torna delle sue proporzioni, perché la forma le ha uguali.
-import type { PackSheets, Paint, Step } from '../shared/symbols/pack-sheets'
+import type { Letters, PackSheet, PackSheets, Paint, Step, Where } from '../shared/symbols/pack-sheets'
 import { FONT, NARROW_FONT } from './labels'
 
-/** I fogli di tutte le confezioni. Pesano, e all'ingresso del gioco non servono: si chiedono insieme ai modelli. */
-export async function loadSheets(): Promise<PackSheets> {
-  const { default: sheets } = await import('../shared/symbols/packs.json')
-  return sheets as unknown as PackSheets
+type Check = (value: unknown) => boolean
+const text: Check = (value) => typeof value === 'string', number: Check = Number.isFinite
+const oneOf = (...words: readonly string[]): Check => (value) => words.includes(value as string)
+const listOf = (each: Check): Check => (value) => Array.isArray(value) && value.every(each)
+const named = (each: Check): Check => (value) => typeof value === 'object' && value !== null && !Array.isArray(value) && Object.values(value).every(each)
+const box: readonly Check[] = [text, number, number, number, number, oneOf('left', 'center', 'right'), oneOf('normal', 'narrow')]
+/** Che cosa porta ogni passo, dopo la parola che dice che cosa fare: lo stesso elenco di `Step`. */
+const STEPS: Readonly<Record<Step[0], readonly Check[]>> = {
+  fill: [text, text], line: [text, number, text], dots: [text, number, listOf(number)], clip: [text, (inside) => steps(inside)], tile: [number, number, number, number, (each) => steps(each)],
+  use: [text, number, number, number, number, named(text)], name: box, full: box, text: [text, ...box],
+}
+const steps: Check = listOf((step) => {
+  if (!Array.isArray(step) || !Object.hasOwn(STEPS, step[0] as string)) return false
+  const wanted = STEPS[step[0] as Step[0]]
+  return step.length === wanted.length + 1 && wanted.every((right, i) => right(step[i + 1]))
+})
+const sheet: Check = (value) => {
+  const { size, second, steps: todo } = (value ?? {}) as Partial<Record<keyof PackSheet, unknown>>
+  return listOf(number)(size) && (size as readonly number[]).length === 2 && text(second) && steps(todo)
+}
+
+/** I fogli di tutte le confezioni, dal file del sito, `packs.json`. È un dato: lo si legge e lo si guarda tutto, e non si esegue mai niente di ciò che c'è scritto. */
+export function readSheets(file: ArrayBuffer): PackSheets {
+  const sheets = JSON.parse(new TextDecoder().decode(file)) as Partial<PackSheets> | null
+  if (!named(steps)(sheets?.parts) || !named(sheet)(sheets?.packs)) throw new Error('i fogli delle confezioni non si leggono')
+  return sheets as PackSheets
 }
 
 /** Il carattere si scrive grande e si rimpicciolisce: sotto un punto i browser non lo disegnano. */
 const BIG = 100
+/** Quanto spazio c'è fra due righe, rispetto a quanto è alta una maiuscola. */
+const GAP = 0.35
 
-/** Il foglio di un prodotto in un quadrato di `size` punti. `main`: il suo colore, quello del catalogo. `name`: il suo nome corto. */
-export function drawSheet(pen: CanvasRenderingContext2D, { parts, packs }: PackSheets, product: string, main: string, name: string, size: number): void {
+/** Come si chiama un prodotto nella lingua di chi gioca: il nome corto dei cartellini, e quello intero. */
+export interface Names { readonly label: string; readonly full: string }
+
+/** Il foglio di un prodotto in un quadrato di `size` punti. `main`: il suo colore, quello del catalogo. */
+export function drawSheet(pen: CanvasRenderingContext2D, { parts, packs }: PackSheets, product: string, main: string, names: Names, size: number): void {
   const { size: [width, height], second, steps } = packs[product]
 
   function draw(todo: readonly Step[], paints: Readonly<Record<string, Paint>>): void {
@@ -64,19 +91,35 @@ export function drawSheet(pen: CanvasRenderingContext2D, { parts, packs }: PackS
         break
       }
       case 'name':
+        write([[names.label]], tint, ...rest(step))
+        break
+      case 'full': {
+        const words = names.full.split(' ')
+        write(words.map((_, i) => [words.slice(0, i), words.slice(i)].filter((line) => line.length).map((line) => line.join(' '))), tint, ...rest(step))
+        break
+      }
       case 'text': {
-        const [text, paint, x, y, wide, high, where, letters] = step[0] === 'name' ? [name, ...rest(step)] as const : rest(step)
-        pen.font = `600 ${BIG}px "${letters === 'narrow' ? NARROW_FONT : FONT}"`
-        const capital = pen.measureText('H').actualBoundingBoxAscent, { actualBoundingBoxLeft: left, actualBoundingBoxRight: right } = pen.measureText(text)
-        const scale = Math.min(high / capital, wide / (left + right)), spare = wide - (left + right) * scale
-        pen.fillStyle = tint(paint)
-        apart(() => {
-          pen.translate(x + left * scale + { left: 0, center: spare / 2, right: spare }[where], y + (high + capital * scale) / 2)
-          pen.scale(scale, scale)
-          pen.fillText(text, 0, 0)
-        })
+        const [text, ...where] = rest(step)
+        write([[text]], tint, ...where)
       }
     }
+  }
+  /** Una scritta grande quanto il suo riquadro permette. `ways`: i modi di dividerla in righe; vince quello che viene più grande. */
+  function write(ways: readonly (readonly string[])[], tint: (paint: Paint) => string, paint: Paint, x: number, y: number, wide: number, high: number, where: Where, letters: Letters): void {
+    pen.font = `600 ${BIG}px "${letters === 'narrow' ? NARROW_FONT : FONT}"`
+    const capital = pen.measureText('H').actualBoundingBoxAscent
+    const [{ lines, scale }] = ways.map((texts) => {
+      const lines = texts.map((text) => ({ text, size: pen.measureText(text) })).map(({ text, size }) => ({ text, left: size.actualBoundingBoxLeft, long: size.actualBoundingBoxLeft + size.actualBoundingBoxRight }))
+      return { lines, scale: Math.min(high / (capital * (lines.length + GAP * (lines.length - 1))), wide / Math.max(...lines.map(({ long }) => long))) }
+    }).sort((a, b) => b.scale - a.scale)
+    const tall = capital * scale, top = y + (high - tall * (lines.length + GAP * (lines.length - 1))) / 2
+    pen.fillStyle = tint(paint)
+    for (const [i, { text, left, long }] of lines.entries()) apart(() => {
+      const spare = wide - long * scale
+      pen.translate(x + left * scale + { left: 0, center: spare / 2, right: spare }[where], top + tall * (1 + i * (1 + GAP)))
+      pen.scale(scale, scale)
+      pen.fillText(text, 0, 0)
+    })
   }
   function apart(paint: () => void): void {
     pen.save()

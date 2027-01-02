@@ -6,9 +6,10 @@ import { ROOT, table } from '../../scripts/models/catalog'
 import { openFolder } from '../../scripts/models/folder'
 import { checkSheets, printed } from '../../scripts/models/sheets'
 import type { PackSheet, PackSheets, Step } from '../../src/shared/symbols/pack-sheets'
-import written from '../../src/shared/symbols/packs.json'
 
-const sheets = written as unknown as PackSheets, { models } = openFolder(path.join(ROOT, 'public/models'))
+const { models, packs } = openFolder(path.join(ROOT, 'public/models'))
+assert.ok(packs, 'packs.json non c’è')
+const { sheets } = packs
 const modelOf = (shape: string) => models.get(`shapes/${shape}`)?.model
 /** Che cosa dice M27 dopo aver cambiato il foglio della farina, o i disegni comuni. */
 function after(change: Partial<PackSheet> | ((flour: PackSheet) => Partial<PackSheet>), parts: PackSheets['parts'] = {}): string[] {
@@ -61,6 +62,9 @@ test('AS-32 e AS-33: ogni foglio porta il colore del prodotto e il suo nome, scr
   const [wide, high] = sheets.packs.flour.size
   assert.deepEqual(after(plus(['name', 'main', wide - 20, 10, 20, 10, 'left', 'normal'])), [])
   assert.deepEqual(after(plus(['name', 'main', wide - 20, 10, 21, 10, 'left', 'normal'])), ['flour: il nome esce dal foglio'])
+  // il nome intero vale come il nome: basta uno dei due
+  assert.deepEqual(after(({ steps }) => ({ steps: steps.map((step) => (step[0] === 'name' ? ['full', ...step.slice(1)] as unknown as Step : step)) })), [])
+  assert.deepEqual(after(plus(['full', 'main', wide - 20, 10, 21, 10, 'left', 'normal'])), ['flour: il nome esce dal foglio'])
   assert.deepEqual(after(plus(['text', '1 kg', 'main', 10, high - 5, 20, 6, 'left', 'normal'])), ['flour: «1 kg» esce dal foglio'])
 })
 
@@ -74,4 +78,11 @@ test('M27: sulla sua forma il foglio non si stira più di una volta e mezza da u
 test('M27: un foglio senza il suo prodotto non serve a niente', () => {
   const [[name, problems], ...others] = checkSheets({ ...sheets, packs: { ...sheets.packs, apples: sheets.packs.flour } }, modelOf)
   assert.deepEqual([name, problems.map(({ text }) => text), others], ['apples', ['nel catalogo non c’è una confezione con questo nome'], []])
+})
+
+test('AS-32: su una confezione non c’è mai un nome abbreviato, né in italiano né in inglese', () => {
+  for (const { id, etichetta_it, etichetta_en } of printed()) {
+    if (!(id in sheets.packs) || ![etichetta_it, etichetta_en].some((label) => /\.| SL$/.test(label))) continue
+    assert.ok(!sheets.packs[id].steps.some(([kind]) => kind === 'name'), `${id}: sulla confezione c’è «${etichetta_it}»`)
+  }
 })

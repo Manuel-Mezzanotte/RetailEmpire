@@ -1,5 +1,6 @@
 {
   "blender": "5.3.1",
+  "packs": {"hash": "a3927df4", "bytes": 499298},
   "files": {
     "building": {"hash": "a8ac6c12", "bytes": 136076, "triangles": [1282, 470], "zones": ["in_wall", "in_band", "in_trim", "in_skirting", "out_wall", "out_band", "out_trim", "out_skirting", "frame", "handle", "plate", "glass"], "points": ["wall_near", "wall_far", "partition_near", "partition_far", "wall-corner_near", "wall-corner_far", "partition-corner_near", "partition-corner_far", "wall-with-window_near", "wall-with-window_far", "wall-with-large-window_near", "wall-with-large-window_far", "window_near", "window_far", "door_near", "door_far", "interior-door_near", "interior-door_far", "door-leaf_near", "door-leaf_far", "interior-door-leaf_near", "interior-door-leaf_far"]},
     "furniture/001": {"hash": "9c92a8f7", "bytes": 48128, "triangles": [978, 122], "zones": ["structure", "shelves", "edges", "back", "foot"], "points": ["board_1_1", "board_1_2", "board_1_3", "board_1_4", "price_1", "take_1", "staff_1"]},
@@ -48,6 +49,7 @@
     "shapes/shape-bananas": {"hash": "75b94460", "bytes": 16968, "triangles": [374, 60], "zones": ["skin", "tip", "stem"], "points": [], "lay": "heap"},
     "shapes/shape-bottle": {"hash": "e68f28c8", "bytes": 15340, "triangles": [178, 48], "zones": ["cap", "label"], "points": []},
     "shapes/shape-box": {"hash": "2033261c", "bytes": 6052, "triangles": [44, 12], "zones": ["body", "label"], "points": []},
+    "shapes/shape-brick-pack": {"hash": "349694fc", "bytes": 10036, "triangles": [86, 22], "zones": ["body", "label"], "points": []},
     "shapes/shape-can": {"hash": "c36beb74", "bytes": 14420, "triangles": [178, 38], "zones": ["body", "label"], "points": [], "stacks": true},
     "shapes/shape-carton": {"hash": "2bd0a4d8", "bytes": 7080, "triangles": [54, 12], "zones": ["body", "label"], "points": []},
     "shapes/shape-cup": {"hash": "a7a116f9", "bytes": 15072, "triangles": [178, 38], "zones": ["body", "cap", "label"], "points": [], "stacks": true},
@@ -59,12 +61,16 @@
     "shapes/shape-fish--sea-bream": {"hash": "71d6683c", "bytes": 17388, "triangles": [225, 49], "zones": ["skin", "back", "belly", "gill", "fin", "ring", "eye"], "points": [], "lay": "tiles"},
     "shapes/shape-flat-box": {"hash": "6117c39b", "bytes": 7524, "triangles": [32, 28], "zones": ["body", "label"], "points": [], "stacks": true},
     "shapes/shape-flat-can": {"hash": "7ba54959", "bytes": 14412, "triangles": [178, 38], "zones": ["body", "label"], "points": [], "stacks": true},
-    "shapes/shape-glass-bottle": {"hash": "6bcbedac", "bytes": 14168, "triangles": [176, 48], "zones": ["body", "cap", "label"], "points": []},
-    "shapes/shape-glass-bottle--red-wine": {"hash": "80c7d6fe", "bytes": 14076, "triangles": [174, 48], "zones": ["body", "cap", "label"], "points": []},
+    "shapes/shape-glass-bottle": {"hash": "4e03104f", "bytes": 14168, "triangles": [176, 48], "zones": ["body", "cap", "label"], "points": []},
+    "shapes/shape-glass-bottle--red-wine": {"hash": "428cdf7b", "bytes": 14076, "triangles": [174, 48], "zones": ["body", "cap", "label"], "points": []},
+    "shapes/shape-glass-bottle--sparkling-wine": {"hash": "ba8647bc", "bytes": 14492, "triangles": [178, 48], "zones": ["body", "cap", "label"], "points": []},
+    "shapes/shape-glass-bottle--tomato-puree": {"hash": "2c986fa6", "bytes": 13956, "triangles": [174, 60], "zones": ["body", "cap", "label"], "points": []},
+    "shapes/shape-glass-bottle--white-wine": {"hash": "63274611", "bytes": 14080, "triangles": [174, 48], "zones": ["body", "cap", "label"], "points": []},
     "shapes/shape-gusset-bag": {"hash": "c47f5b6c", "bytes": 11044, "triangles": [108, 28], "zones": ["body", "cap", "label"], "points": []},
     "shapes/shape-header-bag": {"hash": "b8684c88", "bytes": 10800, "triangles": [98, 30], "zones": ["body", "cap", "label"], "points": []},
     "shapes/shape-jar": {"hash": "5d0d2978", "bytes": 15360, "triangles": [178, 54], "zones": ["body", "cap", "label"], "points": [], "stacks": true},
     "shapes/shape-leafy": {"hash": "a768d798", "bytes": 17680, "triangles": [318, 58], "zones": ["skin", "leaf", "heart", "root"], "points": [], "lay": "heap"},
+    "shapes/shape-long-box": {"hash": "72162e64", "bytes": 6056, "triangles": [44, 12], "zones": ["body", "label"], "points": [], "stacks": true},
     "shapes/shape-long-produce": {"hash": "ea2a5ff5", "bytes": 9960, "triangles": [158, 38], "zones": ["skin", "stem"], "points": [], "lay": "heap"},
     "shapes/shape-long-produce--carrots": {"hash": "fbf3a1ed", "bytes": 12656, "triangles": [198, 48], "zones": ["skin", "stem"], "points": [], "lay": "heap"},
     "shapes/shape-meat-tray": {"hash": "8e551999", "bytes": 9916, "triangles": [116, 20], "zones": ["body", "label"], "points": [], "lay": "layers"},
@@ -83,6 +89,7 @@
     "shapes/shape-seafood--mussels": {"hash": "1df86e40", "bytes": 24824, "triangles": [348, 60], "zones": ["skin", "edge", "meat", "pearl"], "points": [], "lay": "tiles"},
     "shapes/shape-small-box": {"hash": "58fd3e5a", "bytes": 6064, "triangles": [44, 12], "zones": ["body", "label"], "points": []},
     "shapes/shape-square-bottle": {"hash": "385e1970", "bytes": 15360, "triangles": [178, 36], "zones": ["body", "cap", "label"], "points": []},
+    "shapes/shape-squeeze-bottle": {"hash": "f6ce0d64", "bytes": 14264, "triangles": [178, 26], "zones": ["cap", "label"], "points": []},
     "shapes/shape-stand-up-pouch": {"hash": "6e4863e0", "bytes": 11408, "triangles": [124, 20], "zones": ["body", "label"], "points": []},
     "shapes/shape-upright-tray": {"hash": "ebf5cab6", "bytes": 10464, "triangles": [76, 44], "zones": ["body", "cap", "label"], "points": []},
     "shapes/shape-vacuum-pack": {"hash": "89f799ad", "bytes": 10036, "triangles": [86, 22], "zones": ["body", "label"], "points": []},
@@ -98,6 +105,9 @@
     "red-wine": "shapes/shape-glass-bottle--red-wine",
     "salmon": "shapes/shape-fish--salmon",
     "sea-bream": "shapes/shape-fish--sea-bream",
-    "tomatoes": "shapes/shape-round-produce--tomatoes"
+    "sparkling-wine": "shapes/shape-glass-bottle--sparkling-wine",
+    "tomato-puree": "shapes/shape-glass-bottle--tomato-puree",
+    "tomatoes": "shapes/shape-round-produce--tomatoes",
+    "white-wine": "shapes/shape-glass-bottle--white-wine"
   }
 }
