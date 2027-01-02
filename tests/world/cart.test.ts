@@ -76,7 +76,7 @@ const depth = (exits: Uint8Array, x: number, z: number): number => {
 }
 
 test('AS-89, AS-145: con le strade vere il carrello non entra negli arredi, non fa scatti e non sposta di scatto chi lo spinge', async () => {
-  for (const [game, from] of [['full-plan', 0], ['neighbourhood', 60]] as const) {
+  for (const [game, from] of [['full-plan', 0], ['neighbourhood', 60], ['neighbourhood', 120], ['neighbourhood', 300]] as const) {
     const shop = await runningShop(from, new LoadedShop(game, 'cart', from ? [] : [[0, { do: 'shop.open' }]])), { motion, plan } = shop.play, last = new Map<number, readonly [x: number, z: number, turn: number, personX: number, personZ: number]>()
     let looked = 0, into = 0, far = 0, fastest = 0, spins = 0, pushed = 0, deepest = 0
     shop.run(100, () => {
