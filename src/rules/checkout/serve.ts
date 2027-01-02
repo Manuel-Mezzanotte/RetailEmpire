@@ -3,6 +3,7 @@
 import { BAG_HOLDS, PAPER_BAGS, PAYING, SCAN } from '../../catalog'
 import type { Id, Time } from '../../shared/basics'
 import { beside } from '../beside'
+import { hasBought } from '../customers/memory'
 import { basketOf, goHome, visitOf } from '../customers/visit'
 import { moveUnits } from '../goods/move'
 import { sumOf } from '../goods/parts'
@@ -77,8 +78,12 @@ export function closeReceipt(state: State, cashier: PersonState, { checkout, cus
   pay(state, { kind: 'sale', about: checkout, lines, bags })
   earn(state, 'receipt')
   tell(state, { is: 'receipt', at: state.now, checkout: beside(state).furniture.of(checkout), total: totalOf(state) })
-  const { party } = visitOf(customer)
-  if (party) party.paid = state.now
+  const { group, party } = visitOf(customer)
+  if (party) {
+    party.paid = state.now
+    // il ricordo si scrive quando esce: se non ha ancora speso niente, questo è il suo primo acquisto. Un passante della fase 1 non è di un gruppo
+    if (!hasBought(state, group)) earn(state, 'firstPurchase')
+  }
   cashier.gesture = null
   customer.gesture = null
   leaveLine(state, customer)

@@ -39,6 +39,8 @@ export class CrowdWatcher {
   /** Il conto di oggi (SO-34), un cliente alla volta. */
   tally: Tally = newTally()
   private earned = 0
+  /** I gruppi che hanno già comprato qualcosa (SV-03). */
+  private readonly buyers = new Set<number>()
   private readonly start: { readonly xp: number }
   /** Un comando ha appena cambiato qualcosa: chi era a metà di un gesto ci può ripensare. */
   private shaken = false
@@ -515,7 +517,7 @@ export class CrowdWatcher {
       this.right(cashier.gesture !== null, 'nessuno serve il primo della fila, e si potrebbe', cashier, first)
     }
   }
-  /** CL-92, CL-159, SV-01, SO-17: tutto insieme, una volta sola. */
+  /** CL-92, CL-159, SV-01, SV-03, SO-17: tutto insieme, una volta sola. */
   private scanned(cashier: PersonState): void {
     const { state, old } = this, gesture = cashier.gesture!
     if (gesture.kind !== 'scan') return
@@ -530,7 +532,9 @@ export class CrowdWatcher {
     this.right(seenAs(row.lines) === seenAs([...taken, { product: BAGS, units: bags, price: 0 }]), 'sullo scontrino c’è altro (CL-159)', row.lines, taken)
     this.right(customer !== undefined && customer.visit!.leaving && customer.goods.length === 0, 'ha pagato, e non se ne va', customer)
     Object.assign(this.tally, { receipts: this.tally.receipts + 1, income: this.tally.income + income, goods: this.tally.goods + goods, bags: this.tally.bags + cost })
-    this.earned += 2
+    // SV-03: al primo acquisto di un gruppo, e a quello soltanto
+    this.earned += this.buyers.has(was.visit!.group) ? 2 : 2 + 3
+    this.buyers.add(was.visit!.group)
     this.count('scontrino')
   }
 

@@ -5,6 +5,7 @@ import { PAPER_BAGS } from '../../src/catalog'
 import { openReady } from '../../src/ready'
 import { advance, check, pack, unpack, type State } from '../../src/rules'
 import { daysOf, remember } from '../../src/rules/customers/memory'
+import { homeOf } from '../../src/rules/customers/neighbourhood'
 import { leave } from '../../src/rules/people/people'
 import type { PartyState, PersonState } from '../../src/rules/state'
 import { setWake } from '../../src/rules/time/wakes'
@@ -52,6 +53,28 @@ test('CL-132, CL-134: chi esce a mani vuote ha un ricordo senza spesa; chi non �
   assert.deepEqual([empty, outside, passing].map((one) => state.people.includes(one)), [false, false, false])
   assert.deepEqual(state.history.visits.map(({ group, paid, taken, moment }) => [group, paid, taken, moment !== null]), [[40, null, [], true]])
   assert.deepEqual(state.groups, [{ id: 40, wardrobe: 1, visits: 1, first: 1, last: 1, days: 1, spent: 0, departments: [], recent: [] }])
+})
+
+test('SV-03: il primo acquisto di un gruppo dà 3 XP oltre ai 2 dello scontrino; i suoi dopo no, nemmeno un altro giorno; quello di un altro gruppo sì, anche di un visitatore', () => {
+  const state = served(), xp: number[] = []
+  /** Viene, compra il riso ed esce. Uno a cui il prezzo non va bene ha la stessa lista, e non compra. */
+  const visit = (group: number, buys = true): void => {
+    const before = state.growth.xp, person = neighbour(state, group, ['rice'], [4, 6])
+    if (!buys) Object.assign(person.visit!, { party: party(state, { budget: 1 }) })
+    while (state.people.includes(person)) advance(state, state.now + 500)
+    xp.push(state.growth.xp - before)
+  }
+  visit(5_801, false)
+  visit(5_801)
+  visit(5_801)
+  assert.equal(homeOf(7_605).profile, 'visitor')
+  visit(7_605)
+  advance(state, state.now + DAY)
+  visit(5_801)
+  // a mani vuote niente; chi era già entrato senza comprare ha ancora il suo primo acquisto da fare
+  assert.deepEqual(xp, [0, 5, 2, 5, 2])
+  assert.deepEqual(state.groups.map(({ id, visits }) => [id, visits]), [[5_801, 4], [7_605, 1]])
+  sound(state)
 })
 
 test('CL-132: le visite si tengono sette giorni, il ricordo per sempre: le date degli ultimi ventotto, e gli ultimi sei prodotti diversi', () => {

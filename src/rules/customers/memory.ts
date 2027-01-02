@@ -21,6 +21,8 @@ export function remember(state: State, { id, look, wardrobe, visit }: PersonStat
   known.visits++
   if (party.paid !== null) bought(known, taken)
 }
+/** Ha già comprato qualcosa, in una visita finita (SV-03). */
+export const hasBought = ({ groups }: State, group: number): boolean => (findById(groups, group)?.spent ?? 0) > 0
 /** I suoi giorni visti da un'ultima visita più recente: ognuno è più lontano, e i più vecchi escono. */
 const shifted = (days: number, by: number): number => (days << by) & ((1 << REMEMBERED.days) - 1)
 
