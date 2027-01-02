@@ -154,6 +154,9 @@ function edgeOf(boards: readonly Board[], shelf: number, y: number): number | nu
 /** Il lato della casella da quella parte: 0 nord, 1 est, 2 sud, 3 ovest. */
 const sideOf = (x: number, z: number): number => (Math.abs(x) > Math.abs(z) ? (x > 0 ? 1 : 3) : z > 0 ? 2 : 0)
 
+/** Dove sta il suo cestino, o il suo carrello. */
+const besideOf = ({ carried: { basket }, cart, look }: Person): Spot | null => basket ?? (cart && { x: cart.x, y: 0, z: cart.z, turn: cart.turn, scale: look.height })
+
 export class Cast {
   private readonly palette = new Palette(PERSON_COLORS)
   private readonly wardrobe: Wardrobe
@@ -187,6 +190,10 @@ export class Cast {
   /** Chi si vede adesso: la sua riga, quanto è cresciuto, e il punto del pavimento sotto il suo corpo. */
   get standing(): readonly { readonly row: number; readonly size: number; readonly x: number; readonly z: number }[] {
     return [...this.all.values()].map(({ row, look }) => { const [x, z] = this.groundOf(row); return { row, size: look.height, x, z } })
+  }
+  /** Dove stanno adesso i cestini e i carrelli, e di chi sono. */
+  get brought(): readonly { readonly row: number; readonly what: 'basket' | 'cart'; readonly at: Spot }[] {
+    return [...this.all.values()].flatMap((one) => { const at = besideOf(one); return at ? [{ row: one.row, what: one.cart ? 'cart' : 'basket', at }] : [] })
   }
   /** Durante un gesto si fa un passo avanti, o uno indietro: ciò che segue una persona va dove va il suo corpo. */
   groundOf(row: number): readonly [x: number, z: number] { return this.all.has(row) ? this.people.ground(row, this.play.motion, this.acting) : [this.play.motion.x[row], this.play.motion.z[row]] }
@@ -441,8 +448,8 @@ export class Cast {
     this.people.show(near)
     for (const one of this.all.values()) {
       one.carried.update(time, one.hands)
-      const { carried: { brings, basket }, cart, look, row } = one
-      if (brings && brings.what !== 'bag') this.people.beside(row, brings.what, basket ?? (cart && { x: cart.x, y: 0, z: cart.z, turn: cart.turn, scale: look.height }))
+      const brings = one.carried.brings?.what
+      if (brings && brings !== 'bag') this.people.beside(one.row, brings, besideOf(one))
       if (one.returns && !one.carried.returns) this.comesBack(one)
     }
   }
