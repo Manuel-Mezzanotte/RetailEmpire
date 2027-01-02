@@ -417,7 +417,7 @@ La luce del cielo è più forte dove mancano i riflessi, altrimenti Media e Bass
 
 **Nella fase 1 è sempre giorno** e il sole sta fermo (AS-60). Dalla fase 2 gira piano (AS-62) e non scende mai sotto i 34 gradi: così un'ombra è lunga al massimo una volta e mezza l'oggetto.
 
-**La mappa delle ombre contiene solo forme semplificate**, in quattro chiamate: gli arredi nella forma da lontano, la merce come scatole, una sagoma unica per tutte le persone, i carrelli. ✅ Nessuno nota la differenza, e il costo delle persone è 0,4 ms. ✅ **Costruito finora:** la merce in una chiamata sola (`shade.ts`), e delle persone un'ombra per pezzo, tranne occhiali, scarpe e la spesa nel cestino o nel carrello: la loro sta già dentro quella di testa, gambe, cestino e carrello. ✅ La sagoma unica resta da fare se le chiamate si avvicinano di nuovo al limite (9).
+**La mappa delle ombre contiene solo forme semplificate**, in quattro chiamate: gli arredi nella forma da lontano, la merce come scatole, una sagoma unica per tutte le persone, i carrelli. ✅ Nessuno nota la differenza, e il costo delle persone è 0,4 ms. ✅ **Costruito finora:** la merce in una chiamata sola (`shade.ts`), e delle persone un'ombra per pezzo, tranne occhiali e la spesa nel cestino o nel carrello: la loro sta già dentro quella di testa, cestino e carrello. ✅ Le scarpe la tengono: senza, chi prende da un ripiano sembra sollevato da terra. La sagoma unica resta da fare se le chiamate si avvicinano di nuovo al limite (9).
 
 **Il `bias` si dice in metri**, e il gioco lo divide per la profondità della mappa. ✅ *Perché:* tre.js lo vuole come parte della profondità, e la nostra cresce con i terreni comprati. Con −0,0005 fisso erano da 3 a 6 cm: ai piedi di ogni cosa restava una riga di luce, e sembrava sollevata da terra.
 
@@ -661,7 +661,7 @@ Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fe
   - **davanti** va verso il punto della strada 85 centimetri più avanti, così la curva la comincia lui; se la sua punta finirebbe in un arredo o in un muro si volta dalla parte libera più vicina, e chi arriva davanti a uno scaffale lo lascia di lato;
   - **chi torna indietro** lo gira intorno a sé, se c'è posto; in una corsia stretta si volta e se lo tira dietro dal manico, come un rimorchio, finché non c'è posto per riportarlo davanti;
   - **in fila e alla cassa sta sempre dietro**, qualunque cosa dica il tratto: davanti c'è la persona che aspetta, o la cassa (CL-91);
-  - **da fermo** si sposta solo se tocca un arredo, o se chi lo ha o un altro che prende lì accanto ci finirebbe dentro.
+  - **da fermo** si sposta solo se tocca un arredo, o se chi lo ha o un altro che prende lì accanto ci finirebbe dentro. Se intorno è tutto pieno tocca una persona, mai il mobile. ✅
 
   ✅ Provato con quattro partite in cui ogni cliente ne ha uno: nessuno scatto. Le strade di quelle partite sono di chi è a mani vuote, e agli spigoli il carrello tocca un arredo in meno di 2 fotogrammi su cento di chi cammina, quasi sempre per pochi centimetri.
 - **L'anta segue il gesto**, con gli istanti scritti in [modelli.md](modelli.md), 8.5. Se due persone usano la stessa anta vale l'apertura più grande, così nessuno la chiude in faccia all'altro.
@@ -695,9 +695,9 @@ Per le regole le persone si attraversano, sempre (CL-78, decisione 77). Sullo sc
 
 **La vista fa quello che si fa in una corsia stretta: ci si scosta, ci si mette di profilo e si passa** (AS-145). Strada, tempi e caselle restano quelli delle regole. 💡
 
-1. **Quando.** Fra due persone a meno di 1,15 m, se una si muove rispetto all'altra. Lo spostamento comincia piano ed è pieno a 45 cm.
-2. **Quanto.** Ciò che serve a lasciare 6 cm d'aria fra le teste, metà per uno: al massimo 35 cm a testa, 20 verso un arredo o un muro. ✅ Solo chi se ne trova già uno addosso, perché la strada ha girato all'improvviso, arriva a mezzo metro.
-3. **Da che parte.** Ognuno dalla parte in cui **già lo si vede**, che non è sempre quella della sua strada. Se vengono proprio di fronte, dove c'è più posto; se ce n'è uguale, ognuno tiene la sua destra.
+1. **Quando.** Fra due persone a meno di 1,15 m, se una si muove rispetto all'altra. Lo spostamento comincia piano ed è pieno a 45 cm. Due che si vengono incontro cominciano 0,6 secondi prima, fino a 2,3 m, e tornano in mezzo solo quando si sono passati davvero. ✅
+2. **Quanto.** Ciò che serve a lasciare 6 cm d'aria fra le teste, metà per uno: al massimo 35 cm a testa, 20 verso un arredo o un muro. ✅ Solo chi se ne trova già uno addosso, perché la strada ha girato all'improvviso, arriva a mezzo metro. **In tre uno di fianco all'altro** 35 cm non bastano: chi ha la casella accanto libera va più in là, fino a 85 cm; da chi è in fila lì accanto resta comunque a 38. ✅
+3. **Da che parte.** Ognuno dalla parte in cui **già lo si vede**, che non è sempre quella della sua strada. Se vengono proprio di fronte, dove c'è più posto; se ce n'è uguale, ognuno tiene la sua destra. La parte si sceglie una volta e non cambia finché non si sono passati; chi viene incontro a due in compagnia li passa tutti e due dalla stessa parte; e chi aspetta in mezzo alla strada si aggira dal lato in cui ci si deve già scostare per un altro. ✅ *Perché:* cambiare parte all'ultimo momento voleva dire passare uno attraverso l'altro.
 4. **Come.** Il petto gira fino a 40 gradi verso l'altro, così le spalle occupano meno posto. La testa accompagna appena; chi è fermo invece guarda chi passa.
 5. **Chi prende, chi paga e chi è in fila non si spostano mai:** fa tutto l'altro. Chi è in fila guarda chi passa, e basta (decisione 77).
 6. **Con il carrello** si è lunghi un metro e mezzo. Chi lo spinge si scosta, ma non gira il petto: le mani lascerebbero il manico. Un carrello lasciato fermo conta come uno che sta fermo: chi passa gli gira intorno. ✅
@@ -706,9 +706,10 @@ Per le regole le persone si attraversano, sempre (CL-78, decisione 77). Sullo sc
 
 **Costruiti i punti da 1 a 8**, in `passing.ts`. Conta la testa, che è larga 54 cm, più delle spalle di profilo: l'aria si misura fra le due teste, e verso un arredo o un muro ci si scosta di 20 cm, anche quando a passare sono in due. *Perché si guarda anche dove si sarà fra 0,3 secondi:* chi si scosta poco prima di uno spigolo ci finirebbe contro. *Perché la strada si legge 0,15 secondi avanti:* dietro uno spigolo può esserci uno in fila, e scostarsi dopo averlo girato è tardi. *Perché lo scarto gira in tondo:* chi è di lato e volta l'angolo resta di lato; tagliando dritto passerebbe dentro chi sta sullo spigolo. Nel negozio vero, misurato dalla testa dell'uno a quella dell'altro ✅:
 
-- **due che camminano**, anche a passi diversi, non si avvicinano mai a meno di 51 cm: dieci minuti di negozio, con i profili e i loro passi;
+- **due che camminano**, anche a passi diversi, non si avvicinano a meno di 49 cm: provato da tre momenti diversi del primo negozio. Nel negozio pieno, dove intorno a un ripiano ci sono anche sei persone, capita per pochi fotogrammi di scendere a 40;
 - **chi passa attraverso la fila** arriva a 35 cm da chi aspetta: è il massimo che ci si scosta, e chi aspetta non si muove. Le teste si sfiorano per un attimo.
 
+- **chi spinge un carrello non fa scatti**: di lato va al massimo a 2,5 metri al secondo, anche quando la punta tocca uno stipite. Prima lo stipite spingeva il carrello, il carrello la persona e lo stipite di nuovo la persona: 9 centimetri in un fotogramma;
 - **nessuno finisce in un arredo, in un muro o in uno spigolo**, nemmeno chi si scosta di mezzo metro: la testa ci arriva a filo e ci scivola accanto. Fra toccare una persona e toccare un mobile, meglio la persona. Provato in quattro partite, e con un carrello davanti a uno spigolo;
 - **due nella stessa direzione** non restano mai sotto i 35 cm fra i centri per più di mezzo secondo. È provato con sei coppie di clienti entrati nello stesso istante, con le regole vere, e con i 400 della scena di carico. Prima, nella scena, in un quarto di minuto c'erano 152 coppie fuse, fino a 11 secondi;
 - **chi riparte da un ripiano** mentre un altro gli passa accanto può stargli a 32 cm per un terzo di secondo: era fermo, e non si sposta.
@@ -838,20 +839,21 @@ Limite, e fra parentesi la misura di oggi nel punto peggiore ✅:
 
   | Scena | ms: Alta, Media, Bassa | Chiamate: Alta, Media, Bassa | Triangoli: Alta, Media, Bassa | Memoria della scheda |
   |---|---|---|---|---|
-  | `full-plan`, 54 clienti con le regole vere | 3,5 · 1,6 · 0,6 | 107 · 75 · 70 | 0,46 · 0,30 · 0,10 M | 161 · 59 · 25 MB |
+  | `full-plan`, 54 clienti con le regole vere | 3,5 · 1,7 · 0,6 | 110 · 75 · 70 | 0,48 · 0,30 · 0,10 M | 161 · 59 · 25 MB |
   | 50, clienti finti | 3,7 · 2,1 · 1,6 | 115 · 85 · 74 | 0,75 · 0,60 · 0,23 M | 162 · 60 · 26 MB |
   | 400, clienti finti | 6,9 · 3,5 · 2,9 | 185 · 143 · 136 | 3,3 · 2,2 · 0,7 M | 171 · 67 · 29 MB |
 
+  - Le due scene finte in Alta hanno circa 3 chiamate in più di così: le ho misurate mentre le scarpe non facevano ombra.
   - La scena «50» in Media, da vicino, passa il limite dei triangoli: 0,60 M su 0,5. ❓ Non si sa se lo passava già prima: non la misura nessuna unione.
 - **Il limite delle chiamate di `full-plan` vale per tutta la fase 2:** 180 in Alta, 130 in Media e Bassa. 💡 Si arriva lì così, se tutto si vede insieme:
 
   | | Alta | Media |
   |---|---|---|
-  | Oggi, con 32 pezzi di persona e 19 forme di merce | 107 | 75 |
+  | Oggi, con 32 pezzi di persona e 19 forme di merce | 110 | 75 |
   | Gli 11 pezzi che oggi mancano: busta, cestino, carrello, spesa, gilet, chiave | +16 | +11 |
   | Le altre 29 forme di merce della fase 2 | +29 | +29 |
   | Una dozzina di arredi di tipo nuovo (stima) | +24 | +12 |
-  | Totale | 176 | 127 |
+  | Totale | 179 | 127 |
 
   *Perché non resta 130 anche in Alta:* fermerebbe le unioni nel giro 1, quando il tempo sta ancora a metà del suo limite. Chi gioca sente i millesimi, e quelli restano 6, 4 e 3. Le scene finte tengono i limiti della tabella sopra.
 - **Le chiamate erano 110,** poi 130: nella fase 1 ogni forma di merce ne costava una per sé e una per la sua ombra.

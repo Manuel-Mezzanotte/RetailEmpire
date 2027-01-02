@@ -145,12 +145,12 @@ test('AS-90: nel carrello le buste stanno tutte nella vasca, in piedi; quella de
   }
 })
 
-test('negozio-3d, 5.3: occhiali, scarpe e spesa non fanno un’ombra loro: sta già in quella di testa, gambe, cestino e carrello', async () => {
+test('negozio-3d, 5.3: occhiali e spesa non fanno un’ombra loro: sta già in quella di testa, cestino e carrello. Le scarpe sì, o sembrerebbero sollevate', async () => {
   const { all, put } = await crowd(true), cart = { part: 'more', shape: 'cart', colors: [] } as const, food = { part: 'more', shape: 'cart_full', colors: [] } as const
   put(0, EVERYTHING.map((one) => (one.part === 'glasses' ? { ...one, shape: 'glasses_round' } : one)), [cart, food])
   const shaded = new Map((all.group.children as Mesh[]).map(({ name, castShadow }) => [name, castShadow]))
-  for (const shape of ['glasses_round', 'shoes_low', 'cart_full']) assert.equal(shaded.get(shape), false, shape)
-  for (const shape of ['body', 'hair_quiff', 'top_hoodie', 'pants_jeans', 'cart']) assert.equal(shaded.get(shape), true, shape)
+  for (const shape of ['glasses_round', 'cart_full']) assert.equal(shaded.get(shape), false, shape)
+  for (const shape of ['body', 'hair_quiff', 'top_hoodie', 'pants_jeans', 'shoes_low', 'cart']) assert.equal(shaded.get(shape), true, shape)
 })
 
 test('AS-84, AS-86: la testa è un numero solo: di quanto è più grande, o di quanto sta più avanti', async () => {
