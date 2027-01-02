@@ -23,6 +23,17 @@ test('la cassa compatta passa tutte le regole', () => {
   assert.deepEqual(after(() => {}), [])
 })
 
+test('si paga alla prima casella da sinistra del fronte, chi serve sta di fronte, e il nastro va verso destra', () => {
+  for (const [code, cells] of [['108', 1], ['109', 2], ['110', 4], ['111', 1]] as const) {
+    const model = readGlb(readFileSync(path.join(ROOT, `public/models/furniture/${code}.glb`)))
+    const at = (name: string) => point(model, name).at, first = -cells / 2 + 0.5, goods = point(model, 'goods_1').data.size as number[]
+    assert.ok(Math.abs(at('take_1')[0] - first) < 0.001 && Math.abs(at(`staff_${cells}`)[0] - first) < 0.001, code)
+    assert.ok(Math.abs(at('pay_1')[0] - (first + 0.12)) < 0.05, `${code}: il lettore delle carte non è davanti a take_1`)
+    assert.ok(Math.abs(at('board_1_1')[0] - first) < 0.5, `${code}: le buste non sono da chi serve`)
+    if (cells > 1) assert.ok(goods[0] > cells - 0.9 && at('goods_1')[0] - goods[0] / 2 > first, `${code}: il nastro è ${goods[0]} m`)
+  }
+})
+
 test('M12: il ripiano di una cassa è delle buste, senza cartellino, e ci sta la pila intera', () => {
   assert.deepEqual(after((model) => { model.points.push({ name: 'price_1', at: [0, 1, 0], data: {} }) }), ['M12 il ripiano 1 è delle buste: non ha un cartellino'])
   const size = (...measures: number[]) => (model: Model) => { point(model, 'board_1_1').data.size = measures }

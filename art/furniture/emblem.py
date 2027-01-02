@@ -3,6 +3,8 @@ import json
 import math
 import os
 
+from mathutils.geometry import tessellate_polygon
+
 import kit
 
 with open(os.path.join(kit.ROOT, 'src/shared/symbols/shop.json'), encoding='utf-8') as f:
@@ -13,9 +15,15 @@ def emblem(m, name, at, size, zone, depth=0.004):
     """Un simbolo appoggiato su una faccia che guarda davanti. at: il suo mezzo, sulla faccia. size: quanto è grande, in metri."""
     x, y, z = at
     shapes = kit.figures(kit.symbol_outlines(SHOP[name], 0.040 if m.lod else 0.014))
-    for outline, holes in shapes if not m.lod else [max(shapes, key=lambda shape: len(shape[0]))]:      # da lontano solo la sagoma
+    if m.lod:                                                   # da lontano solo la sagoma, dipinta sulla faccia
+        outline, _ = max(shapes, key=lambda shape: len(shape[0]))
+        turn = lambda a, b, c: (outline[b][0] - outline[a][0]) * (outline[c][1] - outline[a][1]) - (outline[b][1] - outline[a][1]) * (outline[c][0] - outline[a][0])
+        tris = [(t, turn(*t)) for t in tessellate_polygon([[(a, b, 0) for a, b in outline]])]
+        m.add([(x + a * size, y - 0.0022, z + b * size) for a, b in outline], [(0, -1, 0)] * len(outline), [t if s > 0 else t[::-1] for t, s in tris if abs(s) > 1e-6], zone)
+        return
+    for outline, holes in shapes:
         put = lambda loop: [(x + a * size, z + b * size) for a, b in loop]
-        m.prism(put(outline), 'y', y - depth, y + 0.004, zone, ch=0, skip=('hi',), holes=[] if m.lod else [put(o) for o in holes])
+        m.prism(put(outline), 'y', y - depth, y + 0.004, zone, ch=0, skip=('hi',), holes=[put(o) for o in holes])
 
 
 def snowflake(m, at, size, zone):

@@ -318,8 +318,8 @@ Ciò che è a parete nel catalogo ha profondità zero: si conta come se fosse un
 | `near`, `far` | La forma da vicino e quella da lontano | – |
 | `board_3_1` | La prima asse del ripiano 3. In un collo aperto, `board_1_1` è il suo fondo 💡 | `size` (larghezza, profondità, altezza libera), `back` se guarda il lato opposto, `lean` se pende, `hang` se è una fila di ganci 💡 |
 | `price_3` | Il cartellino del ripiano 3 | – |
-| `take_1` | Il posto di un cliente | `boards`: i ripiani che raggiunge |
-| `staff_1` | Il posto di chi rifornisce | `boards` |
+| `take_1` | Il posto di un cliente. Alle casse si paga sempre da questo, il primo da sinistra guardando il fronte (3.2) | `boards`: i ripiani che raggiunge |
+| `staff_1` | Il posto di chi rifornisce. Quelli dietro si contano da dietro: chi serve a una cassa larga sta all'ultimo, di fronte a `take_1` | `boards` |
 | `stand_1`, `seat_1` | Una postazione di lavoro, o il punto in cui si ferma chi entra in bagno; un posto a sedere | Verso in cui si guarda |
 | `pay_1` | Il lettore delle carte di una cassa. Sta dove arriva la mano di `pay`: a 0,88 m da terra, 56 cm davanti al posto del cliente, 12 cm alla sua destra 💡 | – |
 | `pivot_1` | Il perno della prima parte mobile | `kind` (`turn`, `slide`, `rise`; `roll` per una ruota), `amount` (gradi o metri), `boards` che chiude. Una ruota al posto di `amount` ha `radius`, in metri: gira di quanta strada fa il veicolo diviso il raggio 💡 |
@@ -375,6 +375,10 @@ Negli scaffali del magazzino la `luce` la dà il collo più alto. Negli altri ar
 **Il ripiano di una cassa è delle sue buste** (ME-112). 💡 È un'asse sola, `board_1_1`, dalla parte degli addetti: larga almeno 32 cm e profonda 20, con 30 cm liberi sopra, quanto la pila intera di AS-149. L'isola (113) ne ha quattro, una per cassa. Valgono M12 e M14, con due differenze: non c'è il cartellino, e nei posti dei clienti `boards` è vuoto, perché da lì non si prende niente.
 
 **Una cassa si riconosce da sopra.** 💡 Il cliente posa la spesa davanti a sinistra, su `goods_1`, e ha il lettore delle carte alla sua destra. Chi serve ha il lettore dei codici in mezzo, le buste da una parte e lo schermo dall'altra. Il numero va sui quattro lati di un cubo in cima a un palo, da `text_1` a `text_4`. *Perché un cubo:* la telecamera gira intorno al negozio, e un cartello con due facce di fianco non si legge. Le buste stanno in un vassoio dal fondo scuro: quando finiscono si vede che manca qualcosa.
+
+**Alla cassa si paga sempre alla prima casella da sinistra, guardando il fronte.** ✅ Comunque sia girata e larga. È `take_1`, e lì davanti c'è `pay_1`. Chi serve sta di fronte: i suoi posti si contano da dietro, quindi il suo è l'ultimo, `staff_2` nella 109 e `staff_4` nella 110. Gli altri posti ci sono, perché M14 ne vuole uno per casella, ma a una cassa non si usano. Il nastro va verso destra, `goods_1` è lungo quanto lui, e la fila gli corre lungo: da quel lato niente esce dal filo. *Perché:* in una cassa larga, scegliendo la casella più vicina, chi compra pagherebbe a tre metri dal lettore.
+
+**Ogni cassa ha un angolo libero, `top_1`,** di 22 cm per lato: lì si posa una pianta da banco (195, 204). 💡
 
 **Da quale casella si usa ogni ripiano** lo dice PA-124: sempre una davanti a cui il ripiano sta davvero. ✅ calcolato: così la mano ci arriva sempre. Dove un ripiano è più stretto di una casella la persona si ferma un po' di lato, al massimo di 42 cm ([negozio-3d.md](negozio-3d.md), 7.5).
 
